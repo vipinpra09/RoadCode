@@ -17,6 +17,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ZunoLogo } from '../components/layout/ZunoLogo';
 import type { RoadmapListItem } from '../components/roadmaps/RoadmapCard';
+import { RoadmapMiniDiagram } from '../components/roadmaps/RoadmapMiniDiagram';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { useAuth } from '../hooks/useAuth';
@@ -268,16 +269,13 @@ export function LandingPage() {
           </div>
 
           <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {visibleRoadmaps.map((rm) => {
-              const sampleTopics = (rm.sectionPreviews || [])
-                .flatMap((s) => s.topics)
-                .slice(0, 3);
-              return (
-                <Link
-                  key={rm.id}
-                  to={user ? `/roadmaps/${rm.id}` : '/register'}
-                  className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-soft transition hover:border-blue-300 hover:shadow-elevated"
-                >
+            {visibleRoadmaps.map((rm) => (
+              <Link
+                key={rm.id}
+                to={user ? `/roadmaps/${rm.id}` : '/register'}
+                className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-soft transition hover:border-blue-300 hover:shadow-elevated"
+              >
+                <div>
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant="blue">{rm.category}</Badge>
                     <Badge variant="slate">
@@ -290,30 +288,24 @@ export function LandingPage() {
                   <p className="mt-1.5 line-clamp-2 text-xs text-slate-600">
                     {rm.description}
                   </p>
-                  {sampleTopics.length > 0 && (
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {sampleTopics.map((t) => (
-                        <span
-                          key={t.id}
-                          className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700"
-                        >
-                          {t.title}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-semibold text-blue-600">
-                    <span>
-                      {rm.sectionCount || 0} phases · {rm.progress.totalTopics} topics
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      {user ? 'View Map' : 'Clone Free'}
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </span>
+                  <div className="mt-3">
+                    <RoadmapMiniDiagram
+                      sections={rm.sectionPreviews || []}
+                      totalTopics={rm.progress.totalTopics}
+                    />
                   </div>
-                </Link>
-              );
-            })}
+                </div>
+                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-semibold text-blue-600">
+                  <span>
+                    {rm.sectionCount || 0} phases · {rm.progress.totalTopics} topics
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    {user ? 'Open Visual Map' : 'Clone Free'}
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
+                </div>
+              </Link>
+            ))}
           </div>
         </section>
       )}

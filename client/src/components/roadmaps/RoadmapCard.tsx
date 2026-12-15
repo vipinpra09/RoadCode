@@ -1,5 +1,5 @@
 import type { RoadmapProgressSummary } from '@zuno/shared';
-import { ArrowRight, Clock, Edit3, Globe, Layers, Lock, Trash2 } from 'lucide-react';
+import { ArrowRight, Clock, Edit3, Globe, Lock, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   DIFFICULTY_LABELS,
@@ -11,6 +11,7 @@ import { Badge, statusBadgeVariant } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Card, CardContent } from '../ui/card';
 import { Progress } from '../ui/progress';
+import { RoadmapMiniDiagram } from './RoadmapMiniDiagram';
 
 export interface RoadmapSectionPreview {
   id: string;
@@ -56,10 +57,6 @@ export function RoadmapCard({
   onPreview?: (roadmap: RoadmapListItem) => void;
   cloning?: boolean;
 }) {
-  const previewTopics = (roadmap.sectionPreviews || [])
-    .flatMap((s) => s.topics)
-    .slice(0, 4);
-
   return (
     <Card className="flex flex-col justify-between transition-all hover:border-blue-300 hover:shadow-elevated">
       <CardContent className="p-6">
@@ -95,28 +92,13 @@ export function RoadmapCard({
           {roadmap.description || 'Structured learning roadmap ready for your next study session.'}
         </p>
 
-        {/* Visual Phase & Topic Preview */}
-        {previewTopics.length > 0 && (
-          <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50/75 p-3">
-            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
-              <span className="flex items-center gap-1">
-                <Layers className="h-3 w-3 text-blue-600" />
-                {roadmap.sectionCount ?? roadmap.sectionPreviews?.length ?? 0} phases ·{' '}
-                {roadmap.progress.totalTopics} topics
-              </span>
-            </div>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {previewTopics.map((t) => (
-                <span
-                  key={t.id}
-                  className="max-w-full truncate rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-navy-900"
-                >
-                  {t.title}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
+        {/* Live Visual SVG Roadmap Mini-Diagram */}
+        <div className="mt-4">
+          <RoadmapMiniDiagram
+            sections={roadmap.sectionPreviews || []}
+            totalTopics={roadmap.progress.totalTopics}
+          />
+        </div>
 
         <div className="mt-4 space-y-2">
           <div className="flex items-center justify-between text-xs font-medium">
