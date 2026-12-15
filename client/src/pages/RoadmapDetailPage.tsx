@@ -33,6 +33,8 @@ export interface TopicDetail {
   estimatedMinutes: number;
   actualMinutes: number;
   status: TopicStatus;
+  startedAt?: string | null;
+  completedAt?: string | null;
   resources: Array<{
     id: string;
     title: string;
