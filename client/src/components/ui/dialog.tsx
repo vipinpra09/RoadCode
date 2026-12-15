@@ -38,17 +38,17 @@ export function Dialog({
     >
       <div
         className={cn(
-          'relative max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-elevated',
+          'relative max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-elevated dark:border-slate-800 dark:bg-[#0F172A] dark:text-slate-100',
           maxWidth,
         )}
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 id="dialog-title" className="text-lg font-bold text-navy-900">
+            <h2 id="dialog-title" className="text-lg font-bold text-navy-900 dark:text-slate-100">
               {title}
             </h2>
             {description && (
-              <p className="mt-1 text-sm text-slate-500">{description}</p>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{description}</p>
             )}
           </div>
           <button
@@ -85,7 +85,7 @@ export function ConfirmDialog({
 }) {
   return (
     <Dialog open={open} onClose={onClose} title={title} maxWidth="max-w-md">
-      <p className="text-sm text-slate-600">{message}</p>
+      <p className="text-sm text-slate-600 dark:text-slate-300">{message}</p>
       <div className="mt-6 flex justify-end gap-2.5">
         <Button variant="outline" onClick={onClose} disabled={loading}>
           Cancel

@@ -375,7 +375,7 @@ export function VisualGraphBuilder({
       </div>
 
       {/* Helper Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-2 text-xs text-blue-900">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-2 text-xs text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200">
         <span className="flex items-center gap-2">
           <MousePointerClick className="h-4 w-4 text-blue-600 shrink-0" />
           <span>
@@ -395,7 +395,7 @@ export function VisualGraphBuilder({
       {/* Canvas + Inspector */}
       <div className="grid gap-5 lg:grid-cols-4">
         {/* 2D Graph Canvas */}
-        <div className="lg:col-span-3 overflow-auto rounded-3xl border border-slate-200 bg-slate-50/80 shadow-inner max-h-[680px]">
+        <div className="lg:col-span-3 overflow-auto rounded-3xl border border-slate-200 zuno-dot-canvas shadow-inner max-h-[680px] dark:border-slate-800">
           <div
             style={{
               width: `${CANVAS_W * zoom}px`,
@@ -417,7 +417,7 @@ export function VisualGraphBuilder({
                 transform: `scale(${zoom})`,
                 transformOrigin: 'top left',
               }}
-              className="relative select-none bg-[radial-gradient(#CBD5E1_1px,transparent_1px)] [background-size:20px_20px]"
+              className="relative select-none"
             >
               {/* SVG Arrow Layer */}
               <svg

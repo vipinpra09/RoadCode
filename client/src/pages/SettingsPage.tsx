@@ -1,17 +1,19 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { AuthUser, Difficulty } from '@zuno/shared';
-import { KeyRound, Save, Shield, Sliders, User } from 'lucide-react';
+import { KeyRound, Moon, Save, Shield, Sliders, Sun, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Input, Label, Select } from '../components/ui/input';
 import { useAuth } from '../hooks/useAuth';
+import { useTheme } from '../hooks/useTheme';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
 
 export function SettingsPage() {
   const { user, setUser } = useAuth();
+  const { theme, setTheme } = useTheme();
   const { toast } = useToast();
 
   // Preferences state
@@ -126,11 +128,73 @@ export function SettingsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-navy-900">Account &amp; Preferences</h2>
-        <p className="text-sm text-slate-500">
-          Manage your username, password, and personalized learning targets.
+        <h2 className="text-2xl font-bold text-navy-900 dark:text-slate-100">
+          Account &amp; Preferences
+        </h2>
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          Manage your appearance, username, password, and personalized learning targets.
         </p>
       </div>
+
+      {/* Appearance (Day & Night Mode) */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            {theme === 'dark' ? (
+              <Moon className="h-5 w-5 text-violet-400" />
+            ) : (
+              <Sun className="h-5 w-5 text-amber-500" />
+            )}
+            <CardTitle>Appearance Theme</CardTitle>
+          </div>
+          <CardDescription>
+            Switch between crisp Day Mode and the dark Learning OS Night Mode.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => setTheme('light')}
+              className={`flex items-center gap-3 rounded-xl border-2 p-3.5 text-left transition ${
+                theme === 'light'
+                  ? 'border-blue-600 bg-blue-50/70 text-navy-900 dark:bg-blue-500/15 dark:text-white'
+                  : 'border-slate-200 hover:border-slate-300 dark:border-slate-700/80 dark:hover:border-slate-600'
+              }`}
+            >
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
+                <Sun className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-sm font-bold">Day Mode</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  White-first high-contrast workspace
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTheme('dark')}
+              className={`flex items-center gap-3 rounded-xl border-2 p-3.5 text-left transition ${
+                theme === 'dark'
+                  ? 'border-violet-500 bg-violet-50/70 text-navy-900 dark:bg-violet-500/15 dark:text-white'
+                  : 'border-slate-200 hover:border-slate-300 dark:border-slate-700/80 dark:hover:border-slate-600'
+              }`}
+            >
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-800 text-violet-300">
+                <Moon className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-sm font-bold">Night Mode</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Deep slate Learning OS dark theme
+                </p>
+              </div>
+            </button>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Learning Preferences */}
       <Card>

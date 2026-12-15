@@ -8,12 +8,17 @@
     --foreground: 222 63% 11%;
   }
 
+  .dark {
+    --background: 222 47% 5%;
+    --foreground: 210 40% 96%;
+  }
+
   body {
-    @apply bg-[#F8FAFC] text-[#0B1530] font-sans;
+    @apply bg-[#F8FAFC] text-[#0B1530] font-sans transition-colors duration-200 dark:bg-[#070B14] dark:text-slate-100;
   }
 
   h1, h2, h3, h4 {
-    @apply font-display tracking-tight text-[#0B1530];
+    @apply font-display tracking-tight text-[#0B1530] dark:text-slate-100;
   }
 }
 
@@ -25,6 +30,56 @@
 
 .zuno-gradient-bg {
   background: linear-gradient(135deg, #2563EB 0%, #5B5DF6 55%, #7C3AED 100%);
+}
+
+/* Zero-specificity Night Mode harmonization for secondary light utility surfaces */
+:where(html.dark) :where(.bg-white) {
+  background-color: #0F172A;
+}
+
+:where(html.dark) :where(.bg-slate-50),
+:where(html.dark) :where(.bg-\[\#F8FAFC\]) {
+  background-color: #0B111E;
+}
+
+:where(html.dark) :where(.bg-slate-100) {
+  background-color: #162033;
+}
+
+:where(html.dark) :where(.border-slate-200),
+:where(html.dark) :where(.border-slate-200\/90),
+:where(html.dark) :where(.border-slate-200\/80),
+:where(html.dark) :where(.border-slate-100) {
+  border-color: rgba(51, 65, 85, 0.72);
+}
+
+:where(html.dark) :where(.text-navy-900) {
+  color: #F1F5F9;
+}
+
+:where(html.dark) :where(.text-slate-700) {
+  color: #CBD5E1;
+}
+
+:where(html.dark) :where(.text-slate-600) {
+  color: #94A3B8;
+}
+
+:where(html.dark) :where(.text-slate-500) {
+  color: #94A3B8;
+}
+
+/* Dot grid canvas background (Day & Night) */
+.zuno-dot-canvas {
+  background-color: rgba(248, 250, 252, 0.85);
+  background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+html.dark .zuno-dot-canvas {
+  background-color: #080D1A;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 
 /* Subtle custom scrollbar */
@@ -42,6 +97,14 @@
   border-radius: 9999px;
 }
 
+html.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+
 ::-webkit-scrollbar-thumb:hover {
   background: #94A3B8;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #475569;
 }

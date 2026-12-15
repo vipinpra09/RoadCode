@@ -3,6 +3,7 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  ChevronRight,
   Circle,
   Clock,
   Columns3,
@@ -51,26 +52,13 @@ function StatusIcon({ status }: { status: TopicStatus }) {
 function topicCardBorder(status: TopicStatus) {
   switch (status) {
     case 'COMPLETED':
-      return 'border-emerald-400 bg-white hover:border-emerald-500 shadow-[0_8px_24px_-8px_rgba(16,185,129,0.22)]';
+      return 'border-emerald-400/90 bg-white hover:border-emerald-500 shadow-[0_8px_24px_-8px_rgba(16,185,129,0.22)] dark:border-emerald-500/70 dark:bg-[#0D1A24] dark:shadow-[0_0_26px_-10px_rgba(16,185,129,0.45)]';
     case 'IN_PROGRESS':
-      return 'border-blue-500 bg-white hover:border-blue-600 shadow-[0_10px_28px_-8px_rgba(37,99,235,0.22)]';
+      return 'border-amber-400 bg-white hover:border-blue-500 shadow-[0_10px_28px_-8px_rgba(245,158,11,0.25)] dark:border-amber-400/80 dark:bg-[#141726] dark:shadow-[0_0_28px_-10px_rgba(245,158,11,0.4)]';
     case 'ON_HOLD':
-      return 'border-amber-300 bg-white hover:border-amber-400 shadow-soft';
+      return 'border-amber-300 bg-white hover:border-amber-400 shadow-soft dark:border-amber-500/50 dark:bg-[#161925]';
     default:
-      return 'border-slate-200/90 bg-white/95 hover:border-blue-400 shadow-soft';
-  }
-}
-
-function edgeStrokeColor(status: TopicStatus) {
-  switch (status) {
-    case 'COMPLETED':
-      return '#10B981';
-    case 'IN_PROGRESS':
-      return '#2563EB';
-    case 'ON_HOLD':
-      return '#F59E0B';
-    default:
-      return '#CBD5E1';
+      return 'border-slate-200/90 bg-slate-50/90 hover:border-blue-400 shadow-2xs dark:border-slate-700/75 dark:bg-[#121A2B]/90 dark:hover:border-blue-500/60';
   }
 }
 
@@ -93,30 +81,75 @@ function getTopicProgressPct(topic: TopicDetail): number {
   return 0;
 }
 
-function NodeGlyph({ status }: { status: TopicStatus }) {
-  if (status === 'COMPLETED') {
-    return (
-      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-2xs">
-        <Check className="h-3 w-3 stroke-[3]" />
-      </span>
-    );
-  }
-  if (status === 'IN_PROGRESS') {
-    return (
-      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-amber-400 border-r-blue-500 bg-amber-50/70">
-        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-      </span>
-    );
-  }
-  if (status === 'ON_HOLD') {
-    return (
-      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-600">
-        <PauseCircle className="h-3.5 w-3.5" />
-      </span>
-    );
-  }
+function CircularRing({ pct }: { pct: number }) {
+  const r = 18;
+  const circ = 2 * Math.PI * r;
+  const offset = circ - (Math.min(100, Math.max(0, pct)) / 100) * circ;
   return (
-    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-slate-300 bg-slate-50" />
+    <svg width="46" height="46" viewBox="0 0 46 46" className="shrink-0" aria-hidden="true">
+      <circle
+        cx="23"
+        cy="23"
+        r={r}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="4.5"
+        className="text-slate-200 dark:text-slate-700/80"
+      />
+      <circle
+        cx="23"
+        cy="23"
+        r={r}
+        fill="none"
+        stroke="#F59E0B"
+        strokeWidth="4.5"
+        strokeDasharray={circ}
+        strokeDashoffset={offset}
+        strokeLinecap="round"
+        transform="rotate(-90 23 23)"
+      />
+    </svg>
+  );
+}
+
+function PhaseConnectorArrow({ split = false }: { split?: boolean }) {
+  if (split) {
+    return (
+      <div className="hidden md:flex justify-center py-0.5" aria-hidden="true">
+        <svg width="360" height="44" viewBox="0 0 360 44" fill="none">
+          <defs>
+            <linearGradient id="zunoSplitGradL" x1="180" y1="0" x2="70" y2="44" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#8B5CF6" />
+              <stop offset="100%" stopColor="#64748B" />
+            </linearGradient>
+            <linearGradient id="zunoSplitGradR" x1="180" y1="0" x2="290" y2="44" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#8B5CF6" />
+              <stop offset="100%" stopColor="#64748B" />
+            </linearGradient>
+          </defs>
+          <path d="M 180 2 C 180 24, 70 16, 70 40" stroke="url(#zunoSplitGradL)" strokeWidth="2.5" strokeLinecap="round" />
+          <path d="M 64 34 L 70 41 L 76 34" stroke="#64748B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M 180 2 C 180 24, 290 16, 290 40" stroke="url(#zunoSplitGradR)" strokeWidth="2.5" strokeLinecap="round" />
+          <path d="M 284 34 L 290 41 L 296 34" stroke="#64748B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex justify-center py-0.5" aria-hidden="true">
+      <svg width="84" height="40" viewBox="0 0 84 40" fill="none">
+        <defs>
+          <linearGradient id="zunoDownArrowGrad" x1="42" y1="0" x2="42" y2="40" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#F59E0B" />
+            <stop offset="60%" stopColor="#6366F1" />
+            <stop offset="100%" stopColor="#8B5CF6" />
+          </linearGradient>
+        </defs>
+        <path d="M 42 2 L 42 35" stroke="url(#zunoDownArrowGrad)" strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M 35 28 L 42 36 L 49 28" stroke="#8B5CF6" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </div>
   );
 }
 
@@ -131,6 +164,7 @@ function GraphTopicNodeCard({
   width,
   left,
   top,
+  selected = false,
   onOpen,
   onToggleSubtopic,
 }: {
@@ -141,9 +175,10 @@ function GraphTopicNodeCard({
   nodePriority?: string;
   estimatedMinutes: number;
   labelPrefix?: string;
-  width: number;
-  left: number;
-  top: number;
+  width?: number;
+  left?: number;
+  top?: number;
+  selected?: boolean;
   onOpen?: () => void;
   onToggleSubtopic?: (topic: TopicDetail, subtopicId: string) => void;
 }) {
@@ -154,134 +189,8 @@ function GraphTopicNodeCard({
   const estMins = topic?.estimatedMinutes ?? estimatedMinutes;
   const remainingMins = Math.max(0, estMins - actualMins);
   const isInProgress = status === 'IN_PROGRESS';
+  const isPositioned = left !== undefined && top !== undefined && width !== undefined;
   const subtopics = topic?.subtopics || [];
-
-  const innerContent = (
-    <div
-      className={cn(
-        'flex h-full flex-col justify-between p-4',
-        isInProgress ? 'rounded-[14px] bg-white' : '',
-      )}
-    >
-      {/* Top Row: Glyph + Meta + Status Pill */}
-      <div>
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-start gap-2.5 min-w-0">
-            <NodeGlyph status={status} />
-            <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                {labelPrefix ? `${labelPrefix} · ` : ''}
-                {topic?.priority || nodePriority || DIFFICULTY_LABELS[nodeDifficulty || 'BEGINNER']}
-              </p>
-              <h5 className="mt-0.5 font-display text-[13px] font-bold leading-snug text-navy-900 line-clamp-1">
-                {topic?.title || nodeTitle}
-              </h5>
-            </div>
-          </div>
-
-          {status === 'COMPLETED' ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
-              <Check className="h-2.5 w-2.5 stroke-[3]" />
-              Completed
-            </span>
-          ) : status === 'IN_PROGRESS' ? (
-            <span className="inline-flex shrink-0 items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700">
-              {pct > 0 ? `In Progress · ${pct}%` : 'In Progress'}
-            </span>
-          ) : status === 'ON_HOLD' ? (
-            <span className="inline-flex shrink-0 items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700">
-              On Hold
-            </span>
-          ) : (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
-              <Clock className="h-2.5 w-2.5" />
-              {formatMinutes(estMins)}
-            </span>
-          )}
-        </div>
-
-        {/* Subtopic Checklist Pills OR Concise Description */}
-        {subtopics.length > 0 ? (
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {subtopics.slice(0, 3).map((st) => (
-              <button
-                key={st.id}
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (topic && onToggleSubtopic) {
-                    onToggleSubtopic(topic, st.id);
-                  }
-                }}
-                className={cn(
-                  'inline-flex max-w-[140px] items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors',
-                  st.completed
-                    ? 'border-emerald-200 bg-emerald-50/70 text-emerald-800'
-                    : 'border-slate-200 bg-slate-50/90 text-slate-700 hover:border-blue-300 hover:bg-white',
-                )}
-                title={st.title}
-              >
-                {st.completed ? (
-                  <Check className="h-3 w-3 shrink-0 text-emerald-600 stroke-[2.5]" />
-                ) : (
-                  <span className="h-2.5 w-2.5 shrink-0 rounded-[3px] border border-slate-300 bg-white" />
-                )}
-                <span className="truncate">{st.title}</span>
-              </button>
-            ))}
-            {subtopics.length > 3 && (
-              <span className="self-center px-1 text-[10px] font-semibold text-slate-400">
-                +{subtopics.length - 3}
-              </span>
-            )}
-          </div>
-        ) : (
-          <p className="mt-2.5 text-[11px] leading-relaxed text-slate-500 line-clamp-1">
-            {topic?.description || nodeDescription || 'Click to view notes, resources & quiz'}
-          </p>
-        )}
-      </div>
-
-      {/* Bottom Footer */}
-      <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
-        <span className="text-[11px] font-medium text-slate-500">
-          {status === 'COMPLETED'
-            ? completedDate
-              ? `Finished ${completedDate}`
-              : `Done · ${formatMinutes(actualMins || estMins)}`
-            : status === 'IN_PROGRESS'
-              ? `${formatMinutes(actualMins)} / ${formatMinutes(estMins)}`
-              : `Est. ${formatMinutes(estMins)}`}
-        </span>
-
-        {topic && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpen?.();
-            }}
-            className={cn(
-              'rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all',
-              status === 'COMPLETED'
-                ? 'border border-slate-200 bg-white text-navy-900 hover:border-slate-300 hover:bg-slate-50'
-                : status === 'IN_PROGRESS'
-                  ? 'bg-[#0B1221] text-white shadow-2xs hover:bg-slate-800'
-                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-300 hover:bg-white hover:text-blue-700',
-            )}
-          >
-            {status === 'COMPLETED'
-              ? 'Review Node'
-              : status === 'IN_PROGRESS'
-                ? remainingMins > 0
-                  ? `Continue (${formatMinutes(remainingMins)} left)`
-                  : 'Continue Node'
-                : 'Open Node'}
-          </button>
-        )}
-      </div>
-    </div>
-  );
 
   return (
     <div
@@ -294,45 +203,192 @@ function GraphTopicNodeCard({
           onOpen?.();
         }
       }}
-      style={{
-        left: `${left}px`,
-        top: `${top}px`,
-        width: `${width}px`,
-      }}
+      style={
+        isPositioned
+          ? { left: `${left}px`, top: `${top}px`, width: `${width}px` }
+          : undefined
+      }
       className={cn(
-        'absolute rounded-2xl transition-all',
+        'flex flex-col justify-between rounded-2xl border-2 p-4 transition-all',
+        isPositioned ? 'absolute' : 'h-full',
         topic ? 'cursor-pointer hover:-translate-y-0.5' : '',
-        isInProgress
-          ? 'bg-gradient-to-r from-amber-400 via-amber-300 to-blue-500 p-[2px] shadow-[0_12px_30px_-8px_rgba(37,99,235,0.28)]'
-          : cn('border-2', topicCardBorder(status)),
+        selected && 'ring-2 ring-violet-500/70 ring-offset-2 dark:ring-offset-[#0D1424]',
+        topicCardBorder(status),
       )}
     >
-      {innerContent}
+      <div>
+        {/* Header Row */}
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p
+              className={cn(
+                'text-[10px] font-bold uppercase tracking-wider',
+                topic?.priority === 'CRITICAL'
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : isInProgress
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-slate-400 dark:text-slate-400',
+              )}
+            >
+              {labelPrefix ? `${labelPrefix} · ` : ''}
+              {topic?.priority || nodePriority || DIFFICULTY_LABELS[nodeDifficulty || 'BEGINNER']}
+            </p>
+            <h5 className="mt-0.5 font-display text-sm font-bold leading-snug text-navy-900 dark:text-white line-clamp-1">
+              {topic?.title || nodeTitle}
+            </h5>
+            <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              {formatMinutes(estMins)}
+            </p>
+          </div>
+
+          {status === 'COMPLETED' ? (
+            <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
+              <span>Completed</span>
+              <Check className="h-3.5 w-3.5 stroke-[3]" />
+            </span>
+          ) : isInProgress ? (
+            <span className="inline-flex shrink-0 items-center text-[10px] font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">
+              {pct > 0 ? `In Progress (${pct}%)` : 'In Progress'}
+            </span>
+          ) : status === 'ON_HOLD' ? (
+            <span className="inline-flex shrink-0 items-center text-[10px] font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">
+              On Hold
+            </span>
+          ) : (
+            <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
+              {DIFFICULTY_LABELS[topic?.difficulty || nodeDifficulty || 'BEGINNER']}
+            </span>
+          )}
+        </div>
+
+        {/* Middle Content: In-Progress checklist + ring, or Subtopics/Blocks */}
+        {isInProgress ? (
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <div className="min-w-0 flex-1 space-y-1.5">
+              {subtopics.length > 0 ? (
+                subtopics.slice(0, 3).map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (topic && onToggleSubtopic) onToggleSubtopic(topic, st.id);
+                    }}
+                    className="flex w-full items-center gap-2 text-left text-xs text-slate-700 hover:text-navy-900 dark:text-slate-300 dark:hover:text-white"
+                  >
+                    {st.completed ? (
+                      <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[4px] bg-emerald-500 text-white">
+                        <Check className="h-2.5 w-2.5 stroke-[3]" />
+                      </span>
+                    ) : (
+                      <span className="h-3.5 w-3.5 shrink-0 rounded-[4px] border border-slate-300 dark:border-slate-600" />
+                    )}
+                    <span className={cn('truncate', st.completed && 'text-slate-500 dark:text-slate-400')}>
+                      {st.title}
+                    </span>
+                  </button>
+                ))
+              ) : (
+                <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
+                  {topic?.description || nodeDescription || 'Currently active milestone'}
+                </p>
+              )}
+            </div>
+            <CircularRing pct={pct || 15} />
+          </div>
+        ) : subtopics.length > 0 ? (
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            {subtopics.slice(0, 3).map((st) => (
+              <button
+                key={st.id}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (topic && onToggleSubtopic) onToggleSubtopic(topic, st.id);
+                }}
+                className={cn(
+                  'inline-flex max-w-[138px] items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-medium transition-colors',
+                  st.completed
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300'
+                    : 'border-slate-200 bg-white text-slate-600 hover:border-blue-400 dark:border-slate-700 dark:bg-[#192238] dark:text-slate-300 dark:hover:border-blue-500/60',
+                )}
+                title={st.title}
+              >
+                <span className="truncate">{st.title}</span>
+              </button>
+            ))}
+            {subtopics.length > 3 && (
+              <span className="text-[10px] font-semibold text-slate-400">
+                +{subtopics.length - 3}
+              </span>
+            )}
+          </div>
+        ) : (
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
+              {topic?.description || nodeDescription || 'Open node for notes & quiz'}
+            </p>
+            <div className="flex shrink-0 gap-0.5" aria-hidden="true">
+              {[0, 1, 2, 3].map((idx) => (
+                <span
+                  key={idx}
+                  className={cn(
+                    'h-2.5 w-2 rounded-[2px]',
+                    status === 'COMPLETED'
+                      ? 'bg-emerald-400'
+                      : 'bg-slate-200 dark:bg-slate-700',
+                  )}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Bottom Footer */}
+      <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800/80">
+        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          {status === 'COMPLETED'
+            ? completedDate
+              ? `Finished ${completedDate}`
+              : 'Completed'
+            : isInProgress
+              ? remainingMins > 0
+                ? `${formatMinutes(remainingMins)} left`
+                : `${formatMinutes(actualMins)} logged`
+              : `${subtopics.length || 0} subtopics`}
+        </span>
+
+        {topic && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpen?.();
+            }}
+            className={cn(
+              'inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all',
+              status === 'COMPLETED'
+                ? 'border border-slate-200 bg-white text-navy-900 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#162033] dark:text-slate-100 dark:hover:bg-slate-800'
+                : isInProgress
+                  ? 'zuno-gradient-bg text-white shadow-2xs hover:opacity-95'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:border-blue-400 dark:border-slate-700 dark:bg-[#192238] dark:text-slate-200 dark:hover:border-blue-500',
+            )}
+          >
+            <span>
+              {status === 'COMPLETED'
+                ? 'Review Node'
+                : isInProgress
+                  ? 'Continue Learning'
+                  : 'Open Node'}
+            </span>
+            {isInProgress && <ChevronRight className="h-3 w-3" />}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
-
-interface GraphPhaseLayout {
-  section: RoadmapFull['sections'][number];
-  sIdx: number;
-  hubX: number;
-  hubY: number;
-  state: 'completed' | 'active' | 'upcoming';
-  topicPositions: Array<{
-    topic: TopicDetail;
-    tIdx: number;
-    side: 'left' | 'right';
-    x: number; // center X of node card
-    y: number; // top Y of node card
-  }>;
-}
-
-const CANVAS_WIDTH = 980;
-const HUB_X = 490;
-const LEFT_NODE_CENTER_X = 195;
-const RIGHT_NODE_CENTER_X = 785;
-const NODE_WIDTH = 342;
-const NODE_HALF_W = NODE_WIDTH / 2;
 
 export function RoadmapVisualizer({
   roadmap,
@@ -354,6 +410,7 @@ export function RoadmapVisualizer({
   const [viewMode, setViewMode] = useState<RoadmapViewMode>('graph');
   const [zoom, setZoom] = useState<number>(1);
   const [showCompleted, setShowCompleted] = useState<boolean>(true);
+  const [focusedTopicId, setFocusedTopicId] = useState<string | null>(null);
   const [inspectedTopicId, setInspectedTopicId] = useState<string | null>(null);
   const [expandedListTopicId, setExpandedListTopicId] = useState<string | null>(null);
   const [notesDraft, setNotesDraft] = useState('');
@@ -368,75 +425,43 @@ export function RoadmapVisualizer({
     allTopics.find((t) => t.status === 'NOT_STARTED') ||
     null;
 
+  const companionTopic =
+    allTopics.find((t) => t.id === focusedTopicId) ||
+    nextMilestone ||
+    allTopics[0] ||
+    null;
+
   const openInspector = (topic: TopicDetail) => {
+    setFocusedTopicId(topic.id);
     setInspectedTopicId(topic.id);
     setNotesDraft(topic.notes || '');
     setEditingNotes(false);
   };
 
-  // Compute deterministic coordinates for SVG node-and-edge graph
-  const graphLayout = useMemo(() => {
-    const phases: GraphPhaseLayout[] = [];
-    let cursorY = 152; // below hero roadmap banner
-    let priorPhaseHasPending = false;
-
-    roadmap.sections.forEach((section, sIdx) => {
-      const completedInSec = section.topics.filter((t) => t.status === 'COMPLETED').length;
-      const inProgressInSec = section.topics.filter((t) => t.status === 'IN_PROGRESS').length;
-      const allDone = section.topics.length > 0 && completedInSec === section.topics.length;
-      const state: GraphPhaseLayout['state'] = allDone
+  const phaseStatuses = useMemo(() => {
+    let priorPhasePending = false;
+    return roadmap.sections.map((section) => {
+      const done = section.topics.filter((t) => t.status === 'COMPLETED').length;
+      const inProg = section.topics.filter((t) => t.status === 'IN_PROGRESS').length;
+      const total = section.topics.length;
+      const allDone = total > 0 && done === total;
+      const state: 'completed' | 'active' | 'upcoming' = allDone
         ? 'completed'
-        : completedInSec > 0 || inProgressInSec > 0 || !priorPhaseHasPending
+        : done > 0 || inProg > 0 || !priorPhasePending
           ? 'active'
           : 'upcoming';
-
-      if (!allDone) {
-        priorPhaseHasPending = true;
-      }
-
-      const visibleTopics = showCompleted
-        ? section.topics
-        : section.topics.filter((t) => t.status !== 'COMPLETED');
-
-      const hubY = cursorY;
-      const topicPositions: GraphPhaseLayout['topicPositions'] = [];
-      const rowY = hubY + 124;
-
-      // Pair visible topics into left/right rows so branches never cross
-      for (let i = 0; i < visibleTopics.length; i++) {
-        const side: 'left' | 'right' = i % 2 === 0 ? 'left' : 'right';
-        const rowIndex = Math.floor(i / 2);
-        const y = rowY + rowIndex * 182;
-        const x = side === 'left' ? LEFT_NODE_CENTER_X : RIGHT_NODE_CENTER_X;
-        const originalIdx = section.topics.findIndex((t) => t.id === visibleTopics[i].id);
-        topicPositions.push({
-          topic: visibleTopics[i],
-          tIdx: originalIdx >= 0 ? originalIdx : i,
-          side,
-          x,
-          y,
-        });
-      }
-
-      const rowsCount = Math.ceil(visibleTopics.length / 2);
-      cursorY =
-        visibleTopics.length === 0 ? hubY + 128 : rowY + rowsCount * 182 + 34;
-
-      phases.push({
+      if (!allDone) priorPhasePending = true;
+      const totalMinutes = section.topics.reduce((s, t) => s + (t.estimatedMinutes || 0), 0);
+      return {
         section,
-        sIdx,
-        hubX: HUB_X,
-        hubY,
+        done,
+        total,
+        pct: total === 0 ? 0 : Math.round((done / total) * 100),
         state,
-        topicPositions,
-      });
+        totalMinutes,
+      };
     });
-
-    return {
-      phases,
-      totalHeight: Math.max(460, cursorY + 36),
-    };
-  }, [roadmap.sections, showCompleted]);
+  }, [roadmap.sections]);
 
   const customGraph = useMemo(() => {
     const raw = roadmap.graphData;
@@ -558,27 +583,29 @@ export function RoadmapVisualizer({
                 <span>Show Completed</span>
               </button>
 
-              <div className="hidden md:flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-1.5 py-1">
-                <button
-                  type="button"
-                  onClick={() => setZoom((z) => Math.max(0.75, Number((z - 0.15).toFixed(2))))}
-                  aria-label="Zoom out roadmap"
-                  className="rounded-lg p-1 text-slate-600 hover:bg-white"
-                >
-                  <ZoomOut className="h-3.5 w-3.5" />
-                </button>
-                <span className="w-11 text-center font-semibold text-navy-900">
-                  {Math.round(zoom * 100)}%
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setZoom((z) => Math.min(1.25, Number((z + 0.15).toFixed(2))))}
-                  aria-label="Zoom in roadmap"
-                  className="rounded-lg p-1 text-slate-600 hover:bg-white"
-                >
-                  <ZoomIn className="h-3.5 w-3.5" />
-                </button>
-              </div>
+              {customGraph && (
+                <div className="hidden md:flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-1.5 py-1 dark:border-slate-700 dark:bg-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setZoom((z) => Math.max(0.75, Number((z - 0.15).toFixed(2))))}
+                    aria-label="Zoom out roadmap"
+                    className="rounded-lg p-1 text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700"
+                  >
+                    <ZoomOut className="h-3.5 w-3.5" />
+                  </button>
+                  <span className="w-11 text-center font-semibold text-navy-900 dark:text-slate-100">
+                    {Math.round(zoom * 100)}%
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setZoom((z) => Math.min(1.25, Number((z + 0.15).toFixed(2))))}
+                    aria-label="Zoom in roadmap"
+                    className="rounded-lg p-1 text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700"
+                  >
+                    <ZoomIn className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
             </>
           )}
 
@@ -601,578 +628,520 @@ export function RoadmapVisualizer({
         </div>
       </div>
 
-      {/* 1. INTERACTIVE 2D SVG NODE-AND-EDGE FLOWCHART */}
-      {viewMode === 'graph' && customGraph && (
-        <div className="rounded-3xl border border-slate-200/90 bg-slate-50/75 bg-[radial-gradient(#CBD5E1_1px,transparent_1px)] [background-size:18px_18px] p-4 sm:p-6">
-          <div className="hidden md:block overflow-x-auto">
-            <div
-              className="mx-auto origin-top transition-transform duration-150"
-              style={{
-                width: `${customGraph.width * zoom}px`,
-                height: `${customGraph.height * zoom}px`,
-              }}
-            >
-              <div
-                className="relative"
-                style={{
-                  width: `${customGraph.width}px`,
-                  height: `${customGraph.height}px`,
-                  transform: `scale(${zoom})`,
-                  transformOrigin: 'top left',
-                }}
-              >
-                {/* Hero Learning Roadmap Banner */}
-                <div
-                  style={{
-                    left: `${Math.max(24, customGraph.width / 2 - 240)}px`,
-                    top: '8px',
-                    width: '480px',
-                  }}
-                  className="absolute rounded-2xl zuno-gradient-bg px-6 py-3.5 text-white shadow-[0_18px_38px_-12px_rgba(37,99,235,0.45)]"
-                >
-                  <p className="text-center text-[10px] font-bold uppercase tracking-widest text-blue-100">
-                    Learning Roadmap
-                  </p>
-                  <h3 className="mt-0.5 text-center font-display text-base font-extrabold text-white truncate">
-                    {roadmap.title}
-                  </h3>
-                  <div className="mt-1.5 flex items-center justify-between text-[11px] font-medium text-blue-100">
-                    <span>
-                      {roadmap.progress.percentage}% Complete &bull;{' '}
-                      {roadmap.progress.completedTopics} / {roadmap.progress.totalTopics} Topics Finished
-                      {totalEstimatedMinutes > 0
-                        ? ` • ${formatMinutes(totalActualMinutes)} / ${formatMinutes(totalEstimatedMinutes)} Done`
-                        : ''}
-                    </span>
-                    <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-white">
-                      {roadmap.progress.inProgressTopics > 0
-                        ? `${roadmap.progress.inProgressTopics} Active`
-                        : roadmap.progress.percentage === 100
-                          ? 'Completed'
-                          : 'Custom Graph'}
-                    </span>
-                  </div>
-                  <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/25">
+      {/* 1. INTERACTIVE 2D NODE-AND-EDGE CANVAS + STUDY COMPANION */}
+      {viewMode === 'graph' && (
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_325px] items-start">
+          {/* LEFT: DOT-GRID INTERACTIVE CANVAS */}
+          <div className="rounded-3xl border border-slate-200/90 zuno-dot-canvas p-4 sm:p-5 dark:border-slate-800/80">
+            {customGraph ? (
+              <>
+                <div className="hidden md:block overflow-x-auto">
+                  <div
+                    className="mx-auto origin-top transition-transform duration-150"
+                    style={{
+                      width: `${customGraph.width * zoom}px`,
+                      height: `${customGraph.height * zoom}px`,
+                    }}
+                  >
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-emerald-300 to-white transition-all duration-500"
-                      style={{ width: `${roadmap.progress.percentage}%` }}
-                    />
-                  </div>
-                </div>
-
-                <svg
-                  width={customGraph.width}
-                  height={customGraph.height}
-                  viewBox={`0 0 ${customGraph.width} ${customGraph.height}`}
-                  className="pointer-events-none absolute inset-0"
-                  aria-hidden="true"
-                >
-                  <defs>
-                    <marker
-                      id="zuno-view-arrow-completed"
-                      viewBox="0 0 10 10"
-                      refX="8"
-                      refY="5"
-                      markerWidth="7"
-                      markerHeight="7"
-                      orient="auto-start-reverse"
+                      className="relative"
+                      style={{
+                        width: `${customGraph.width}px`,
+                        height: `${customGraph.height}px`,
+                        transform: `scale(${zoom})`,
+                        transformOrigin: 'top left',
+                      }}
                     >
-                      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#10B981" />
-                    </marker>
-                    <marker
-                      id="zuno-view-arrow-progress"
-                      viewBox="0 0 10 10"
-                      refX="8"
-                      refY="5"
-                      markerWidth="7"
-                      markerHeight="7"
-                      orient="auto-start-reverse"
-                    >
-                      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#2563EB" />
-                    </marker>
-                    <marker
-                      id="zuno-view-arrow-hold"
-                      viewBox="0 0 10 10"
-                      refX="8"
-                      refY="5"
-                      markerWidth="7"
-                      markerHeight="7"
-                      orient="auto-start-reverse"
-                    >
-                      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#F59E0B" />
-                    </marker>
-                    <marker
-                      id="zuno-view-arrow-default"
-                      viewBox="0 0 10 10"
-                      refX="8"
-                      refY="5"
-                      markerWidth="7"
-                      markerHeight="7"
-                      orient="auto-start-reverse"
-                    >
-                      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#64748B" />
-                    </marker>
-                  </defs>
-
-                  {customGraph.edges.map((edge) => {
-                    const src = customGraph.nodes.find((n) => n.id === edge.source);
-                    const tgt = customGraph.nodes.find((n) => n.id === edge.target);
-                    if (!src || !tgt) return null;
-                    if (!showCompleted && (src.topic?.status === 'COMPLETED' || tgt.topic?.status === 'COMPLETED')) {
-                      return null;
-                    }
-
-                    const sx = src.x + customGraph.nodeW;
-                    const sy = src.y + customGraph.nodeH / 2;
-                    const tx = tgt.x;
-                    const ty = tgt.y + customGraph.nodeH / 2;
-                    const dx = Math.max(48, Math.abs(tx - sx) * 0.45);
-                    const pathD = `M ${sx} ${sy} C ${sx + dx} ${sy}, ${tx - dx} ${ty}, ${tx} ${ty}`;
-
-                    const tgtStatus = tgt.topic?.status;
-                    const stroke =
-                      tgtStatus === 'COMPLETED'
-                        ? '#10B981'
-                        : tgtStatus === 'IN_PROGRESS'
-                          ? '#2563EB'
-                          : tgtStatus === 'ON_HOLD'
-                            ? '#F59E0B'
-                            : '#64748B';
-                    const markerId =
-                      tgtStatus === 'COMPLETED'
-                        ? 'zuno-view-arrow-completed'
-                        : tgtStatus === 'IN_PROGRESS'
-                          ? 'zuno-view-arrow-progress'
-                          : tgtStatus === 'ON_HOLD'
-                            ? 'zuno-view-arrow-hold'
-                            : 'zuno-view-arrow-default';
-
-                    return (
-                      <g key={edge.id}>
-                        <path
-                          d={pathD}
-                          stroke={stroke}
-                          strokeWidth="2.8"
-                          fill="none"
-                          markerEnd={`url(#${markerId})`}
-                        />
-                        {edge.label && (
-                          <text
-                            x={(sx + tx) / 2}
-                            y={(sy + ty) / 2 - 8}
-                            textAnchor="middle"
-                            className="fill-slate-600 text-[10px] font-semibold"
-                          >
-                            {edge.label}
-                          </text>
-                        )}
-                      </g>
-                    );
-                  })}
-                </svg>
-
-                {customGraph.nodes.map((node) => {
-                  const topic = node.topic;
-                  if (node.kind === 'PHASE') {
-                    return (
                       <div
-                        key={node.id}
                         style={{
-                          left: `${node.x}px`,
-                          top: `${node.y}px`,
-                          width: `${customGraph.nodeW}px`,
-                          minHeight: '112px',
+                          left: `${Math.max(24, customGraph.width / 2 - 260)}px`,
+                          top: '8px',
+                          width: '520px',
                         }}
-                        className="absolute rounded-2xl border-2 border-[#0B1221] bg-[#0B1221] p-4 text-white shadow-elevated"
+                        className="absolute rounded-2xl border border-indigo-400/50 bg-gradient-to-r from-blue-600/10 via-indigo-600/10 to-violet-600/10 px-5 py-3.5 shadow-soft backdrop-blur-xs dark:border-violet-500/40 dark:from-blue-600/20 dark:via-indigo-600/20 dark:to-violet-600/20"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="rounded-md bg-blue-600 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-                            Phase Node
-                          </span>
-                        </div>
-                        <h4 className="mt-2 font-display text-sm font-bold text-white line-clamp-1">
-                          {node.title}
-                        </h4>
-                        {node.description && (
-                          <p className="mt-1 text-[11px] text-slate-300 line-clamp-2">
-                            {node.description}
-                          </p>
-                        )}
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300 truncate">
+                          Learning Roadmap &bull; {roadmap.title}
+                        </p>
+                        <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300 truncate">
+                          {roadmap.progress.percentage}% Complete &bull;{' '}
+                          {roadmap.progress.completedTopics} / {roadmap.progress.totalTopics} Topics
+                          {totalEstimatedMinutes > 0
+                            ? ` • ${formatMinutes(totalActualMinutes)} / ${formatMinutes(totalEstimatedMinutes)}`
+                            : ''}
+                        </p>
                       </div>
-                    );
-                  }
 
-                  if (!showCompleted && topic?.status === 'COMPLETED') {
-                    return null;
-                  }
-
-                  return (
-                    <GraphTopicNodeCard
-                      key={node.id}
-                      topic={topic}
-                      nodeTitle={node.title}
-                      nodeDescription={node.description}
-                      nodeDifficulty={node.difficulty}
-                      nodePriority={node.priority}
-                      estimatedMinutes={node.estimatedMinutes ?? 60}
-                      width={customGraph.nodeW}
-                      left={node.x}
-                      top={node.y}
-                      onOpen={topic ? () => openInspector(topic) : undefined}
-                      onToggleSubtopic={roadmap.isOwner ? onToggleSubtopic : undefined}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          {/* Mobile Responsive Custom Node List */}
-          <div className="space-y-4 md:hidden">
-            {roadmap.sections.map((section, sIdx) => (
-              <div key={section.id} className="space-y-2.5">
-                <div className="rounded-2xl bg-[#0B1221] p-4 text-white">
-                  <span className="rounded bg-blue-600 px-2 py-0.5 text-[10px] font-bold uppercase">
-                    {section.phaseLabel || `Phase ${sIdx + 1}`}
-                  </span>
-                  <h4 className="mt-1 font-display text-base font-bold">{section.title}</h4>
-                </div>
-                <div className="ml-4 border-l-2 border-blue-300 pl-4 space-y-2">
-                  {section.topics
-                    .filter((t) => showCompleted || t.status !== 'COMPLETED')
-                    .map((topic) => (
-                      <div
-                        key={topic.id}
-                        onClick={() => openInspector(topic)}
-                        className={cn(
-                          'cursor-pointer rounded-xl border-2 p-3',
-                          topicCardBorder(topic.status),
-                        )}
+                      <svg
+                        width={customGraph.width}
+                        height={customGraph.height}
+                        viewBox={`0 0 ${customGraph.width} ${customGraph.height}`}
+                        className="pointer-events-none absolute inset-0"
+                        aria-hidden="true"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <StatusIcon status={topic.status} />
-                            <span className="font-semibold text-sm text-navy-900 truncate">
-                              {topic.title}
-                            </span>
-                          </div>
-                          <Badge variant={statusBadgeVariant(topic.status)}>
-                            {STATUS_LABELS[topic.status]}
-                          </Badge>
-                        </div>
-                      </div>
-                    ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+                        <defs>
+                          <marker id="zuno-view-arrow-completed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#10B981" />
+                          </marker>
+                          <marker id="zuno-view-arrow-progress" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#F59E0B" />
+                          </marker>
+                          <marker id="zuno-view-arrow-hold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#F59E0B" />
+                          </marker>
+                          <marker id="zuno-view-arrow-default" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#64748B" />
+                          </marker>
+                        </defs>
 
-      {viewMode === 'graph' && !customGraph && (
-        <div className="rounded-3xl border border-slate-200/90 bg-slate-50/75 bg-[radial-gradient(#CBD5E1_1px,transparent_1px)] [background-size:18px_18px] p-4 sm:p-6">
-          {/* Desktop Interactive SVG Flowchart Canvas */}
-          <div className="hidden md:block overflow-x-auto">
-            <div
-              className="mx-auto origin-top transition-transform duration-150"
-              style={{
-                width: `${CANVAS_WIDTH}px`,
-                height: `${graphLayout.totalHeight * zoom}px`,
-              }}
-            >
-              <div
-                className="relative"
-                style={{
-                  width: `${CANVAS_WIDTH}px`,
-                  height: `${graphLayout.totalHeight}px`,
-                  transform: `scale(${zoom})`,
-                  transformOrigin: 'top left',
-                }}
-              >
-                {/* SVG Edges & Central Spine Layer */}
-                <svg
-                  width={CANVAS_WIDTH}
-                  height={graphLayout.totalHeight}
-                  viewBox={`0 0 ${CANVAS_WIDTH} ${graphLayout.totalHeight}`}
-                  className="pointer-events-none absolute inset-0"
-                  aria-hidden="true"
-                >
-                  <defs>
-                    <linearGradient id="zunoSpineGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#2563EB" />
-                      <stop offset="100%" stopColor="#7C3AED" />
-                    </linearGradient>
-                    <linearGradient id="zunoBranchRightProgress" x1="0" y1="0" x2="1" y2="0">
-                      <stop offset="0%" stopColor="#10B981" />
-                      <stop offset="45%" stopColor="#F59E0B" />
-                      <stop offset="100%" stopColor="#2563EB" />
-                    </linearGradient>
-                    <linearGradient id="zunoBranchLeftProgress" x1="1" y1="0" x2="0" y2="0">
-                      <stop offset="0%" stopColor="#10B981" />
-                      <stop offset="45%" stopColor="#F59E0B" />
-                      <stop offset="100%" stopColor="#2563EB" />
-                    </linearGradient>
-                  </defs>
+                        {customGraph.edges.map((edge) => {
+                          const src = customGraph.nodes.find((n) => n.id === edge.source);
+                          const tgt = customGraph.nodes.find((n) => n.id === edge.target);
+                          if (!src || !tgt) return null;
+                          if (!showCompleted && (src.topic?.status === 'COMPLETED' || tgt.topic?.status === 'COMPLETED')) {
+                            return null;
+                          }
 
-                  {/* Root -> First Phase Spine */}
-                  {graphLayout.phases[0] && (
-                    <path
-                      d={`M ${HUB_X} 112 L ${HUB_X} ${graphLayout.phases[0].hubY}`}
-                      stroke="url(#zunoSpineGrad)"
-                      strokeWidth="3"
-                      strokeDasharray="6 4"
-                      fill="none"
-                    />
-                  )}
+                          const sx = src.x + customGraph.nodeW;
+                          const sy = src.y + customGraph.nodeH / 2;
+                          const tx = tgt.x;
+                          const ty = tgt.y + customGraph.nodeH / 2;
+                          const dx = Math.max(48, Math.abs(tx - sx) * 0.45);
+                          const pathD = `M ${sx} ${sy} C ${sx + dx} ${sy}, ${tx - dx} ${ty}, ${tx} ${ty}`;
 
-                  {/* Phase -> Next Phase Spine & Smooth Y-Fork Bezier Branches */}
-                  {graphLayout.phases.map((phase, idx) => {
-                    const nextPhase = graphLayout.phases[idx + 1];
-                    const hubBottomY = phase.hubY + 94;
-
-                    return (
-                      <g key={phase.section.id}>
-                        {nextPhase && (
-                          <path
-                            d={`M ${HUB_X} ${hubBottomY} L ${HUB_X} ${nextPhase.hubY}`}
-                            stroke={
-                              nextPhase.state === 'upcoming'
-                                ? '#CBD5E1'
-                                : 'url(#zunoSpineGrad)'
-                            }
-                            strokeWidth="2.8"
-                            strokeDasharray={
-                              nextPhase.state === 'upcoming' ? '6 5' : undefined
-                            }
-                            fill="none"
-                          />
-                        )}
-
-                        {phase.topicPositions.map((tp) => {
-                          const startX = HUB_X;
-                          const startY = hubBottomY;
-                          const targetX =
-                            tp.side === 'left'
-                              ? tp.x + NODE_HALF_W
-                              : tp.x - NODE_HALF_W;
-                          const targetY = tp.y + 72;
-                          const ctrlX1 = HUB_X;
-                          const ctrlY1 = targetY;
-                          const ctrlX2 =
-                            tp.side === 'left' ? targetX + 72 : targetX - 72;
-                          const ctrlY2 = targetY;
-
+                          const tgtStatus = tgt.topic?.status;
                           const stroke =
-                            tp.topic.status === 'IN_PROGRESS'
-                              ? tp.side === 'right'
-                                ? 'url(#zunoBranchRightProgress)'
-                                : 'url(#zunoBranchLeftProgress)'
-                              : edgeStrokeColor(tp.topic.status);
-                          const dotColor =
-                            tp.topic.status === 'IN_PROGRESS'
-                              ? '#2563EB'
-                              : edgeStrokeColor(tp.topic.status);
+                            tgtStatus === 'COMPLETED'
+                              ? '#10B981'
+                              : tgtStatus === 'IN_PROGRESS' || tgtStatus === 'ON_HOLD'
+                                ? '#F59E0B'
+                                : '#64748B';
+                          const markerId =
+                            tgtStatus === 'COMPLETED'
+                              ? 'zuno-view-arrow-completed'
+                              : tgtStatus === 'IN_PROGRESS'
+                                ? 'zuno-view-arrow-progress'
+                                : tgtStatus === 'ON_HOLD'
+                                  ? 'zuno-view-arrow-hold'
+                                  : 'zuno-view-arrow-default';
 
                           return (
-                            <g key={tp.topic.id}>
+                            <g key={edge.id}>
                               <path
-                                d={`M ${startX} ${startY} C ${ctrlX1} ${ctrlY1}, ${ctrlX2} ${ctrlY2}, ${targetX} ${targetY}`}
+                                d={pathD}
                                 stroke={stroke}
-                                strokeWidth={
-                                  tp.topic.status === 'COMPLETED' ||
-                                  tp.topic.status === 'IN_PROGRESS'
-                                    ? '3'
-                                    : '2.2'
-                                }
-                                strokeDasharray={
-                                  tp.topic.status === 'NOT_STARTED' ? '6 5' : undefined
-                                }
+                                strokeWidth="2.8"
                                 fill="none"
+                                markerEnd={`url(#${markerId})`}
                               />
-                              <circle cx={targetX} cy={targetY} r="4" fill={dotColor} />
+                              {edge.label && (
+                                <text
+                                  x={(sx + tx) / 2}
+                                  y={(sy + ty) / 2 - 8}
+                                  textAnchor="middle"
+                                  className="fill-slate-500 dark:fill-slate-300 text-[10px] font-semibold"
+                                >
+                                  {edge.label}
+                                </text>
+                              )}
                             </g>
                           );
                         })}
-                      </g>
-                    );
-                  })}
-                </svg>
+                      </svg>
 
-                {/* Root Learning Roadmap Hero Card */}
-                <div
-                  style={{ left: `${HUB_X - 240}px`, top: '8px', width: '480px' }}
-                  className="absolute rounded-2xl zuno-gradient-bg px-6 py-4 text-white shadow-[0_18px_38px_-12px_rgba(37,99,235,0.45)]"
-                >
-                  <p className="text-center text-[10px] font-bold uppercase tracking-widest text-blue-100">
-                    Learning Roadmap
-                  </p>
-                  <h3 className="mt-0.5 text-center font-display text-base font-extrabold text-white truncate">
-                    {roadmap.title}
-                  </h3>
-                  <div className="mt-2 flex items-center justify-between gap-2 text-[11px] font-medium text-blue-100">
-                    <span className="truncate">
-                      {roadmap.progress.percentage}% Complete &bull;{' '}
-                      {roadmap.progress.completedTopics} / {roadmap.progress.totalTopics} Topics Finished
-                      {totalEstimatedMinutes > 0
-                        ? ` • ${formatMinutes(totalActualMinutes)} / ${formatMinutes(totalEstimatedMinutes)} Done`
-                        : ''}
-                    </span>
-                    <span className="shrink-0 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold text-white">
-                      {roadmap.progress.inProgressTopics > 0
-                        ? `${roadmap.progress.inProgressTopics} In Progress`
-                        : roadmap.progress.percentage === 100
-                          ? 'Completed'
-                          : `${roadmap.progress.totalTopics} Topics`}
-                    </span>
-                  </div>
-                  <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/25">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-emerald-300 to-white transition-all duration-500"
-                      style={{ width: `${roadmap.progress.percentage}%` }}
-                    />
-                  </div>
-                </div>
-
-                {/* Phase Hub Nodes & Interactive Topic Nodes */}
-                {graphLayout.phases.map((phase) => {
-                  const completedInSec = phase.section.topics.filter(
-                    (t) => t.status === 'COMPLETED',
-                  ).length;
-                  const pct =
-                    phase.section.topics.length === 0
-                      ? 0
-                      : Math.round(
-                          (completedInSec / phase.section.topics.length) * 100,
-                        );
-                  const prevPhase =
-                    phase.sIdx > 0 ? graphLayout.phases[phase.sIdx - 1] : null;
-                  const isUpcoming = phase.state === 'upcoming';
-
-                  return (
-                    <div key={phase.section.id}>
-                      {/* Phase Hub */}
-                      {isUpcoming ? (
-                        <div
-                          style={{
-                            left: `${phase.hubX - 180}px`,
-                            top: `${phase.hubY}px`,
-                            width: '360px',
-                          }}
-                          className="absolute rounded-2xl border border-slate-200/90 bg-white/95 px-5 py-3.5 text-navy-900 shadow-soft"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                              {phase.section.phaseLabel || `Phase ${phase.sIdx + 1}`}
-                            </span>
-                            <span className="text-[11px] font-semibold text-slate-500">
-                              Up Next &bull; 0/{phase.section.topics.length}
-                            </span>
-                          </div>
-                          <h4 className="mt-1.5 font-display text-sm font-bold text-navy-900 truncate">
-                            {phase.section.title}
-                          </h4>
-                          <p className="mt-0.5 text-[11px] text-slate-500 truncate">
-                            {prevPhase
-                              ? `Prerequisite: Complete ${prevPhase.section.phaseLabel || `Phase ${prevPhase.sIdx + 1}`}`
-                              : phase.section.description || `${phase.section.topics.length} topics queued`}
-                          </p>
-                        </div>
-                      ) : (
-                        <div
-                          style={{
-                            left: `${phase.hubX - 180}px`,
-                            top: `${phase.hubY}px`,
-                            width: '360px',
-                          }}
-                          className="absolute rounded-2xl border-2 border-[#0B1221] bg-[#0B1221] px-5 py-3.5 text-white shadow-[0_14px_30px_-10px_rgba(11,18,33,0.45)]"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="rounded-md bg-blue-600 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-                              {phase.section.phaseLabel || `Phase ${phase.sIdx + 1}`}
-                            </span>
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                              <Check className="h-3 w-3" />
-                              {pct === 100
-                                ? 'Completed'
-                                : pct >= 40 && pct <= 65
-                                  ? `Halfway · ${pct}%`
-                                  : `${completedInSec}/${phase.section.topics.length} · ${pct}%`}
-                            </span>
-                          </div>
-                          <h4 className="mt-1.5 font-display text-sm font-bold text-white truncate">
-                            {phase.section.title}
-                          </h4>
-                          <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                      {customGraph.nodes.map((node) => {
+                        const topic = node.topic;
+                        if (node.kind === 'PHASE') {
+                          return (
                             <div
-                              className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-blue-400 transition-all duration-500"
-                              style={{ width: `${Math.max(pct, 6)}%` }}
-                            />
-                          </div>
-                        </div>
-                      )}
+                              key={node.id}
+                              style={{
+                                left: `${node.x}px`,
+                                top: `${node.y}px`,
+                                width: `${customGraph.nodeW}px`,
+                                minHeight: '112px',
+                              }}
+                              className="absolute rounded-2xl border border-slate-200 bg-white p-4 text-navy-900 shadow-elevated dark:border-slate-700/80 dark:bg-[#0D1424] dark:text-white"
+                            >
+                              <span className="rounded-md bg-blue-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                                Phase Node
+                              </span>
+                              <h4 className="mt-2 font-display text-sm font-bold line-clamp-1">
+                                {node.title}
+                              </h4>
+                              {node.description && (
+                                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-300 line-clamp-2">
+                                  {node.description}
+                                </p>
+                              )}
+                            </div>
+                          );
+                        }
 
-                      {/* Topic Nodes */}
-                      {phase.topicPositions.map((tp) => (
-                        <GraphTopicNodeCard
-                          key={tp.topic.id}
-                          topic={tp.topic}
-                          nodeTitle={tp.topic.title}
-                          nodeDescription={tp.topic.description}
-                          nodeDifficulty={tp.topic.difficulty}
-                          nodePriority={tp.topic.priority}
-                          estimatedMinutes={tp.topic.estimatedMinutes}
-                          labelPrefix={`${phase.sIdx + 1}.${tp.tIdx + 1}`}
-                          width={NODE_WIDTH}
-                          left={tp.x - NODE_HALF_W}
-                          top={tp.y}
-                          onOpen={() => openInspector(tp.topic)}
-                          onToggleSubtopic={roadmap.isOwner ? onToggleSubtopic : undefined}
-                        />
-                      ))}
+                        if (!showCompleted && topic?.status === 'COMPLETED') return null;
+
+                        return (
+                          <GraphTopicNodeCard
+                            key={node.id}
+                            topic={topic}
+                            nodeTitle={node.title}
+                            nodeDescription={node.description}
+                            nodeDifficulty={node.difficulty}
+                            nodePriority={node.priority}
+                            estimatedMinutes={node.estimatedMinutes ?? 60}
+                            width={customGraph.nodeW}
+                            left={node.x}
+                            top={node.y}
+                            selected={topic?.id === companionTopic?.id}
+                            onOpen={topic ? () => openInspector(topic) : undefined}
+                            onToggleSubtopic={roadmap.isOwner ? onToggleSubtopic : undefined}
+                          />
+                        );
+                      })}
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          {/* Mobile Responsive Visual Spine */}
-          <div className="space-y-6 md:hidden">
-            {roadmap.sections.map((section, sIdx) => (
-              <div key={section.id} className="space-y-3">
-                <div className="rounded-2xl bg-navy-900 p-4 text-white">
-                  <span className="rounded bg-blue-600 px-2 py-0.5 text-[10px] font-bold uppercase">
-                    {section.phaseLabel || `Phase ${sIdx + 1}`}
-                  </span>
-                  <h4 className="mt-1 font-display text-base font-bold">{section.title}</h4>
+                  </div>
                 </div>
-                <div className="ml-4 border-l-2 border-blue-300 pl-4 space-y-2.5">
-                  {section.topics.map((topic) => (
-                    <div
-                      key={topic.id}
-                      onClick={() => openInspector(topic)}
-                      className={cn(
-                        'cursor-pointer rounded-xl border-2 p-3',
-                        topicCardBorder(topic.status),
-                      )}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <StatusIcon status={topic.status} />
-                          <span className="truncate text-sm font-bold text-navy-900">
-                            {topic.title}
-                          </span>
-                        </div>
-                        <span className="text-[11px] text-slate-500 shrink-0">
-                          {formatMinutes(topic.estimatedMinutes)}
+
+                {/* Mobile Custom List */}
+                <div className="space-y-4 md:hidden">
+                  {roadmap.sections.map((section, sIdx) => (
+                    <div key={section.id} className="space-y-2.5">
+                      <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-[#0D1424]">
+                        <span className="rounded bg-blue-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                          {section.phaseLabel || `Phase ${sIdx + 1}`}
                         </span>
+                        <h4 className="mt-1 font-display text-base font-bold text-navy-900 dark:text-white">
+                          {section.title}
+                        </h4>
+                      </div>
+                      <div className="space-y-2.5 pl-3 border-l-2 border-indigo-400/60">
+                        {section.topics
+                          .filter((t) => showCompleted || t.status !== 'COMPLETED')
+                          .map((topic) => (
+                            <GraphTopicNodeCard
+                              key={topic.id}
+                              topic={topic}
+                              nodeTitle={topic.title}
+                              estimatedMinutes={topic.estimatedMinutes}
+                              onOpen={() => openInspector(topic)}
+                              onToggleSubtopic={roadmap.isOwner ? onToggleSubtopic : undefined}
+                            />
+                          ))}
                       </div>
                     </div>
                   ))}
                 </div>
+              </>
+            ) : (
+              /* STANDARD PHASE-CONTAINER BENTO FLOWCHART (Day & Night OS UI) */
+              <div className="space-y-2">
+                {/* Gradient-Border Hero Header */}
+                <div className="rounded-2xl bg-gradient-to-r from-blue-500/40 via-indigo-500/40 to-violet-500/40 p-[1.5px] shadow-soft">
+                  <div className="flex flex-col justify-between gap-3 rounded-[14px] bg-white/95 px-5 py-3.5 dark:bg-[#0E1526]/95 sm:flex-row sm:items-center">
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                        Learning Roadmap &bull; {roadmap.category}
+                      </p>
+                      <h3 className="mt-0.5 font-display text-base font-extrabold text-navy-900 dark:text-white truncate sm:text-lg">
+                        {roadmap.title}
+                      </h3>
+                      <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+                        {roadmap.progress.percentage}% Complete &bull;{' '}
+                        {roadmap.progress.completedTopics} / {roadmap.progress.totalTopics} Topics
+                        {totalEstimatedMinutes > 0
+                          ? ` • ${formatMinutes(totalActualMinutes)} / ${formatMinutes(totalEstimatedMinutes)} Done`
+                          : ''}
+                      </p>
+                    </div>
+                    <div className="w-full sm:w-44 shrink-0">
+                      <div className="mb-1 flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                        <span>Progress</span>
+                        <span className="text-navy-900 dark:text-white">
+                          {roadmap.progress.percentage}%
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-blue-500 via-indigo-500 to-violet-500 transition-all duration-500"
+                          style={{ width: `${roadmap.progress.percentage}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Stacked Phase Container Cards with Connecting Gradient Arrows */}
+                {(() => {
+                  const splitTail = phaseStatuses.length >= 4;
+                  const trunkPhases = splitTail
+                    ? phaseStatuses.slice(0, phaseStatuses.length - 2)
+                    : phaseStatuses;
+                  const tailPhases = splitTail ? phaseStatuses.slice(-2) : [];
+
+                  const renderPhaseBox = (
+                    phase: (typeof phaseStatuses)[number],
+                    sIdx: number,
+                    compactGrid = false,
+                  ) => {
+                    const visibleTopics = showCompleted
+                      ? phase.section.topics
+                      : phase.section.topics.filter((t) => t.status !== 'COMPLETED');
+
+                    const gridColsClass = compactGrid
+                      ? 'grid-cols-1'
+                      : visibleTopics.length >= 3
+                        ? 'md:grid-cols-2 xl:grid-cols-3'
+                        : visibleTopics.length === 2
+                          ? 'md:grid-cols-2'
+                          : 'md:grid-cols-1';
+
+                    return (
+                      <div
+                        className={cn(
+                          'rounded-2xl border p-4 sm:p-5 transition-all h-full',
+                          phase.state === 'upcoming'
+                            ? 'border-slate-200/80 bg-white/80 dark:border-slate-800/80 dark:bg-[#0B111E]/90'
+                            : 'border-slate-200/90 bg-white shadow-soft dark:border-slate-700/80 dark:bg-[#0D1424]/95',
+                        )}
+                      >
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <h4 className="font-display text-xs font-extrabold uppercase tracking-wider text-navy-900 dark:text-slate-100 sm:text-sm">
+                              {phase.section.phaseLabel
+                                ? `${phase.section.phaseLabel}: `
+                                : `PHASE ${sIdx + 1}: `}
+                              {phase.section.title}
+                            </h4>
+                            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                              {phase.done}/{phase.total} Completed &bull;{' '}
+                              {formatMinutes(phase.totalMinutes)}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-3">
+                            <div className="hidden sm:block h-2 w-24 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-blue-500 to-violet-500 transition-all duration-500"
+                                style={{
+                                  width: `${Math.max(phase.pct, phase.state === 'active' ? 12 : 0)}%`,
+                                }}
+                              />
+                            </div>
+                            <span
+                              className={cn(
+                                'rounded-full border px-2.5 py-0.5 text-[11px] font-bold',
+                                phase.state === 'completed' || phase.state === 'active'
+                                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300'
+                                  : 'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400',
+                              )}
+                            >
+                              {phase.state === 'completed'
+                                ? 'Completed'
+                                : phase.state === 'active'
+                                  ? 'Active'
+                                  : 'Up Next'}
+                            </span>
+                          </div>
+                        </div>
+
+                        {visibleTopics.length === 0 ? (
+                          <p className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-400 dark:border-slate-700/80 dark:text-slate-500">
+                            {showCompleted
+                              ? 'No topics added to this phase yet.'
+                              : 'All topics in this phase are completed (toggle Show Completed to view).'}
+                          </p>
+                        ) : (
+                          <div className={cn('grid gap-3.5', gridColsClass)}>
+                            {visibleTopics.map((topic, idx) => {
+                              const origIdx = phase.section.topics.findIndex(
+                                (t) => t.id === topic.id,
+                              );
+                              const numIdx = (origIdx >= 0 ? origIdx : idx) + 1;
+                              return (
+                                <GraphTopicNodeCard
+                                  key={topic.id}
+                                  topic={topic}
+                                  nodeTitle={topic.title}
+                                  nodeDescription={topic.description}
+                                  nodeDifficulty={topic.difficulty}
+                                  nodePriority={topic.priority}
+                                  estimatedMinutes={topic.estimatedMinutes}
+                                  labelPrefix={`${sIdx + 1}.${numIdx}`}
+                                  selected={topic.id === companionTopic?.id}
+                                  onOpen={() => openInspector(topic)}
+                                  onToggleSubtopic={
+                                    roadmap.isOwner ? onToggleSubtopic : undefined
+                                  }
+                                />
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  };
+
+                  return (
+                    <>
+                      {trunkPhases.map((phase, sIdx) => (
+                        <div key={phase.section.id}>
+                          <PhaseConnectorArrow />
+                          {renderPhaseBox(phase, sIdx)}
+                        </div>
+                      ))}
+
+                      {tailPhases.length === 2 && (
+                        <div>
+                          <PhaseConnectorArrow split />
+                          <div className="grid gap-4 md:grid-cols-2">
+                            {tailPhases.map((phase, tailIdx) =>
+                              renderPhaseBox(
+                                phase,
+                                phaseStatuses.length - 2 + tailIdx,
+                                true,
+                              ),
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
-            ))}
+            )}
           </div>
+
+          {/* RIGHT: STUDY COMPANION & ZUNO AI PANEL */}
+          {companionTopic && (
+            <aside className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-soft dark:border-slate-800 dark:bg-[#0D1322] xl:sticky xl:top-20 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                    Study Companion
+                  </p>
+                  <h3 className="mt-0.5 font-display text-base font-extrabold text-navy-900 dark:text-white line-clamp-2">
+                    {companionTopic.title}
+                  </h3>
+                </div>
+                <Badge variant={statusBadgeVariant(companionTopic.status)}>
+                  {STATUS_LABELS[companionTopic.status]}
+                </Badge>
+              </div>
+
+              <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-[#121A2D]">
+                <div className="flex items-center justify-between text-xs font-semibold">
+                  <span className="text-navy-900 dark:text-slate-100">
+                    {companionTopic.subtopics.length > 0
+                      ? `Task ${companionTopic.subtopics.filter((s) => s.completed).length} of ${companionTopic.subtopics.length}`
+                      : `Topic Progress (${getTopicProgressPct(companionTopic)}%)`}
+                  </span>
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {formatMinutes(companionTopic.actualMinutes)} /{' '}
+                    {formatMinutes(companionTopic.estimatedMinutes)}
+                  </span>
+                </div>
+                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all duration-300"
+                    style={{ width: `${getTopicProgressPct(companionTopic)}%` }}
+                  />
+                </div>
+              </div>
+
+              {companionTopic.subtopics.length > 0 ? (
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    Subtopic Checklist
+                  </p>
+                  <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                    {companionTopic.subtopics.map((st) => (
+                      <button
+                        key={st.id}
+                        type="button"
+                        disabled={!roadmap.isOwner}
+                        onClick={() =>
+                          roadmap.isOwner && onToggleSubtopic(companionTopic, st.id)
+                        }
+                        className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2 text-left text-xs font-medium text-navy-900 transition hover:border-blue-400 disabled:cursor-default dark:border-slate-800 dark:bg-[#121A2D] dark:text-slate-200 dark:hover:border-blue-500/50"
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          {st.completed ? (
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                          ) : (
+                            <Circle className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                          )}
+                          <span className={cn('truncate', st.completed && 'line-through text-slate-400')}>
+                            {st.title}
+                          </span>
+                        </span>
+                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                companionTopic.description && (
+                  <p className="rounded-xl border border-slate-100 bg-slate-50/80 p-3 text-xs leading-relaxed text-slate-600 dark:border-slate-800 dark:bg-[#121A2D] dark:text-slate-300">
+                    {companionTopic.description}
+                  </p>
+                )
+              )}
+
+              {roadmap.isOwner && (
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    variant="gradient"
+                    size="sm"
+                    onClick={() => onStudyTopic(companionTopic.id)}
+                  >
+                    <Play className="h-3.5 w-3.5" />
+                    Study Session
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openInspector(companionTopic)}
+                  >
+                    Notes &amp; Node
+                  </Button>
+                </div>
+              )}
+
+              <div className="rounded-2xl bg-gradient-to-br from-blue-500 via-indigo-500 to-violet-500 p-[1.5px]">
+                <div className="rounded-[14px] bg-white p-4 dark:bg-[#10172A]">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-violet-500" />
+                    <span className="text-xs font-bold text-navy-900 dark:text-white">
+                      Zuno AI Companion
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                    {companionTopic.learningObjectives?.[0]
+                      ? `Focus: ${companionTopic.learningObjectives[0]}`
+                      : `Test your knowledge or inspect notes and resources for "${companionTopic.title}".`}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 text-[11px] flex-1"
+                      onClick={() => onQuizTopic(companionTopic.id)}
+                    >
+                      Generate Quiz
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 text-[11px] flex-1"
+                      onClick={() => openInspector(companionTopic)}
+                    >
+                      Inspect Topic
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          )}
         </div>
       )}
 

@@ -12,10 +12,11 @@ const buttonVariants = cva(
         gradient:
           'zuno-gradient-bg text-white shadow-soft hover:opacity-95 active:scale-[0.99]',
         secondary:
-          'bg-slate-100 text-navy-900 hover:bg-slate-200/80',
+          'bg-slate-100 text-navy-900 hover:bg-slate-200/80 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700',
         outline:
-          'border border-slate-200 bg-white text-navy-900 hover:bg-slate-50 hover:border-slate-300',
-        ghost: 'text-slate-600 hover:bg-slate-100 hover:text-navy-900',
+          'border border-slate-200 bg-white text-navy-900 hover:bg-slate-50 hover:border-slate-300 dark:border-slate-700/80 dark:bg-[#11192C] dark:text-slate-100 dark:hover:bg-slate-800 dark:hover:border-slate-600',
+        ghost:
+          'text-slate-600 hover:bg-slate-100 hover:text-navy-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white',
         danger: 'bg-red-600 text-white hover:bg-red-700',
       },
       size: {

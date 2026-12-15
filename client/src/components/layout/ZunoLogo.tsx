@@ -30,10 +30,10 @@ export function ZunoLogo({
       </div>
       {!compact && (
         <div className="flex flex-col leading-none">
-          <span className="font-display text-lg font-extrabold tracking-tight text-navy-900">
+          <span className="font-display text-lg font-extrabold tracking-tight text-navy-900 dark:text-white">
             ZUNO
           </span>
-          <span className="text-[10px] font-medium tracking-wide text-slate-400">
+          <span className="text-[10px] font-medium tracking-wide text-slate-400 dark:text-slate-400">
             LEARNING OS
           </span>
         </div>
