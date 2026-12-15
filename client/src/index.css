@@ -82,6 +82,14 @@ html.dark .zuno-dot-canvas {
   background-size: 20px 20px;
 }
 
+.zuno-dot-canvas:fullscreen {
+  height: 100vh;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 24px;
+}
+
 @keyframes zunoFlowDash {
   to {
     stroke-dashoffset: -28;
