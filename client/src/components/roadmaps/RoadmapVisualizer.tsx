@@ -1286,7 +1286,7 @@ export function RoadmapVisualizer({
   return (
     <div className="space-y-6">
       {/* View Switcher Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs dark:border-slate-800 dark:bg-[#0F172A]">
         <div className="flex flex-wrap items-center gap-1.5">
           {viewTabs.map((tab) => {
             const Icon = tab.icon;
@@ -1300,7 +1300,7 @@ export function RoadmapVisualizer({
                   'inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all',
                   active
                     ? 'zuno-gradient-bg text-white shadow-soft'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900',
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white',
                 )}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -1393,7 +1393,7 @@ export function RoadmapVisualizer({
                 role="switch"
                 aria-checked={showCompleted}
                 onClick={() => setShowCompleted((v) => !v)}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 <span
                   className={cn(
@@ -2524,24 +2524,24 @@ export function RoadmapVisualizer({
             return (
               <div
                 key={section.id}
-                className="w-80 shrink-0 rounded-2xl border border-slate-200 bg-white shadow-soft flex flex-col"
+                className="w-80 shrink-0 rounded-2xl border border-slate-200 bg-white shadow-soft flex flex-col dark:border-slate-800 dark:bg-[#0F172A]"
               >
-                <div className="border-b border-slate-100 p-4">
+                <div className="border-b border-slate-100 p-4 dark:border-slate-800">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
+                    <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
                       {section.phaseLabel || `Phase ${sIdx + 1}`}
                     </span>
-                    <span className="text-xs font-semibold text-slate-500">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                       {completed}/{section.topics.length}
                     </span>
                   </div>
-                  <h3 className="mt-1 font-display text-base font-bold text-navy-900">
+                  <h3 className="mt-1 font-display text-base font-bold text-navy-900 dark:text-white">
                     {section.title}
                   </h3>
                   <Progress value={pct} className="mt-2.5 h-1.5" />
                 </div>
 
-                <div className="flex-1 space-y-2.5 bg-slate-50/60 p-3">
+                <div className="flex-1 space-y-2.5 bg-slate-50/60 p-3 dark:bg-[#0B111E]">
                   {section.topics.map((topic) => (
                     <div
                       key={topic.id}
@@ -2587,35 +2587,35 @@ export function RoadmapVisualizer({
             return (
               <div
                 key={col.status}
-                className="flex flex-col rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5"
+                className="flex flex-col rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-[#0B111E]"
               >
                 <div className="mb-3 flex items-center justify-between px-1">
                   <div className="flex items-center gap-2">
                     <span className={`h-2.5 w-2.5 rounded-full ${col.dot}`} />
-                    <h4 className="text-sm font-bold text-navy-900">{col.title}</h4>
+                    <h4 className="text-sm font-bold text-navy-900 dark:text-white">{col.title}</h4>
                   </div>
                   <Badge variant="slate">{colTopics.length}</Badge>
                 </div>
 
                 <div className="space-y-2.5">
                   {colTopics.length === 0 ? (
-                    <p className="rounded-xl border border-dashed border-slate-200 bg-white/70 p-4 text-center text-xs text-slate-400">
+                    <p className="rounded-xl border border-dashed border-slate-200 bg-white/70 p-4 text-center text-xs text-slate-400 dark:border-slate-700 dark:bg-[#0F172A]/70 dark:text-slate-500">
                       No topics
                     </p>
                   ) : (
                     colTopics.map((topic) => (
                       <div
                         key={topic.id}
-                        className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs"
+                        className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-700/80 dark:bg-[#11192C]"
                       >
                         <button
                           type="button"
                           onClick={() => openInspector(topic)}
-                          className="text-left font-semibold text-sm text-navy-900 hover:text-blue-600"
+                          className="text-left font-semibold text-sm text-navy-900 hover:text-blue-600 dark:text-white dark:hover:text-blue-400"
                         >
                           {topic.title}
                         </button>
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                           {formatMinutes(topic.estimatedMinutes)} · {topic.priority}
                         </p>
                         {roadmap.isOwner && (
@@ -2679,7 +2679,10 @@ export function RoadmapVisualizer({
                 {section.topics.map((topic) => {
                   const expanded = expandedListTopicId === topic.id;
                   return (
-                    <div key={topic.id} className="p-5 transition hover:bg-slate-50/60">
+                    <div
+                      key={topic.id}
+                      className="p-5 transition hover:bg-slate-50/60 dark:hover:bg-slate-800/40"
+                    >
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <button
                           type="button"
@@ -2734,16 +2737,16 @@ export function RoadmapVisualizer({
                       </div>
 
                       {expanded && (
-                        <div className="mt-4 ml-8 space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+                        <div className="mt-4 ml-8 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-[#11192C]">
                           {topic.subtopics?.length > 0 && (
                             <div className="space-y-1.5">
-                              <p className="text-xs font-semibold uppercase text-slate-500">
+                              <p className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">
                                 Subtopics
                               </p>
                               {topic.subtopics.map((st) => (
                                 <label
                                   key={st.id}
-                                  className="flex items-center gap-2 text-sm text-slate-700"
+                                  className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200"
                                 >
                                   <input
                                     type="checkbox"
@@ -2787,7 +2790,7 @@ export function RoadmapVisualizer({
       >
         {inspectedTopic && (
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 p-3 dark:bg-[#11192C]">
               <Badge variant={statusBadgeVariant(inspectedTopic.status)}>
                 {STATUS_LABELS[inspectedTopic.status]}
               </Badge>
@@ -2853,7 +2856,7 @@ export function RoadmapVisualizer({
                   {inspectedTopic.subtopics.map((st) => (
                     <label
                       key={st.id}
-                      className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50"
+                      className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/60"
                     >
                       <input
                         type="checkbox"
@@ -2919,7 +2922,7 @@ export function RoadmapVisualizer({
                     </div>
                   </div>
                 ) : (
-                  <p className="mt-1.5 whitespace-pre-wrap rounded-xl bg-slate-50 p-3 text-sm text-slate-600">
+                  <p className="mt-1.5 whitespace-pre-wrap rounded-xl bg-slate-50 p-3 text-sm text-slate-600 dark:bg-[#11192C] dark:text-slate-300">
                     {inspectedTopic.notes || 'No personal notes yet.'}
                   </p>
                 )}
@@ -2935,7 +2938,7 @@ export function RoadmapVisualizer({
                   {inspectedTopic.resources.map((res) => (
                     <div
                       key={res.id}
-                      className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
+                      className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-[#11192C]"
                     >
                       <div className="min-w-0">
                         <p className="truncate font-semibold text-navy-900">{res.title}</p>

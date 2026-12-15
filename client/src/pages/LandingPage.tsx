@@ -449,7 +449,7 @@ export function LandingPage() {
           </p>
           <div className="mt-7 flex justify-center gap-3">
             <Link to="/register">
-              <Button className="bg-white text-navy-900 hover:bg-blue-50" size="lg">
+              <Button className="!bg-white !text-navy-900 hover:!bg-blue-50" size="lg">
                 Create Free Account
               </Button>
             </Link>

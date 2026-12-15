@@ -4,13 +4,13 @@ import type { RoadmapSectionPreview } from './RoadmapCard';
 function nodeFill(status?: string) {
   switch (status) {
     case 'COMPLETED':
-      return 'border-emerald-400 bg-emerald-50 text-emerald-800';
+      return 'border-emerald-400 bg-emerald-50 text-emerald-800 dark:border-emerald-500/60 dark:bg-emerald-500/15 dark:text-emerald-200';
     case 'IN_PROGRESS':
-      return 'border-blue-500 bg-blue-50 text-blue-800';
+      return 'border-blue-500 bg-blue-50 text-blue-800 dark:border-blue-500/70 dark:bg-blue-500/20 dark:text-blue-200';
     case 'ON_HOLD':
-      return 'border-amber-400 bg-amber-50 text-amber-800';
+      return 'border-amber-400 bg-amber-50 text-amber-800 dark:border-amber-500/60 dark:bg-amber-500/15 dark:text-amber-200';
     default:
-      return 'border-slate-300 bg-white text-navy-900';
+      return 'border-slate-300 bg-white text-navy-900 dark:border-slate-700 dark:bg-[#11192C] dark:text-slate-100';
   }
 }
 
@@ -42,14 +42,14 @@ export function RoadmapMiniDiagram({
 
   if (visibleSections.length === 0) {
     return (
-      <div className="flex h-28 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-[radial-gradient(#CBD5E1_1px,transparent_1px)] [background-size:12px_12px] text-xs text-slate-400">
+      <div className="flex h-28 items-center justify-center rounded-xl border border-dashed border-slate-200 zuno-dot-canvas text-xs text-slate-400 dark:border-slate-700">
         Empty visual map — open editor to add phases
       </div>
     );
   }
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50/70 bg-[radial-gradient(#CBD5E1_1px,transparent_1px)] [background-size:12px_12px] p-3">
+    <div className="relative overflow-hidden rounded-xl border border-slate-200/80 zuno-dot-canvas p-3 dark:border-slate-800">
       {/* Horizontal Phase Spine */}
       <div className="relative flex items-start justify-between gap-2">
         {/* Connecting SVG spine behind phase nodes */}
