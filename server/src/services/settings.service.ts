@@ -1,0 +1,93 @@
+import type { UpdatePreferencesInput, UpdateUsernameInput } from '@zuno/shared';
+import { prisma } from '../db/prisma.js';
+import { verifySecretArgon2id } from '../utils/crypto.js';
+import { ConflictError, UnauthorizedError } from '../utils/errors.js';
+
+export async function getUserPreferences(userId: string) {
+  const existing = await prisma.userPreferences.findUnique({
+    where: { userId },
+  });
+  if (existing) return existing;
+
+  return prisma.userPreferences.create({
+    data: { userId },
+  });
+}
+
+export async function updateUserPreferences(
+  userId: string,
+  input: UpdatePreferencesInput,
+) {
+  return prisma.userPreferences.upsert({
+    where: { userId },
+    create: {
+      userId,
+      ...(input.dailyGoalMinutes !== undefined
+        ? { dailyGoalMinutes: input.dailyGoalMinutes }
+        : {}),
+      ...(input.preferredDifficulty !== undefined
+        ? { preferredDifficulty: input.preferredDifficulty }
+        : {}),
+      ...(input.learningStyle !== undefined
+        ? { learningStyle: input.learningStyle }
+        : {}),
+      ...(input.showAiPanel !== undefined ? { showAiPanel: input.showAiPanel } : {}),
+      ...(input.compactSidebar !== undefined
+        ? { compactSidebar: input.compactSidebar }
+        : {}),
+    },
+    update: {
+      ...(input.dailyGoalMinutes !== undefined
+        ? { dailyGoalMinutes: input.dailyGoalMinutes }
+        : {}),
+      ...(input.preferredDifficulty !== undefined
+        ? { preferredDifficulty: input.preferredDifficulty }
+        : {}),
+      ...(input.learningStyle !== undefined
+        ? { learningStyle: input.learningStyle }
+        : {}),
+      ...(input.showAiPanel !== undefined ? { showAiPanel: input.showAiPanel } : {}),
+      ...(input.compactSidebar !== undefined
+        ? { compactSidebar: input.compactSidebar }
+        : {}),
+    },
+  });
+}
+
+export async function updateUsername(userId: string, input: UpdateUsernameInput) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, passwordHash: true, usernameLower: true },
+  });
+
+  if (!user || !verifySecretArgon2id(input.currentPassword, user.passwordHash)) {
+    throw new UnauthorizedError('Current password is incorrect');
+  }
+
+  const nextUsername = input.username.trim();
+  const nextLower = nextUsername.toLowerCase();
+
+  if (nextLower !== user.usernameLower) {
+    const conflict = await prisma.user.findUnique({
+      where: { usernameLower: nextLower },
+      select: { id: true },
+    });
+    if (conflict) {
+      throw new ConflictError('That username is already taken');
+    }
+  }
+
+  return prisma.user.update({
+    where: { id: userId },
+    data: {
+      username: nextUsername,
+      usernameLower: nextLower,
+    },
+    select: {
+      id: true,
+      username: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+}

@@ -1,0 +1,1491 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import type { Difficulty, GeneratedRoadmap, ResourceType } from '@zuno/shared';
+import {
+  AlertTriangle,
+  BarChart2,
+  BookmarkPlus,
+  BookOpen,
+  CalendarClock,
+  CheckCircle2,
+  MessageSquare,
+  Search,
+  Send,
+  Sparkles,
+  Trash2,
+  Wand2,
+  XCircle,
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { RoadmapPreviewEditor } from '../components/roadmaps/RoadmapPreviewEditor';
+import type { RoadmapListItem } from '../components/roadmaps/RoadmapCard';
+import { Badge } from '../components/ui/badge';
+import { Button } from '../components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
+import { Input, Label, Select, Textarea } from '../components/ui/input';
+import { useToast } from '../hooks/useToast';
+import { apiRequest } from '../lib/api';
+import { queryClient } from '../lib/queryClient';
+import { RESOURCE_TYPE_LABELS, cn } from '../lib/utils';
+
+type AiTab =
+  | 'generate'
+  | 'improve'
+  | 'analyst'
+  | 'planner'
+  | 'quiz'
+  | 'mentor'
+  | 'resources';
+
+const tabs: Array<{ id: AiTab; label: string; icon: typeof Sparkles }> = [
+  { id: 'generate', label: 'Roadmap Generator', icon: Sparkles },
+  { id: 'improve', label: 'Roadmap Improver', icon: Wand2 },
+  { id: 'analyst', label: 'Progress Analyst', icon: BarChart2 },
+  { id: 'planner', label: 'AI Study Planner', icon: CalendarClock },
+  { id: 'quiz', label: 'Knowledge Tester', icon: BookOpen },
+  { id: 'mentor', label: 'Learning Mentor', icon: MessageSquare },
+  { id: 'resources', label: 'Resource Finder', icon: Search },
+];
+
+export function AiWorkspacePage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
+  const initialTab = (searchParams.get('tab') as AiTab) || 'generate';
+  const [activeTab, setActiveTab] = useState<AiTab>(
+    tabs.some((t) => t.id === initialTab) ? initialTab : 'generate',
+  );
+
+  useEffect(() => {
+    const t = searchParams.get('tab') as AiTab | null;
+    if (t && tabs.some((item) => item.id === t)) {
+      setActiveTab(t);
+    }
+  }, [searchParams]);
+
+  const selectTab = (tab: AiTab) => {
+    setActiveTab(tab);
+    setSearchParams({ tab }, { replace: true });
+  };
+
+  const statusQuery = useQuery({
+    queryKey: ['ai', 'status'],
+    queryFn: () =>
+      apiRequest<{
+        configured: boolean;
+        model: string;
+        dailyLimit: number;
+      }>('/ai/status'),
+  });
+
+  const roadmapsQuery = useQuery({
+    queryKey: ['roadmaps', 'mine'],
+    queryFn: () => apiRequest<{ items: RoadmapListItem[] }>('/roadmaps?scope=mine&limit=50'),
+  });
+  const roadmaps = roadmapsQuery.data?.items || [];
+
+  // A. Generator State
+  const [genPrompt, setGenPrompt] = useState('');
+  const [genSubject, setGenSubject] = useState('');
+  const [genLevel, setGenLevel] = useState<Difficulty>('BEGINNER');
+  const [genGoal, setGenGoal] = useState('');
+  const [genDailyMins, setGenDailyMins] = useState(90);
+  const [genDurationDays, setGenDurationDays] = useState(60);
+  const [genTech, setGenTech] = useState('');
+  const [genPrefs, setGenPrefs] = useState('');
+  const [generatedDraft, setGeneratedDraft] = useState<GeneratedRoadmap | null>(null);
+
+  const generateMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<{ draft: GeneratedRoadmap }>('/ai/generate-roadmap', {
+        method: 'POST',
+        body: JSON.stringify({
+          prompt: genPrompt,
+          subject: genSubject || undefined,
+          currentLevel: genLevel,
+          learningGoal: genGoal || undefined,
+          dailyStudyMinutes: genDailyMins,
+          targetDurationDays: genDurationDays,
+          preferredTechnologies: genTech || undefined,
+          learningPreferences: genPrefs || undefined,
+        }),
+      }),
+    onSuccess: (res) => {
+      setGeneratedDraft(res.draft);
+      toast({ variant: 'success', title: 'Roadmap draft generated! Review below.' });
+    },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Roadmap generation failed',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
+  });
+
+  const saveDraftMutation = useMutation({
+    mutationFn: (draft: GeneratedRoadmap) =>
+      apiRequest<{ id: string }>('/ai/save-roadmap', {
+        method: 'POST',
+        body: JSON.stringify(draft),
+      }),
+    onSuccess: (saved) => {
+      toast({ variant: 'success', title: 'Roadmap saved to your workspace!' });
+      setGeneratedDraft(null);
+      queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
+      queryClient.invalidateQueries({ queryKey: ['analytics'] });
+      navigate(`/roadmaps/${saved.id}`);
+    },
+  });
+
+  // B. Improver State
+  const [improveRoadmapId, setImproveRoadmapId] = useState(
+    searchParams.get('roadmapId') || '',
+  );
+  const [improvePreset, setImprovePreset] = useState('EXPAND');
+  const [improveInstruction, setImproveInstruction] = useState(
+    'Expand missing practical topics and strengthen the project milestones.',
+  );
+  const [improveProposal, setImproveProposal] = useState<{
+    summary: string;
+    rationale: string[];
+    proposedRoadmap: GeneratedRoadmap;
+  } | null>(null);
+
+  const improveMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<{
+        proposal: {
+          summary: string;
+          rationale: string[];
+          proposedRoadmap: GeneratedRoadmap;
+        };
+      }>('/ai/improve-roadmap', {
+        method: 'POST',
+        body: JSON.stringify({
+          roadmapId: improveRoadmapId,
+          preset: improvePreset,
+          instruction: improveInstruction,
+        }),
+      }),
+    onSuccess: (res) => {
+      setImproveProposal(res.proposal);
+      toast({ variant: 'success', title: 'Improvement proposal ready' });
+    },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Improvement failed',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
+  });
+
+  // C. Progress Analyst State
+  const [analystDays, setAnalystDays] = useState(30);
+  const [analystRoadmapId, setAnalystRoadmapId] = useState('');
+  const [analysisResult, setAnalysisResult] = useState<{
+    analysis: {
+      headline: string;
+      consistencyScore: number;
+      summary: string;
+      strengths: string[];
+      delayedOrWeakAreas: string[];
+      inactiveRoadmaps: string[];
+      recommendations: Array<{ title: string; action: string; priority: string }>;
+      weeklySummary: string;
+    };
+    snapshot: {
+      overview: Record<string, unknown>;
+    };
+  } | null>(null);
+
+  const analyzeMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<NonNullable<typeof analysisResult>>('/ai/analyze-progress', {
+        method: 'POST',
+        body: JSON.stringify({
+          roadmapId: analystRoadmapId || undefined,
+          days: analystDays,
+        }),
+      }),
+    onSuccess: (res) => setAnalysisResult(res),
+    onError: (err) =>
+      toast({
+        variant: 'error',
+        title: 'Analysis failed',
+        description: err instanceof Error ? err.message : undefined,
+      }),
+  });
+
+  // D. AI Study Planner State
+  const [planRoadmapId, setPlanRoadmapId] = useState('');
+  const [planDays, setPlanDays] = useState(7);
+  const [planDailyMins, setPlanDailyMins] = useState(90);
+  const [planFocusNotes, setPlanFocusNotes] = useState('');
+  const [planDraft, setPlanDraft] = useState<{
+    title: string;
+    strategySummary: string;
+    items: Array<{
+      dayOffset: number;
+      topicId?: string | null;
+      topicTitle: string;
+      plannedMinutes: number;
+      focusNotes: string;
+    }>;
+  } | null>(null);
+
+  const aiPlanMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<{ draft: NonNullable<typeof planDraft>; startDate: string }>(
+        '/ai/create-study-plan',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            roadmapId: planRoadmapId || undefined,
+            days: planDays,
+            dailyStudyMinutes: planDailyMins,
+            focusNotes: planFocusNotes || undefined,
+          }),
+        },
+      ),
+    onSuccess: (res) => {
+      setPlanDraft(res.draft);
+      toast({ variant: 'success', title: 'Study schedule drafted!' });
+    },
+    onError: (err) =>
+      toast({
+        variant: 'error',
+        title: 'Could not generate study plan',
+        description: err instanceof Error ? err.message : undefined,
+      }),
+  });
+
+  const savePlanMutation = useMutation({
+    mutationFn: () => {
+      if (!planDraft) throw new Error('No draft');
+      const start = new Date();
+      start.setHours(9, 0, 0, 0);
+      const end = new Date(start);
+      end.setDate(end.getDate() + planDays);
+
+      return apiRequest('/study-plans', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: planDraft.title,
+          roadmapId: planRoadmapId || null,
+          startDate: start.toISOString(),
+          endDate: end.toISOString(),
+          notes: planDraft.strategySummary,
+          items: planDraft.items.map((item) => {
+            const d = new Date(start);
+            d.setDate(d.getDate() + item.dayOffset);
+            return {
+              topicId: item.topicId || null,
+              title: item.topicTitle,
+              scheduledDate: d.toISOString(),
+              plannedMinutes: item.plannedMinutes,
+              notes: item.focusNotes,
+            };
+          }),
+        }),
+      });
+    },
+    onSuccess: () => {
+      toast({ variant: 'success', title: 'Study plan saved to Study Planner!' });
+      setPlanDraft(null);
+      queryClient.invalidateQueries({ queryKey: ['study-plans'] });
+      navigate('/planner');
+    },
+  });
+
+  // E. Quiz Tester State
+  const [quizTopicTitle, setQuizTopicTitle] = useState('');
+  const [quizTopicId, setQuizTopicId] = useState(searchParams.get('topicId') || '');
+  const [quizRoadmapId, setQuizRoadmapId] = useState('');
+  const [quizDifficulty, setQuizDifficulty] = useState<Difficulty>('INTERMEDIATE');
+  const [quizCount, setQuizCount] = useState(5);
+  const [activeQuiz, setActiveQuiz] = useState<{
+    id: string;
+    title: string;
+    questions: Array<{
+      id: string;
+      questionType: string;
+      prompt: string;
+      options: string[];
+    }>;
+  } | null>(null);
+  const [quizAnswers, setQuizAnswers] = useState<Record<string, string>>({});
+  const [quizResult, setQuizResult] = useState<{
+    attempt: { score: number; totalQuestions: number; percentage: number };
+    evaluated: Array<{
+      questionId: string;
+      prompt: string;
+      userAnswer: string;
+      correctAnswer: string;
+      isCorrect: boolean;
+      explanation: string;
+      conceptTag: string;
+    }>;
+    weakAreas: string[];
+  } | null>(null);
+
+  const quizzesQuery = useQuery({
+    queryKey: ['ai', 'quizzes'],
+    queryFn: () =>
+      apiRequest<
+        Array<{
+          id: string;
+          title: string;
+          difficulty: string;
+          questions: Array<{
+            id: string;
+            questionType: string;
+            prompt: string;
+            options: string[];
+          }>;
+          attempts: Array<{ percentage: number; score: number; totalQuestions: number }>;
+        }>
+      >('/ai/quizzes'),
+    enabled: activeTab === 'quiz',
+  });
+
+  const generateQuizMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<{ quiz: NonNullable<typeof activeQuiz> }>('/ai/generate-quiz', {
+        method: 'POST',
+        body: JSON.stringify({
+          roadmapId: quizRoadmapId || undefined,
+          topicId: quizTopicId || undefined,
+          topicTitle: quizTopicTitle || undefined,
+          difficulty: quizDifficulty,
+          questionCount: quizCount,
+        }),
+      }),
+    onSuccess: (res) => {
+      setActiveQuiz(res.quiz);
+      setQuizAnswers({});
+      setQuizResult(null);
+      queryClient.invalidateQueries({ queryKey: ['ai', 'quizzes'] });
+    },
+    onError: (err) =>
+      toast({
+        variant: 'error',
+        title: 'Quiz generation failed',
+        description: err instanceof Error ? err.message : undefined,
+      }),
+  });
+
+  const submitQuizMutation = useMutation({
+    mutationFn: () => {
+      if (!activeQuiz) throw new Error('No active quiz');
+      return apiRequest<NonNullable<typeof quizResult>>(
+        `/ai/quizzes/${activeQuiz.id}/submit`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            answers: activeQuiz.questions.map((q) => ({
+              questionId: q.id,
+              answer: quizAnswers[q.id] || '',
+            })),
+          }),
+        },
+      );
+    },
+    onSuccess: (res) => {
+      setQuizResult(res);
+      queryClient.invalidateQueries({ queryKey: ['ai', 'quizzes'] });
+      queryClient.invalidateQueries({ queryKey: ['analytics'] });
+    },
+  });
+
+  // F. Mentor Chat State
+  const [selectedConvId, setSelectedConvId] = useState<string | undefined>(undefined);
+  const [chatRoadmapId, setChatRoadmapId] = useState<string>('');
+  const [chatInput, setChatInput] = useState(searchParams.get('prompt') || '');
+
+  const conversationsQuery = useQuery({
+    queryKey: ['ai', 'conversations'],
+    queryFn: () =>
+      apiRequest<
+        Array<{
+          id: string;
+          title: string;
+          updatedAt: string;
+          roadmap?: { id: string; title: string } | null;
+        }>
+      >('/ai/conversations'),
+    enabled: activeTab === 'mentor',
+  });
+
+  const activeConvQuery = useQuery({
+    queryKey: ['ai', 'conversation', selectedConvId],
+    queryFn: () =>
+      apiRequest<{
+        id: string;
+        title: string;
+        messages: Array<{ id: string; role: 'USER' | 'ASSISTANT'; content: string }>;
+      }>(`/ai/conversations/${selectedConvId}`),
+    enabled: activeTab === 'mentor' && Boolean(selectedConvId),
+  });
+
+  const chatMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<{
+        conversationId: string;
+        userMessage: { id: string; role: 'USER'; content: string };
+        assistantMessage: { id: string; role: 'ASSISTANT'; content: string };
+      }>('/ai/chat', {
+        method: 'POST',
+        body: JSON.stringify({
+          conversationId: selectedConvId,
+          roadmapId: chatRoadmapId || null,
+          message: chatInput,
+        }),
+      }),
+    onSuccess: (res) => {
+      setChatInput('');
+      setSelectedConvId(res.conversationId);
+      queryClient.invalidateQueries({ queryKey: ['ai', 'conversations'] });
+      queryClient.invalidateQueries({ queryKey: ['ai', 'conversation', res.conversationId] });
+    },
+    onError: (err) =>
+      toast({
+        variant: 'error',
+        title: 'Chat failed',
+        description: err instanceof Error ? err.message : undefined,
+      }),
+  });
+
+  const deleteConvMutation = useMutation({
+    mutationFn: (convId: string) =>
+      apiRequest(`/ai/conversations/${convId}`, { method: 'DELETE' }),
+    onSuccess: (_d, convId) => {
+      if (selectedConvId === convId) setSelectedConvId(undefined);
+      queryClient.invalidateQueries({ queryKey: ['ai', 'conversations'] });
+    },
+  });
+
+  // G. Resource Finder State
+  const [resQuery, setResQuery] = useState('');
+  const [foundResources, setFoundResources] = useState<{
+    topic: string;
+    verificationNotice: string;
+    resources: Array<{
+      title: string;
+      type: ResourceType;
+      url?: string | null;
+      searchHint: string;
+      description: string;
+      whyUseful: string;
+      verified: false;
+    }>;
+  } | null>(null);
+
+  const findResourcesMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<{ result: NonNullable<typeof foundResources> }>('/ai/find-resources', {
+        method: 'POST',
+        body: JSON.stringify({ query: resQuery }),
+      }),
+    onSuccess: (res) => setFoundResources(res.result),
+    onError: (err) =>
+      toast({
+        variant: 'error',
+        title: 'Resource search failed',
+        description: err instanceof Error ? err.message : undefined,
+      }),
+  });
+
+  const saveFoundResourceMutation = useMutation({
+    mutationFn: (r: NonNullable<typeof foundResources>['resources'][number]) =>
+      apiRequest('/resources', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: r.title,
+          url: r.url || null,
+          description: `${r.description}\nSearch hint: ${r.searchHint}`,
+          type: r.type,
+          notes: r.whyUseful,
+          verified: false,
+        }),
+      }),
+    onSuccess: () => {
+      toast({ variant: 'success', title: 'Saved to Resource Library' });
+      queryClient.invalidateQueries({ queryKey: ['resources'] });
+    },
+  });
+
+  const aiConfigured = statusQuery.data?.configured ?? true;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="text-2xl font-bold text-navy-900">Zuno AI Workspace</h2>
+          <p className="text-sm text-slate-500">
+            Generate structured roadmaps, analyze real progress, plan study weeks, and
+            test your mastery.
+          </p>
+        </div>
+        {statusQuery.data && (
+          <Badge variant={aiConfigured ? 'violet' : 'amber'}>
+            Model: {statusQuery.data.model} · Daily limit: {statusQuery.data.dailyLimit}
+          </Badge>
+        )}
+      </div>
+
+      {!aiConfigured && (
+        <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+          <div>
+            <p className="font-semibold">GEMINI_API_KEY is not configured</p>
+            <p className="mt-0.5 text-xs text-amber-800">
+              Zuno AI makes server-side Gemini requests and never fabricates AI responses.
+              Add a valid <code>GEMINI_API_KEY</code> to your <code>.env</code> file and
+              restart the backend server to enable live AI generation.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Horizontal Tab Bar */}
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => selectTab(tab.id)}
+              className={cn(
+                'inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all',
+                active
+                  ? 'border-blue-600 bg-blue-600 text-white shadow-soft'
+                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-navy-900',
+              )}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* TAB A: AI Roadmap Generator */}
+      {activeTab === 'generate' && (
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>AI Roadmap Generator</CardTitle>
+              <CardDescription>
+                Describe your goal in natural language. Zuno AI generates a structured
+                JSON curriculum for you to review and edit before saving.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  generateMutation.mutate();
+                }}
+                className="space-y-4"
+              >
+                <div>
+                  <Label htmlFor="ai-prompt">What do you want to learn?</Label>
+                  <Textarea
+                    id="ai-prompt"
+                    required
+                    value={genPrompt}
+                    onChange={(e) => setGenPrompt(e.target.value)}
+                    placeholder="e.g. Create a complete Machine Learning roadmap from beginner to advanced level. My goal is to become an ML Engineer. I can study 2 hours every day."
+                  />
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <div>
+                    <Label htmlFor="ai-sub">Subject (optional)</Label>
+                    <Input
+                      id="ai-sub"
+                      value={genSubject}
+                      onChange={(e) => setGenSubject(e.target.value)}
+                      placeholder="e.g. Machine Learning"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="ai-lvl">Current Skill Level</Label>
+                    <Select
+                      id="ai-lvl"
+                      value={genLevel}
+                      onChange={(e) => setGenLevel(e.target.value as Difficulty)}
+                    >
+                      <option value="BEGINNER">Beginner</option>
+                      <option value="INTERMEDIATE">Intermediate</option>
+                      <option value="ADVANCED">Advanced</option>
+                      <option value="EXPERT">Expert</option>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="ai-goal">Target Goal (optional)</Label>
+                    <Input
+                      id="ai-goal"
+                      value={genGoal}
+                      onChange={(e) => setGenGoal(e.target.value)}
+                      placeholder="e.g. ML Engineer"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-4">
+                  <div>
+                    <Label htmlFor="ai-mins">Daily Minutes</Label>
+                    <Input
+                      id="ai-mins"
+                      type="number"
+                      min={15}
+                      value={genDailyMins}
+                      onChange={(e) => setGenDailyMins(Number(e.target.value) || 60)}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="ai-days">Target Days</Label>
+                    <Input
+                      id="ai-days"
+                      type="number"
+                      min={7}
+                      value={genDurationDays}
+                      onChange={(e) => setGenDurationDays(Number(e.target.value) || 60)}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="ai-tech">Preferred Technologies</Label>
+                    <Input
+                      id="ai-tech"
+                      value={genTech}
+                      onChange={(e) => setGenTech(e.target.value)}
+                      placeholder="Python, PyTorch, SQL"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="ai-pref">Learning Style</Label>
+                    <Input
+                      id="ai-pref"
+                      value={genPrefs}
+                      onChange={(e) => setGenPrefs(e.target.value)}
+                      placeholder="Project-heavy"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end">
+                  <Button
+                    type="submit"
+                    variant="gradient"
+                    loading={generateMutation.isPending}
+                    disabled={genPrompt.trim().length < 8}
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    Generate Structured Roadmap
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+
+          {generatedDraft && (
+            <RoadmapPreviewEditor
+              draft={generatedDraft}
+              onChange={setGeneratedDraft}
+              onSave={() => saveDraftMutation.mutate(generatedDraft)}
+              onRegenerate={() => generateMutation.mutate()}
+              onCancel={() => setGeneratedDraft(null)}
+              saving={saveDraftMutation.isPending}
+              regenerating={generateMutation.isPending}
+            />
+          )}
+        </div>
+      )}
+
+      {/* TAB B: AI Roadmap Improver */}
+      {activeTab === 'improve' && (
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>AI Roadmap Improver</CardTitle>
+              <CardDescription>
+                Propose structural upgrades to an existing roadmap. Your original roadmap
+                will never be overwritten automatically.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="imp-rm">Select Roadmap</Label>
+                  <Select
+                    id="imp-rm"
+                    value={improveRoadmapId}
+                    onChange={(e) => setImproveRoadmapId(e.target.value)}
+                  >
+                    <option value="">Choose a roadmap...</option>
+                    {roadmaps.map((rm) => (
+                      <option key={rm.id} value={rm.id}>
+                        {rm.title} ({rm.progress.percentage}%)
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="imp-preset">Optimization Goal</Label>
+                  <Select
+                    id="imp-preset"
+                    value={improvePreset}
+                    onChange={(e) => setImprovePreset(e.target.value)}
+                  >
+                    <option value="EXPAND">Expand this roadmap</option>
+                    <option value="ADD_MISSING_TOPICS">Add missing topics</option>
+                    <option value="REORGANIZE_PHASES">Reorganize learning phases</option>
+                    <option value="BEGINNER_FRIENDLY">Make it beginner-friendly</option>
+                    <option value="INDUSTRY_ORIENTED">Make it industry-oriented</option>
+                    <option value="ADVANCED_CONCEPTS">Add advanced concepts</option>
+                    <option value="REDUCE_DURATION">Reduce learning duration</option>
+                    <option value="CUSTOM">Custom instruction</option>
+                  </Select>
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="imp-inst">Specific Instructions</Label>
+                <Textarea
+                  id="imp-inst"
+                  value={improveInstruction}
+                  onChange={(e) => setImproveInstruction(e.target.value)}
+                />
+              </div>
+
+              <div className="flex justify-end">
+                <Button
+                  variant="gradient"
+                  disabled={!improveRoadmapId}
+                  loading={improveMutation.isPending}
+                  onClick={() => improveMutation.mutate()}
+                >
+                  <Wand2 className="h-4 w-4" />
+                  Analyze &amp; Propose Improvements
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {improveProposal && (
+            <div className="space-y-4">
+              <Card className="border-violet-200 bg-violet-50/40">
+                <CardContent className="p-5">
+                  <p className="text-sm font-bold text-navy-900">
+                    AI Improvement Summary
+                  </p>
+                  <p className="mt-1 text-sm text-slate-700">{improveProposal.summary}</p>
+                  {improveProposal.rationale.length > 0 && (
+                    <ul className="mt-3 list-disc pl-5 text-xs text-slate-600 space-y-1">
+                      {improveProposal.rationale.map((r, i) => (
+                        <li key={i}>{r}</li>
+                      ))}
+                    </ul>
+                  )}
+                </CardContent>
+              </Card>
+
+              <RoadmapPreviewEditor
+                draft={improveProposal.proposedRoadmap}
+                onChange={(next) =>
+                  setImproveProposal({ ...improveProposal, proposedRoadmap: next })
+                }
+                onSave={() => saveDraftMutation.mutate(improveProposal.proposedRoadmap)}
+                onCancel={() => setImproveProposal(null)}
+                saving={saveDraftMutation.isPending}
+              />
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB C: AI Progress Analyst */}
+      {activeTab === 'analyst' && (
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>AI Progress Analyst</CardTitle>
+              <CardDescription>
+                Evaluates your real database records—completed topics, study sessions,
+                streaks, and inactive roadmaps—without fabricating metrics.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-wrap items-end gap-4">
+              <div className="w-full sm:w-64">
+                <Label htmlFor="an-rm">Scope</Label>
+                <Select
+                  id="an-rm"
+                  value={analystRoadmapId}
+                  onChange={(e) => setAnalystRoadmapId(e.target.value)}
+                >
+                  <option value="">All My Roadmaps</option>
+                  {roadmaps.map((rm) => (
+                    <option key={rm.id} value={rm.id}>
+                      {rm.title}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div className="w-full sm:w-44">
+                <Label htmlFor="an-days">Window</Label>
+                <Select
+                  id="an-days"
+                  value={analystDays}
+                  onChange={(e) => setAnalystDays(Number(e.target.value))}
+                >
+                  <option value={7}>Last 7 days</option>
+                  <option value={30}>Last 30 days</option>
+                  <option value={90}>Last 90 days</option>
+                </Select>
+              </div>
+              <Button
+                variant="gradient"
+                loading={analyzeMutation.isPending}
+                onClick={() => analyzeMutation.mutate()}
+              >
+                <BarChart2 className="h-4 w-4" />
+                Run Progress Analysis
+              </Button>
+            </CardContent>
+          </Card>
+
+          {analysisResult && (
+            <div className="grid gap-6 lg:grid-cols-3">
+              <Card className="lg:col-span-2">
+                <CardHeader>
+                  <div className="flex items-center justify-between gap-2">
+                    <CardTitle>{analysisResult.analysis.headline}</CardTitle>
+                    <Badge variant="blue">
+                      Consistency: {analysisResult.analysis.consistencyScore}/100
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-5 text-sm">
+                  <p className="text-slate-700 leading-relaxed">
+                    {analysisResult.analysis.summary}
+                  </p>
+                  <div className="rounded-xl bg-slate-50 p-4">
+                    <p className="font-semibold text-navy-900">Weekly Summary</p>
+                    <p className="mt-1 text-slate-600">
+                      {analysisResult.analysis.weeklySummary}
+                    </p>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <p className="font-semibold text-emerald-700">Strengths</p>
+                      <ul className="mt-2 list-disc pl-4 space-y-1 text-slate-600">
+                        {analysisResult.analysis.strengths.map((s, i) => (
+                          <li key={i}>{s}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div>
+                      <p className="font-semibold text-amber-700">
+                        Delayed / Weak Areas
+                      </p>
+                      <ul className="mt-2 list-disc pl-4 space-y-1 text-slate-600">
+                        {analysisResult.analysis.delayedOrWeakAreas.map((w, i) => (
+                          <li key={i}>{w}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Recommended Next Actions</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {analysisResult.analysis.recommendations.map((rec, i) => (
+                    <div key={i} className="rounded-xl border border-slate-200 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-sm font-semibold text-navy-900">{rec.title}</p>
+                        <Badge variant="violet">{rec.priority}</Badge>
+                      </div>
+                      <p className="mt-1 text-xs text-slate-600">{rec.action}</p>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB D: AI Study Planner */}
+      {activeTab === 'planner' && (
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>AI Study Planner</CardTitle>
+              <CardDescription>
+                Generate a daily schedule from your pending roadmap topics and save it
+                directly into your Study Planner.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <Label htmlFor="pl-rm">Roadmap (optional)</Label>
+                  <Select
+                    id="pl-rm"
+                    value={planRoadmapId}
+                    onChange={(e) => setPlanRoadmapId(e.target.value)}
+                  >
+                    <option value="">All active roadmaps</option>
+                    {roadmaps.map((rm) => (
+                      <option key={rm.id} value={rm.id}>
+                        {rm.title}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="pl-days">Schedule Days</Label>
+                  <Input
+                    id="pl-days"
+                    type="number"
+                    min={1}
+                    max={14}
+                    value={planDays}
+                    onChange={(e) => setPlanDays(Number(e.target.value) || 7)}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="pl-mins">Daily Study Minutes</Label>
+                  <Input
+                    id="pl-mins"
+                    type="number"
+                    min={15}
+                    max={720}
+                    value={planDailyMins}
+                    onChange={(e) => setPlanDailyMins(Number(e.target.value) || 90)}
+                  />
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="pl-notes">Focus Preferences</Label>
+                <Input
+                  id="pl-notes"
+                  value={planFocusNotes}
+                  onChange={(e) => setPlanFocusNotes(e.target.value)}
+                  placeholder="e.g. Prioritize hands-on coding exercises on weekends"
+                />
+              </div>
+              <div className="flex justify-end">
+                <Button
+                  variant="gradient"
+                  loading={aiPlanMutation.isPending}
+                  onClick={() => aiPlanMutation.mutate()}
+                >
+                  <CalendarClock className="h-4 w-4" />
+                  Generate Study Schedule
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {planDraft && (
+            <Card className="border-blue-200">
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <CardTitle>{planDraft.title}</CardTitle>
+                    <CardDescription>{planDraft.strategySummary}</CardDescription>
+                  </div>
+                  <Button
+                    variant="gradient"
+                    loading={savePlanMutation.isPending}
+                    onClick={() => savePlanMutation.mutate()}
+                  >
+                    Save to Study Planner
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-2.5">
+                {planDraft.items.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
+                  >
+                    <div>
+                      <span className="text-xs font-bold text-blue-600">
+                        Day {item.dayOffset + 1}
+                      </span>
+                      <p className="text-sm font-semibold text-navy-900">
+                        {item.topicTitle}
+                      </p>
+                      {item.focusNotes && (
+                        <p className="text-xs text-slate-500">{item.focusNotes}</p>
+                      )}
+                    </div>
+                    <Badge variant="slate">{item.plannedMinutes} mins</Badge>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+
+      {/* TAB E: AI Knowledge Tester */}
+      {activeTab === 'quiz' && (
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>AI Knowledge Tester</CardTitle>
+              <CardDescription>
+                Generate custom quizzes with multiple-choice, true/false, and short-answer
+                questions. Attempts and weak areas are saved automatically.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-4">
+                <div className="sm:col-span-2">
+                  <Label htmlFor="qz-title">Topic or Concept</Label>
+                  <Input
+                    id="qz-title"
+                    value={quizTopicTitle}
+                    onChange={(e) => setQuizTopicTitle(e.target.value)}
+                    placeholder="e.g. React Hooks & Reconciliation, SQL Indexes"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="qz-rm">Or Roadmap Context</Label>
+                  <Select
+                    id="qz-rm"
+                    value={quizRoadmapId}
+                    onChange={(e) => setQuizRoadmapId(e.target.value)}
+                  >
+                    <option value="">None</option>
+                    {roadmaps.map((rm) => (
+                      <option key={rm.id} value={rm.id}>
+                        {rm.title}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="qz-diff">Difficulty</Label>
+                  <Select
+                    id="qz-diff"
+                    value={quizDifficulty}
+                    onChange={(e) => setQuizDifficulty(e.target.value as Difficulty)}
+                  >
+                    <option value="BEGINNER">Beginner</option>
+                    <option value="INTERMEDIATE">Intermediate</option>
+                    <option value="ADVANCED">Advanced</option>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="qz-count" className="mb-0">
+                    Questions:
+                  </Label>
+                  <Input
+                    id="qz-count"
+                    type="number"
+                    min={3}
+                    max={15}
+                    value={quizCount}
+                    onChange={(e) => setQuizCount(Number(e.target.value) || 5)}
+                    className="w-20"
+                  />
+                </div>
+                <Button
+                  variant="gradient"
+                  loading={generateQuizMutation.isPending}
+                  onClick={() => generateQuizMutation.mutate()}
+                  disabled={!quizTopicTitle.trim() && !quizTopicId && !quizRoadmapId}
+                >
+                  <BookOpen className="h-4 w-4" />
+                  Generate Quiz
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {activeQuiz && (
+            <Card className="border-blue-200">
+              <CardHeader>
+                <CardTitle>{activeQuiz.title}</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {activeQuiz.questions.map((q, idx) => (
+                  <div
+                    key={q.id}
+                    className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4 space-y-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-blue-600">
+                        Question {idx + 1} · {q.questionType.replace('_', ' ')}
+                      </span>
+                    </div>
+                    <p className="text-sm font-semibold text-navy-900">{q.prompt}</p>
+
+                    {q.options && q.options.length > 0 ? (
+                      <div className="space-y-2">
+                        {q.options.map((opt) => (
+                          <label
+                            key={opt}
+                            className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm hover:border-blue-300"
+                          >
+                            <input
+                              type="radio"
+                              name={q.id}
+                              value={opt}
+                              checked={quizAnswers[q.id] === opt}
+                              onChange={(e) =>
+                                setQuizAnswers((prev) => ({
+                                  ...prev,
+                                  [q.id]: e.target.value,
+                                }))
+                              }
+                            />
+                            <span>{opt}</span>
+                          </label>
+                        ))}
+                      </div>
+                    ) : (
+                      <Input
+                        value={quizAnswers[q.id] || ''}
+                        onChange={(e) =>
+                          setQuizAnswers((prev) => ({
+                            ...prev,
+                            [q.id]: e.target.value,
+                          }))
+                        }
+                        placeholder="Type your concise answer..."
+                        className="bg-white"
+                      />
+                    )}
+                  </div>
+                ))}
+
+                <div className="flex justify-end">
+                  <Button
+                    variant="gradient"
+                    loading={submitQuizMutation.isPending}
+                    onClick={() => submitQuizMutation.mutate()}
+                  >
+                    Submit &amp; Grade Quiz
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {quizResult && (
+            <Card className="border-emerald-200">
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle>
+                    Score: {quizResult.attempt.score} /{' '}
+                    {quizResult.attempt.totalQuestions} ({quizResult.attempt.percentage}
+                    %)
+                  </CardTitle>
+                  {quizResult.weakAreas.length > 0 && (
+                    <Badge variant="amber">
+                      Review: {quizResult.weakAreas.join(', ')}
+                    </Badge>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {quizResult.evaluated.map((ev) => (
+                  <div
+                    key={ev.questionId}
+                    className={cn(
+                      'rounded-xl border p-4 text-sm',
+                      ev.isCorrect
+                        ? 'border-emerald-200 bg-emerald-50/50'
+                        : 'border-red-200 bg-red-50/50',
+                    )}
+                  >
+                    <div className="flex items-center gap-2 font-semibold text-navy-900">
+                      {ev.isCorrect ? (
+                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                      ) : (
+                        <XCircle className="h-4 w-4 text-red-600" />
+                      )}
+                      <span>{ev.prompt}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-600">
+                      Your answer: <strong>{ev.userAnswer || '(blank)'}</strong> ·
+                      Expected: <strong>{ev.correctAnswer}</strong>
+                    </p>
+                    <p className="mt-1.5 text-xs text-slate-700">{ev.explanation}</p>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+
+          {quizzesQuery.data && quizzesQuery.data.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Previous Quizzes</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {quizzesQuery.data.map((qz) => (
+                  <div
+                    key={qz.id}
+                    className="flex items-center justify-between rounded-xl border border-slate-200 p-3 text-sm"
+                  >
+                    <div>
+                      <p className="font-semibold text-navy-900">{qz.title}</p>
+                      <p className="text-xs text-slate-500">
+                        {qz.questions.length} questions ·{' '}
+                        {qz.attempts[0]
+                          ? `Last score: ${qz.attempts[0].percentage}%`
+                          : 'Not attempted yet'}
+                      </p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setActiveQuiz(qz);
+                        setQuizResult(null);
+                        setQuizAnswers({});
+                      }}
+                    >
+                      Retake
+                    </Button>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+
+      {/* TAB F: AI Learning Mentor */}
+      {activeTab === 'mentor' && (
+        <div className="grid gap-6 lg:grid-cols-4">
+          <Card className="lg:col-span-1">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base">Conversations</CardTitle>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSelectedConvId(undefined)}
+                >
+                  New
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {(conversationsQuery.data || []).length === 0 ? (
+                <p className="text-xs text-slate-500">No saved conversations yet.</p>
+              ) : (
+                conversationsQuery.data?.map((conv) => (
+                  <div
+                    key={conv.id}
+                    className={cn(
+                      'flex items-center justify-between rounded-xl border px-3 py-2 text-xs transition',
+                      selectedConvId === conv.id
+                        ? 'border-blue-300 bg-blue-50 text-blue-800'
+                        : 'border-slate-200 hover:bg-slate-50',
+                    )}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSelectedConvId(conv.id)}
+                      className="flex-1 truncate text-left font-medium"
+                    >
+                      {conv.title}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteConvMutation.mutate(conv.id)}
+                      aria-label="Delete conversation"
+                      className="ml-2 text-slate-400 hover:text-red-600"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="flex flex-col lg:col-span-3 min-h-[520px]">
+            <CardHeader className="border-b border-slate-100">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <CardTitle className="text-base">Zuno AI Learning Mentor</CardTitle>
+                  <CardDescription>
+                    Ask for explanations, examples, debugging help, or study guidance.
+                  </CardDescription>
+                </div>
+                <Select
+                  value={chatRoadmapId}
+                  onChange={(e) => setChatRoadmapId(e.target.value)}
+                  className="w-60 text-xs"
+                  aria-label="Roadmap context"
+                >
+                  <option value="">General Learning Context</option>
+                  {roadmaps.map((rm) => (
+                    <option key={rm.id} value={rm.id}>
+                      Context: {rm.title}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            </CardHeader>
+
+            <CardContent className="flex flex-1 flex-col justify-between p-5">
+              <div className="flex-1 space-y-4 overflow-y-auto max-h-[400px] pr-1">
+                {!activeConvQuery.data?.messages?.length ? (
+                  <div className="py-12 text-center text-sm text-slate-500">
+                    Start a conversation below—Zuno AI uses your selected roadmap context
+                    to tailor every response.
+                  </div>
+                ) : (
+                  activeConvQuery.data.messages.map((m) => (
+                    <div
+                      key={m.id}
+                      className={cn(
+                        'rounded-2xl px-4 py-3 text-sm whitespace-pre-wrap leading-relaxed',
+                        m.role === 'USER'
+                          ? 'ml-12 bg-blue-600 text-white'
+                          : 'mr-12 border border-slate-200 bg-slate-50 text-navy-900',
+                      )}
+                    >
+                      {m.content}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (chatInput.trim()) chatMutation.mutate();
+                }}
+                className="mt-4 flex gap-2 border-t border-slate-100 pt-4"
+              >
+                <Input
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  placeholder="Ask Zuno AI to explain a concept or recommend what to revise..."
+                  disabled={chatMutation.isPending}
+                />
+                <Button
+                  type="submit"
+                  variant="gradient"
+                  loading={chatMutation.isPending}
+                  disabled={!chatInput.trim()}
+                >
+                  <Send className="h-4 w-4" />
+                  Send
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* TAB G: AI Resource Finder */}
+      {activeTab === 'resources' && (
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>AI Resource Finder</CardTitle>
+              <CardDescription>
+                Discover official documentation, video courses, GitHub repos, and practice
+                platforms. Suggestions without live link verification are explicitly marked
+                unverified.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  findResourcesMutation.mutate();
+                }}
+                className="flex flex-col gap-3 sm:flex-row"
+              >
+                <Input
+                  value={resQuery}
+                  onChange={(e) => setResQuery(e.target.value)}
+                  placeholder="e.g. Distributed Systems consensus algorithms, PostgreSQL indexing"
+                  className="flex-1"
+                />
+                <Button
+                  type="submit"
+                  variant="gradient"
+                  loading={findResourcesMutation.isPending}
+                  disabled={resQuery.trim().length < 2}
+                >
+                  <Search className="h-4 w-4" />
+                  Find Resources
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          {foundResources && (
+            <div className="space-y-4">
+              <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                <span>{foundResources.verificationNotice}</span>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                {foundResources.resources.map((res, idx) => (
+                  <Card key={idx}>
+                    <CardContent className="p-5 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <Badge variant="blue">
+                          {RESOURCE_TYPE_LABELS[res.type] || res.type}
+                        </Badge>
+                        <Badge variant="amber">Unverified AI Suggestion</Badge>
+                      </div>
+                      <h4 className="font-bold text-navy-900">{res.title}</h4>
+                      <p className="text-xs text-slate-600">{res.description}</p>
+                      <p className="text-xs text-slate-500">
+                        <strong>Why useful:</strong> {res.whyUseful}
+                      </p>
+                      <p className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700">
+                        <strong>Search hint:</strong> {res.searchHint}
+                      </p>
+                      <div className="pt-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => saveFoundResourceMutation.mutate(res)}
+                        >
+                          <BookmarkPlus className="h-3.5 w-3.5" />
+                          Save to Library
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

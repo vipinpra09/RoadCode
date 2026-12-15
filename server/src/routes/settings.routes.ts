@@ -1,0 +1,49 @@
+import { updatePreferencesSchema, updateUsernameSchema } from '@zuno/shared';
+import { Router } from 'express';
+import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
+import { requireCsrf } from '../middleware/csrf.js';
+import { validateBody } from '../middleware/validate.js';
+import {
+  getUserPreferences,
+  updateUsername,
+  updateUserPreferences,
+} from '../services/settings.service.js';
+
+export const settingsRouter = Router();
+
+settingsRouter.use(requireAuth, requireCsrf);
+
+settingsRouter.get('/preferences', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const prefs = await getUserPreferences(req.user!.id);
+    res.json({ success: true, data: prefs });
+  } catch (err) {
+    next(err);
+  }
+});
+
+settingsRouter.put(
+  '/preferences',
+  validateBody(updatePreferencesSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const prefs = await updateUserPreferences(req.user!.id, req.body);
+      res.json({ success: true, data: prefs });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+settingsRouter.put(
+  '/username',
+  validateBody(updateUsernameSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const user = await updateUsername(req.user!.id, req.body);
+      res.json({ success: true, data: { user } });
+    } catch (err) {
+      next(err);
+    }
+  },
+);

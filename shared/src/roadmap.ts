@@ -1,0 +1,103 @@
+import { z } from 'zod';
+
+export const DifficultyEnum = z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'EXPERT']);
+export const PriorityEnum = z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']);
+export const TopicStatusEnum = z.enum(['NOT_STARTED', 'IN_PROGRESS', 'COMPLETED', 'ON_HOLD']);
+export const VisibilityEnum = z.enum(['PRIVATE', 'PUBLIC']);
+export const RoadmapStatusEnum = z.enum(['ACTIVE', 'COMPLETED', 'PAUSED', 'ARCHIVED']);
+
+export type Difficulty = z.infer<typeof DifficultyEnum>;
+export type Priority = z.infer<typeof PriorityEnum>;
+export type TopicStatus = z.infer<typeof TopicStatusEnum>;
+export type Visibility = z.infer<typeof VisibilityEnum>;
+export type RoadmapStatus = z.infer<typeof RoadmapStatusEnum>;
+
+export const subtopicSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().trim().min(1).max(200),
+  completed: z.boolean().default(false),
+});
+
+export type SubtopicItem = z.infer<typeof subtopicSchema>;
+
+export const createRoadmapSchema = z.object({
+  title: z.string().trim().min(2, 'Title must be at least 2 characters').max(140),
+  description: z.string().trim().max(2000).optional().default(''),
+  category: z.string().trim().min(1, 'Category is required').max(60),
+  difficulty: DifficultyEnum.default('BEGINNER'),
+  targetDurationDays: z.number().int().min(1).max(1825).optional().nullable(),
+  targetCompletionDate: z.string().datetime().optional().nullable(),
+  dailyStudyMinutes: z.number().int().min(10).max(960).optional().nullable(),
+  visibility: VisibilityEnum.default('PRIVATE'),
+  status: RoadmapStatusEnum.default('ACTIVE'),
+});
+
+export const updateRoadmapSchema = createRoadmapSchema.partial();
+
+export const createSectionSchema = z.object({
+  title: z.string().trim().min(1, 'Section title is required').max(140),
+  description: z.string().trim().max(1000).optional().default(''),
+  phaseLabel: z.string().trim().max(60).optional().nullable(),
+  orderIndex: z.number().int().min(0).optional(),
+});
+
+export const updateSectionSchema = createSectionSchema.partial();
+
+export const reorderSectionsSchema = z.object({
+  roadmapId: z.string().uuid(),
+  sectionIds: z.array(z.string().uuid()).min(1),
+});
+
+export const createTopicSchema = z.object({
+  title: z.string().trim().min(1, 'Topic title is required').max(180),
+  description: z.string().trim().max(3000).optional().default(''),
+  notes: z.string().max(20000).optional().default(''),
+  learningObjectives: z.array(z.string().trim().min(1).max(300)).max(20).optional().default([]),
+  subtopics: z.array(subtopicSchema).max(50).optional().default([]),
+  prerequisites: z.array(z.string().trim().min(1).max(200)).max(20).optional().default([]),
+  difficulty: DifficultyEnum.default('BEGINNER'),
+  priority: PriorityEnum.default('MEDIUM'),
+  estimatedMinutes: z.number().int().min(5).max(10000).default(60),
+  actualMinutes: z.number().int().min(0).max(100000).default(0),
+  status: TopicStatusEnum.default('NOT_STARTED'),
+  orderIndex: z.number().int().min(0).optional(),
+});
+
+export const updateTopicSchema = createTopicSchema.partial().extend({
+  sectionId: z.string().uuid().optional(),
+});
+
+export const updateTopicStatusSchema = z.object({
+  status: TopicStatusEnum,
+});
+
+export const reorderTopicsSchema = z.object({
+  roadmapId: z.string().uuid(),
+  items: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        sectionId: z.string().uuid(),
+        orderIndex: z.number().int().min(0),
+      }),
+    )
+    .min(1),
+});
+
+export type CreateRoadmapInput = z.infer<typeof createRoadmapSchema>;
+export type UpdateRoadmapInput = z.infer<typeof updateRoadmapSchema>;
+export type CreateSectionInput = z.infer<typeof createSectionSchema>;
+export type UpdateSectionInput = z.infer<typeof updateSectionSchema>;
+export type CreateTopicInput = z.infer<typeof createTopicSchema>;
+export type UpdateTopicInput = z.infer<typeof updateTopicSchema>;
+
+export interface RoadmapProgressSummary {
+  totalTopics: number;
+  completedTopics: number;
+  inProgressTopics: number;
+  onHoldTopics: number;
+  notStartedTopics: number;
+  percentage: number;
+  totalEstimatedMinutes: number;
+  totalActualMinutes: number;
+}

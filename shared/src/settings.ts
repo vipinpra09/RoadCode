@@ -1,0 +1,21 @@
+import { z } from 'zod';
+import { usernameSchema } from './auth.js';
+
+export const analyticsRangeSchema = z.enum(['7d', '30d', '90d', 'all']).default('30d');
+export type AnalyticsRange = z.infer<typeof analyticsRangeSchema>;
+
+export const updatePreferencesSchema = z.object({
+  dailyGoalMinutes: z.number().int().min(10).max(720).optional(),
+  preferredDifficulty: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'EXPERT']).optional(),
+  learningStyle: z.string().trim().max(120).optional(),
+  showAiPanel: z.boolean().optional(),
+  compactSidebar: z.boolean().optional(),
+});
+
+export const updateUsernameSchema = z.object({
+  username: usernameSchema,
+  currentPassword: z.string().min(1, 'Current password is required to change username'),
+});
+
+export type UpdatePreferencesInput = z.infer<typeof updatePreferencesSchema>;
+export type UpdateUsernameInput = z.infer<typeof updateUsernameSchema>;

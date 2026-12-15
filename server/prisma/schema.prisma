@@ -1,0 +1,374 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  EXPERT
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum TopicStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  ON_HOLD
+}
+
+enum Visibility {
+  PRIVATE
+  PUBLIC
+}
+
+enum RoadmapStatus {
+  ACTIVE
+  COMPLETED
+  PAUSED
+  ARCHIVED
+}
+
+enum ResourceType {
+  DOCUMENTATION
+  YOUTUBE
+  COURSE
+  ARTICLE
+  GITHUB
+  BOOK
+  OTHER
+}
+
+enum QuestionType {
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+  SHORT_ANSWER
+}
+
+enum ChatRole {
+  USER
+  ASSISTANT
+}
+
+model User {
+  id            String   @id @default(uuid()) @db.Uuid
+  username      String   @db.VarChar(20)
+  usernameLower String   @unique @db.VarChar(20)
+  passwordHash  String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  sessions      Session[]
+  recoveryCodes RecoveryCode[]
+  preferences   UserPreferences?
+  roadmaps      Roadmap[]
+  topics        Topic[]
+  resources     Resource[]
+  studySessions StudySession[]
+  studyPlans    StudyPlan[]
+  quizzes       Quiz[]
+  quizAttempts  QuizAttempt[]
+  conversations ChatConversation[]
+
+  @@index([createdAt])
+}
+
+model Session {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  csrfToken String
+  userAgent String?   @db.VarChar(500)
+  ipAddress String?   @db.VarChar(100)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model RecoveryCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model UserPreferences {
+  id                  String     @id @default(uuid()) @db.Uuid
+  userId              String     @unique @db.Uuid
+  dailyGoalMinutes    Int        @default(60)
+  preferredDifficulty Difficulty @default(INTERMEDIATE)
+  learningStyle       String     @default("Balanced theory and hands-on projects") @db.VarChar(120)
+  showAiPanel         Boolean    @default(true)
+  compactSidebar      Boolean    @default(false)
+  aiRequestsToday     Int        @default(0)
+  aiRequestsResetAt   DateTime   @default(now())
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Roadmap {
+  id                   String        @id @default(uuid()) @db.Uuid
+  userId               String        @db.Uuid
+  title                String        @db.VarChar(140)
+  description          String        @default("")
+  category             String        @db.VarChar(60)
+  difficulty           Difficulty    @default(BEGINNER)
+  targetDurationDays   Int?
+  targetCompletionDate DateTime?
+  dailyStudyMinutes    Int?
+  visibility           Visibility    @default(PRIVATE)
+  status               RoadmapStatus @default(ACTIVE)
+  lastActivityAt       DateTime      @default(now())
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sections      Section[]
+  topics        Topic[]
+  resources     Resource[]
+  studySessions StudySession[]
+  studyPlans    StudyPlan[]
+  quizzes       Quiz[]
+  conversations ChatConversation[]
+
+  @@index([userId])
+  @@index([visibility, status])
+  @@index([category])
+}
+
+model Section {
+  id          String   @id @default(uuid()) @db.Uuid
+  roadmapId   String   @db.Uuid
+  title       String   @db.VarChar(140)
+  description String   @default("")
+  phaseLabel  String?  @db.VarChar(60)
+  orderIndex  Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  roadmap Roadmap @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+  topics  Topic[]
+
+  @@index([roadmapId, orderIndex])
+}
+
+model Topic {
+  id                 String      @id @default(uuid()) @db.Uuid
+  sectionId          String      @db.Uuid
+  roadmapId          String      @db.Uuid
+  userId             String      @db.Uuid
+  title              String      @db.VarChar(180)
+  description        String      @default("")
+  notes              String      @default("")
+  learningObjectives Json        @default("[]")
+  subtopics          Json        @default("[]")
+  prerequisites      Json        @default("[]")
+  difficulty         Difficulty  @default(BEGINNER)
+  priority           Priority    @default(MEDIUM)
+  estimatedMinutes   Int         @default(60)
+  actualMinutes      Int         @default(0)
+  status             TopicStatus @default(NOT_STARTED)
+  orderIndex         Int         @default(0)
+  startedAt          DateTime?
+  completedAt        DateTime?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  section       Section         @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  roadmap       Roadmap         @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resources     Resource[]
+  studySessions StudySession[]
+  studyPlanItems StudyPlanItem[]
+  quizzes       Quiz[]
+
+  @@index([sectionId, orderIndex])
+  @@index([roadmapId, status])
+  @@index([userId, status])
+}
+
+model Resource {
+  id          String       @id @default(uuid()) @db.Uuid
+  userId      String       @db.Uuid
+  roadmapId   String?      @db.Uuid
+  topicId     String?      @db.Uuid
+  title       String       @db.VarChar(200)
+  url         String?      @db.VarChar(1000)
+  description String       @default("")
+  type        ResourceType @default(OTHER)
+  notes       String       @default("")
+  verified    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roadmap Roadmap? @relation(fields: [roadmapId], references: [id], onDelete: SetNull)
+  topic   Topic?   @relation(fields: [topicId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([roadmapId])
+  @@index([topicId])
+}
+
+model StudySession {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @db.Uuid
+  roadmapId       String?   @db.Uuid
+  topicId         String?   @db.Uuid
+  startedAt       DateTime  @default(now())
+  endedAt         DateTime?
+  durationMinutes Int       @default(0)
+  notes           String    @default("")
+  completed       Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roadmap Roadmap? @relation(fields: [roadmapId], references: [id], onDelete: SetNull)
+  topic   Topic?   @relation(fields: [topicId], references: [id], onDelete: SetNull)
+
+  @@index([userId, startedAt])
+  @@index([topicId])
+}
+
+model StudyPlan {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  roadmapId String?  @db.Uuid
+  title     String   @db.VarChar(140)
+  startDate DateTime
+  endDate   DateTime
+  notes     String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roadmap Roadmap?        @relation(fields: [roadmapId], references: [id], onDelete: SetNull)
+  items   StudyPlanItem[]
+
+  @@index([userId, startDate])
+}
+
+model StudyPlanItem {
+  id            String   @id @default(uuid()) @db.Uuid
+  studyPlanId   String   @db.Uuid
+  topicId       String?  @db.Uuid
+  title         String   @db.VarChar(200)
+  scheduledDate DateTime
+  plannedMinutes Int     @default(60)
+  completed     Boolean  @default(false)
+  missed        Boolean  @default(false)
+  notes         String   @default("")
+  orderIndex    Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  studyPlan StudyPlan @relation(fields: [studyPlanId], references: [id], onDelete: Cascade)
+  topic     Topic?    @relation(fields: [topicId], references: [id], onDelete: SetNull)
+
+  @@index([studyPlanId, scheduledDate])
+}
+
+model Quiz {
+  id         String     @id @default(uuid()) @db.Uuid
+  userId     String     @db.Uuid
+  roadmapId  String?    @db.Uuid
+  topicId    String?    @db.Uuid
+  title      String     @db.VarChar(160)
+  difficulty Difficulty @default(INTERMEDIATE)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roadmap   Roadmap?       @relation(fields: [roadmapId], references: [id], onDelete: SetNull)
+  topic     Topic?         @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  questions QuizQuestion[]
+  attempts  QuizAttempt[]
+
+  @@index([userId, createdAt])
+}
+
+model QuizQuestion {
+  id            String       @id @default(uuid()) @db.Uuid
+  quizId        String       @db.Uuid
+  questionType  QuestionType
+  prompt        String
+  options       Json         @default("[]")
+  correctAnswer String
+  explanation   String
+  conceptTag    String       @default("Core Concept") @db.VarChar(100)
+  orderIndex    Int          @default(0)
+
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@index([quizId, orderIndex])
+}
+
+model QuizAttempt {
+  id             String   @id @default(uuid()) @db.Uuid
+  quizId         String   @db.Uuid
+  userId         String   @db.Uuid
+  score          Int
+  totalQuestions Int
+  percentage     Int
+  answers        Json     @default("[]")
+  weakAreas      Json     @default("[]")
+  completedAt    DateTime @default(now())
+
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, completedAt])
+  @@index([quizId])
+}
+
+model ChatConversation {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  roadmapId String?  @db.Uuid
+  title     String   @db.VarChar(140)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roadmap  Roadmap?      @relation(fields: [roadmapId], references: [id], onDelete: SetNull)
+  messages ChatMessage[]
+
+  @@index([userId, updatedAt])
+}
+
+model ChatMessage {
+  id             String   @id @default(uuid()) @db.Uuid
+  conversationId String   @db.Uuid
+  role           ChatRole
+  content        String
+  createdAt      DateTime @default(now())
+
+  conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}

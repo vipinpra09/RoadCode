@@ -1,0 +1,1005 @@
+import crypto from 'node:crypto';
+import {
+  foundResourcesResponseSchema,
+  generatedQuizSchema,
+  generatedRoadmapSchema,
+  generatedStudyPlanSchema,
+  improvedRoadmapResponseSchema,
+  progressAnalysisResponseSchema,
+  type GeneratedRoadmap,
+} from '@zuno/shared';
+import type { z } from 'zod';
+import { env } from '../config/env.js';
+import { logger } from '../config/logger.js';
+import { prisma } from '../db/prisma.js';
+import {
+  AppError,
+  ForbiddenError,
+  NotFoundError,
+  ServiceUnavailableError,
+} from '../utils/errors.js';
+import { calculateRoadmapProgress } from '../utils/progress.js';
+import {
+  getAnalyticsActivity,
+  getAnalyticsOverview,
+  getAnalyticsRoadmaps,
+} from './analytics.service.js';
+
+interface CacheEntry<T> {
+  value: T;
+  expiresAt: number;
+}
+
+const aiResponseCache = new Map<string, CacheEntry<unknown>>();
+const CACHE_TTL_MS = 10 * 60 * 1000;
+
+function getCached<T>(key: string): T | null {
+  const entry = aiResponseCache.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    aiResponseCache.delete(key);
+    return null;
+  }
+  return entry.value as T;
+}
+
+function setCached<T>(key: string, value: T): void {
+  if (aiResponseCache.size > 200) {
+    const firstKey = aiResponseCache.keys().next().value;
+    if (firstKey) aiResponseCache.delete(firstKey);
+  }
+  aiResponseCache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
+}
+
+function makeCacheKey(userId: string, operation: string, payload: unknown): string {
+  return crypto
+    .createHash('sha256')
+    .update(JSON.stringify({ userId, operation, model: env.geminiModel, payload }))
+    .digest('hex');
+}
+
+async function consumeAiQuota(userId: string): Promise<{ remaining: number; limit: number }> {
+  const now = new Date();
+  const prefs = await prisma.userPreferences.upsert({
+    where: { userId },
+    create: {
+      userId,
+      aiRequestsToday: 0,
+      aiRequestsResetAt: now,
+    },
+    update: {},
+  });
+
+  const resetDate = new Date(prefs.aiRequestsResetAt);
+  const sameUtcDay =
+    resetDate.getUTCFullYear() === now.getUTCFullYear() &&
+    resetDate.getUTCMonth() === now.getUTCMonth() &&
+    resetDate.getUTCDate() === now.getUTCDate();
+
+  const currentCount = sameUtcDay ? prefs.aiRequestsToday : 0;
+
+  if (currentCount >= env.aiDailyRequestLimit) {
+    throw new AppError(
+      `Daily Zuno AI limit (${env.aiDailyRequestLimit} requests) reached. Please try again tomorrow.`,
+      429,
+      'AI_DAILY_LIMIT_REACHED',
+    );
+  }
+
+  await prisma.userPreferences.update({
+    where: { userId },
+    data: {
+      aiRequestsToday: currentCount + 1,
+      ...(sameUtcDay ? {} : { aiRequestsResetAt: now }),
+    },
+  });
+
+  return {
+    remaining: env.aiDailyRequestLimit - (currentCount + 1),
+    limit: env.aiDailyRequestLimit,
+  };
+}
+
+function ensureGeminiConfigured(): string {
+  if (!env.geminiApiKey || !env.geminiApiKey.trim()) {
+    throw new ServiceUnavailableError(
+      'Zuno AI requires a server-side GEMINI_API_KEY. Set GEMINI_API_KEY in your .env file and restart the backend.',
+      'AI_NOT_CONFIGURED',
+    );
+  }
+  return env.geminiApiKey.trim();
+}
+
+function extractJsonText(rawText: string): string {
+  const trimmed = rawText.trim();
+  if (trimmed.startsWith('```')) {
+    return trimmed.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  }
+  return trimmed;
+}
+
+export async function callGemini(opts: {
+  systemInstruction: string;
+  userPrompt: string;
+  expectJson: boolean;
+  temperature?: number;
+}): Promise<string> {
+  const apiKey = ensureGeminiConfigured();
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    env.geminiModel,
+  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const body = {
+    systemInstruction: {
+      parts: [{ text: opts.systemInstruction }],
+    },
+    contents: [
+      {
+        role: 'user',
+        parts: [{ text: opts.userPrompt }],
+      },
+    ],
+    generationConfig: {
+      temperature: opts.temperature ?? 0.4,
+      maxOutputTokens: env.aiMaxOutputTokens,
+      ...(opts.expectJson ? { responseMimeType: 'application/json' } : {}),
+    },
+  };
+
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(45000),
+    });
+  } catch (err) {
+    logger.error({ err }, 'Gemini network error');
+    throw new ServiceUnavailableError(
+      'Unable to reach Gemini AI service right now. Please try again shortly.',
+      'AI_PROVIDER_UNREACHABLE',
+    );
+  }
+
+  if (!response.ok) {
+    const errorBody = await response.text().catch(() => '');
+    logger.warn({ status: response.status, errorBody }, 'Gemini API error response');
+
+    if (response.status === 429) {
+      throw new AppError(
+        'Gemini AI provider rate limit reached. Please wait a moment and try again.',
+        429,
+        'AI_PROVIDER_RATE_LIMIT',
+      );
+    }
+    if (response.status === 401 || response.status === 403) {
+      throw new ServiceUnavailableError(
+        'Gemini API key was rejected by the provider. Verify GEMINI_API_KEY in server configuration.',
+        'AI_AUTH_FAILED',
+      );
+    }
+    throw new ServiceUnavailableError(
+      `Gemini AI returned status ${response.status}. Please try again.`,
+      'AI_PROVIDER_ERROR',
+    );
+  }
+
+  const json = (await response.json()) as {
+    candidates?: Array<{
+      content?: { parts?: Array<{ text?: string }> };
+    }>;
+  };
+
+  const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) {
+    throw new ServiceUnavailableError(
+      'Gemini AI returned an empty response. Please refine your prompt and retry.',
+      'AI_EMPTY_RESPONSE',
+    );
+  }
+
+  return text;
+}
+
+export async function callGeminiStructured<T>(
+  schema: z.ZodSchema<T>,
+  opts: { systemInstruction: string; userPrompt: string; temperature?: number },
+): Promise<T> {
+  const raw = await callGemini({
+    ...opts,
+    expectJson: true,
+  });
+
+  let parsedJson: unknown;
+  try {
+    parsedJson = JSON.parse(extractJsonText(raw));
+  } catch {
+    throw new AppError(
+      'Zuno AI returned malformed JSON. Please try generating again.',
+      502,
+      'AI_INVALID_JSON',
+    );
+  }
+
+  const validated = schema.safeParse(parsedJson);
+  if (!validated.success) {
+    logger.warn({ issues: validated.error.issues }, 'AI output failed Zod validation');
+    throw new AppError(
+      'Zuno AI output did not match the required structured schema. Please try again.',
+      502,
+      'AI_SCHEMA_MISMATCH',
+      validated.error.issues,
+    );
+  }
+
+  return validated.data;
+}
+
+export function getAiStatus() {
+  return {
+    configured: Boolean(env.geminiApiKey && env.geminiApiKey.trim()),
+    model: env.geminiModel,
+    dailyLimit: env.aiDailyRequestLimit,
+    maxOutputTokens: env.aiMaxOutputTokens,
+  };
+}
+
+export async function generateRoadmapWithAi(
+  userId: string,
+  input: {
+    prompt: string;
+    subject?: string;
+    currentLevel?: string;
+    learningGoal?: string;
+    dailyStudyMinutes?: number;
+    targetDurationDays?: number;
+    preferredTechnologies?: string;
+    learningPreferences?: string;
+  },
+) {
+  const cacheKey = makeCacheKey(userId, 'generate-roadmap', input);
+  const cached = getCached<{ draft: GeneratedRoadmap; cached: boolean }>(cacheKey);
+  if (cached) {
+    return { ...cached, cached: true };
+  }
+
+  const quota = await consumeAiQuota(userId);
+
+  const systemInstruction = `You are Zuno AI, an expert curriculum architect.
+Return ONLY valid JSON matching this exact structure:
+{
+  "title": "string (concise roadmap title)",
+  "description": "string (clear overview)",
+  "category": "string (e.g. Machine Learning, Web Development, Systems Engineering)",
+  "difficulty": "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXPERT",
+  "targetDurationDays": number,
+  "dailyStudyMinutes": number,
+  "sections": [
+    {
+      "title": "string",
+      "phaseLabel": "string (e.g. Phase 1: Foundations)",
+      "description": "string",
+      "topics": [
+        {
+          "title": "string",
+          "description": "string",
+          "difficulty": "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXPERT",
+          "priority": "LOW" | "MEDIUM" | "HIGH" | "CRITICAL",
+          "estimatedMinutes": number (between 15 and 600),
+          "prerequisites": ["string"],
+          "learningObjectives": ["string"],
+          "subtopics": ["string"],
+          "recommendedResources": [
+            {
+              "title": "string",
+              "type": "DOCUMENTATION" | "YOUTUBE" | "COURSE" | "ARTICLE" | "GITHUB" | "BOOK" | "OTHER",
+              "url": null,
+              "description": "string",
+              "verified": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+CRITICAL RULE: Do NOT fabricate URLs. Set "url" to null unless it is a universally known canonical official homepage (e.g. https://react.dev or https://docs.python.org) and ALWAYS set "verified": false.`;
+
+  const userPrompt = `Design a comprehensive, practical learning roadmap for this request:
+Prompt: ${input.prompt}
+Subject: ${input.subject || 'Infer from prompt'}
+Current Skill Level: ${input.currentLevel || 'BEGINNER'}
+Learning Goal: ${input.learningGoal || 'Master the subject thoroughly'}
+Daily Study Time (minutes): ${input.dailyStudyMinutes || 90}
+Target Duration (days): ${input.targetDurationDays || 60}
+Preferred Technologies: ${input.preferredTechnologies || 'Standard modern stack'}
+Learning Preferences: ${input.learningPreferences || 'Balanced theory and projects'}
+
+Include 3 to 6 well-structured learning phases (sections), each with 3 to 6 concrete topics, subtopics, prerequisites, and clear learning objectives.`;
+
+  const draft = await callGeminiStructured(generatedRoadmapSchema, {
+    systemInstruction,
+    userPrompt,
+    temperature: 0.45,
+  });
+
+  setCached(cacheKey, { draft, cached: false });
+  return { draft, cached: false, quota };
+}
+
+export async function saveGeneratedRoadmap(userId: string, draft: GeneratedRoadmap) {
+  const existingCount = await prisma.roadmap.count({ where: { userId } });
+  if (existingCount >= env.maxRoadmapsPerUser) {
+    throw new AppError(
+      `Maximum limit of ${env.maxRoadmapsPerUser} roadmaps reached`,
+      400,
+      'ROADMAP_LIMIT_REACHED',
+    );
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const roadmap = await tx.roadmap.create({
+      data: {
+        userId,
+        title: draft.title,
+        description: draft.description,
+        category: draft.category,
+        difficulty: draft.difficulty,
+        targetDurationDays: draft.targetDurationDays,
+        dailyStudyMinutes: draft.dailyStudyMinutes,
+        visibility: 'PRIVATE',
+        status: 'ACTIVE',
+      },
+    });
+
+    for (let sIdx = 0; sIdx < draft.sections.length; sIdx++) {
+      const sec = draft.sections[sIdx];
+      const createdSection = await tx.section.create({
+        data: {
+          roadmapId: roadmap.id,
+          title: sec.title,
+          phaseLabel: sec.phaseLabel ?? `Phase ${sIdx + 1}`,
+          description: sec.description ?? '',
+          orderIndex: sIdx,
+        },
+      });
+
+      for (let tIdx = 0; tIdx < sec.topics.length; tIdx++) {
+        const top = sec.topics[tIdx];
+        const createdTopic = await tx.topic.create({
+          data: {
+            sectionId: createdSection.id,
+            roadmapId: roadmap.id,
+            userId,
+            title: top.title,
+            description: top.description ?? '',
+            learningObjectives: top.learningObjectives ?? [],
+            subtopics: (top.subtopics ?? []).map((st, idx) => ({
+              id: `st-${sIdx}-${tIdx}-${idx}-${crypto.randomBytes(3).toString('hex')}`,
+              title: st,
+              completed: false,
+            })),
+            prerequisites: top.prerequisites ?? [],
+            difficulty: top.difficulty,
+            priority: top.priority,
+            estimatedMinutes: top.estimatedMinutes,
+            status: 'NOT_STARTED',
+            orderIndex: tIdx,
+          },
+        });
+
+        for (const res of top.recommendedResources ?? []) {
+          await tx.resource.create({
+            data: {
+              userId,
+              roadmapId: roadmap.id,
+              topicId: createdTopic.id,
+              title: res.title,
+              url: res.url || null,
+              description: res.description ?? '',
+              type: res.type,
+              verified: false,
+            },
+          });
+        }
+      }
+    }
+
+    return roadmap;
+  });
+}
+
+export async function improveRoadmapWithAi(
+  userId: string,
+  input: { roadmapId: string; instruction: string; preset: string },
+) {
+  const roadmap = await prisma.roadmap.findUnique({
+    where: { id: input.roadmapId },
+    include: {
+      sections: {
+        orderBy: { orderIndex: 'asc' },
+        include: {
+          topics: { orderBy: { orderIndex: 'asc' } },
+        },
+      },
+    },
+  });
+
+  if (!roadmap) throw new NotFoundError('Roadmap not found');
+  if (roadmap.userId !== userId) throw new ForbiddenError('Access denied');
+
+  const quota = await consumeAiQuota(userId);
+
+  const compactRoadmap = {
+    title: roadmap.title,
+    description: roadmap.description,
+    category: roadmap.category,
+    difficulty: roadmap.difficulty,
+    targetDurationDays: roadmap.targetDurationDays ?? 60,
+    dailyStudyMinutes: roadmap.dailyStudyMinutes ?? 90,
+    sections: roadmap.sections.map((s) => ({
+      title: s.title,
+      phaseLabel: s.phaseLabel || 'Phase',
+      description: s.description,
+      topics: s.topics.map((t) => ({
+        title: t.title,
+        description: t.description,
+        difficulty: t.difficulty,
+        priority: t.priority,
+        estimatedMinutes: t.estimatedMinutes,
+        prerequisites: t.prerequisites,
+        learningObjectives: t.learningObjectives,
+        subtopics: Array.isArray(t.subtopics)
+          ? (t.subtopics as Array<{ title?: string } | string>).map((st) =>
+              typeof st === 'string' ? st : st.title || '',
+            )
+          : [],
+      })),
+    })),
+  };
+
+  const systemInstruction = `You are Zuno AI, a learning roadmap optimizer.
+Given an existing roadmap JSON and an improvement goal, return ONLY valid JSON:
+{
+  "summary": "string (high-level summary of improvements)",
+  "rationale": ["string (bullet points explaining changes)"],
+  "proposedRoadmap": { ...same exact schema as generatedRoadmapSchema... }
+}
+Never fabricate URLs; set recommendedResources url to null and verified to false.`;
+
+  const userPrompt = `Improvement Preset: ${input.preset}
+User Instruction: ${input.instruction}
+
+Current Roadmap JSON:
+${JSON.stringify(compactRoadmap)}`;
+
+  const proposal = await callGeminiStructured(improvedRoadmapResponseSchema, {
+    systemInstruction,
+    userPrompt,
+    temperature: 0.4,
+  });
+
+  return { proposal, quota };
+}
+
+export async function analyzeProgressWithAi(
+  userId: string,
+  input: { roadmapId?: string; days: number },
+) {
+  const [overview, activity, roadmaps] = await Promise.all([
+    getAnalyticsOverview(userId),
+    getAnalyticsActivity(userId, input.days <= 7 ? '7d' : input.days <= 30 ? '30d' : '90d'),
+    getAnalyticsRoadmaps(userId),
+  ]);
+
+  const filteredRoadmaps = input.roadmapId
+    ? roadmaps.filter((r) => r.id === input.roadmapId)
+    : roadmaps;
+
+  const quota = await consumeAiQuota(userId);
+
+  const realStatsPayload = {
+    overview: {
+      totalRoadmaps: overview.totalRoadmaps,
+      activeRoadmaps: overview.activeRoadmaps,
+      completedTopics: overview.completedTopics,
+      inProgressTopics: overview.inProgressTopics,
+      notStartedTopics: overview.notStartedTopics,
+      onHoldTopics: overview.onHoldTopics,
+      overallPercentage: overview.overallPercentage,
+      totalLearningHours: overview.totalLearningHours,
+      totalSessions: overview.totalSessions,
+      currentStreakDays: overview.currentStreakDays,
+      longestStreakDays: overview.longestStreakDays,
+      quizAveragePercentage: overview.quizAveragePercentage,
+    },
+    windowDays: activity.totalDays,
+    activeDaysInWindow: activity.activeDays,
+    consistencyPercentage: activity.consistencyPercentage,
+    roadmaps: filteredRoadmaps.map((r) => ({
+      title: r.title,
+      category: r.category,
+      status: r.status,
+      lastActivityAt: r.lastActivityAt,
+      progressPercentage: r.progress.percentage,
+      completedTopics: r.progress.completedTopics,
+      totalTopics: r.progress.totalTopics,
+    })),
+  };
+
+  const systemInstruction = `You are Zuno AI, an analytical learning coach.
+Analyze ONLY the real user metrics provided below. NEVER invent statistics, sessions, or topics that are not in the data.
+Return ONLY valid JSON:
+{
+  "headline": "string",
+  "consistencyScore": number (0-100),
+  "summary": "string",
+  "strengths": ["string"],
+  "delayedOrWeakAreas": ["string"],
+  "inactiveRoadmaps": ["string"],
+  "recommendations": [{ "title": "string", "action": "string", "priority": "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" }],
+  "weeklySummary": "string"
+}`;
+
+  const analysis = await callGeminiStructured(progressAnalysisResponseSchema, {
+    systemInstruction,
+    userPrompt: `Real user learning telemetry:\n${JSON.stringify(realStatsPayload, null, 2)}`,
+    temperature: 0.3,
+  });
+
+  return {
+    analysis,
+    snapshot: realStatsPayload,
+    quota,
+  };
+}
+
+export async function createAiStudyPlan(
+  userId: string,
+  input: {
+    roadmapId?: string;
+    days: number;
+    dailyStudyMinutes: number;
+    startDate?: string;
+    focusNotes?: string;
+  },
+) {
+  const topics = await prisma.topic.findMany({
+    where: {
+      userId,
+      ...(input.roadmapId ? { roadmapId: input.roadmapId } : {}),
+      status: { in: ['IN_PROGRESS', 'NOT_STARTED', 'ON_HOLD'] },
+    },
+    orderBy: [{ status: 'asc' }, { orderIndex: 'asc' }],
+    take: 40,
+    select: {
+      id: true,
+      title: true,
+      status: true,
+      difficulty: true,
+      priority: true,
+      estimatedMinutes: true,
+      actualMinutes: true,
+      prerequisites: true,
+      roadmap: { select: { title: true, targetCompletionDate: true } },
+    },
+  });
+
+  if (topics.length === 0) {
+    throw new AppError(
+      'You have no pending or in-progress topics to schedule. Create or add topics to a roadmap first.',
+      400,
+      'NO_PENDING_TOPICS',
+    );
+  }
+
+  const quota = await consumeAiQuota(userId);
+
+  const systemInstruction = `You are Zuno AI, a precision study planner.
+Given pending topics with IDs, durations, difficulties, and prerequisites, build a realistic ${input.days}-day study schedule respecting the user's ${input.dailyStudyMinutes} minutes/day budget.
+Return ONLY valid JSON:
+{
+  "title": "string",
+  "strategySummary": "string",
+  "items": [
+    {
+      "dayOffset": integer (0 to ${input.days - 1}),
+      "topicId": "uuid string from the input topics or null",
+      "topicTitle": "string",
+      "plannedMinutes": integer (15 to 480),
+      "focusNotes": "string"
+    }
+  ]
+}`;
+
+  const draft = await callGeminiStructured(generatedStudyPlanSchema, {
+    systemInstruction,
+    userPrompt: `Focus notes: ${input.focusNotes || 'Balanced steady progress'}
+Pending Topics:
+${JSON.stringify(topics)}`,
+    temperature: 0.35,
+  });
+
+  return {
+    draft,
+    startDate: input.startDate || new Date().toISOString(),
+    quota,
+  };
+}
+
+export async function generateQuizWithAi(
+  userId: string,
+  input: {
+    roadmapId?: string;
+    topicId?: string;
+    topicTitle?: string;
+    difficulty: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'EXPERT';
+    questionCount: number;
+  },
+) {
+  let topicContext = input.topicTitle || '';
+  let resolvedRoadmapId = input.roadmapId ?? null;
+  let resolvedTopicId = input.topicId ?? null;
+
+  if (input.topicId) {
+    const topic = await prisma.topic.findUnique({
+      where: { id: input.topicId },
+      select: {
+        id: true,
+        userId: true,
+        roadmapId: true,
+        title: true,
+        description: true,
+        learningObjectives: true,
+      },
+    });
+    if (!topic) throw new NotFoundError('Topic not found');
+    if (topic.userId !== userId) throw new ForbiddenError('Access denied');
+    resolvedRoadmapId = topic.roadmapId;
+    topicContext = `${topic.title}\nDescription: ${topic.description}\nObjectives: ${JSON.stringify(topic.learningObjectives)}`;
+  } else if (input.roadmapId) {
+    const rm = await prisma.roadmap.findUnique({
+      where: { id: input.roadmapId },
+      include: { topics: { select: { title: true }, take: 20 } },
+    });
+    if (!rm) throw new NotFoundError('Roadmap not found');
+    if (rm.userId !== userId) throw new ForbiddenError('Access denied');
+    topicContext = `${rm.title} — Topics: ${rm.topics.map((t) => t.title).join(', ')}`;
+  }
+
+  if (!topicContext.trim()) {
+    throw new AppError('Provide a topic, roadmap, or topic title for the quiz', 400);
+  }
+
+  const quota = await consumeAiQuota(userId);
+
+  const systemInstruction = `You are Zuno AI, a rigorous technical assessor.
+Generate a ${input.questionCount}-question quiz at ${input.difficulty} difficulty mixing MULTIPLE_CHOICE, TRUE_FALSE, and SHORT_ANSWER questions.
+Return ONLY valid JSON:
+{
+  "title": "string",
+  "questions": [
+    {
+      "questionType": "MULTIPLE_CHOICE" | "TRUE_FALSE" | "SHORT_ANSWER",
+      "prompt": "string",
+      "options": ["string"] (4 options for MULTIPLE_CHOICE, ["True", "False"] for TRUE_FALSE, [] for SHORT_ANSWER),
+      "correctAnswer": "string (must exactly match one option for MULTIPLE_CHOICE/TRUE_FALSE, or concise expected answer for SHORT_ANSWER)",
+      "explanation": "string",
+      "conceptTag": "string"
+    }
+  ]
+}`;
+
+  const generated = await callGeminiStructured(generatedQuizSchema, {
+    systemInstruction,
+    userPrompt: `Create a quiz covering:\n${topicContext}`,
+    temperature: 0.4,
+  });
+
+  const savedQuiz = await prisma.quiz.create({
+    data: {
+      userId,
+      roadmapId: resolvedRoadmapId,
+      topicId: resolvedTopicId,
+      title: generated.title,
+      difficulty: input.difficulty,
+      questions: {
+        create: generated.questions.map((q, idx) => ({
+          questionType: q.questionType,
+          prompt: q.prompt,
+          options: q.options,
+          correctAnswer: q.correctAnswer,
+          explanation: q.explanation,
+          conceptTag: q.conceptTag,
+          orderIndex: idx,
+        })),
+      },
+    },
+    include: {
+      questions: { orderBy: { orderIndex: 'asc' } },
+      attempts: { orderBy: { completedAt: 'desc' }, take: 5 },
+    },
+  });
+
+  return { quiz: savedQuiz, quota };
+}
+
+export async function listUserQuizzes(userId: string) {
+  return prisma.quiz.findMany({
+    where: { userId },
+    orderBy: { createdAt: 'desc' },
+    include: {
+      roadmap: { select: { id: true, title: true } },
+      topic: { select: { id: true, title: true } },
+      questions: { orderBy: { orderIndex: 'asc' } },
+      attempts: { orderBy: { completedAt: 'desc' }, take: 5 },
+    },
+  });
+}
+
+export async function submitQuizAttempt(
+  quizId: string,
+  userId: string,
+  answers: Array<{ questionId: string; answer: string }>,
+) {
+  const quiz = await prisma.quiz.findUnique({
+    where: { id: quizId },
+    include: { questions: { orderBy: { orderIndex: 'asc' } } },
+  });
+
+  if (!quiz) throw new NotFoundError('Quiz not found');
+  if (quiz.userId !== userId) throw new ForbiddenError('Access denied');
+
+  const answerMap = new Map(answers.map((a) => [a.questionId, a.answer.trim()]));
+  let score = 0;
+  const weakAreaSet = new Set<string>();
+
+  const evaluated = quiz.questions.map((q) => {
+    const userAnswer = answerMap.get(q.id) ?? '';
+    const expected = q.correctAnswer.trim().toLowerCase();
+    const actual = userAnswer.toLowerCase();
+
+    let isCorrect = false;
+    if (q.questionType === 'SHORT_ANSWER') {
+      isCorrect =
+        actual.length > 0 &&
+        (actual === expected || expected.includes(actual) || actual.includes(expected));
+    } else {
+      isCorrect = actual === expected;
+    }
+
+    if (isCorrect) {
+      score += 1;
+    } else {
+      weakAreaSet.add(q.conceptTag || 'Core Concept');
+    }
+
+    return {
+      questionId: q.id,
+      prompt: q.prompt,
+      userAnswer,
+      correctAnswer: q.correctAnswer,
+      isCorrect,
+      explanation: q.explanation,
+      conceptTag: q.conceptTag,
+    };
+  });
+
+  const totalQuestions = quiz.questions.length;
+  const percentage =
+    totalQuestions === 0 ? 0 : Math.round((score / totalQuestions) * 100);
+  const weakAreas = Array.from(weakAreaSet);
+
+  const attempt = await prisma.quizAttempt.create({
+    data: {
+      quizId,
+      userId,
+      score,
+      totalQuestions,
+      percentage,
+      answers: evaluated,
+      weakAreas,
+    },
+  });
+
+  return {
+    attempt,
+    evaluated,
+    weakAreas,
+  };
+}
+
+export async function chatWithAi(
+  userId: string,
+  input: { conversationId?: string; roadmapId?: string | null; message: string },
+) {
+  let conversation = input.conversationId
+    ? await prisma.chatConversation.findUnique({
+        where: { id: input.conversationId },
+        include: {
+          messages: { orderBy: { createdAt: 'asc' }, take: 20 },
+        },
+      })
+    : null;
+
+  if (conversation && conversation.userId !== userId) {
+    throw new ForbiddenError('Access denied to conversation');
+  }
+
+  const targetRoadmapId = input.roadmapId ?? conversation?.roadmapId ?? null;
+  let roadmapContext = 'No specific roadmap selected.';
+
+  if (targetRoadmapId) {
+    const rm = await prisma.roadmap.findUnique({
+      where: { id: targetRoadmapId },
+      include: {
+        sections: {
+          orderBy: { orderIndex: 'asc' },
+          include: {
+            topics: {
+              orderBy: { orderIndex: 'asc' },
+              select: { title: true, status: true, difficulty: true },
+            },
+          },
+        },
+      },
+    });
+    if (rm && rm.userId === userId) {
+      const topics = rm.sections.flatMap((s) => s.topics);
+      const prog = calculateRoadmapProgress(
+        topics.map((t) => ({ status: t.status, estimatedMinutes: 0, actualMinutes: 0 })),
+      );
+      roadmapContext = `Active Roadmap: "${rm.title}" (${rm.category}, ${prog.percentage}% complete: ${prog.completedTopics}/${prog.totalTopics} topics completed).
+Sections & Topics:
+${rm.sections
+  .map(
+    (s) =>
+      `- ${s.title}: ${s.topics.map((t) => `${t.title} [${t.status}]`).join(', ')}`,
+  )
+  .join('\n')}`;
+    }
+  } else {
+    const overview = await getAnalyticsOverview(userId);
+    roadmapContext = `User Learning Snapshot: ${overview.totalRoadmaps} roadmaps, ${overview.completedTopics}/${overview.totalTopics} topics completed (${overview.overallPercentage}%), ${overview.totalLearningHours}h studied, ${overview.currentStreakDays}-day streak.`;
+  }
+
+  const quota = await consumeAiQuota(userId);
+
+  const historyText = conversation?.messages
+    .map((m) => `${m.role}: ${m.content}`)
+    .join('\n\n');
+
+  const systemInstruction = `You are Zuno AI, an intelligent, concise, supportive learning mentor inside the ZUNO platform.
+Help the learner understand concepts, decide what to study next, debug misconceptions, and stay consistent.
+Use clear markdown formatting and practical examples. Never fabricate study metrics or URLs.
+
+Context:
+${roadmapContext}`;
+
+  const userPrompt = historyText
+    ? `Conversation so far:\n${historyText}\n\nUSER: ${input.message}`
+    : input.message;
+
+  const reply = await callGemini({
+    systemInstruction,
+    userPrompt,
+    expectJson: false,
+    temperature: 0.5,
+  });
+
+  if (!conversation) {
+    conversation = await prisma.chatConversation.create({
+      data: {
+        userId,
+        roadmapId: targetRoadmapId,
+        title: input.message.slice(0, 70),
+      },
+      include: { messages: true },
+    });
+  }
+
+  const [userMsg, assistantMsg] = await prisma.$transaction([
+    prisma.chatMessage.create({
+      data: {
+        conversationId: conversation.id,
+        role: 'USER',
+        content: input.message,
+      },
+    }),
+    prisma.chatMessage.create({
+      data: {
+        conversationId: conversation.id,
+        role: 'ASSISTANT',
+        content: reply,
+      },
+    }),
+    prisma.chatConversation.update({
+      where: { id: conversation.id },
+      data: { updatedAt: new Date() },
+    }),
+  ]);
+
+  return {
+    conversationId: conversation.id,
+    userMessage: userMsg,
+    assistantMessage: assistantMsg,
+    quota,
+  };
+}
+
+export async function listConversations(userId: string) {
+  return prisma.chatConversation.findMany({
+    where: { userId },
+    orderBy: { updatedAt: 'desc' },
+    include: {
+      roadmap: { select: { id: true, title: true } },
+      messages: { orderBy: { createdAt: 'desc' }, take: 1 },
+    },
+  });
+}
+
+export async function getConversation(conversationId: string, userId: string) {
+  const conv = await prisma.chatConversation.findUnique({
+    where: { id: conversationId },
+    include: {
+      roadmap: { select: { id: true, title: true } },
+      messages: { orderBy: { createdAt: 'asc' } },
+    },
+  });
+  if (!conv) throw new NotFoundError('Conversation not found');
+  if (conv.userId !== userId) throw new ForbiddenError('Access denied');
+  return conv;
+}
+
+export async function deleteConversation(conversationId: string, userId: string) {
+  const conv = await prisma.chatConversation.findUnique({
+    where: { id: conversationId },
+    select: { userId: true },
+  });
+  if (!conv) throw new NotFoundError('Conversation not found');
+  if (conv.userId !== userId) throw new ForbiddenError('Access denied');
+  await prisma.chatConversation.delete({ where: { id: conversationId } });
+}
+
+export async function findResourcesWithAi(
+  userId: string,
+  input: { query: string; preferredTypes?: string[] },
+) {
+  const cacheKey = makeCacheKey(userId, 'find-resources', input);
+  const cached = getCached<z.infer<typeof foundResourcesResponseSchema>>(cacheKey);
+  if (cached) {
+    return { result: cached, cached: true };
+  }
+
+  const quota = await consumeAiQuota(userId);
+
+  const systemInstruction = `You are Zuno AI, a learning resource curator.
+CRITICAL INTEGRITY RULE: Do NOT fabricate or guess deep URLs. If you do not have 100% certainty of a canonical top-level URL, set "url": null and provide a clear "searchHint" the learner can search for. ALWAYS set "verified": false on every item because live link verification is not enabled.
+Return ONLY valid JSON:
+{
+  "topic": "string",
+  "verificationNotice": "AI suggestions are not live-verified; verify URLs or use the search hints before saving.",
+  "resources": [
+    {
+      "title": "string",
+      "type": "DOCUMENTATION" | "YOUTUBE" | "COURSE" | "ARTICLE" | "GITHUB" | "BOOK" | "OTHER",
+      "url": null,
+      "searchHint": "string (exact search query or official docs name)",
+      "description": "string",
+      "whyUseful": "string",
+      "verified": false
+    }
+  ]
+}`;
+
+  const result = await callGeminiStructured(foundResourcesResponseSchema, {
+    systemInstruction,
+    userPrompt: `Recommend 5 to 8 high-quality learning resources for: "${input.query}".
+Preferred resource types: ${input.preferredTypes?.join(', ') || 'DOCUMENTATION, YOUTUBE, COURSE, GITHUB, BOOK'}`,
+    temperature: 0.35,
+  });
+
+  setCached(cacheKey, result);
+  return { result, cached: false, quota };
+}

@@ -1,0 +1,46 @@
+import rateLimit from 'express-rate-limit';
+import { env } from '../config/env.js';
+
+const isTest = env.nodeEnv === 'test';
+
+export const globalRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isTest ? 10000 : 600,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'RATE_LIMITED',
+      message: 'Too many requests. Please slow down and try again shortly.',
+    },
+  },
+});
+
+export const authRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isTest ? 1000 : 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'AUTH_RATE_LIMITED',
+      message: 'Too many authentication attempts. Please wait 15 minutes before trying again.',
+    },
+  },
+});
+
+export const aiRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: isTest ? 1000 : 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'AI_RATE_LIMITED',
+      message: 'AI request rate limit reached. Please wait a minute before sending another request.',
+    },
+  },
+});

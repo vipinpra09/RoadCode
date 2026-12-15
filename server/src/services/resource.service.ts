@@ -1,0 +1,111 @@
+import type { CreateResourceInput, UpdateResourceInput } from '@zuno/shared';
+import { prisma } from '../db/prisma.js';
+import { ForbiddenError, NotFoundError } from '../utils/errors.js';
+
+export async function listResources(
+  userId: string,
+  opts: { search?: string; type?: string; roadmapId?: string; topicId?: string },
+) {
+  const where: Record<string, unknown> = { userId };
+
+  if (opts.type && opts.type !== 'ALL') where.type = opts.type;
+  if (opts.roadmapId) where.roadmapId = opts.roadmapId;
+  if (opts.topicId) where.topicId = opts.topicId;
+
+  if (opts.search?.trim()) {
+    where.OR = [
+      { title: { contains: opts.search.trim(), mode: 'insensitive' } },
+      { description: { contains: opts.search.trim(), mode: 'insensitive' } },
+      { notes: { contains: opts.search.trim(), mode: 'insensitive' } },
+    ];
+  }
+
+  return prisma.resource.findMany({
+    where,
+    orderBy: { createdAt: 'desc' },
+    include: {
+      roadmap: { select: { id: true, title: true } },
+      topic: { select: { id: true, title: true } },
+    },
+  });
+}
+
+export async function createResource(userId: string, input: CreateResourceInput) {
+  if (input.roadmapId) {
+    const rm = await prisma.roadmap.findUnique({
+      where: { id: input.roadmapId },
+      select: { userId: true },
+    });
+    if (!rm) throw new NotFoundError('Roadmap not found');
+    if (rm.userId !== userId) throw new ForbiddenError('Access denied');
+  }
+
+  if (input.topicId) {
+    const topic = await prisma.topic.findUnique({
+      where: { id: input.topicId },
+      select: { userId: true },
+    });
+    if (!topic) throw new NotFoundError('Topic not found');
+    if (topic.userId !== userId) throw new ForbiddenError('Access denied');
+  }
+
+  return prisma.resource.create({
+    data: {
+      userId,
+      roadmapId: input.roadmapId ?? null,
+      topicId: input.topicId ?? null,
+      title: input.title,
+      url: input.url ? input.url : null,
+      description: input.description ?? '',
+      type: input.type,
+      notes: input.notes ?? '',
+      verified: input.verified ?? true,
+    },
+    include: {
+      roadmap: { select: { id: true, title: true } },
+      topic: { select: { id: true, title: true } },
+    },
+  });
+}
+
+export async function updateResource(
+  resourceId: string,
+  userId: string,
+  input: UpdateResourceInput,
+) {
+  const existing = await prisma.resource.findUnique({
+    where: { id: resourceId },
+    select: { id: true, userId: true },
+  });
+  if (!existing) throw new NotFoundError('Resource not found');
+  if (existing.userId !== userId) throw new ForbiddenError('Access denied');
+
+  return prisma.resource.update({
+    where: { id: resourceId },
+    data: {
+      ...(input.title !== undefined ? { title: input.title } : {}),
+      ...(input.url !== undefined ? { url: input.url || null } : {}),
+      ...(input.description !== undefined ? { description: input.description } : {}),
+      ...(input.type !== undefined ? { type: input.type } : {}),
+      ...(input.roadmapId !== undefined ? { roadmapId: input.roadmapId } : {}),
+      ...(input.topicId !== undefined ? { topicId: input.topicId } : {}),
+      ...(input.notes !== undefined ? { notes: input.notes } : {}),
+      ...(input.verified !== undefined ? { verified: input.verified } : {}),
+    },
+    include: {
+      roadmap: { select: { id: true, title: true } },
+      topic: { select: { id: true, title: true } },
+    },
+  });
+}
+
+export async function deleteResource(resourceId: string, userId: string): Promise<void> {
+  const existing = await prisma.resource.findUnique({
+    where: { id: resourceId },
+    select: { id: true, userId: true },
+  });
+  if (!existing) throw new NotFoundError('Resource not found');
+  if (existing.userId !== userId) throw new ForbiddenError('Access denied');
+
+  await prisma.resource.delete({ where: { id: resourceId } });
+}

@@ -1,0 +1,333 @@
+import type {
+  CreateStudyPlanInput,
+  CreateStudySessionInput,
+  UpdateStudyPlanInput,
+} from '@zuno/shared';
+import { prisma } from '../db/prisma.js';
+import { AppError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+
+async function assertOwnership(
+  userId: string,
+  roadmapId?: string | null,
+  topicId?: string | null,
+): Promise<{ resolvedRoadmapId: string | null }> {
+  let resolvedRoadmapId = roadmapId ?? null;
+
+  if (topicId) {
+    const topic = await prisma.topic.findUnique({
+      where: { id: topicId },
+      select: { id: true, userId: true, roadmapId: true },
+    });
+    if (!topic) throw new NotFoundError('Topic not found');
+    if (topic.userId !== userId) throw new ForbiddenError('Access denied to topic');
+    if (resolvedRoadmapId && resolvedRoadmapId !== topic.roadmapId) {
+      throw new AppError('Topic does not belong to the specified roadmap', 400);
+    }
+    resolvedRoadmapId = topic.roadmapId;
+  }
+
+  if (resolvedRoadmapId) {
+    const roadmap = await prisma.roadmap.findUnique({
+      where: { id: resolvedRoadmapId },
+      select: { id: true, userId: true },
+    });
+    if (!roadmap) throw new NotFoundError('Roadmap not found');
+    if (roadmap.userId !== userId) throw new ForbiddenError('Access denied to roadmap');
+  }
+
+  return { resolvedRoadmapId };
+}
+
+export async function listStudySessions(
+  userId: string,
+  opts: { roadmapId?: string; topicId?: string; limit?: number },
+) {
+  const limit = Math.min(100, Math.max(1, opts.limit || 40));
+
+  return prisma.studySession.findMany({
+    where: {
+      userId,
+      ...(opts.roadmapId ? { roadmapId: opts.roadmapId } : {}),
+      ...(opts.topicId ? { topicId: opts.topicId } : {}),
+    },
+    orderBy: { startedAt: 'desc' },
+    take: limit,
+    include: {
+      roadmap: { select: { id: true, title: true } },
+      topic: { select: { id: true, title: true, status: true } },
+    },
+  });
+}
+
+export async function createStudySession(
+  userId: string,
+  input: CreateStudySessionInput,
+) {
+  const { resolvedRoadmapId } = await assertOwnership(
+    userId,
+    input.roadmapId,
+    input.topicId,
+  );
+
+  const startedAt = input.startedAt ? new Date(input.startedAt) : new Date();
+  const isCompleted = input.completed ?? true;
+  const endedAt = isCompleted
+    ? input.endedAt
+      ? new Date(input.endedAt)
+      : new Date()
+    : null;
+
+  const computedDuration =
+    input.durationMinutes !== undefined
+      ? input.durationMinutes
+      : endedAt
+        ? Math.max(1, Math.round((endedAt.getTime() - startedAt.getTime()) / 60000))
+        : 0;
+
+  return prisma.$transaction(async (tx) => {
+    const session = await tx.studySession.create({
+      data: {
+        userId,
+        roadmapId: resolvedRoadmapId,
+        topicId: input.topicId ?? null,
+        startedAt,
+        endedAt,
+        durationMinutes: isCompleted ? computedDuration : 0,
+        notes: input.notes ?? '',
+        completed: isCompleted,
+      },
+      include: {
+        roadmap: { select: { id: true, title: true } },
+        topic: { select: { id: true, title: true, status: true } },
+      },
+    });
+
+    if (isCompleted && input.topicId && computedDuration > 0) {
+      await tx.topic.update({
+        where: { id: input.topicId },
+        data: {
+          actualMinutes: { increment: computedDuration },
+          ...(session.topic?.status === 'NOT_STARTED'
+            ? { status: 'IN_PROGRESS', startedAt }
+            : {}),
+        },
+      });
+    }
+
+    if (resolvedRoadmapId) {
+      await tx.roadmap.update({
+        where: { id: resolvedRoadmapId },
+        data: { lastActivityAt: new Date() },
+      });
+    }
+
+    return session;
+  });
+}
+
+export async function completeStudySession(
+  sessionId: string,
+  userId: string,
+  input: {
+    endedAt?: string;
+    durationMinutes?: number;
+    notes?: string;
+    markTopicCompleted?: boolean;
+  },
+) {
+  const existing = await prisma.studySession.findUnique({
+    where: { id: sessionId },
+    include: { topic: { select: { id: true, status: true, startedAt: true } } },
+  });
+
+  if (!existing) throw new NotFoundError('Study session not found');
+  if (existing.userId !== userId) throw new ForbiddenError('Access denied');
+  if (existing.completed) {
+    throw new AppError('Study session is already completed', 400);
+  }
+
+  const endedAt = input.endedAt ? new Date(input.endedAt) : new Date();
+  const durationMinutes =
+    input.durationMinutes ??
+    Math.max(1, Math.round((endedAt.getTime() - existing.startedAt.getTime()) / 60000));
+
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.studySession.update({
+      where: { id: sessionId },
+      data: {
+        endedAt,
+        durationMinutes,
+        notes: input.notes !== undefined ? input.notes : existing.notes,
+        completed: true,
+      },
+      include: {
+        roadmap: { select: { id: true, title: true } },
+        topic: { select: { id: true, title: true, status: true } },
+      },
+    });
+
+    if (existing.topicId) {
+      await tx.topic.update({
+        where: { id: existing.topicId },
+        data: {
+          actualMinutes: { increment: durationMinutes },
+          ...(input.markTopicCompleted
+            ? {
+                status: 'COMPLETED',
+                completedAt: endedAt,
+                ...(existing.topic?.startedAt ? {} : { startedAt: existing.startedAt }),
+              }
+            : existing.topic?.status === 'NOT_STARTED'
+              ? { status: 'IN_PROGRESS', startedAt: existing.startedAt }
+              : {}),
+        },
+      });
+    }
+
+    if (existing.roadmapId) {
+      await tx.roadmap.update({
+        where: { id: existing.roadmapId },
+        data: { lastActivityAt: endedAt },
+      });
+    }
+
+    return updated;
+  });
+}
+
+export async function listStudyPlans(userId: string) {
+  return prisma.studyPlan.findMany({
+    where: { userId },
+    orderBy: { startDate: 'desc' },
+    include: {
+      roadmap: { select: { id: true, title: true } },
+      items: {
+        orderBy: [{ scheduledDate: 'asc' }, { orderIndex: 'asc' }],
+        include: {
+          topic: { select: { id: true, title: true, status: true } },
+        },
+      },
+    },
+  });
+}
+
+export async function createStudyPlan(userId: string, input: CreateStudyPlanInput) {
+  if (input.roadmapId) {
+    await assertOwnership(userId, input.roadmapId, null);
+  }
+
+  return prisma.studyPlan.create({
+    data: {
+      userId,
+      roadmapId: input.roadmapId ?? null,
+      title: input.title,
+      startDate: new Date(input.startDate),
+      endDate: new Date(input.endDate),
+      notes: input.notes ?? '',
+      items: {
+        create: input.items.map((item, idx) => ({
+          topicId: item.topicId ?? null,
+          title: item.title,
+          scheduledDate: new Date(item.scheduledDate),
+          plannedMinutes: item.plannedMinutes,
+          completed: item.completed ?? false,
+          missed: item.missed ?? false,
+          notes: item.notes ?? '',
+          orderIndex: idx,
+        })),
+      },
+    },
+    include: {
+      roadmap: { select: { id: true, title: true } },
+      items: {
+        orderBy: [{ scheduledDate: 'asc' }, { orderIndex: 'asc' }],
+      },
+    },
+  });
+}
+
+export async function updateStudyPlan(
+  planId: string,
+  userId: string,
+  input: UpdateStudyPlanInput,
+) {
+  const existing = await prisma.studyPlan.findUnique({
+    where: { id: planId },
+    include: { items: true },
+  });
+  if (!existing) throw new NotFoundError('Study plan not found');
+  if (existing.userId !== userId) throw new ForbiddenError('Access denied');
+
+  if (input.toggleItemId) {
+    const target = existing.items.find((i) => i.id === input.toggleItemId);
+    if (!target) throw new NotFoundError('Study plan item not found');
+    const nextCompleted =
+      input.toggleCompleted !== undefined ? input.toggleCompleted : !target.completed;
+    await prisma.studyPlanItem.update({
+      where: { id: target.id },
+      data: {
+        completed: nextCompleted,
+        missed: nextCompleted ? false : target.missed,
+      },
+    });
+  }
+
+  if (input.markMissedItemId) {
+    const target = existing.items.find((i) => i.id === input.markMissedItemId);
+    if (!target) throw new NotFoundError('Study plan item not found');
+    await prisma.studyPlanItem.update({
+      where: { id: target.id },
+      data: { missed: true, completed: false },
+    });
+  }
+
+  if (input.rescheduleItemId && input.newScheduledDate) {
+    const target = existing.items.find((i) => i.id === input.rescheduleItemId);
+    if (!target) throw new NotFoundError('Study plan item not found');
+    await prisma.studyPlanItem.update({
+      where: { id: target.id },
+      data: {
+        scheduledDate: new Date(input.newScheduledDate),
+        missed: false,
+      },
+    });
+  }
+
+  if (input.items) {
+    await prisma.$transaction([
+      prisma.studyPlanItem.deleteMany({ where: { studyPlanId: planId } }),
+      ...input.items.map((item, idx) =>
+        prisma.studyPlanItem.create({
+          data: {
+            studyPlanId: planId,
+            topicId: item.topicId ?? null,
+            title: item.title,
+            scheduledDate: new Date(item.scheduledDate),
+            plannedMinutes: item.plannedMinutes,
+            completed: item.completed ?? false,
+            missed: item.missed ?? false,
+            notes: item.notes ?? '',
+            orderIndex: idx,
+          },
+        }),
+      ),
+    ]);
+  }
+
+  return prisma.studyPlan.update({
+    where: { id: planId },
+    data: {
+      ...(input.title !== undefined ? { title: input.title } : {}),
+      ...(input.notes !== undefined ? { notes: input.notes } : {}),
+    },
+    include: {
+      roadmap: { select: { id: true, title: true } },
+      items: {
+        orderBy: [{ scheduledDate: 'asc' }, { orderIndex: 'asc' }],
+        include: {
+          topic: { select: { id: true, title: true, status: true } },
+        },
+      },
+    },
+  });
+}

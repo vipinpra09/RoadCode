@@ -1,0 +1,28 @@
+{
+  "name": "zuno-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ZUNO — AI-Powered Learning Roadmap & Progress Management Platform",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n SHARED,SERVER,CLIENT -c cyan,blue,magenta \"npm run build:shared\" \"npm run dev:server\" \"npm run dev:client\"",
+    "build:shared": "npm --workspace=shared run build",
+    "dev:server": "npm --workspace=server run dev",
+    "dev:client": "npm --workspace=client run dev",
+    "build": "npm run build:shared && npm --workspace=server run build && npm --workspace=client run build",
+    "vercel-build": "npm run build:shared && npm --workspace=server run prisma:generate && npm --workspace=server run build && npm --workspace=client run build",
+    "test": "npm --workspace=server run test",
+    "prisma:generate": "npm --workspace=server run prisma:generate",
+    "prisma:migrate": "npm --workspace=server run prisma:migrate"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

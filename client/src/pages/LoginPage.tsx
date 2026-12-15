@@ -1,0 +1,256 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  loginSchema,
+  recoverAccountSchema,
+  type AuthUser,
+  type LoginInput,
+  type RecoverAccountInput,
+} from '@zuno/shared';
+import { KeyRound, Lock, UserCheck } from 'lucide-react';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { Link, useNavigate } from 'react-router-dom';
+import { ZunoLogo } from '../components/layout/ZunoLogo';
+import { Button } from '../components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
+import { Dialog } from '../components/ui/dialog';
+import { Input, Label } from '../components/ui/input';
+import { useAuth } from '../hooks/useAuth';
+import { useToast } from '../hooks/useToast';
+import { apiRequest, setCsrfToken } from '../lib/api';
+
+export function LoginPage() {
+  const { setUser } = useAuth();
+  const { toast } = useToast();
+  const navigate = useNavigate();
+
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [recoverOpen, setRecoverOpen] = useState(false);
+  const [recoverError, setRecoverError] = useState<string | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginInput>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { username: '', password: '' },
+  });
+
+  const recoverForm = useForm<RecoverAccountInput>({
+    resolver: zodResolver(recoverAccountSchema),
+    defaultValues: {
+      username: '',
+      recoveryCode: '',
+      newPassword: '',
+      confirmNewPassword: '',
+    },
+  });
+
+  const onLogin = async (values: LoginInput) => {
+    setServerError(null);
+    try {
+      const data = await apiRequest<{ user: AuthUser; csrfToken: string }>('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(values),
+      });
+      setCsrfToken(data.csrfToken);
+      setUser(data.user);
+      toast({ variant: 'success', title: `Welcome back, ${data.user.username}!` });
+      navigate('/dashboard');
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : 'Login failed');
+    }
+  };
+
+  const onRecover = async (values: RecoverAccountInput) => {
+    setRecoverError(null);
+    try {
+      const data = await apiRequest<{
+        user: AuthUser;
+        newRecoveryCode: string;
+        csrfToken: string;
+      }>('/auth/recover', {
+        method: 'POST',
+        body: JSON.stringify(values),
+      });
+      setCsrfToken(data.csrfToken);
+      setUser(data.user);
+      setRecoverOpen(false);
+      toast({
+        variant: 'success',
+        title: 'Password reset complete',
+        description: `New recovery code generated: ${data.newRecoveryCode}`,
+      });
+      navigate('/dashboard');
+    } catch (err) {
+      setRecoverError(err instanceof Error ? err.message : 'Recovery failed');
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col justify-center bg-gradient-to-b from-slate-50 to-white px-4 py-12">
+      <div className="mx-auto w-full max-w-md">
+        <div className="mb-8 flex justify-center">
+          <Link to="/">
+            <ZunoLogo />
+          </Link>
+        </div>
+
+        <Card className="shadow-elevated">
+          <CardHeader>
+            <div className="mb-3 inline-flex items-center gap-1.5 self-start rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+              <UserCheck className="h-3.5 w-3.5" />
+              Username + Password only — no email required
+            </div>
+            <CardTitle className="text-2xl">Welcome back to ZUNO</CardTitle>
+            <CardDescription>
+              Sign in with your username and password to continue your learning roadmaps.
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent>
+            <form onSubmit={handleSubmit(onLogin)} className="space-y-4" noValidate>
+              {serverError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
+                >
+                  {serverError}
+                </div>
+              )}
+
+              <div>
+                <Label htmlFor="login-username">Username</Label>
+                <Input
+                  id="login-username"
+                  autoComplete="username"
+                  placeholder="Your username"
+                  {...register('username')}
+                />
+                {errors.username && (
+                  <p className="mt-1 text-xs font-medium text-red-600">
+                    {errors.username.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="login-password">Password</Label>
+                  <button
+                    type="button"
+                    onClick={() => setRecoverOpen(true)}
+                    className="mb-1.5 text-xs font-medium text-blue-600 hover:underline"
+                  >
+                    Use recovery code
+                  </button>
+                </div>
+                <Input
+                  id="login-password"
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="Your password"
+                  {...register('password')}
+                />
+                {errors.password && (
+                  <p className="mt-1 text-xs font-medium text-red-600">
+                    {errors.password.message}
+                  </p>
+                )}
+              </div>
+
+              <Button
+                type="submit"
+                variant="gradient"
+                className="w-full"
+                loading={isSubmitting}
+              >
+                <Lock className="h-4 w-4" />
+                Sign In
+              </Button>
+            </form>
+
+            <p className="mt-6 text-center text-sm text-slate-500">
+              New to ZUNO?{' '}
+              <Link to="/register" className="font-semibold text-blue-600 hover:underline">
+                Create an account
+              </Link>
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Dialog
+        open={recoverOpen}
+        onClose={() => setRecoverOpen(false)}
+        title="Recover Account with Recovery Code"
+        description="Because ZUNO collects no email or phone number, a valid one-time recovery code is required to reset your password."
+      >
+        <form onSubmit={recoverForm.handleSubmit(onRecover)} className="space-y-4">
+          {recoverError && (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              {recoverError}
+            </div>
+          )}
+          <div>
+            <Label htmlFor="rec-username">Username</Label>
+            <Input id="rec-username" {...recoverForm.register('username')} />
+            {recoverForm.formState.errors.username && (
+              <p className="mt-1 text-xs text-red-600">
+                {recoverForm.formState.errors.username.message}
+              </p>
+            )}
+          </div>
+          <div>
+            <Label htmlFor="rec-code">Recovery Code</Label>
+            <Input
+              id="rec-code"
+              placeholder="ZUNO-XXXX-XXXX-XXXX-XXXX"
+              {...recoverForm.register('recoveryCode')}
+            />
+          </div>
+          <div>
+            <Label htmlFor="rec-pass">New Password</Label>
+            <Input
+              id="rec-pass"
+              type="password"
+              {...recoverForm.register('newPassword')}
+            />
+            {recoverForm.formState.errors.newPassword && (
+              <p className="mt-1 text-xs text-red-600">
+                {recoverForm.formState.errors.newPassword.message}
+              </p>
+            )}
+          </div>
+          <div>
+            <Label htmlFor="rec-confirm">Confirm New Password</Label>
+            <Input
+              id="rec-confirm"
+              type="password"
+              {...recoverForm.register('confirmNewPassword')}
+            />
+            {recoverForm.formState.errors.confirmNewPassword && (
+              <p className="mt-1 text-xs text-red-600">
+                {recoverForm.formState.errors.confirmNewPassword.message}
+              </p>
+            )}
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={() => setRecoverOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="gradient"
+              loading={recoverForm.formState.isSubmitting}
+            >
+              <KeyRound className="h-4 w-4" />
+              Reset Password
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+    </div>
+  );
+}

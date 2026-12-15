@@ -1,0 +1,364 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import type { ResourceType } from '@zuno/shared';
+import { BookMarked, Edit3, ExternalLink, Plus, Search, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import type { RoadmapListItem } from '../components/roadmaps/RoadmapCard';
+import { Badge } from '../components/ui/badge';
+import { Button } from '../components/ui/button';
+import { Card, CardContent } from '../components/ui/card';
+import { ConfirmDialog, Dialog } from '../components/ui/dialog';
+import { EmptyState } from '../components/ui/empty-state';
+import { Input, Label, Select, Textarea } from '../components/ui/input';
+import { Skeleton } from '../components/ui/skeleton';
+import { useToast } from '../hooks/useToast';
+import { apiRequest } from '../lib/api';
+import { queryClient } from '../lib/queryClient';
+import { RESOURCE_TYPE_LABELS } from '../lib/utils';
+
+interface ResourceItem {
+  id: string;
+  title: string;
+  url: string | null;
+  description: string;
+  type: ResourceType;
+  roadmapId: string | null;
+  topicId: string | null;
+  notes: string;
+  verified: boolean;
+  roadmap?: { id: string; title: string } | null;
+  topic?: { id: string; title: string } | null;
+}
+
+export function ResourcesPage() {
+  const { toast } = useToast();
+  const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState('ALL');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<ResourceItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ResourceItem | null>(null);
+
+  const [title, setTitle] = useState('');
+  const [url, setUrl] = useState('');
+  const [type, setType] = useState<ResourceType>('DOCUMENTATION');
+  const [roadmapId, setRoadmapId] = useState('');
+  const [description, setDescription] = useState('');
+  const [notes, setNotes] = useState('');
+
+  const resourcesQuery = useQuery({
+    queryKey: ['resources', search, typeFilter],
+    queryFn: () => {
+      const params = new URLSearchParams();
+      if (search.trim()) params.set('search', search.trim());
+      if (typeFilter !== 'ALL') params.set('type', typeFilter);
+      return apiRequest<ResourceItem[]>(`/resources?${params.toString()}`);
+    },
+  });
+
+  const roadmapsQuery = useQuery({
+    queryKey: ['roadmaps', 'mine'],
+    queryFn: () => apiRequest<{ items: RoadmapListItem[] }>('/roadmaps?scope=mine&limit=50'),
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: () => {
+      const body = {
+        title,
+        url: url.trim() || null,
+        type,
+        roadmapId: roadmapId || null,
+        description,
+        notes,
+        verified: true,
+      };
+      if (editing) {
+        return apiRequest(`/resources/${editing.id}`, {
+          method: 'PUT',
+          body: JSON.stringify(body),
+        });
+      }
+      return apiRequest('/resources', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+    },
+    onSuccess: () => {
+      toast({
+        variant: 'success',
+        title: editing ? 'Resource updated' : 'Resource saved',
+      });
+      setModalOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['resources'] });
+    },
+    onError: (err) =>
+      toast({
+        variant: 'error',
+        title: 'Save failed',
+        description: err instanceof Error ? err.message : undefined,
+      }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => apiRequest(`/resources/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      toast({ variant: 'success', title: 'Resource deleted' });
+      setDeleteTarget(null);
+      queryClient.invalidateQueries({ queryKey: ['resources'] });
+    },
+  });
+
+  const openCreate = () => {
+    setEditing(null);
+    setTitle('');
+    setUrl('');
+    setType('DOCUMENTATION');
+    setRoadmapId('');
+    setDescription('');
+    setNotes('');
+    setModalOpen(true);
+  };
+
+  const openEdit = (item: ResourceItem) => {
+    setEditing(item);
+    setTitle(item.title);
+    setUrl(item.url || '');
+    setType(item.type);
+    setRoadmapId(item.roadmapId || '');
+    setDescription(item.description || '');
+    setNotes(item.notes || '');
+    setModalOpen(true);
+  };
+
+  const items = resourcesQuery.data || [];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="text-2xl font-bold text-navy-900">Resource Library</h2>
+          <p className="text-sm text-slate-500">
+            Save documentation, courses, videos, repositories, and personal study notes.
+          </p>
+        </div>
+        <Button variant="gradient" onClick={openCreate}>
+          <Plus className="h-4 w-4" />
+          Add Resource
+        </Button>
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:flex-row">
+        <div className="relative flex-1">
+          <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search saved resources..."
+            className="pl-10"
+          />
+        </div>
+        <Select
+          value={typeFilter}
+          onChange={(e) => setTypeFilter(e.target.value)}
+          className="sm:w-52"
+          aria-label="Filter by resource type"
+        >
+          <option value="ALL">All Types</option>
+          {Object.entries(RESOURCE_TYPE_LABELS).map(([k, label]) => (
+            <option key={k} value={k}>
+              {label}
+            </option>
+          ))}
+        </Select>
+      </div>
+
+      {resourcesQuery.isLoading ? (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-44 w-full" />
+          ))}
+        </div>
+      ) : items.length === 0 ? (
+        <EmptyState
+          icon={BookMarked}
+          title="No saved resources yet"
+          description="Save documentation, tutorials, or books manually—or discover suggestions with Zuno AI Resource Finder."
+          action={
+            <Button variant="gradient" onClick={openCreate}>
+              Add First Resource
+            </Button>
+          }
+        />
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {items.map((item) => (
+            <Card key={item.id} className="flex flex-col justify-between">
+              <CardContent className="p-5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <Badge variant="blue">{RESOURCE_TYPE_LABELS[item.type]}</Badge>
+                  {!item.verified && <Badge variant="amber">Unverified AI</Badge>}
+                </div>
+
+                <div>
+                  <h3 className="font-bold text-navy-900 line-clamp-1">{item.title}</h3>
+                  {item.roadmap && (
+                    <p className="text-xs text-blue-600 mt-0.5">{item.roadmap.title}</p>
+                  )}
+                </div>
+
+                {item.description && (
+                  <p className="text-xs text-slate-600 line-clamp-2 whitespace-pre-wrap">
+                    {item.description}
+                  </p>
+                )}
+
+                {item.notes && (
+                  <p className="rounded-lg bg-slate-50 p-2 text-xs text-slate-600 line-clamp-2">
+                    {item.notes}
+                  </p>
+                )}
+
+                <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+                  {item.url ? (
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline"
+                    >
+                      Open Link
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  ) : (
+                    <span className="text-xs text-slate-400">No URL attached</span>
+                  )}
+
+                  <div className="flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => openEdit(item)}
+                      aria-label={`Edit ${item.title}`}
+                    >
+                      <Edit3 className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setDeleteTarget(item)}
+                      aria-label={`Delete ${item.title}`}
+                      className="text-red-600 hover:bg-red-50"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <Dialog
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editing ? 'Edit Resource' : 'Add Resource'}
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveMutation.mutate();
+          }}
+          className="space-y-4"
+        >
+          <div>
+            <Label htmlFor="res-title">Title</Label>
+            <Input
+              id="res-title"
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="res-type">Type</Label>
+              <Select
+                id="res-type"
+                value={type}
+                onChange={(e) => setType(e.target.value as ResourceType)}
+              >
+                {Object.entries(RESOURCE_TYPE_LABELS).map(([k, label]) => (
+                  <option key={k} value={k}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="res-rm">Associated Roadmap</Label>
+              <Select
+                id="res-rm"
+                value={roadmapId}
+                onChange={(e) => setRoadmapId(e.target.value)}
+              >
+                <option value="">None</option>
+                {(roadmapsQuery.data?.items || []).map((rm) => (
+                  <option key={rm.id} value={rm.id}>
+                    {rm.title}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          </div>
+          <div>
+            <Label htmlFor="res-url">URL (optional)</Label>
+            <Input
+              id="res-url"
+              type="url"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://..."
+            />
+          </div>
+          <div>
+            <Label htmlFor="res-desc">Description</Label>
+            <Textarea
+              id="res-desc"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="res-notes">Personal Notes</Label>
+            <Textarea
+              id="res-notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant="gradient" loading={saveMutation.isPending}>
+              {editing ? 'Save Changes' : 'Save Resource'}
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
+        title="Delete Resource"
+        message={`Delete "${deleteTarget?.title}" from your library?`}
+        confirmLabel="Delete"
+        loading={deleteMutation.isPending}
+      />
+    </div>
+  );
+}
