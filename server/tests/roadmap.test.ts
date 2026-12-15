@@ -152,4 +152,48 @@ describe('Roadmaps, Topics, Progress Calculation & User Isolation', () => {
       .set('X-CSRF-Token', userB.csrf);
     expect(deleteRmB.status).toBe(403);
   });
+
+  it('exposes only PUBLIC roadmaps on /roadmaps/public with section previews', async () => {
+    const user = await registerUser('CatalogOwner');
+
+    await request(app)
+      .post('/api/v1/roadmaps')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({
+        title: 'Secret Private Roadmap',
+        category: 'Core CS',
+        visibility: 'PRIVATE',
+      });
+
+    const pubRm = await request(app)
+      .post('/api/v1/roadmaps')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({
+        title: 'Public Operating Systems',
+        category: 'Systems Engineering',
+        visibility: 'PUBLIC',
+      });
+
+    const sec = await request(app)
+      .post(`/api/v1/roadmaps/${pubRm.body.data.id}/sections`)
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ title: 'Processes & Threads', phaseLabel: 'Phase 1' });
+
+    await request(app)
+      .post(`/api/v1/sections/${sec.body.data.id}/topics`)
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ title: 'Context Switching' });
+
+    const pubRes = await request(app).get('/api/v1/roadmaps/public');
+    expect(pubRes.status).toBe(200);
+    expect(pubRes.body.data.items).toHaveLength(1);
+    expect(pubRes.body.data.items[0].title).toBe('Public Operating Systems');
+    expect(pubRes.body.data.items[0].sectionPreviews[0].topics[0].title).toBe(
+      'Context Switching',
+    );
+  });
 });

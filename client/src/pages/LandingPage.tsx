@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
@@ -12,11 +13,15 @@ import {
   Sparkles,
   Target,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ZunoLogo } from '../components/layout/ZunoLogo';
+import type { RoadmapListItem } from '../components/roadmaps/RoadmapCard';
+import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { useAuth } from '../hooks/useAuth';
+import { apiRequest } from '../lib/api';
+import { DIFFICULTY_LABELS, cn } from '../lib/utils';
 
 const faqs = [
   {
@@ -40,6 +45,26 @@ const faqs = [
 export function LandingPage() {
   const { user } = useAuth();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [selectedCategory, setSelectedCategory] = useState('ALL');
+
+  const publicCatalogQuery = useQuery({
+    queryKey: ['public-roadmaps-landing'],
+    queryFn: () =>
+      apiRequest<{ items: RoadmapListItem[] }>('/roadmaps/public?limit=24'),
+  });
+
+  const publicRoadmaps = publicCatalogQuery.data?.items || [];
+  const categories = useMemo(
+    () => Array.from(new Set(publicRoadmaps.map((r) => r.category))),
+    [publicRoadmaps],
+  );
+  const visibleRoadmaps = useMemo(
+    () =>
+      selectedCategory === 'ALL'
+        ? publicRoadmaps
+        : publicRoadmaps.filter((r) => r.category === selectedCategory),
+    [publicRoadmaps, selectedCategory],
+  );
 
   return (
     <div className="min-h-screen bg-white text-navy-900">
@@ -186,6 +211,112 @@ export function LandingPage() {
           ))}
         </div>
       </section>
+
+      {/* Public Computer Science Roadmaps Catalog */}
+      {publicRoadmaps.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-wider text-blue-600">
+                Curated Public Library
+              </span>
+              <h2 className="mt-1 text-3xl font-bold text-navy-900">
+                Computer Science Roadmaps Ready to Clone
+              </h2>
+              <p className="mt-2 max-w-2xl text-sm text-slate-600">
+                Explore {publicRoadmaps.length} structured Computer Science tracks with
+                phases, topics, and curated resources—clone any into your workspace after
+                creating an account.
+              </p>
+            </div>
+            <Link to={user ? '/explore' : '/register'}>
+              <Button variant="gradient">
+                {user ? 'Open Explore Workspace' : 'Start Learning Free'}
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          </div>
+
+          <div className="mt-6 flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSelectedCategory('ALL')}
+              className={cn(
+                'rounded-full border px-3 py-1 text-xs font-semibold transition',
+                selectedCategory === 'ALL'
+                  ? 'border-blue-600 bg-blue-600 text-white'
+                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
+              )}
+            >
+              All ({publicRoadmaps.length})
+            </button>
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setSelectedCategory(cat)}
+                className={cn(
+                  'rounded-full border px-3 py-1 text-xs font-semibold transition',
+                  selectedCategory === cat
+                    ? 'border-blue-600 bg-blue-600 text-white'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
+                )}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {visibleRoadmaps.map((rm) => {
+              const sampleTopics = (rm.sectionPreviews || [])
+                .flatMap((s) => s.topics)
+                .slice(0, 3);
+              return (
+                <Link
+                  key={rm.id}
+                  to={user ? `/roadmaps/${rm.id}` : '/register'}
+                  className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-soft transition hover:border-blue-300 hover:shadow-elevated"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge variant="blue">{rm.category}</Badge>
+                    <Badge variant="slate">
+                      {DIFFICULTY_LABELS[rm.difficulty] || rm.difficulty}
+                    </Badge>
+                  </div>
+                  <h3 className="mt-3 font-display text-base font-bold text-navy-900 group-hover:text-blue-600">
+                    {rm.title}
+                  </h3>
+                  <p className="mt-1.5 line-clamp-2 text-xs text-slate-600">
+                    {rm.description}
+                  </p>
+                  {sampleTopics.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {sampleTopics.map((t) => (
+                        <span
+                          key={t.id}
+                          className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700"
+                        >
+                          {t.title}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-semibold text-blue-600">
+                    <span>
+                      {rm.sectionCount || 0} phases · {rm.progress.totalTopics} topics
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      {user ? 'View Map' : 'Clone Free'}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Core Pillars */}
       <section id="features" className="border-y border-slate-100 bg-slate-50/70 py-20">

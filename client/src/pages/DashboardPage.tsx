@@ -85,6 +85,31 @@ export function DashboardPage() {
     queryFn: () => apiRequest<{ items: RoadmapListItem[] }>('/roadmaps?scope=mine&limit=6'),
   });
 
+  const publicRoadmapsQuery = useQuery({
+    queryKey: ['roadmaps', 'public', 'featured'],
+    queryFn: () => apiRequest<{ items: RoadmapListItem[] }>('/roadmaps?scope=public&limit=6'),
+  });
+
+  const [cloningId, setCloningId] = useState<string | null>(null);
+  const cloneMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiRequest<{ id: string }>(`/roadmaps/${id}/clone`, { method: 'POST' }),
+    onSuccess: (cloned) => {
+      toast({ variant: 'success', title: 'Roadmap cloned to your workspace!' });
+      setCloningId(null);
+      queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
+      navigate(`/roadmaps/${cloned.id}`);
+    },
+    onError: (err) => {
+      setCloningId(null);
+      toast({
+        variant: 'error',
+        title: 'Clone failed',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
+  });
+
   const activityQuery = useQuery({
     queryKey: ['analytics', 'activity', '7d'],
     queryFn: () => apiRequest<ActivityResponse>('/analytics/activity?range=7d'),
@@ -271,6 +296,44 @@ export function DashboardPage() {
           </div>
         )}
       </section>
+
+      {/* Curated CS Public Roadmaps Shelf */}
+      {(publicRoadmapsQuery.data?.items || []).length > 0 && (
+        <section>
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h3 className="text-xl font-bold text-navy-900">
+                Explore Computer Science Roadmaps
+              </h3>
+              <p className="text-sm text-slate-500">
+                Curated public CS learning paths—inspect the visual node graph or clone
+                any into your workspace.
+              </p>
+            </div>
+            <Link to="/explore">
+              <Button variant="outline" size="sm">
+                Explore All CS Roadmaps
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {publicRoadmapsQuery.data?.items.map((rm) => (
+              <RoadmapCard
+                key={rm.id}
+                roadmap={rm}
+                isOwner={false}
+                cloning={cloningId === rm.id}
+                onClone={(target) => {
+                  setCloningId(target.id);
+                  cloneMutation.mutate(target.id);
+                }}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Learning Activity + Zuno AI Widget */}
       <div className="grid gap-6 lg:grid-cols-3">

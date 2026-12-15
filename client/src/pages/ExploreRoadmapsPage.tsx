@@ -1,30 +1,49 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Compass, Search } from 'lucide-react';
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import {
+  Compass,
+  Copy,
+  GitFork,
+  LayoutGrid,
+  List,
+  Search,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { RoadmapCard, type RoadmapListItem } from '../components/roadmaps/RoadmapCard';
+import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
+import { Badge } from '../components/ui/badge';
+import { Button } from '../components/ui/button';
+import { Dialog } from '../components/ui/dialog';
 import { EmptyState } from '../components/ui/empty-state';
-import { Input, Select } from '../components/ui/input';
+import { Input } from '../components/ui/input';
 import { Skeleton } from '../components/ui/skeleton';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
+import { DIFFICULTY_LABELS, cn, formatMinutes } from '../lib/utils';
+import type { RoadmapFull } from './RoadmapDetailPage';
+
+type ExploreLayout = 'grid' | 'grouped' | 'directory';
 
 export function ExploreRoadmapsPage() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('ALL');
+  const [layout, setLayout] = useState<ExploreLayout>('grid');
   const [cloningId, setCloningId] = useState<string | null>(null);
+  const [previewRoadmapId, setPreviewRoadmapId] = useState<string | null>(null);
 
   const query = useQuery({
-    queryKey: ['roadmaps', 'public', search, category],
-    queryFn: () => {
-      const params = new URLSearchParams({ scope: 'public', limit: '50' });
-      if (search.trim()) params.set('search', search.trim());
-      if (category !== 'ALL') params.set('category', category);
-      return apiRequest<{ items: RoadmapListItem[] }>(`/roadmaps?${params.toString()}`);
-    },
+    queryKey: ['roadmaps', 'public'],
+    queryFn: () =>
+      apiRequest<{ items: RoadmapListItem[] }>('/roadmaps?scope=public&limit=50'),
+  });
+
+  const previewQuery = useQuery({
+    queryKey: ['roadmap', previewRoadmapId],
+    queryFn: () => apiRequest<RoadmapFull>(`/roadmaps/${previewRoadmapId}`),
+    enabled: Boolean(previewRoadmapId),
   });
 
   const cloneMutation = useMutation({
@@ -37,6 +56,7 @@ export function ExploreRoadmapsPage() {
         description: 'Added to your private workspace.',
       });
       setCloningId(null);
+      setPreviewRoadmapId(null);
       queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
       navigate(`/roadmaps/${cloned.id}`);
     },
@@ -50,76 +70,154 @@ export function ExploreRoadmapsPage() {
     },
   });
 
-  const items = query.data?.items || [];
+  const allItems = query.data?.items || [];
+
+  const categories = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of allItems) {
+      counts.set(item.category, (counts.get(item.category) || 0) + 1);
+    }
+    return Array.from(counts.entries());
+  }, [allItems]);
+
+  const filteredItems = useMemo(() => {
+    return allItems.filter((item) => {
+      if (category !== 'ALL' && item.category !== category) return false;
+      if (search.trim()) {
+        const q = search.trim().toLowerCase();
+        const inTopics = (item.sectionPreviews || [])
+          .flatMap((s) => s.topics)
+          .some((t) => t.title.toLowerCase().includes(q));
+        return (
+          item.title.toLowerCase().includes(q) ||
+          item.description.toLowerCase().includes(q) ||
+          item.category.toLowerCase().includes(q) ||
+          inTopics
+        );
+      }
+      return true;
+    });
+  }, [allItems, category, search]);
+
+  const groupedByCategory = useMemo(() => {
+    const map = new Map<string, RoadmapListItem[]>();
+    for (const item of filteredItems) {
+      const list = map.get(item.category) || [];
+      list.push(item);
+      map.set(item.category, list);
+    }
+    return Array.from(map.entries());
+  }, [filteredItems]);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-navy-900">Explore Public Roadmaps</h2>
-        <p className="text-sm text-slate-500">
-          Discover roadmaps shared publicly by learners on ZUNO and clone any into your
-          own workspace.
-        </p>
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="text-2xl font-bold text-navy-900">
+            Explore Public Computer Science Roadmaps
+          </h2>
+          <p className="text-sm text-slate-500">
+            Browse {allItems.length} public roadmaps across CS foundations, systems,
+            algorithms, AI, and engineering—preview any node graph or clone in one click.
+          </p>
+        </div>
+
+        {/* Display Method Switcher */}
+        <div className="flex rounded-xl border border-slate-200 bg-white p-1 self-start">
+          {(
+            [
+              { id: 'grid', label: 'Cards', icon: LayoutGrid },
+              { id: 'grouped', label: 'By Domain', icon: GitFork },
+              { id: 'directory', label: 'Index List', icon: List },
+            ] as Array<{ id: ExploreLayout; label: string; icon: typeof LayoutGrid }>
+          ).map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setLayout(tab.id)}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition',
+                  layout === tab.id
+                    ? 'zuno-gradient-bg text-white'
+                    : 'text-slate-600 hover:text-navy-900',
+                )}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:flex-row">
-        <div className="relative flex-1">
+      {/* Search + Category Pill Strip */}
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+        <div className="relative">
           <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search public CS roadmaps..."
+            placeholder="Search roadmaps, CS domains, or specific topics (e.g. Raft, Compilers, PyTorch, B-Tree)..."
             className="pl-10"
           />
         </div>
-        <Select
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          className="sm:w-56"
-          aria-label="Filter public roadmaps by category"
-        >
-          <option value="ALL">All CS Categories</option>
-          <option value="Core CS">Core CS</option>
-          <option value="Algorithms & Theory">Algorithms &amp; Theory</option>
-          <option value="Computer Architecture">Computer Architecture</option>
-          <option value="Systems Engineering">Systems Engineering</option>
-          <option value="Networking">Networking</option>
-          <option value="Databases">Databases</option>
-          <option value="Compilers & PL">Compilers &amp; PL</option>
-          <option value="Distributed Systems">Distributed Systems</option>
-          <option value="System Design">System Design</option>
-          <option value="Backend Development">Backend Development</option>
-          <option value="Frontend Development">Frontend Development</option>
-          <option value="Full-Stack Development">Full-Stack Development</option>
-          <option value="DevOps & Cloud">DevOps &amp; Cloud</option>
-          <option value="Cybersecurity">Cybersecurity</option>
-          <option value="Machine Learning">Machine Learning</option>
-          <option value="AI & LLM Systems">AI &amp; LLM Systems</option>
-          <option value="Data Engineering">Data Engineering</option>
-          <option value="Graphics & Games">Graphics &amp; Games</option>
-        </Select>
+
+        {categories.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setCategory('ALL')}
+              className={cn(
+                'rounded-full border px-3 py-1 text-xs font-semibold transition',
+                category === 'ALL'
+                  ? 'border-blue-600 bg-blue-600 text-white'
+                  : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100',
+              )}
+            >
+              All ({allItems.length})
+            </button>
+            {categories.map(([cat, count]) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategory(cat)}
+                className={cn(
+                  'rounded-full border px-3 py-1 text-xs font-semibold transition',
+                  category === cat
+                    ? 'border-blue-600 bg-blue-600 text-white'
+                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100',
+                )}
+              >
+                {cat} ({count})
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {query.isLoading ? (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-64 w-full" />
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-72 w-full" />
           ))}
         </div>
-      ) : items.length === 0 ? (
+      ) : filteredItems.length === 0 ? (
         <EmptyState
           icon={Compass}
-          title="No public roadmaps found"
-          description="When learners set a roadmap's visibility to Public, it appears here for discovery and cloning."
+          title="No matching public roadmaps"
+          description="Try clearing your search or selecting another Computer Science category."
         />
-      ) : (
+      ) : layout === 'grid' ? (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {items.map((rm) => (
+          {filteredItems.map((rm) => (
             <RoadmapCard
               key={rm.id}
               roadmap={rm}
               isOwner={false}
               cloning={cloningId === rm.id}
+              onPreview={(target) => setPreviewRoadmapId(target.id)}
               onClone={(target) => {
                 setCloningId(target.id);
                 cloneMutation.mutate(target.id);
@@ -127,7 +225,129 @@ export function ExploreRoadmapsPage() {
             />
           ))}
         </div>
+      ) : layout === 'grouped' ? (
+        <div className="space-y-8">
+          {groupedByCategory.map(([cat, catItems]) => (
+            <section key={cat} className="space-y-3">
+              <div className="flex items-center gap-2">
+                <h3 className="font-display text-lg font-bold text-navy-900">{cat}</h3>
+                <Badge variant="blue">{catItems.length}</Badge>
+              </div>
+              <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                {catItems.map((rm) => (
+                  <RoadmapCard
+                    key={rm.id}
+                    roadmap={rm}
+                    isOwner={false}
+                    cloning={cloningId === rm.id}
+                    onPreview={(target) => setPreviewRoadmapId(target.id)}
+                    onClone={(target) => {
+                      setCloningId(target.id);
+                      cloneMutation.mutate(target.id);
+                    }}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      ) : (
+        /* Directory / Index View */
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
+          <div className="divide-y divide-slate-100">
+            {filteredItems.map((rm) => (
+              <div
+                key={rm.id}
+                className="flex flex-col justify-between gap-4 p-5 transition hover:bg-slate-50/70 md:flex-row md:items-center"
+              >
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="blue">{rm.category}</Badge>
+                    <Badge variant="slate">
+                      {DIFFICULTY_LABELS[rm.difficulty] || rm.difficulty}
+                    </Badge>
+                    <span className="text-xs text-slate-500">
+                      {rm.sectionCount || 0} phases · {rm.progress.totalTopics} topics · Est.{' '}
+                      {formatMinutes(rm.progress.totalEstimatedMinutes)}
+                    </span>
+                  </div>
+                  <Link
+                    to={`/roadmaps/${rm.id}`}
+                    className="block font-display text-base font-bold text-navy-900 hover:text-blue-600"
+                  >
+                    {rm.title}
+                  </Link>
+                  <p className="text-xs text-slate-600 line-clamp-1">{rm.description}</p>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setPreviewRoadmapId(rm.id)}
+                  >
+                    Visual Map
+                  </Button>
+                  <Button
+                    variant="gradient"
+                    size="sm"
+                    loading={cloningId === rm.id}
+                    onClick={() => {
+                      setCloningId(rm.id);
+                      cloneMutation.mutate(rm.id);
+                    }}
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    Clone
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       )}
+
+      {/* Full Visual Roadmap Preview Modal */}
+      <Dialog
+        open={Boolean(previewRoadmapId)}
+        onClose={() => setPreviewRoadmapId(null)}
+        title={previewQuery.data?.title || 'Roadmap Preview'}
+        description={previewQuery.data?.description}
+        maxWidth="max-w-5xl"
+      >
+        {previewQuery.isLoading ? (
+          <Skeleton className="h-72 w-full" />
+        ) : previewQuery.data ? (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex gap-2">
+                <Badge variant="blue">{previewQuery.data.category}</Badge>
+                <Badge variant="slate">
+                  {previewQuery.data.progress.totalTopics} topics
+                </Badge>
+              </div>
+              <Button
+                variant="gradient"
+                size="sm"
+                loading={cloneMutation.isPending}
+                onClick={() => cloneMutation.mutate(previewQuery.data!.id)}
+              >
+                <Copy className="h-3.5 w-3.5" />
+                Clone to My Roadmaps
+              </Button>
+            </div>
+
+            <RoadmapVisualizer
+              roadmap={previewQuery.data}
+              onStatusChange={() => {}}
+              onToggleSubtopic={() => {}}
+              onSaveNotes={() => {}}
+              onStudyTopic={() => {}}
+              onQuizTopic={() => {}}
+            />
+          </div>
+        ) : null}
+      </Dialog>
     </div>
   );
 }

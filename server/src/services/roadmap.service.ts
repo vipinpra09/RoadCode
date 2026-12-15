@@ -56,6 +56,20 @@ export async function listRoadmaps(
       orderBy: [{ lastActivityAt: 'desc' }, { updatedAt: 'desc' }],
       include: {
         user: { select: { id: true, username: true } },
+        sections: {
+          orderBy: { orderIndex: 'asc' },
+          take: 4,
+          select: {
+            id: true,
+            title: true,
+            phaseLabel: true,
+            topics: {
+              orderBy: { orderIndex: 'asc' },
+              take: 4,
+              select: { id: true, title: true, status: true },
+            },
+          },
+        },
         topics: {
           select: {
             id: true,
@@ -89,6 +103,7 @@ export async function listRoadmaps(
     updatedAt: rm.updatedAt,
     sectionCount: rm._count.sections,
     resourceCount: rm._count.resources,
+    sectionPreviews: rm.sections,
     progress: calculateRoadmapProgress(rm.topics),
   }));
 

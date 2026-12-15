@@ -19,6 +19,22 @@ import {
 
 export const roadmapRouter = Router();
 
+// Public unauthenticated catalog for Landing Page & preview discovery
+roadmapRouter.get('/public', async (req, res, next) => {
+  try {
+    const data = await listRoadmaps('', {
+      scope: 'public',
+      search: typeof req.query.search === 'string' ? req.query.search : undefined,
+      category: typeof req.query.category === 'string' ? req.query.category : undefined,
+      page: req.query.page ? Number(req.query.page) : 1,
+      limit: req.query.limit ? Number(req.query.limit) : 30,
+    });
+    res.json({ success: true, data });
+  } catch (err) {
+    next(err);
+  }
+});
+
 roadmapRouter.use(requireAuth, requireCsrf);
 
 roadmapRouter.get('/', async (req: AuthenticatedRequest, res, next) => {

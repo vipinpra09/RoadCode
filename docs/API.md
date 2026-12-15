@@ -34,6 +34,7 @@ Errors return:
 - `POST /auth/recover` — `{ username, recoveryCode, newPassword, confirmNewPassword }`. Consumes recovery code, rotates a new one, and logs in.
 
 ## Roadmaps (`/api/v1/roadmaps`)
+- `GET /roadmaps/public` — Public unauthenticated catalog of `PUBLIC` roadmaps with section/topic previews.
 - `GET /roadmaps?scope=mine|public&search=&category=&status=&page=1&limit=20` — Paginated roadmap listing with dynamically computed `progress`.
 - `POST /roadmaps` — Create manual roadmap.
 - `GET /roadmaps/:id` — Fetch full hierarchy (`sections` -> `topics` -> `resources`) and dynamic `progress`.
