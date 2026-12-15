@@ -19,6 +19,10 @@ function matchesWhere(row: AnyRecord, where?: AnyRecord): boolean {
     }
     const val = row[key];
     if (cond === undefined) continue;
+    if (key === 'userId_platform' && typeof cond === 'object' && cond !== null) {
+      if (row.userId !== cond.userId || row.platform !== cond.platform) return false;
+      continue;
+    }
     if (cond === null) {
       if (val !== null && val !== undefined) return false;
       continue;
@@ -100,6 +104,7 @@ export function createMockPrisma() {
     quizAttempt: [],
     chatConversation: [],
     chatMessage: [],
+    externalActivityProfile: [],
   };
 
   function hydrate(model: string, row: AnyRecord, include?: AnyRecord, select?: AnyRecord): AnyRecord {

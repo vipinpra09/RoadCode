@@ -92,3 +92,9 @@ Errors return:
 - `GET /users/preferences` — Fetch user's learning preferences.
 - `PUT /users/preferences` — Update daily goal, preferred difficulty, and learning style.
 - `PUT /users/username` — Change username (verifies current password + case-insensitive uniqueness).
+
+## External Activity Heatmaps (`/api/v1/integrations`)
+- `GET /integrations/activity` — List connected GitHub & LeetCode profiles and their stored heatmaps.
+- `POST /integrations/activity/connect` — `{ url }` — Auto-detects GitHub or LeetCode from the pasted profile URL, fetches live contribution heatmap & streaks, and persists it.
+- `POST /integrations/activity/:id/sync` — Refreshes a connected profile's heatmap from GitHub or LeetCode.
+- `DELETE /integrations/activity/:id` — Disconnects a tracked profile.

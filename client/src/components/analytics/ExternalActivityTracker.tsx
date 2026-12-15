@@ -1,0 +1,442 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import {
+  parseActivityProfileUrl,
+  type ExternalPlatform,
+  type HeatmapDay,
+} from '@zuno/shared';
+import {
+  Code2,
+  ExternalLink,
+  Flame,
+  GitBranch,
+  Link2,
+  RefreshCw,
+  Trash2,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Badge } from '../ui/badge';
+import { Button } from '../ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
+import { Input } from '../ui/input';
+import { Skeleton } from '../ui/skeleton';
+import { useToast } from '../../hooks/useToast';
+import { apiRequest } from '../../lib/api';
+import { queryClient } from '../../lib/queryClient';
+import { cn, formatRelativeDate } from '../../lib/utils';
+
+export interface ExternalActivityProfileDto {
+  id: string;
+  platform: ExternalPlatform;
+  username: string;
+  profileUrl: string;
+  totalContributions: number;
+  currentStreak: number;
+  longestStreak: number;
+  activeDays: number;
+  stats: {
+    totalLastYear?: number;
+    totalSolved?: number;
+    easySolved?: number;
+    mediumSolved?: number;
+    hardSolved?: number;
+  };
+  heatmap: HeatmapDay[];
+  lastSyncedAt: string;
+}
+
+const MONTH_NAMES = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+function buildCalendarWeeks(days: HeatmapDay[]) {
+  if (!days || days.length === 0) return { weeks: [] as Array<Array<HeatmapDay | null>>, monthLabels: [] as string[] };
+
+  const firstDate = new Date(`${days[0].date}T00:00:00.000Z`);
+  const leadingEmpty = firstDate.getUTCDay(); // 0=Sun .. 6=Sat
+
+  const padded: Array<HeatmapDay | null> = [
+    ...Array.from({ length: leadingEmpty }, () => null),
+    ...days,
+  ];
+
+  const weeks: Array<Array<HeatmapDay | null>> = [];
+  for (let i = 0; i < padded.length; i += 7) {
+    const slice = padded.slice(i, i + 7);
+    while (slice.length < 7) slice.push(null);
+    weeks.push(slice);
+  }
+
+  let prevMonth = -1;
+  const monthLabels = weeks.map((week) => {
+    const firstValid = week.find((d) => d !== null);
+    if (!firstValid) return '';
+    const m = new Date(`${firstValid.date}T00:00:00.000Z`).getUTCMonth();
+    if (m !== prevMonth) {
+      prevMonth = m;
+      return MONTH_NAMES[m];
+    }
+    return '';
+  });
+
+  return { weeks, monthLabels };
+}
+
+function PlatformHeatmapCard({
+  profile,
+  onSync,
+  onDelete,
+  syncing,
+  deleting,
+}: {
+  profile: ExternalActivityProfileDto;
+  onSync: (id: string) => void;
+  onDelete: (id: string) => void;
+  syncing: boolean;
+  deleting: boolean;
+}) {
+  const [hoveredDay, setHoveredDay] = useState<HeatmapDay | null>(null);
+  const { weeks, monthLabels } = useMemo(
+    () => buildCalendarWeeks(profile.heatmap || []),
+    [profile.heatmap],
+  );
+
+  const isGithub = profile.platform === 'GITHUB';
+  const palette = isGithub
+    ? ['bg-slate-100', 'bg-emerald-200', 'bg-emerald-400', 'bg-emerald-600', 'bg-emerald-800']
+    : ['bg-slate-100', 'bg-amber-200', 'bg-amber-400', 'bg-orange-500', 'bg-orange-700'];
+
+  return (
+    <Card>
+      <CardHeader className="border-b border-slate-100">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div
+              className={cn(
+                'flex h-10 w-10 items-center justify-center rounded-xl',
+                isGithub
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-amber-50 text-amber-600 border border-amber-200',
+              )}
+            >
+              {isGithub ? (
+                <GitBranch className="h-5 w-5" />
+              ) : (
+                <Code2 className="h-5 w-5" />
+              )}
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <CardTitle className="text-base">
+                  {isGithub ? 'GitHub Contributions' : 'LeetCode Submissions'}
+                </CardTitle>
+                <a
+                  href={profile.profileUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline"
+                >
+                  @{profile.username}
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+              <CardDescription>
+                Last synced {formatRelativeDate(profile.lastSyncedAt)}
+              </CardDescription>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              loading={syncing}
+              onClick={() => onSync(profile.id)}
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Sync
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              disabled={deleting}
+              onClick={() => onDelete(profile.id)}
+              aria-label={`Disconnect ${profile.platform}`}
+              className="text-red-600 hover:bg-red-50"
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      </CardHeader>
+
+      <CardContent className="space-y-5 pt-5">
+        {/* Summary Metrics */}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="rounded-xl bg-slate-50 px-3.5 py-2">
+            <span className="text-[11px] font-medium text-slate-500">
+              {isGithub ? 'Contributions (1y)' : 'Submissions (1y)'}
+            </span>
+            <p className="font-display text-lg font-bold text-navy-900">
+              {profile.totalContributions.toLocaleString()}
+            </p>
+          </div>
+          <div className="rounded-xl bg-slate-50 px-3.5 py-2">
+            <span className="text-[11px] font-medium text-slate-500">Active Days</span>
+            <p className="font-display text-lg font-bold text-navy-900">
+              {profile.activeDays}
+            </p>
+          </div>
+          <div className="rounded-xl bg-slate-50 px-3.5 py-2">
+            <span className="text-[11px] font-medium text-slate-500">Current Streak</span>
+            <p className="flex items-center gap-1 font-display text-lg font-bold text-navy-900">
+              <Flame className="h-4 w-4 text-orange-500" />
+              {profile.currentStreak}d
+            </p>
+          </div>
+          <div className="rounded-xl bg-slate-50 px-3.5 py-2">
+            <span className="text-[11px] font-medium text-slate-500">Longest Streak</span>
+            <p className="font-display text-lg font-bold text-navy-900">
+              {profile.longestStreak}d
+            </p>
+          </div>
+
+          {!isGithub && profile.stats?.totalSolved !== undefined && (
+            <div className="flex flex-wrap items-center gap-1.5 ml-auto">
+              <Badge variant="slate">Solved: {profile.stats.totalSolved}</Badge>
+              <Badge variant="green">Easy: {profile.stats.easySolved ?? 0}</Badge>
+              <Badge variant="amber">Med: {profile.stats.mediumSolved ?? 0}</Badge>
+              <Badge variant="red">Hard: {profile.stats.hardSolved ?? 0}</Badge>
+            </div>
+          )}
+        </div>
+
+        {/* 52-Week Calendar Grid */}
+        <div className="overflow-x-auto pb-1">
+          <div className="inline-flex flex-col gap-1 min-w-max">
+            {/* Month Labels */}
+            <div className="flex gap-[3px] pl-8 text-[10px] font-medium text-slate-400">
+              {monthLabels.map((lbl, idx) => (
+                <div key={idx} className="w-[12px] overflow-visible whitespace-nowrap">
+                  {lbl}
+                </div>
+              ))}
+            </div>
+
+            <div className="flex gap-1.5">
+              {/* Weekday Labels */}
+              <div className="flex flex-col justify-between py-1 text-[10px] font-medium text-slate-400 w-6">
+                <span>Mon</span>
+                <span>Wed</span>
+                <span>Fri</span>
+              </div>
+
+              {/* Grid Columns (Weeks) */}
+              <div className="flex gap-[3px]">
+                {weeks.map((week, wIdx) => (
+                  <div key={wIdx} className="flex flex-col gap-[3px]">
+                    {week.map((day, dIdx) =>
+                      day ? (
+                        <button
+                          key={day.date}
+                          type="button"
+                          onMouseEnter={() => setHoveredDay(day)}
+                          onFocus={() => setHoveredDay(day)}
+                          title={`${day.count} ${
+                            isGithub ? 'contributions' : 'submissions'
+                          } on ${day.date}`}
+                          className={cn(
+                            'h-[12px] w-[12px] rounded-[2.5px] transition-transform hover:scale-125 focus:outline-none focus:ring-1 focus:ring-navy-900',
+                            palette[day.level] || palette[0],
+                          )}
+                        />
+                      ) : (
+                        <div key={`empty-${wIdx}-${dIdx}`} className="h-[12px] w-[12px]" />
+                      ),
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Legend & Hover Detail */}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <span>
+            {hoveredDay
+              ? `${hoveredDay.date}: ${hoveredDay.count} ${
+                  isGithub ? 'contributions' : 'submissions'
+                }`
+              : 'Hover any square to inspect daily activity'}
+          </span>
+          <div className="flex items-center gap-1.5">
+            <span>Less</span>
+            {palette.map((bg, i) => (
+              <span key={i} className={cn('h-3 w-3 rounded-[2.5px]', bg)} />
+            ))}
+            <span>More</span>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function ExternalActivityTracker({ compact = false }: { compact?: boolean }) {
+  const { toast } = useToast();
+  const [urlInput, setUrlInput] = useState('');
+  const [syncingId, setSyncingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const detected = useMemo(() => parseActivityProfileUrl(urlInput), [urlInput]);
+
+  const profilesQuery = useQuery({
+    queryKey: ['integrations', 'activity'],
+    queryFn: () => apiRequest<ExternalActivityProfileDto[]>('/integrations/activity'),
+  });
+
+  const connectMutation = useMutation({
+    mutationFn: (url: string) =>
+      apiRequest<ExternalActivityProfileDto>('/integrations/activity/connect', {
+        method: 'POST',
+        body: JSON.stringify({ url }),
+      }),
+    onSuccess: (saved) => {
+      toast({
+        variant: 'success',
+        title: `${saved.platform === 'GITHUB' ? 'GitHub' : 'LeetCode'} heatmap detected!`,
+        description: `Synced @${saved.username} (${saved.totalContributions} activities).`,
+      });
+      setUrlInput('');
+      queryClient.invalidateQueries({ queryKey: ['integrations', 'activity'] });
+    },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not detect activity heatmap',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
+  });
+
+  const syncMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiRequest<ExternalActivityProfileDto>(`/integrations/activity/${id}/sync`, {
+        method: 'POST',
+      }),
+    onSuccess: (updated) => {
+      setSyncingId(null);
+      toast({
+        variant: 'success',
+        title: `Synced @${updated.username}`,
+      });
+      queryClient.invalidateQueries({ queryKey: ['integrations', 'activity'] });
+    },
+    onError: (err) => {
+      setSyncingId(null);
+      toast({
+        variant: 'error',
+        title: 'Sync failed',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiRequest(`/integrations/activity/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      setDeletingId(null);
+      toast({ variant: 'success', title: 'Profile disconnected' });
+      queryClient.invalidateQueries({ queryKey: ['integrations', 'activity'] });
+    },
+  });
+
+  const profiles = profilesQuery.data || [];
+
+  return (
+    <div className="space-y-5">
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle>GitHub &amp; LeetCode Activity Tracker</CardTitle>
+              <CardDescription>
+                Paste your public GitHub or LeetCode profile URL—ZUNO automatically detects
+                the platform and imports your contribution heatmap.
+              </CardDescription>
+            </div>
+            {detected && (
+              <Badge variant={detected.platform === 'GITHUB' ? 'blue' : 'amber'}>
+                Detected: {detected.platform === 'GITHUB' ? 'GitHub' : 'LeetCode'} (@
+                {detected.username})
+              </Badge>
+            )}
+          </div>
+        </CardHeader>
+
+        <CardContent>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (urlInput.trim()) connectMutation.mutate(urlInput);
+            }}
+            className="flex flex-col gap-3 sm:flex-row"
+          >
+            <div className="relative flex-1">
+              <Link2 className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+              <Input
+                value={urlInput}
+                onChange={(e) => setUrlInput(e.target.value)}
+                placeholder="https://github.com/username  or  https://leetcode.com/u/username"
+                className="pl-10"
+              />
+            </div>
+            <Button
+              type="submit"
+              variant="gradient"
+              loading={connectMutation.isPending}
+              disabled={!urlInput.trim()}
+            >
+              Detect &amp; Track Heatmap
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      {profilesQuery.isLoading ? (
+        <Skeleton className="h-56 w-full" />
+      ) : profiles.length > 0 && !compact ? (
+        <div className="space-y-5">
+          {profiles.map((profile) => (
+            <PlatformHeatmapCard
+              key={profile.id}
+              profile={profile}
+              syncing={syncingId === profile.id}
+              deleting={deletingId === profile.id}
+              onSync={(id) => {
+                setSyncingId(id);
+                syncMutation.mutate(id);
+              }}
+              onDelete={(id) => {
+                setDeletingId(id);
+                deleteMutation.mutate(id);
+              }}
+            />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}

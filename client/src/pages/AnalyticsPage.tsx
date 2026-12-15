@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { AnalyticsRange } from '@zuno/shared';
 import { Flame, Target, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
+import { ExternalActivityTracker } from '../components/analytics/ExternalActivityTracker';
 import {
   Area,
   AreaChart,
@@ -293,6 +294,9 @@ export function AnalyticsPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* GitHub & LeetCode External Contribution Heatmaps */}
+      <ExternalActivityTracker />
 
       {/* Roadmap-wise Progress */}
       <Card>
