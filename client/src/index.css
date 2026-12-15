@@ -82,6 +82,17 @@ html.dark .zuno-dot-canvas {
   background-size: 20px 20px;
 }
 
+@keyframes zunoFlowDash {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.zuno-flow-pulse {
+  stroke-dasharray: 8 6;
+  animation: zunoFlowDash 1.3s linear infinite;
+}
+
 /* Subtle custom scrollbar */
 ::-webkit-scrollbar {
   width: 7px;

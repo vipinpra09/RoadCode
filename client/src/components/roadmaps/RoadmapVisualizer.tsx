@@ -12,13 +12,14 @@ import {
   GitFork,
   Kanban,
   ListChecks,
+  Maximize2,
   PauseCircle,
   Play,
   Sparkles,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   DIFFICULTY_LABELS,
   RESOURCE_TYPE_LABELS,
@@ -112,47 +113,6 @@ function CircularRing({ pct }: { pct: number }) {
   );
 }
 
-function PhaseConnectorArrow({ split = false }: { split?: boolean }) {
-  if (split) {
-    return (
-      <div className="hidden md:flex justify-center py-0.5" aria-hidden="true">
-        <svg width="360" height="44" viewBox="0 0 360 44" fill="none">
-          <defs>
-            <linearGradient id="zunoSplitGradL" x1="180" y1="0" x2="70" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#8B5CF6" />
-              <stop offset="100%" stopColor="#64748B" />
-            </linearGradient>
-            <linearGradient id="zunoSplitGradR" x1="180" y1="0" x2="290" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#8B5CF6" />
-              <stop offset="100%" stopColor="#64748B" />
-            </linearGradient>
-          </defs>
-          <path d="M 180 2 C 180 24, 70 16, 70 40" stroke="url(#zunoSplitGradL)" strokeWidth="2.5" strokeLinecap="round" />
-          <path d="M 64 34 L 70 41 L 76 34" stroke="#64748B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M 180 2 C 180 24, 290 16, 290 40" stroke="url(#zunoSplitGradR)" strokeWidth="2.5" strokeLinecap="round" />
-          <path d="M 284 34 L 290 41 L 296 34" stroke="#64748B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex justify-center py-0.5" aria-hidden="true">
-      <svg width="84" height="40" viewBox="0 0 84 40" fill="none">
-        <defs>
-          <linearGradient id="zunoDownArrowGrad" x1="42" y1="0" x2="42" y2="40" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#F59E0B" />
-            <stop offset="60%" stopColor="#6366F1" />
-            <stop offset="100%" stopColor="#8B5CF6" />
-          </linearGradient>
-        </defs>
-        <path d="M 42 2 L 42 35" stroke="url(#zunoDownArrowGrad)" strokeWidth="2.6" strokeLinecap="round" />
-        <path d="M 35 28 L 42 36 L 49 28" stroke="#8B5CF6" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </div>
-  );
-}
-
 function GraphTopicNodeCard({
   topic,
   nodeTitle,
@@ -162,9 +122,13 @@ function GraphTopicNodeCard({
   estimatedMinutes,
   labelPrefix,
   width,
+  height,
   left,
   top,
   selected = false,
+  dimmed = false,
+  highlighted = false,
+  onHoverChange,
   onOpen,
   onToggleSubtopic,
 }: {
@@ -176,9 +140,13 @@ function GraphTopicNodeCard({
   estimatedMinutes: number;
   labelPrefix?: string;
   width?: number;
+  height?: number;
   left?: number;
   top?: number;
   selected?: boolean;
+  dimmed?: boolean;
+  highlighted?: boolean;
+  onHoverChange?: (hovered: boolean) => void;
   onOpen?: () => void;
   onToggleSubtopic?: (topic: TopicDetail, subtopicId: string) => void;
 }) {
@@ -196,6 +164,8 @@ function GraphTopicNodeCard({
     <div
       role={topic ? 'button' : undefined}
       tabIndex={topic ? 0 : undefined}
+      onMouseEnter={() => onHoverChange?.(true)}
+      onMouseLeave={() => onHoverChange?.(false)}
       onClick={() => topic && onOpen?.()}
       onKeyDown={(e) => {
         if (topic && (e.key === 'Enter' || e.key === ' ')) {
@@ -205,14 +175,21 @@ function GraphTopicNodeCard({
       }}
       style={
         isPositioned
-          ? { left: `${left}px`, top: `${top}px`, width: `${width}px` }
+          ? {
+              left: `${left}px`,
+              top: `${top}px`,
+              width: `${width}px`,
+              height: height ? `${height}px` : undefined,
+            }
           : undefined
       }
       className={cn(
-        'flex flex-col justify-between rounded-2xl border-2 p-4 transition-all',
-        isPositioned ? 'absolute' : 'h-full',
+        'flex flex-col justify-between rounded-2xl border-2 p-4 transition-all duration-200',
+        isPositioned ? 'absolute overflow-hidden' : 'h-full',
         topic ? 'cursor-pointer hover:-translate-y-0.5' : '',
-        selected && 'ring-2 ring-violet-500/70 ring-offset-2 dark:ring-offset-[#0D1424]',
+        dimmed && 'opacity-45',
+        highlighted && 'ring-2 ring-blue-500/75 shadow-[0_0_30px_-6px_rgba(37,99,235,0.45)]',
+        selected && !highlighted && 'ring-2 ring-violet-500/70 ring-offset-2 dark:ring-offset-[#0D1424]',
         topicCardBorder(status),
       )}
     >
@@ -410,6 +387,16 @@ export function RoadmapVisualizer({
   const [viewMode, setViewMode] = useState<RoadmapViewMode>('graph');
   const [zoom, setZoom] = useState<number>(1);
   const [showCompleted, setShowCompleted] = useState<boolean>(true);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [isPanning, setIsPanning] = useState<boolean>(false);
+  const panRef = useRef<{
+    active: boolean;
+    startX: number;
+    startY: number;
+    scrollLeft: number;
+    scrollTop: number;
+  }>({ active: false, startX: 0, startY: 0, scrollLeft: 0, scrollTop: 0 });
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const [focusedTopicId, setFocusedTopicId] = useState<string | null>(null);
   const [inspectedTopicId, setInspectedTopicId] = useState<string | null>(null);
   const [expandedListTopicId, setExpandedListTopicId] = useState<string | null>(null);
@@ -513,6 +500,209 @@ export function RoadmapVisualizer({
     };
   }, [roadmap.graphData, roadmap.sections, allTopics]);
 
+  // True 2D Directed SVG Flowchart coordinates for non-customGraph roadmaps
+  const flowchartGraph = useMemo(() => {
+    const W = 960;
+    const NODE_W = 368;
+    const NODE_H = 172;
+    const LEFT_X = 56;
+    const RIGHT_X = 536;
+    const CENTER_X = (W - NODE_W) / 2;
+    const HUB_H = 74;
+    const ROW_GAP = 54;
+
+    interface FlowTopicPlacement {
+      topic: TopicDetail;
+      sIdx: number;
+      numIdx: number;
+      x: number;
+      y: number;
+      col: 'left' | 'right' | 'center';
+    }
+    interface FlowEdge {
+      id: string;
+      sourceId: string;
+      targetId: string;
+      d: string;
+      kind: 'hub' | 'progression' | 'prereq' | 'spine';
+      targetStatus?: TopicStatus;
+    }
+
+    const topicPlacements = new Map<string, FlowTopicPlacement>();
+    const edges: FlowEdge[] = [];
+    const phases: Array<{
+      meta: (typeof phaseStatuses)[number];
+      sIdx: number;
+      laneY: number;
+      laneH: number;
+      hubY: number;
+      visibleTopics: FlowTopicPlacement[];
+    }> = [];
+
+    let cursorY = 148; // space below top hero banner
+
+    phaseStatuses.forEach((meta, sIdx) => {
+      const visible = showCompleted
+        ? meta.section.topics
+        : meta.section.topics.filter((t) => t.status !== 'COMPLETED');
+
+      const laneY = cursorY;
+      const hubY = laneY + 20;
+      const firstRowY = hubY + HUB_H + 44;
+
+      const placements: FlowTopicPlacement[] = [];
+      const count = visible.length;
+
+      visible.forEach((topic, idx) => {
+        const origIdx = meta.section.topics.findIndex((t) => t.id === topic.id);
+        const numIdx = (origIdx >= 0 ? origIdx : idx) + 1;
+        const isLastOdd = count % 2 === 1 && idx === count - 1;
+        const col: 'left' | 'right' | 'center' =
+          count === 1 || isLastOdd ? 'center' : idx % 2 === 0 ? 'left' : 'right';
+        const row = Math.floor(idx / 2);
+        const x = col === 'left' ? LEFT_X : col === 'right' ? RIGHT_X : CENTER_X;
+        const y = firstRowY + row * (NODE_H + ROW_GAP);
+
+        const item: FlowTopicPlacement = { topic, sIdx, numIdx, x, y, col };
+        placements.push(item);
+        topicPlacements.set(topic.id, item);
+      });
+
+      const rowsCount = Math.max(1, Math.ceil(count / 2));
+      const contentBottom =
+        count === 0 ? firstRowY + 54 : firstRowY + rowsCount * NODE_H + (rowsCount - 1) * ROW_GAP;
+      const laneH = contentBottom - laneY + 28;
+
+      // Edge: Hero Banner -> First Phase, or previous Phase Lane -> this Phase Lane
+      if (sIdx === 0) {
+        edges.push({
+          id: `hero-to-${meta.section.id}`,
+          sourceId: '__hero__',
+          targetId: `hub-${meta.section.id}`,
+          d: `M 480 96 C 480 120, 480 124, 480 ${laneY - 4}`,
+          kind: 'spine',
+          targetStatus: meta.state === 'completed' ? 'COMPLETED' : 'IN_PROGRESS',
+        });
+      } else {
+        const prev = phases[sIdx - 1];
+        const prevBottom = prev.laneY + prev.laneH;
+        edges.push({
+          id: `spine-${prev.meta.section.id}-${meta.section.id}`,
+          sourceId: `hub-${prev.meta.section.id}`,
+          targetId: `hub-${meta.section.id}`,
+          d: `M 480 ${prevBottom} C 480 ${prevBottom + 26}, 480 ${laneY - 28}, 480 ${laneY - 4}`,
+          kind: 'spine',
+          targetStatus:
+            meta.state === 'completed'
+              ? 'COMPLETED'
+              : meta.state === 'active'
+                ? 'IN_PROGRESS'
+                : 'NOT_STARTED',
+        });
+      }
+
+      // Edges inside this Phase: Hub -> first topic + Topic[i] -> Topic[i+1] S-curve progression
+      if (placements.length > 0) {
+        const first = placements[0];
+        const hubBottomY = hubY + HUB_H;
+        const fCenterX = first.x + NODE_W / 2;
+        edges.push({
+          id: `hub-${meta.section.id}-${first.topic.id}`,
+          sourceId: `hub-${meta.section.id}`,
+          targetId: first.topic.id,
+          d: `M 480 ${hubBottomY} C 480 ${hubBottomY + 24}, ${fCenterX} ${first.y - 24}, ${fCenterX} ${first.y - 4}`,
+          kind: 'hub',
+          targetStatus: first.topic.status,
+        });
+
+        for (let i = 0; i < placements.length - 1; i++) {
+          const cur = placements[i];
+          const nxt = placements[i + 1];
+
+          let d = '';
+          if (cur.col === 'left' && nxt.col === 'right' && cur.y === nxt.y) {
+            // Horizontal flow arrow across the center gutter
+            const sx = cur.x + NODE_W;
+            const sy = cur.y + NODE_H / 2;
+            const tx = nxt.x - 5;
+            const ty = nxt.y + NODE_H / 2;
+            d = `M ${sx} ${sy} C ${sx + 44} ${sy}, ${tx - 44} ${ty}, ${tx} ${ty}`;
+          } else {
+            // S-curve downward drop to next row
+            const sx = cur.x + NODE_W / 2;
+            const sy = cur.y + NODE_H;
+            const tx = nxt.x + NODE_W / 2;
+            const ty = nxt.y - 5;
+            const midY = (sy + ty) / 2;
+            d = `M ${sx} ${sy} C ${sx} ${midY}, ${tx} ${midY}, ${tx} ${ty}`;
+          }
+
+          edges.push({
+            id: `flow-${cur.topic.id}-${nxt.topic.id}`,
+            sourceId: cur.topic.id,
+            targetId: nxt.topic.id,
+            d,
+            kind: 'progression',
+            targetStatus: nxt.topic.status,
+          });
+        }
+      }
+
+      phases.push({ meta, sIdx, laneY, laneH, hubY, visibleTopics: placements });
+      cursorY = laneY + laneH + 58;
+    });
+
+    // Optional explicit prerequisite arcs (e.g., from AI / Arrow Graph dependencies)
+    const titleToPlacement = new Map<string, FlowTopicPlacement>();
+    topicPlacements.forEach((p) => {
+      titleToPlacement.set(p.topic.title.trim().toLowerCase(), p);
+    });
+    const existingPairs = new Set(edges.map((e) => `${e.sourceId}->${e.targetId}`));
+    topicPlacements.forEach((tgt) => {
+      (tgt.topic.prerequisites || []).forEach((preTitle) => {
+        const src = titleToPlacement.get(preTitle.trim().toLowerCase());
+        if (!src || src.topic.id === tgt.topic.id) return;
+        if (existingPairs.has(`${src.topic.id}->${tgt.topic.id}`)) return;
+        existingPairs.add(`${src.topic.id}->${tgt.topic.id}`);
+        const sx = src.x + NODE_W;
+        const sy = src.y + NODE_H * 0.72;
+        const tx = tgt.x + NODE_W + 4;
+        const ty = tgt.y + NODE_H * 0.28;
+        const arcX = Math.max(sx, tx) + 36;
+        edges.push({
+          id: `prereq-${src.topic.id}-${tgt.topic.id}`,
+          sourceId: src.topic.id,
+          targetId: tgt.topic.id,
+          d: `M ${sx} ${sy} C ${arcX} ${sy}, ${arcX} ${ty}, ${tx} ${ty}`,
+          kind: 'prereq',
+          targetStatus: tgt.topic.status,
+        });
+      });
+    });
+
+    return {
+      width: W,
+      height: Math.max(460, cursorY - 24),
+      nodeW: NODE_W,
+      nodeH: NODE_H,
+      phases,
+      edges,
+    };
+  }, [phaseStatuses, showCompleted]);
+
+  // Connected nodes lookup for hover dependency highlighting
+  const connectedToHover = useMemo(() => {
+    const ids = new Set<string>();
+    if (!hoveredId) return ids;
+    ids.add(hoveredId);
+    const activeEdges = customGraph ? customGraph.edges.map((e) => ({ sourceId: e.source, targetId: e.target })) : flowchartGraph.edges;
+    activeEdges.forEach((e) => {
+      if (e.sourceId === hoveredId) ids.add(e.targetId);
+      if (e.targetId === hoveredId) ids.add(e.sourceId);
+    });
+    return ids;
+  }, [hoveredId, customGraph, flowchartGraph.edges]);
+
   const viewTabs: Array<{ id: RoadmapViewMode; label: string; icon: typeof GitFork }> = [
     { id: 'graph', label: 'Visual Flowchart', icon: GitFork },
     { id: 'timeline', label: 'Phase Columns', icon: Columns3 },
@@ -583,29 +773,36 @@ export function RoadmapVisualizer({
                 <span>Show Completed</span>
               </button>
 
-              {customGraph && (
-                <div className="hidden md:flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-1.5 py-1 dark:border-slate-700 dark:bg-slate-800">
-                  <button
-                    type="button"
-                    onClick={() => setZoom((z) => Math.max(0.75, Number((z - 0.15).toFixed(2))))}
-                    aria-label="Zoom out roadmap"
-                    className="rounded-lg p-1 text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700"
-                  >
-                    <ZoomOut className="h-3.5 w-3.5" />
-                  </button>
-                  <span className="w-11 text-center font-semibold text-navy-900 dark:text-slate-100">
-                    {Math.round(zoom * 100)}%
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setZoom((z) => Math.min(1.25, Number((z + 0.15).toFixed(2))))}
-                    aria-label="Zoom in roadmap"
-                    className="rounded-lg p-1 text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700"
-                  >
-                    <ZoomIn className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              )}
+              <div className="hidden md:flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-1.5 py-1 dark:border-slate-700 dark:bg-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.max(0.65, Number((z - 0.1).toFixed(2))))}
+                  aria-label="Zoom out roadmap"
+                  className="rounded-lg p-1 text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700"
+                >
+                  <ZoomOut className="h-3.5 w-3.5" />
+                </button>
+                <span className="w-11 text-center font-semibold text-navy-900 dark:text-slate-100">
+                  {Math.round(zoom * 100)}%
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.min(1.3, Number((z + 0.1).toFixed(2))))}
+                  aria-label="Zoom in roadmap"
+                  className="rounded-lg p-1 text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700"
+                >
+                  <ZoomIn className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZoom(1)}
+                  aria-label="Reset zoom"
+                  title="Reset zoom (100%)"
+                  className="rounded-lg p-1 text-slate-500 hover:bg-white hover:text-navy-900 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-white"
+                >
+                  <Maximize2 className="h-3 w-3" />
+                </button>
+              </div>
             </>
           )}
 
@@ -631,11 +828,48 @@ export function RoadmapVisualizer({
       {/* 1. INTERACTIVE 2D NODE-AND-EDGE CANVAS + STUDY COMPANION */}
       {viewMode === 'graph' && (
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_325px] items-start">
-          {/* LEFT: DOT-GRID INTERACTIVE CANVAS */}
-          <div className="rounded-3xl border border-slate-200/90 zuno-dot-canvas p-4 sm:p-5 dark:border-slate-800/80">
+          {/* LEFT: PAN/ZOOM INTERACTIVE DOT-GRID FLOWCHART CANVAS */}
+          <div
+            ref={scrollContainerRef}
+            onPointerDown={(e) => {
+              const target = e.target as HTMLElement;
+              if (target.closest('button, a, input, textarea, select, [role="button"]')) {
+                return;
+              }
+              const el = scrollContainerRef.current;
+              if (!el) return;
+              panRef.current = {
+                active: true,
+                startX: e.clientX,
+                startY: e.clientY,
+                scrollLeft: el.scrollLeft,
+                scrollTop: el.scrollTop,
+              };
+              setIsPanning(true);
+            }}
+            onPointerMove={(e) => {
+              if (!panRef.current.active || !scrollContainerRef.current) return;
+              const dx = e.clientX - panRef.current.startX;
+              const dy = e.clientY - panRef.current.startY;
+              scrollContainerRef.current.scrollLeft = panRef.current.scrollLeft - dx;
+              scrollContainerRef.current.scrollTop = panRef.current.scrollTop - dy;
+            }}
+            onPointerUp={() => {
+              panRef.current.active = false;
+              setIsPanning(false);
+            }}
+            onPointerLeave={() => {
+              panRef.current.active = false;
+              setIsPanning(false);
+            }}
+            className={cn(
+              'rounded-3xl border border-slate-200/90 zuno-dot-canvas p-4 sm:p-5 dark:border-slate-800/80 md:overflow-auto select-none',
+              isPanning ? 'cursor-grabbing' : 'md:cursor-grab',
+            )}
+          >
             {customGraph ? (
               <>
-                <div className="hidden md:block overflow-x-auto">
+                <div className="hidden md:block">
                   <div
                     className="mx-auto origin-top transition-transform duration-150"
                     style={{
@@ -680,6 +914,13 @@ export function RoadmapVisualizer({
                         aria-hidden="true"
                       >
                         <defs>
+                          <filter id="zunoCustomGlow" x="-20%" y="-20%" width="140%" height="140%">
+                            <feGaussianBlur stdDeviation="3.5" result="blur" />
+                            <feMerge>
+                              <feMergeNode in="blur" />
+                              <feMergeNode in="SourceGraphic" />
+                            </feMerge>
+                          </filter>
                           <marker id="zuno-view-arrow-completed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                             <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#10B981" />
                           </marker>
@@ -710,6 +951,9 @@ export function RoadmapVisualizer({
                           const pathD = `M ${sx} ${sy} C ${sx + dx} ${sy}, ${tx - dx} ${ty}, ${tx} ${ty}`;
 
                           const tgtStatus = tgt.topic?.status;
+                          const isIncident =
+                            hoveredId !== null &&
+                            (edge.source === hoveredId || edge.target === hoveredId);
                           const stroke =
                             tgtStatus === 'COMPLETED'
                               ? '#10B981'
@@ -726,12 +970,20 @@ export function RoadmapVisualizer({
                                   : 'zuno-view-arrow-default';
 
                           return (
-                            <g key={edge.id}>
+                            <g
+                              key={edge.id}
+                              style={{
+                                opacity: hoveredId && !isIncident ? 0.22 : 1,
+                                transition: 'opacity 180ms ease',
+                              }}
+                              filter={isIncident ? 'url(#zunoCustomGlow)' : undefined}
+                            >
                               <path
                                 d={pathD}
                                 stroke={stroke}
-                                strokeWidth="2.8"
+                                strokeWidth={isIncident ? '3.4' : '2.6'}
                                 fill="none"
+                                className={tgtStatus === 'IN_PROGRESS' ? 'zuno-flow-pulse' : undefined}
                                 markerEnd={`url(#${markerId})`}
                               />
                               {edge.label && (
@@ -755,6 +1007,8 @@ export function RoadmapVisualizer({
                           return (
                             <div
                               key={node.id}
+                              onMouseEnter={() => setHoveredId(node.id)}
+                              onMouseLeave={() => setHoveredId(null)}
                               style={{
                                 left: `${node.x}px`,
                                 top: `${node.y}px`,
@@ -793,6 +1047,9 @@ export function RoadmapVisualizer({
                             left={node.x}
                             top={node.y}
                             selected={topic?.id === companionTopic?.id}
+                            dimmed={hoveredId !== null && !connectedToHover.has(node.id)}
+                            highlighted={hoveredId !== null && connectedToHover.has(node.id)}
+                            onHoverChange={(h) => setHoveredId(h ? node.id : null)}
                             onOpen={topic ? () => openInspector(topic) : undefined}
                             onToggleSubtopic={roadmap.isOwner ? onToggleSubtopic : undefined}
                           />
@@ -833,181 +1090,309 @@ export function RoadmapVisualizer({
                 </div>
               </>
             ) : (
-              /* STANDARD PHASE-CONTAINER BENTO FLOWCHART (Day & Night OS UI) */
-              <div className="space-y-2">
-                {/* Gradient-Border Hero Header */}
-                <div className="rounded-2xl bg-gradient-to-r from-blue-500/40 via-indigo-500/40 to-violet-500/40 p-[1.5px] shadow-soft">
-                  <div className="flex flex-col justify-between gap-3 rounded-[14px] bg-white/95 px-5 py-3.5 dark:bg-[#0E1526]/95 sm:flex-row sm:items-center">
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                        Learning Roadmap &bull; {roadmap.category}
-                      </p>
-                      <h3 className="mt-0.5 font-display text-base font-extrabold text-navy-900 dark:text-white truncate sm:text-lg">
-                        {roadmap.title}
-                      </h3>
-                      <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
-                        {roadmap.progress.percentage}% Complete &bull;{' '}
-                        {roadmap.progress.completedTopics} / {roadmap.progress.totalTopics} Topics
-                        {totalEstimatedMinutes > 0
-                          ? ` • ${formatMinutes(totalActualMinutes)} / ${formatMinutes(totalEstimatedMinutes)} Done`
-                          : ''}
-                      </p>
-                    </div>
-                    <div className="w-full sm:w-44 shrink-0">
-                      <div className="mb-1 flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                        <span>Progress</span>
-                        <span className="text-navy-900 dark:text-white">
-                          {roadmap.progress.percentage}%
-                        </span>
-                      </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+              /* TRUE DIRECTED 2D SVG SWIMLANE FLOWCHART (Day & Night Learning OS) */
+              <>
+                <div className="hidden md:block">
+                  <div
+                    className="mx-auto origin-top transition-transform duration-150"
+                    style={{
+                      width: `${flowchartGraph.width * zoom}px`,
+                      height: `${flowchartGraph.height * zoom}px`,
+                    }}
+                  >
+                    <div
+                      className="relative"
+                      style={{
+                        width: `${flowchartGraph.width}px`,
+                        height: `${flowchartGraph.height}px`,
+                        transform: `scale(${zoom})`,
+                        transformOrigin: 'top left',
+                      }}
+                    >
+                      {/* Phase Swimlane Backdrop Zones */}
+                      {flowchartGraph.phases.map((phase) => (
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-blue-500 via-indigo-500 to-violet-500 transition-all duration-500"
-                          style={{ width: `${roadmap.progress.percentage}%` }}
+                          key={`lane-${phase.meta.section.id}`}
+                          style={{
+                            left: '24px',
+                            top: `${phase.laneY}px`,
+                            width: '912px',
+                            height: `${phase.laneH}px`,
+                          }}
+                          className={cn(
+                            'absolute rounded-3xl border transition-colors',
+                            phase.meta.state === 'completed'
+                              ? 'border-emerald-200/80 bg-emerald-50/40 dark:border-emerald-500/25 dark:bg-emerald-950/15'
+                              : phase.meta.state === 'active'
+                                ? 'border-indigo-200/90 bg-white/75 shadow-soft dark:border-indigo-500/35 dark:bg-[#0D1426]/85'
+                                : 'border-slate-200/80 bg-slate-50/60 dark:border-slate-800/80 dark:bg-[#090E1B]/75',
+                          )}
                         />
+                      ))}
+
+                      {/* Full-Canvas Directed SVG Arrows & Animated Learning Paths */}
+                      <svg
+                        width={flowchartGraph.width}
+                        height={flowchartGraph.height}
+                        viewBox={`0 0 ${flowchartGraph.width} ${flowchartGraph.height}`}
+                        className="pointer-events-none absolute inset-0"
+                        aria-hidden="true"
+                      >
+                        <defs>
+                          <filter id="zunoEdgeGlow" x="-20%" y="-20%" width="140%" height="140%">
+                            <feGaussianBlur stdDeviation="3.2" result="blur" />
+                            <feMerge>
+                              <feMergeNode in="blur" />
+                              <feMergeNode in="SourceGraphic" />
+                            </feMerge>
+                          </filter>
+                          <linearGradient id="zunoActiveFlowGrad" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stopColor="#F59E0B" />
+                            <stop offset="55%" stopColor="#6366F1" />
+                            <stop offset="100%" stopColor="#3B82F6" />
+                          </linearGradient>
+                          <linearGradient id="zunoSpineGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#3B82F6" />
+                            <stop offset="100%" stopColor="#8B5CF6" />
+                          </linearGradient>
+                          <marker id="zunoArrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#10B981" />
+                          </marker>
+                          <marker id="zunoArrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#F59E0B" />
+                          </marker>
+                          <marker id="zunoArrowViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#8B5CF6" />
+                          </marker>
+                          <marker id="zunoArrowSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#64748B" />
+                          </marker>
+                        </defs>
+
+                        {flowchartGraph.edges.map((edge) => {
+                          const isIncident =
+                            hoveredId !== null &&
+                            (edge.sourceId === hoveredId || edge.targetId === hoveredId);
+                          const isActivePath = edge.targetStatus === 'IN_PROGRESS';
+                          const isDonePath = edge.targetStatus === 'COMPLETED';
+                          const isSpine = edge.kind === 'spine';
+                          const isPrereq = edge.kind === 'prereq';
+
+                          const stroke = isPrereq
+                            ? '#8B5CF6'
+                            : isDonePath
+                              ? '#10B981'
+                              : isActivePath
+                                ? 'url(#zunoActiveFlowGrad)'
+                                : isSpine
+                                  ? 'url(#zunoSpineGrad)'
+                                  : '#64748B';
+
+                          const markerEnd = isPrereq || isSpine
+                            ? 'url(#zunoArrowViolet)'
+                            : isDonePath
+                              ? 'url(#zunoArrowGreen)'
+                              : isActivePath
+                                ? 'url(#zunoArrowAmber)'
+                                : 'url(#zunoArrowSlate)';
+
+                          return (
+                            <g
+                              key={edge.id}
+                              style={{
+                                opacity: hoveredId
+                                  ? isIncident
+                                    ? 1
+                                    : 0.2
+                                  : edge.targetStatus === 'NOT_STARTED' && !isSpine
+                                    ? 0.55
+                                    : 0.92,
+                                transition: 'opacity 180ms ease',
+                              }}
+                              filter={isIncident || isActivePath ? 'url(#zunoEdgeGlow)' : undefined}
+                            >
+                              <path
+                                d={edge.d}
+                                stroke={stroke}
+                                strokeWidth={isIncident ? 3.5 : isSpine || isActivePath ? 2.8 : 2.2}
+                                strokeDasharray={isPrereq ? '5 4' : undefined}
+                                className={isActivePath ? 'zuno-flow-pulse' : undefined}
+                                fill="none"
+                                markerEnd={markerEnd}
+                              />
+                            </g>
+                          );
+                        })}
+                      </svg>
+
+                      {/* Root Hero Learning Roadmap Banner */}
+                      <div
+                        style={{ left: '220px', top: '10px', width: '520px', height: '86px' }}
+                        className="absolute rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 p-[1.5px] shadow-[0_14px_32px_-10px_rgba(79,70,229,0.45)]"
+                      >
+                        <div className="flex h-full flex-col justify-center rounded-[14px] bg-white/95 px-5 py-2.5 dark:bg-[#0E1526]/95">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400">
+                              Learning Roadmap &bull; {roadmap.category}
+                            </span>
+                            <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
+                              {roadmap.progress.percentage}% Complete
+                            </span>
+                          </div>
+                          <h3 className="mt-0.5 font-display text-sm font-extrabold text-navy-900 dark:text-white truncate">
+                            {roadmap.title}
+                          </h3>
+                          <div className="mt-1.5 flex items-center gap-3">
+                            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-blue-500 to-violet-500 transition-all duration-500"
+                                style={{ width: `${roadmap.progress.percentage}%` }}
+                              />
+                            </div>
+                            <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
+                              {roadmap.progress.completedTopics}/{roadmap.progress.totalTopics} Topics
+                              {totalEstimatedMinutes > 0
+                                ? ` · ${formatMinutes(totalActualMinutes)}/${formatMinutes(totalEstimatedMinutes)}`
+                                : ''}
+                            </span>
+                          </div>
+                        </div>
                       </div>
+
+                      {/* Phase Hub Milestone Cards & Topic Flow Nodes */}
+                      {flowchartGraph.phases.map((phase) => {
+                        const hubId = `hub-${phase.meta.section.id}`;
+                        const isUpcoming = phase.meta.state === 'upcoming';
+                        return (
+                          <div key={phase.meta.section.id}>
+                            {/* Centered Phase Hub Header */}
+                            <div
+                              onMouseEnter={() => setHoveredId(hubId)}
+                              onMouseLeave={() => setHoveredId(null)}
+                              style={{
+                                left: '220px',
+                                top: `${phase.hubY}px`,
+                                width: '520px',
+                                height: '74px',
+                              }}
+                              className={cn(
+                                'absolute rounded-2xl border px-5 py-2.5 transition-all',
+                                isUpcoming
+                                  ? 'border-slate-200 bg-white/95 text-navy-900 dark:border-slate-700 dark:bg-[#11192C] dark:text-slate-100'
+                                  : 'border-[#0B1221] bg-[#0B1221] text-white shadow-elevated dark:border-indigo-500/40 dark:bg-[#111B33]',
+                                hoveredId && !connectedToHover.has(hubId) && 'opacity-45',
+                              )}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span
+                                  className={cn(
+                                    'rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider',
+                                    isUpcoming
+                                      ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                                      : 'bg-blue-600 text-white',
+                                  )}
+                                >
+                                  {phase.meta.section.phaseLabel || `Phase ${phase.sIdx + 1}`}
+                                </span>
+                                <span
+                                  className={cn(
+                                    'rounded-full px-2.5 py-0.5 text-[10px] font-bold',
+                                    phase.meta.state === 'completed' || phase.meta.state === 'active'
+                                      ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300'
+                                      : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400',
+                                  )}
+                                >
+                                  {phase.meta.done}/{phase.meta.total} Completed &bull;{' '}
+                                  {phase.meta.pct}%
+                                </span>
+                              </div>
+                              <div className="mt-1 flex items-center justify-between gap-3">
+                                <h4 className="font-display text-sm font-bold truncate">
+                                  {phase.meta.section.title}
+                                </h4>
+                                <span className="text-[11px] opacity-75 shrink-0">
+                                  {formatMinutes(phase.meta.totalMinutes)}
+                                </span>
+                              </div>
+                            </div>
+
+                            {phase.visibleTopics.length === 0 && (
+                              <div
+                                style={{
+                                  left: '260px',
+                                  top: `${phase.hubY + 96}px`,
+                                  width: '440px',
+                                }}
+                                className="absolute rounded-xl border border-dashed border-slate-300 px-4 py-3 text-center text-xs text-slate-400 dark:border-slate-700"
+                              >
+                                {showCompleted
+                                  ? 'No topics added to this phase yet.'
+                                  : 'All topics in this phase completed (enable Show Completed to view).'}
+                              </div>
+                            )}
+
+                            {/* Positioned Directed Flow Topic Cards */}
+                            {phase.visibleTopics.map((tp) => (
+                              <GraphTopicNodeCard
+                                key={tp.topic.id}
+                                topic={tp.topic}
+                                nodeTitle={tp.topic.title}
+                                nodeDescription={tp.topic.description}
+                                nodeDifficulty={tp.topic.difficulty}
+                                nodePriority={tp.topic.priority}
+                                estimatedMinutes={tp.topic.estimatedMinutes}
+                                labelPrefix={`${phase.sIdx + 1}.${tp.numIdx}`}
+                                width={flowchartGraph.nodeW}
+                                height={flowchartGraph.nodeH}
+                                left={tp.x}
+                                top={tp.y}
+                                selected={tp.topic.id === companionTopic?.id}
+                                dimmed={hoveredId !== null && !connectedToHover.has(tp.topic.id)}
+                                highlighted={hoveredId !== null && connectedToHover.has(tp.topic.id)}
+                                onHoverChange={(h) => setHoveredId(h ? tp.topic.id : null)}
+                                onOpen={() => openInspector(tp.topic)}
+                                onToggleSubtopic={roadmap.isOwner ? onToggleSubtopic : undefined}
+                              />
+                            ))}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
 
-                {/* Stacked Phase Container Cards with Connecting Gradient Arrows */}
-                {(() => {
-                  const splitTail = phaseStatuses.length >= 4;
-                  const trunkPhases = splitTail
-                    ? phaseStatuses.slice(0, phaseStatuses.length - 2)
-                    : phaseStatuses;
-                  const tailPhases = splitTail ? phaseStatuses.slice(-2) : [];
-
-                  const renderPhaseBox = (
-                    phase: (typeof phaseStatuses)[number],
-                    sIdx: number,
-                    compactGrid = false,
-                  ) => {
-                    const visibleTopics = showCompleted
-                      ? phase.section.topics
-                      : phase.section.topics.filter((t) => t.status !== 'COMPLETED');
-
-                    const gridColsClass = compactGrid
-                      ? 'grid-cols-1'
-                      : visibleTopics.length >= 3
-                        ? 'md:grid-cols-2 xl:grid-cols-3'
-                        : visibleTopics.length === 2
-                          ? 'md:grid-cols-2'
-                          : 'md:grid-cols-1';
-
-                    return (
-                      <div
-                        className={cn(
-                          'rounded-2xl border p-4 sm:p-5 transition-all h-full',
-                          phase.state === 'upcoming'
-                            ? 'border-slate-200/80 bg-white/80 dark:border-slate-800/80 dark:bg-[#0B111E]/90'
-                            : 'border-slate-200/90 bg-white shadow-soft dark:border-slate-700/80 dark:bg-[#0D1424]/95',
-                        )}
-                      >
-                        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                          <div className="min-w-0">
-                            <h4 className="font-display text-xs font-extrabold uppercase tracking-wider text-navy-900 dark:text-slate-100 sm:text-sm">
-                              {phase.section.phaseLabel
-                                ? `${phase.section.phaseLabel}: `
-                                : `PHASE ${sIdx + 1}: `}
-                              {phase.section.title}
-                            </h4>
-                            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                              {phase.done}/{phase.total} Completed &bull;{' '}
-                              {formatMinutes(phase.totalMinutes)}
-                            </p>
-                          </div>
-
-                          <div className="flex items-center gap-3">
-                            <div className="hidden sm:block h-2 w-24 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                              <div
-                                className="h-full rounded-full bg-gradient-to-r from-blue-500 to-violet-500 transition-all duration-500"
-                                style={{
-                                  width: `${Math.max(phase.pct, phase.state === 'active' ? 12 : 0)}%`,
-                                }}
-                              />
-                            </div>
-                            <span
-                              className={cn(
-                                'rounded-full border px-2.5 py-0.5 text-[11px] font-bold',
-                                phase.state === 'completed' || phase.state === 'active'
-                                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300'
-                                  : 'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400',
-                              )}
-                            >
-                              {phase.state === 'completed'
-                                ? 'Completed'
-                                : phase.state === 'active'
-                                  ? 'Active'
-                                  : 'Up Next'}
-                            </span>
-                          </div>
-                        </div>
-
-                        {visibleTopics.length === 0 ? (
-                          <p className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-400 dark:border-slate-700/80 dark:text-slate-500">
-                            {showCompleted
-                              ? 'No topics added to this phase yet.'
-                              : 'All topics in this phase are completed (toggle Show Completed to view).'}
-                          </p>
-                        ) : (
-                          <div className={cn('grid gap-3.5', gridColsClass)}>
-                            {visibleTopics.map((topic, idx) => {
-                              const origIdx = phase.section.topics.findIndex(
-                                (t) => t.id === topic.id,
-                              );
-                              const numIdx = (origIdx >= 0 ? origIdx : idx) + 1;
-                              return (
-                                <GraphTopicNodeCard
-                                  key={topic.id}
-                                  topic={topic}
-                                  nodeTitle={topic.title}
-                                  nodeDescription={topic.description}
-                                  nodeDifficulty={topic.difficulty}
-                                  nodePriority={topic.priority}
-                                  estimatedMinutes={topic.estimatedMinutes}
-                                  labelPrefix={`${sIdx + 1}.${numIdx}`}
-                                  selected={topic.id === companionTopic?.id}
-                                  onOpen={() => openInspector(topic)}
-                                  onToggleSubtopic={
-                                    roadmap.isOwner ? onToggleSubtopic : undefined
-                                  }
-                                />
-                              );
-                            })}
-                          </div>
-                        )}
+                {/* Mobile Responsive Visual Flow Spine */}
+                <div className="space-y-5 md:hidden">
+                  {phaseStatuses.map((phase, sIdx) => (
+                    <div key={phase.section.id} className="space-y-2.5">
+                      <div className="rounded-2xl bg-[#0B1221] p-4 text-white">
+                        <span className="rounded bg-blue-600 px-2 py-0.5 text-[10px] font-bold uppercase">
+                          {phase.section.phaseLabel || `Phase ${sIdx + 1}`}
+                        </span>
+                        <h4 className="mt-1 font-display text-base font-bold">
+                          {phase.section.title}
+                        </h4>
                       </div>
-                    );
-                  };
-
-                  return (
-                    <>
-                      {trunkPhases.map((phase, sIdx) => (
-                        <div key={phase.section.id}>
-                          <PhaseConnectorArrow />
-                          {renderPhaseBox(phase, sIdx)}
-                        </div>
-                      ))}
-
-                      {tailPhases.length === 2 && (
-                        <div>
-                          <PhaseConnectorArrow split />
-                          <div className="grid gap-4 md:grid-cols-2">
-                            {tailPhases.map((phase, tailIdx) =>
-                              renderPhaseBox(
-                                phase,
-                                phaseStatuses.length - 2 + tailIdx,
-                                true,
-                              ),
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </>
-                  );
-                })()}
-              </div>
+                      <div className="ml-3 border-l-2 border-indigo-400/70 pl-3 space-y-2.5">
+                        {phase.section.topics
+                          .filter((t) => showCompleted || t.status !== 'COMPLETED')
+                          .map((topic, idx) => (
+                            <GraphTopicNodeCard
+                              key={topic.id}
+                              topic={topic}
+                              nodeTitle={topic.title}
+                              estimatedMinutes={topic.estimatedMinutes}
+                              labelPrefix={`${sIdx + 1}.${idx + 1}`}
+                              selected={topic.id === companionTopic?.id}
+                              onOpen={() => openInspector(topic)}
+                              onToggleSubtopic={roadmap.isOwner ? onToggleSubtopic : undefined}
+                            />
+                          ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
             )}
           </div>
 
