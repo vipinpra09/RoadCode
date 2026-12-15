@@ -10,7 +10,8 @@
     "test": "vitest run",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate deploy",
-    "prisma:migrate:dev": "prisma migrate dev"
+    "prisma:migrate:dev": "prisma migrate dev",
+    "seed:cs": "tsx prisma/seed-cs-roadmaps.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.6.0",
