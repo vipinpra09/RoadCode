@@ -385,10 +385,10 @@ export function RoadmapVisualizer({
   savingNotes?: boolean;
 }) {
   const [viewMode, setViewMode] = useState<RoadmapViewMode>('graph');
-  const [flowchartStyle, setFlowchartStyle] = useState<'mindmap' | 'flow' | 'custom'>(() =>
-    roadmap.graphData?.nodes?.length ? 'custom' : 'mindmap',
-  );
-  const [zoom, setZoom] = useState<number>(0.85);
+  const [flowchartStyle, setFlowchartStyle] = useState<
+    'tree' | 'mindmap' | 'flow' | 'custom'
+  >(() => (roadmap.graphData?.nodes?.length ? 'custom' : 'tree'));
+  const [zoom, setZoom] = useState<number>(1);
   const [showCompleted, setShowCompleted] = useState<boolean>(true);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [isPanning, setIsPanning] = useState<boolean>(false);
@@ -1075,6 +1075,180 @@ export function RoadmapVisualizer({
     };
   }, [phaseStatuses, showCompleted, roadmap.title, roadmap.progress]);
 
+  // 0) OPTION 1 — TOP-DOWN ORTHOGONAL ROADMAP TREE (Default Studio Tree)
+  const orthogonalTreeGraph = useMemo(() => {
+    const W = 1000;
+    const CX = 500;
+    const NODE_W = 356;
+    const NODE_H = 116;
+    const LEFT_X = 72; // ends at 428
+    const RIGHT_X = 572; // starts at 572
+    const HUB_W = 340;
+    const HUB_H = 46;
+    const ROW_STEP = 148;
+    const STAGGER_Y = 34;
+
+    interface TreeTopicPlacement {
+      topic: TopicDetail;
+      sIdx: number;
+      numIdx: number;
+      side: 'left' | 'right';
+      x: number;
+      y: number;
+      elbowStartY: number;
+    }
+    interface TreeEdge {
+      id: string;
+      sourceId: string;
+      targetId: string;
+      d: string;
+      status: TopicStatus;
+      dotX?: number;
+      dotY?: number;
+      isSpine?: boolean;
+    }
+
+    const phases: Array<{
+      meta: (typeof phaseStatuses)[number];
+      sIdx: number;
+      hubY: number;
+      topics: TreeTopicPlacement[];
+    }> = [];
+    const edges: TreeEdge[] = [];
+
+    let cursorY = 128; // below hero pill
+
+    phaseStatuses.forEach((meta, sIdx) => {
+      const hubY = cursorY;
+      const hubId = `thub-${meta.section.id}`;
+      const hubBottomY = hubY + HUB_H;
+
+      // Vertical spine from hero/previous phase down to this Phase Pill
+      if (sIdx === 0) {
+        edges.push({
+          id: `t-hero-${meta.section.id}`,
+          sourceId: '__troot__',
+          targetId: hubId,
+          d: `M ${CX} 88 L ${CX} ${hubY}`,
+          status: meta.state === 'completed' ? 'COMPLETED' : 'IN_PROGRESS',
+          isSpine: true,
+        });
+      }
+
+      const visible = showCompleted
+        ? meta.section.topics
+        : meta.section.topics.filter((t) => t.status !== 'COMPLETED');
+
+      const placedTopics: TreeTopicPlacement[] = [];
+      let topicCursorY = hubBottomY + 34;
+
+      visible.forEach((topic, idx) => {
+        const origIdx = meta.section.topics.findIndex((t) => t.id === topic.id);
+        const numIdx = (origIdx >= 0 ? origIdx : idx) + 1;
+        const side: 'left' | 'right' = idx % 2 === 0 ? 'left' : 'right';
+        const row = Math.floor(idx / 2);
+        const x = side === 'left' ? LEFT_X : RIGHT_X;
+        const y = topicCursorY + row * ROW_STEP + (side === 'right' ? STAGGER_Y : 0);
+        const cy = y + NODE_H / 2;
+        const elbowStartY = Math.max(hubBottomY + 4, cy - 32);
+        const cardAnchorX = side === 'left' ? x + NODE_W : x;
+        const dx = side === 'left' ? -1 : 1;
+        const r = 14;
+
+        placedTopics.push({
+          topic,
+          sIdx,
+          numIdx,
+          side,
+          x,
+          y,
+          elbowStartY,
+        });
+
+        edges.push({
+          id: `tbranch-${topic.id}`,
+          sourceId: hubId,
+          targetId: topic.id,
+          d: `M ${CX} ${elbowStartY} L ${CX} ${cy - r} Q ${CX} ${cy} ${CX + dx * r} ${cy} L ${cardAnchorX} ${cy}`,
+          status: topic.status,
+          dotX: cardAnchorX,
+          dotY: cy,
+        });
+      });
+
+      const lastTopicBottom =
+        placedTopics.length === 0
+          ? hubBottomY + 42
+          : Math.max(...placedTopics.map((p) => p.y + NODE_H));
+      const trunkEndY =
+        placedTopics.length === 0
+          ? hubBottomY + 26
+          : Math.max(...placedTopics.map((p) => p.y + NODE_H / 2)) - 14;
+
+      // Central spine running cleanly through all topic branch forks
+      if (placedTopics.length > 0) {
+        edges.push({
+          id: `tspine-in-${meta.section.id}`,
+          sourceId: hubId,
+          targetId: hubId,
+          d: `M ${CX} ${hubBottomY} L ${CX} ${trunkEndY}`,
+          status:
+            meta.state === 'completed'
+              ? 'COMPLETED'
+              : meta.state === 'active'
+                ? 'IN_PROGRESS'
+                : 'NOT_STARTED',
+          isSpine: true,
+        });
+      }
+
+      phases.push({ meta, sIdx, hubY, topics: placedTopics });
+
+      const nextHubY = lastTopicBottom + 48;
+      if (sIdx < phaseStatuses.length - 1) {
+        const nextMeta = phaseStatuses[sIdx + 1];
+        edges.push({
+          id: `tspine-link-${meta.section.id}`,
+          sourceId: hubId,
+          targetId: `thub-${nextMeta.section.id}`,
+          d: `M ${CX} ${placedTopics.length > 0 ? trunkEndY : hubBottomY} L ${CX} ${nextHubY}`,
+          status:
+            nextMeta.state === 'completed'
+              ? 'COMPLETED'
+              : nextMeta.state === 'active'
+                ? 'IN_PROGRESS'
+                : 'NOT_STARTED',
+          isSpine: true,
+        });
+      }
+
+      cursorY = nextHubY;
+    });
+
+    const maxBottom =
+      phases.length === 0
+        ? 420
+        : Math.max(
+            420,
+            ...phases.flatMap((p) => [
+              p.hubY + HUB_H + 60,
+              ...p.topics.map((t) => t.y + NODE_H + 54),
+            ]),
+          );
+
+    return {
+      width: W,
+      height: maxBottom,
+      cx: CX,
+      nodeW: NODE_W,
+      nodeH: NODE_H,
+      hubW: HUB_W,
+      hubH: HUB_H,
+      phases,
+      edges,
+    };
+  }, [phaseStatuses, showCompleted]);
+
   // Connected nodes lookup for hover dependency highlighting
   const connectedToHover = useMemo(() => {
     const ids = new Set<string>();
@@ -1085,13 +1259,22 @@ export function RoadmapVisualizer({
         ? customGraph.edges.map((e) => ({ sourceId: e.source, targetId: e.target }))
         : flowchartStyle === 'flow'
           ? horizontalFlowGraph.edges
-          : mindMapGraph.edges;
+          : flowchartStyle === 'mindmap'
+            ? mindMapGraph.edges
+            : orthogonalTreeGraph.edges;
     activeEdges.forEach((e) => {
       if (e.sourceId === hoveredId) ids.add(e.targetId);
       if (e.targetId === hoveredId) ids.add(e.sourceId);
     });
     return ids;
-  }, [hoveredId, flowchartStyle, customGraph, horizontalFlowGraph.edges, mindMapGraph.edges]);
+  }, [
+    hoveredId,
+    flowchartStyle,
+    customGraph,
+    horizontalFlowGraph.edges,
+    mindMapGraph.edges,
+    orthogonalTreeGraph.edges,
+  ]);
 
   const viewTabs: Array<{ id: RoadmapViewMode; label: string; icon: typeof GitFork }> = [
     { id: 'graph', label: 'Visual Flowchart', icon: GitFork },
@@ -1131,6 +1314,21 @@ export function RoadmapVisualizer({
           {viewMode === 'graph' && (
             <>
               <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFlowchartStyle('tree');
+                    setZoom(1);
+                  }}
+                  className={cn(
+                    'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
+                    flowchartStyle === 'tree'
+                      ? 'bg-white text-navy-900 shadow-2xs dark:bg-[#0F172A] dark:text-white'
+                      : 'text-slate-500 hover:text-navy-900 dark:text-slate-400 dark:hover:text-white',
+                  )}
+                >
+                  Roadmap Tree
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -1326,7 +1524,9 @@ export function RoadmapVisualizer({
               'h-[72vh] min-h-[620px] w-full rounded-3xl border border-slate-200/90 p-4 sm:p-5 dark:border-slate-800/80 md:overflow-auto select-none fullscreen:h-screen fullscreen:min-h-0 fullscreen:rounded-none',
               flowchartStyle === 'flow'
                 ? 'bg-slate-50/90 dark:bg-[#161412]'
-                : 'bg-white dark:bg-[#090E1B]',
+                : flowchartStyle === 'tree'
+                  ? 'zuno-dot-canvas'
+                  : 'bg-white dark:bg-[#090E1B]',
               isPanning ? 'cursor-grabbing' : 'md:cursor-grab',
             )}
           >
@@ -1543,6 +1743,353 @@ export function RoadmapVisualizer({
                               topic={topic}
                               nodeTitle={topic.title}
                               estimatedMinutes={topic.estimatedMinutes}
+                              onOpen={() => openInspector(topic)}
+                              onToggleSubtopic={roadmap.isOwner ? onToggleSubtopic : undefined}
+                            />
+                          ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : flowchartStyle === 'tree' ? (
+              /* OPTION 1 — TOP-DOWN ORTHOGONAL ROADMAP TREE (Day & Night Studio UI) */
+              <>
+                <div className="hidden md:block">
+                  <div
+                    className="mx-auto origin-top transition-transform duration-150"
+                    style={{
+                      width: `${orthogonalTreeGraph.width * zoom}px`,
+                      height: `${orthogonalTreeGraph.height * zoom}px`,
+                    }}
+                  >
+                    <div
+                      className="relative"
+                      style={{
+                        width: `${orthogonalTreeGraph.width}px`,
+                        height: `${orthogonalTreeGraph.height}px`,
+                        transform: `scale(${zoom})`,
+                        transformOrigin: 'top left',
+                      }}
+                    >
+                      {/* Orthogonal Spine & 90° Rounded Elbow Connectors */}
+                      <svg
+                        width={orthogonalTreeGraph.width}
+                        height={orthogonalTreeGraph.height}
+                        viewBox={`0 0 ${orthogonalTreeGraph.width} ${orthogonalTreeGraph.height}`}
+                        className="pointer-events-none absolute inset-0"
+                        aria-hidden="true"
+                      >
+                        <defs>
+                          <linearGradient id="zunoTreeActive" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stopColor="#2563EB" />
+                            <stop offset="100%" stopColor="#7C3AED" />
+                          </linearGradient>
+                        </defs>
+
+                        {orthogonalTreeGraph.edges.map((edge) => {
+                          const isIncident =
+                            hoveredId !== null &&
+                            (edge.sourceId === hoveredId || edge.targetId === hoveredId);
+                          const isCompleted = edge.status === 'COMPLETED';
+                          const isInProgress = edge.status === 'IN_PROGRESS';
+                          const isOnHold = edge.status === 'ON_HOLD';
+
+                          const stroke = isCompleted
+                            ? '#10B981'
+                            : isInProgress
+                              ? 'url(#zunoTreeActive)'
+                              : isOnHold
+                                ? '#F59E0B'
+                                : 'currentColor';
+
+                          return (
+                            <g
+                              key={edge.id}
+                              style={{
+                                opacity: hoveredId ? (isIncident ? 1 : 0.25) : 0.92,
+                                transition: 'opacity 180ms ease',
+                              }}
+                            >
+                              <path
+                                d={edge.d}
+                                stroke={stroke}
+                                strokeWidth={isIncident ? 3.2 : edge.isSpine ? 2.6 : 2.3}
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeDasharray={
+                                  edge.status === 'NOT_STARTED' && !edge.isSpine
+                                    ? '5 4'
+                                    : undefined
+                                }
+                                fill="none"
+                                className={cn(
+                                  !isCompleted && !isInProgress && !isOnHold && 'text-slate-300 dark:text-slate-700',
+                                  isInProgress && !edge.isSpine && 'zuno-flow-pulse',
+                                )}
+                              />
+                              {edge.dotX !== undefined && edge.dotY !== undefined && (
+                                <circle
+                                  cx={edge.dotX}
+                                  cy={edge.dotY}
+                                  r="4.2"
+                                  fill={
+                                    isCompleted
+                                      ? '#10B981'
+                                      : isInProgress
+                                        ? '#2563EB'
+                                        : isOnHold
+                                          ? '#F59E0B'
+                                          : '#94A3B8'
+                                  }
+                                />
+                              )}
+                            </g>
+                          );
+                        })}
+                      </svg>
+
+                      {/* Hero Root Pill */}
+                      <div
+                        style={{
+                          left: `${orthogonalTreeGraph.cx - 240}px`,
+                          top: '18px',
+                          width: '480px',
+                          height: '70px',
+                        }}
+                        className="absolute flex flex-col justify-center rounded-full bg-[#0F172A] px-7 text-white shadow-elevated dark:border dark:border-indigo-500/40 dark:bg-[#111B33]"
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="font-display text-sm font-extrabold truncate">
+                            {roadmap.title}
+                          </span>
+                          <span className="shrink-0 rounded-full bg-blue-600/25 border border-blue-400/40 px-2.5 py-0.5 text-[11px] font-bold text-blue-200">
+                            {roadmap.progress.percentage}%
+                          </span>
+                        </div>
+                        <div className="mt-1.5 flex items-center gap-3">
+                          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/15">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-blue-400 to-violet-400 transition-all duration-500"
+                              style={{ width: `${roadmap.progress.percentage}%` }}
+                            />
+                          </div>
+                          <span className="text-[10px] font-medium text-slate-300 shrink-0">
+                            {roadmap.progress.completedTopics}/{roadmap.progress.totalTopics} topics
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Phase Hub Pills & Symmetrical Milestone Cards */}
+                      {orthogonalTreeGraph.phases.map((phase) => {
+                        const hubId = `thub-${phase.meta.section.id}`;
+                        const isUpcoming = phase.meta.state === 'upcoming';
+                        return (
+                          <div key={phase.meta.section.id}>
+                            <div
+                              onMouseEnter={() => setHoveredId(hubId)}
+                              onMouseLeave={() => setHoveredId(null)}
+                              style={{
+                                left: `${orthogonalTreeGraph.cx - orthogonalTreeGraph.hubW / 2}px`,
+                                top: `${phase.hubY}px`,
+                                width: `${orthogonalTreeGraph.hubW}px`,
+                                height: `${orthogonalTreeGraph.hubH}px`,
+                              }}
+                              className={cn(
+                                'absolute flex items-center justify-between gap-2 rounded-full border px-5 shadow-soft transition-all',
+                                isUpcoming
+                                  ? 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-[#11192C] dark:text-slate-300'
+                                  : 'border-[#0F172A] bg-[#0F172A] text-white dark:border-indigo-500/40 dark:bg-[#16213E]',
+                                hoveredId !== null && !connectedToHover.has(hubId) && 'opacity-40',
+                              )}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span
+                                  className={cn(
+                                    'rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider shrink-0',
+                                    isUpcoming
+                                      ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                                      : 'bg-blue-600 text-white',
+                                  )}
+                                >
+                                  {phase.meta.section.phaseLabel || `Phase ${phase.sIdx + 1}`}
+                                </span>
+                                <span className="font-display text-xs font-bold truncate">
+                                  {phase.meta.section.title}
+                                </span>
+                              </div>
+                              <span
+                                className={cn(
+                                  'text-[11px] font-semibold shrink-0',
+                                  phase.meta.state === 'completed'
+                                    ? 'text-emerald-400'
+                                    : isUpcoming
+                                      ? 'text-slate-400'
+                                      : 'text-blue-200',
+                                )}
+                              >
+                                {phase.meta.done}/{phase.meta.total}
+                              </span>
+                            </div>
+
+                            {phase.topics.map((tp) => {
+                              const status = tp.topic.status;
+                              const pct = getTopicProgressPct(tp.topic);
+                              const isCompleted = status === 'COMPLETED';
+                              const isInProgress = status === 'IN_PROGRESS';
+                              const isOnHold = status === 'ON_HOLD';
+                              const dimmed =
+                                hoveredId !== null && !connectedToHover.has(tp.topic.id);
+
+                              const cardBody = (
+                                <div
+                                  className={cn(
+                                    'flex h-full flex-col justify-between p-3.5',
+                                    isInProgress &&
+                                      'rounded-[14px] bg-white dark:bg-[#11192E]',
+                                  )}
+                                >
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="flex items-start gap-2.5 min-w-0">
+                                      <StatusIcon status={status} />
+                                      <div className="min-w-0">
+                                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                          {phase.sIdx + 1}.{tp.numIdx} &bull; {tp.topic.priority}
+                                        </p>
+                                        <h5
+                                          className={cn(
+                                            'mt-0.5 font-display text-xs font-bold leading-snug line-clamp-1',
+                                            status === 'NOT_STARTED'
+                                              ? 'text-slate-700 dark:text-slate-300'
+                                              : 'text-navy-900 dark:text-white',
+                                          )}
+                                        >
+                                          {tp.topic.title}
+                                        </h5>
+                                      </div>
+                                    </div>
+
+                                    {isCompleted ? (
+                                      <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                                        Done
+                                      </span>
+                                    ) : isInProgress ? (
+                                      <span className="shrink-0 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/20 dark:text-blue-300">
+                                        {pct > 0 ? `${pct}%` : 'Active'}
+                                      </span>
+                                    ) : isOnHold ? (
+                                      <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300">
+                                        Hold
+                                      </span>
+                                    ) : (
+                                      <span className="shrink-0 text-[10px] font-semibold text-slate-400">
+                                        {formatMinutes(tp.topic.estimatedMinutes)}
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  {isInProgress ? (
+                                    <div className="space-y-1.5">
+                                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                                        <div
+                                          className="h-full rounded-full bg-gradient-to-r from-blue-600 to-violet-600 transition-all duration-300"
+                                          style={{ width: `${Math.max(pct, 12)}%` }}
+                                        />
+                                      </div>
+                                      <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
+                                        <span>
+                                          {tp.topic.subtopics.length > 0
+                                            ? `${tp.topic.subtopics.filter((s) => s.completed).length}/${tp.topic.subtopics.length} subtopics`
+                                            : formatMinutes(tp.topic.estimatedMinutes)}
+                                        </span>
+                                        <span className="font-semibold text-blue-600 dark:text-blue-400">
+                                          Inspect &rarr;
+                                        </span>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-slate-400">
+                                      <span className="truncate">
+                                        {tp.topic.subtopics.length > 0
+                                          ? `${tp.topic.subtopics.filter((s) => s.completed).length}/${tp.topic.subtopics.length} subtopics`
+                                          : tp.topic.description || 'Click to open notes & quiz'}
+                                      </span>
+                                      <span className="shrink-0 font-semibold text-slate-600 dark:text-slate-300">
+                                        {formatMinutes(tp.topic.estimatedMinutes)}
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+
+                              return (
+                                <div
+                                  key={tp.topic.id}
+                                  role="button"
+                                  tabIndex={0}
+                                  onMouseEnter={() => setHoveredId(tp.topic.id)}
+                                  onMouseLeave={() => setHoveredId(null)}
+                                  onClick={() => openInspector(tp.topic)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                      e.preventDefault();
+                                      openInspector(tp.topic);
+                                    }
+                                  }}
+                                  style={{
+                                    left: `${tp.x}px`,
+                                    top: `${tp.y}px`,
+                                    width: `${orthogonalTreeGraph.nodeW}px`,
+                                    height: `${orthogonalTreeGraph.nodeH}px`,
+                                  }}
+                                  className={cn(
+                                    'absolute cursor-pointer rounded-2xl transition-all hover:-translate-y-0.5',
+                                    dimmed && 'opacity-40',
+                                    tp.topic.id === companionTopic?.id &&
+                                      'ring-2 ring-violet-500/70 ring-offset-2 dark:ring-offset-[#080D1A]',
+                                    isInProgress
+                                      ? 'bg-gradient-to-r from-blue-600 via-indigo-500 to-violet-600 p-[2px] shadow-[0_10px_28px_-8px_rgba(37,99,235,0.32)]'
+                                      : isCompleted
+                                        ? 'border-2 border-emerald-400/90 bg-white shadow-soft dark:border-emerald-500/70 dark:bg-[#0D1A24]'
+                                        : isOnHold
+                                          ? 'border-2 border-amber-300 bg-white dark:border-amber-500/60 dark:bg-[#161925]'
+                                          : 'border border-slate-200 bg-white/95 shadow-2xs hover:border-blue-400 dark:border-slate-700/80 dark:bg-[#111827]/95 dark:hover:border-blue-500/60',
+                                  )}
+                                >
+                                  {cardBody}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Mobile Orthogonal Tree Spine */}
+                <div className="space-y-5 md:hidden">
+                  {phaseStatuses.map((phase, sIdx) => (
+                    <div key={phase.section.id} className="space-y-2.5">
+                      <div className="rounded-2xl bg-[#0F172A] p-4 text-white">
+                        <span className="rounded bg-blue-600 px-2 py-0.5 text-[10px] font-bold uppercase">
+                          {phase.section.phaseLabel || `Phase ${sIdx + 1}`}
+                        </span>
+                        <h4 className="mt-1 font-display text-base font-bold">
+                          {phase.section.title}
+                        </h4>
+                      </div>
+                      <div className="ml-3 border-l-2 border-blue-400/70 pl-3 space-y-2.5">
+                        {phase.section.topics
+                          .filter((t) => showCompleted || t.status !== 'COMPLETED')
+                          .map((topic, idx) => (
+                            <GraphTopicNodeCard
+                              key={topic.id}
+                              topic={topic}
+                              nodeTitle={topic.title}
+                              estimatedMinutes={topic.estimatedMinutes}
+                              labelPrefix={`${sIdx + 1}.${idx + 1}`}
+                              selected={topic.id === companionTopic?.id}
                               onOpen={() => openInspector(topic)}
                               onToggleSubtopic={roadmap.isOwner ? onToggleSubtopic : undefined}
                             />
