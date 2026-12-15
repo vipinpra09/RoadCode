@@ -25,10 +25,7 @@ import {
   YAxis,
 } from 'recharts';
 import { RoadmapCard, type RoadmapListItem } from '../components/roadmaps/RoadmapCard';
-import {
-  ExternalActivityTracker,
-  type ExternalActivityProfileDto,
-} from '../components/analytics/ExternalActivityTracker';
+import { ExternalActivityTracker } from '../components/analytics/ExternalActivityTracker';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { ConfirmDialog } from '../components/ui/dialog';
@@ -96,11 +93,6 @@ export function DashboardPage() {
   const studyTimeQuery = useQuery({
     queryKey: ['analytics', 'study-time', '90d'],
     queryFn: () => apiRequest<StudyTimeResponse>('/analytics/study-time?range=90d'),
-  });
-
-  const externalProfilesQuery = useQuery({
-    queryKey: ['integrations', 'activity'],
-    queryFn: () => apiRequest<ExternalActivityProfileDto[]>('/integrations/activity'),
   });
 
   const deleteMutation = useMutation({
@@ -431,57 +423,27 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {/* GitHub & LeetCode Activity Summary */}
+      {/* Separate GitHub & LeetCode Activity Heatmaps */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-xl font-bold text-navy-900">
-              GitHub &amp; LeetCode Activity
+              GitHub &amp; LeetCode Heatmaps
             </h3>
             <p className="text-sm text-slate-500">
-              Paste your profile URL to detect and track your contribution heatmap.
+              Dedicated contribution and submission heatmaps tracked separately on your
+              dashboard.
             </p>
           </div>
           <Link to="/analytics">
             <Button variant="ghost" size="sm">
-              View Heatmaps
+              Full Analytics
               <ArrowRight className="h-4 w-4" />
             </Button>
           </Link>
         </div>
 
-        {(externalProfilesQuery.data || []).length > 0 ? (
-          <div className="grid gap-4 md:grid-cols-2">
-            {externalProfilesQuery.data?.map((prof) => (
-              <Card key={prof.id}>
-                <CardContent className="p-5 flex items-center justify-between gap-4">
-                  <div>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-blue-600">
-                      {prof.platform === 'GITHUB' ? 'GitHub' : 'LeetCode'} · @
-                      {prof.username}
-                    </span>
-                    <p className="mt-1 font-display text-2xl font-extrabold text-navy-900">
-                      {prof.totalContributions.toLocaleString()}{' '}
-                      <span className="text-sm font-medium text-slate-500">
-                        {prof.platform === 'GITHUB' ? 'contributions' : 'submissions'} (1y)
-                      </span>
-                    </p>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {prof.activeDays} active days · {prof.currentStreak}d current streak
-                    </p>
-                  </div>
-                  <Link to="/analytics">
-                    <Button variant="outline" size="sm">
-                      Open Heatmap
-                    </Button>
-                  </Link>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        ) : (
-          <ExternalActivityTracker compact />
-        )}
+        <ExternalActivityTracker separateCards />
       </section>
 
       <ConfirmDialog

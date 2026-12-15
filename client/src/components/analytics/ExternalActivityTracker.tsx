@@ -293,9 +293,20 @@ function PlatformHeatmapCard({
   );
 }
 
-export function ExternalActivityTracker({ compact = false }: { compact?: boolean }) {
+export function ExternalActivityTracker({
+  compact = false,
+  separateCards = false,
+}: {
+  compact?: boolean;
+  separateCards?: boolean;
+}) {
   const { toast } = useToast();
   const [urlInput, setUrlInput] = useState('');
+  const [githubInput, setGithubInput] = useState('');
+  const [leetcodeInput, setLeetcodeInput] = useState('');
+  const [connectingPlatform, setConnectingPlatform] = useState<ExternalPlatform | null>(
+    null,
+  );
   const [syncingId, setSyncingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -319,9 +330,13 @@ export function ExternalActivityTracker({ compact = false }: { compact?: boolean
         description: `Synced @${saved.username} (${saved.totalContributions} activities).`,
       });
       setUrlInput('');
+      if (saved.platform === 'GITHUB') setGithubInput('');
+      if (saved.platform === 'LEETCODE') setLeetcodeInput('');
+      setConnectingPlatform(null);
       queryClient.invalidateQueries({ queryKey: ['integrations', 'activity'] });
     },
     onError: (err) => {
+      setConnectingPlatform(null);
       toast({
         variant: 'error',
         title: 'Could not detect activity heatmap',
@@ -364,6 +379,127 @@ export function ExternalActivityTracker({ compact = false }: { compact?: boolean
   });
 
   const profiles = profilesQuery.data || [];
+  const githubProfile = profiles.find((p) => p.platform === 'GITHUB');
+  const leetcodeProfile = profiles.find((p) => p.platform === 'LEETCODE');
+
+  if (separateCards) {
+    const platformConfigs: Array<{
+      platform: ExternalPlatform;
+      title: string;
+      placeholder: string;
+      value: string;
+      setValue: (v: string) => void;
+      profile?: ExternalActivityProfileDto;
+    }> = [
+      {
+        platform: 'GITHUB',
+        title: 'GitHub Contributions Heatmap',
+        placeholder: 'https://github.com/username',
+        value: githubInput,
+        setValue: setGithubInput,
+        profile: githubProfile,
+      },
+      {
+        platform: 'LEETCODE',
+        title: 'LeetCode Submissions Heatmap',
+        placeholder: 'https://leetcode.com/u/username',
+        value: leetcodeInput,
+        setValue: setLeetcodeInput,
+        profile: leetcodeProfile,
+      },
+    ];
+
+    if (profilesQuery.isLoading) {
+      return (
+        <div className="space-y-5">
+          <Skeleton className="h-56 w-full" />
+          <Skeleton className="h-56 w-full" />
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-5">
+        {platformConfigs.map((cfg) =>
+          cfg.profile ? (
+            <PlatformHeatmapCard
+              key={cfg.profile.id}
+              profile={cfg.profile}
+              syncing={syncingId === cfg.profile.id}
+              deleting={deletingId === cfg.profile.id}
+              onSync={(id) => {
+                setSyncingId(id);
+                syncMutation.mutate(id);
+              }}
+              onDelete={(id) => {
+                setDeletingId(id);
+                deleteMutation.mutate(id);
+              }}
+            />
+          ) : (
+            <Card key={cfg.platform}>
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <div
+                    className={cn(
+                      'flex h-10 w-10 items-center justify-center rounded-xl',
+                      cfg.platform === 'GITHUB'
+                        ? 'bg-slate-900 text-white'
+                        : 'bg-amber-50 text-amber-600 border border-amber-200',
+                    )}
+                  >
+                    {cfg.platform === 'GITHUB' ? (
+                      <GitBranch className="h-5 w-5" />
+                    ) : (
+                      <Code2 className="h-5 w-5" />
+                    )}
+                  </div>
+                  <div>
+                    <CardTitle className="text-base">{cfg.title}</CardTitle>
+                    <CardDescription>
+                      Paste your {cfg.platform === 'GITHUB' ? 'GitHub' : 'LeetCode'}{' '}
+                      profile URL to detect its contribution heatmap.
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!cfg.value.trim()) return;
+                    setConnectingPlatform(cfg.platform);
+                    connectMutation.mutate(cfg.value);
+                  }}
+                  className="flex flex-col gap-3 sm:flex-row"
+                >
+                  <div className="relative flex-1">
+                    <Link2 className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                    <Input
+                      value={cfg.value}
+                      onChange={(e) => cfg.setValue(e.target.value)}
+                      placeholder={cfg.placeholder}
+                      className="pl-10"
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    variant="gradient"
+                    loading={
+                      connectMutation.isPending && connectingPlatform === cfg.platform
+                    }
+                    disabled={!cfg.value.trim()}
+                  >
+                    Track {cfg.platform === 'GITHUB' ? 'GitHub' : 'LeetCode'} Heatmap
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          ),
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
