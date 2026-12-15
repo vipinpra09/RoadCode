@@ -19,8 +19,15 @@ export const env = {
     (isProd ? '' : 'zuno-dev-session-secret-change-in-production-32chars'),
   sessionTtlDays: Math.max(1, Number(process.env.SESSION_TTL_DAYS || 14)),
   geminiApiKey: process.env.GEMINI_API_KEY || '',
-  geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite',
+  geminiModels: (
+    process.env.GEMINI_MODELS ||
+    'gemini-2.5-flash-lite,gemini-3.1-flash-lite,gemini-3.5-flash-lite'
+  )
+    .split(',')
+    .map((m) => m.trim())
+    .filter(Boolean),
   aiMaxOutputTokens: Math.max(512, Number(process.env.AI_MAX_OUTPUT_TOKENS || 4096)),
-  aiDailyRequestLimit: Math.max(5, Number(process.env.AI_DAILY_REQUEST_LIMIT || 60)),
+  aiDailyRequestLimit: Math.max(1, Number(process.env.AI_DAILY_REQUEST_LIMIT || 5)),
   maxRoadmapsPerUser: Math.max(5, Number(process.env.MAX_ROADMAPS_PER_USER || 100)),
 };

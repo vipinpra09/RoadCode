@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { DifficultyEnum, PriorityEnum } from './roadmap.js';
 import { ResourceTypeEnum } from './resource.js';
 
+export const aiModelSchema = z.string().trim().max(80).optional();
+
 export const generateRoadmapRequestSchema = z.object({
   prompt: z.string().trim().min(8, 'Describe what you want to learn').max(2000),
   subject: z.string().trim().max(120).optional(),
@@ -11,6 +13,7 @@ export const generateRoadmapRequestSchema = z.object({
   targetDurationDays: z.number().int().min(7).max(730).optional(),
   preferredTechnologies: z.string().trim().max(300).optional(),
   learningPreferences: z.string().trim().max(400).optional(),
+  model: aiModelSchema,
 });
 
 export const generatedResourceSchema = z.object({
@@ -67,6 +70,7 @@ export const improveRoadmapRequestSchema = z.object({
       'CUSTOM',
     ])
     .default('CUSTOM'),
+  model: aiModelSchema,
 });
 
 export const improvedRoadmapResponseSchema = z.object({
@@ -78,6 +82,7 @@ export const improvedRoadmapResponseSchema = z.object({
 export const analyzeProgressRequestSchema = z.object({
   roadmapId: z.string().uuid().optional(),
   days: z.number().int().min(7).max(365).default(30),
+  model: aiModelSchema,
 });
 
 export const progressAnalysisResponseSchema = z.object({
@@ -103,6 +108,7 @@ export const createAiStudyPlanRequestSchema = z.object({
   dailyStudyMinutes: z.number().int().min(15).max(720).default(90),
   startDate: z.string().optional(),
   focusNotes: z.string().max(500).optional(),
+  model: aiModelSchema,
 });
 
 export const generatedStudyPlanSchema = z.object({
@@ -127,6 +133,7 @@ export const generateQuizRequestSchema = z.object({
   topicTitle: z.string().trim().min(2).max(200).optional(),
   difficulty: DifficultyEnum.default('INTERMEDIATE'),
   questionCount: z.number().int().min(3).max(15).default(5),
+  model: aiModelSchema,
 });
 
 export const generatedQuizSchema = z.object({
@@ -160,6 +167,7 @@ export const aiChatRequestSchema = z.object({
   conversationId: z.string().uuid().optional(),
   roadmapId: z.string().uuid().optional().nullable(),
   message: z.string().trim().min(1, 'Message cannot be empty').max(4000),
+  model: aiModelSchema,
 });
 
 export const findResourcesRequestSchema = z.object({
@@ -167,6 +175,7 @@ export const findResourcesRequestSchema = z.object({
   roadmapId: z.string().uuid().optional(),
   topicId: z.string().uuid().optional(),
   preferredTypes: z.array(ResourceTypeEnum).optional(),
+  model: aiModelSchema,
 });
 
 export const foundResourcesResponseSchema = z.object({

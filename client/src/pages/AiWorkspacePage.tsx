@@ -75,9 +75,24 @@ export function AiWorkspacePage() {
       apiRequest<{
         configured: boolean;
         model: string;
+        availableModels: Array<{ id: string; label: string }>;
         dailyLimit: number;
+        usedToday: number;
+        remainingToday: number;
       }>('/ai/status'),
   });
+
+  const [selectedModel, setSelectedModel] = useState<string>('gemini-2.5-flash-lite');
+
+  useEffect(() => {
+    if (statusQuery.data?.model) {
+      setSelectedModel((prev) =>
+        statusQuery.data?.availableModels?.some((m) => m.id === prev)
+          ? prev
+          : statusQuery.data!.model,
+      );
+    }
+  }, [statusQuery.data]);
 
   const roadmapsQuery = useQuery({
     queryKey: ['roadmaps', 'mine'],
@@ -109,10 +124,12 @@ export function AiWorkspacePage() {
           targetDurationDays: genDurationDays,
           preferredTechnologies: genTech || undefined,
           learningPreferences: genPrefs || undefined,
+          model: selectedModel,
         }),
       }),
     onSuccess: (res) => {
       setGeneratedDraft(res.draft);
+      queryClient.invalidateQueries({ queryKey: ['ai', 'status'] });
       toast({ variant: 'success', title: 'Roadmap draft generated! Review below.' });
     },
     onError: (err) => {
@@ -167,10 +184,12 @@ export function AiWorkspacePage() {
           roadmapId: improveRoadmapId,
           preset: improvePreset,
           instruction: improveInstruction,
+          model: selectedModel,
         }),
       }),
     onSuccess: (res) => {
       setImproveProposal(res.proposal);
+      queryClient.invalidateQueries({ queryKey: ['ai', 'status'] });
       toast({ variant: 'success', title: 'Improvement proposal ready' });
     },
     onError: (err) => {
@@ -208,9 +227,13 @@ export function AiWorkspacePage() {
         body: JSON.stringify({
           roadmapId: analystRoadmapId || undefined,
           days: analystDays,
+          model: selectedModel,
         }),
       }),
-    onSuccess: (res) => setAnalysisResult(res),
+    onSuccess: (res) => {
+      setAnalysisResult(res);
+      queryClient.invalidateQueries({ queryKey: ['ai', 'status'] });
+    },
     onError: (err) =>
       toast({
         variant: 'error',
@@ -247,11 +270,13 @@ export function AiWorkspacePage() {
             days: planDays,
             dailyStudyMinutes: planDailyMins,
             focusNotes: planFocusNotes || undefined,
+            model: selectedModel,
           }),
         },
       ),
     onSuccess: (res) => {
       setPlanDraft(res.draft);
+      queryClient.invalidateQueries({ queryKey: ['ai', 'status'] });
       toast({ variant: 'success', title: 'Study schedule drafted!' });
     },
     onError: (err) =>
@@ -361,6 +386,7 @@ export function AiWorkspacePage() {
           topicTitle: quizTopicTitle || undefined,
           difficulty: quizDifficulty,
           questionCount: quizCount,
+          model: selectedModel,
         }),
       }),
     onSuccess: (res) => {
@@ -368,6 +394,7 @@ export function AiWorkspacePage() {
       setQuizAnswers({});
       setQuizResult(null);
       queryClient.invalidateQueries({ queryKey: ['ai', 'quizzes'] });
+      queryClient.invalidateQueries({ queryKey: ['ai', 'status'] });
     },
     onError: (err) =>
       toast({
@@ -442,6 +469,7 @@ export function AiWorkspacePage() {
           conversationId: selectedConvId,
           roadmapId: chatRoadmapId || null,
           message: chatInput,
+          model: selectedModel,
         }),
       }),
     onSuccess: (res) => {
@@ -449,6 +477,7 @@ export function AiWorkspacePage() {
       setSelectedConvId(res.conversationId);
       queryClient.invalidateQueries({ queryKey: ['ai', 'conversations'] });
       queryClient.invalidateQueries({ queryKey: ['ai', 'conversation', res.conversationId] });
+      queryClient.invalidateQueries({ queryKey: ['ai', 'status'] });
     },
     onError: (err) =>
       toast({
@@ -487,9 +516,12 @@ export function AiWorkspacePage() {
     mutationFn: () =>
       apiRequest<{ result: NonNullable<typeof foundResources> }>('/ai/find-resources', {
         method: 'POST',
-        body: JSON.stringify({ query: resQuery }),
+        body: JSON.stringify({ query: resQuery, model: selectedModel }),
       }),
-    onSuccess: (res) => setFoundResources(res.result),
+    onSuccess: (res) => {
+      setFoundResources(res.result);
+      queryClient.invalidateQueries({ queryKey: ['ai', 'status'] });
+    },
     onError: (err) =>
       toast({
         variant: 'error',
@@ -530,9 +562,31 @@ export function AiWorkspacePage() {
           </p>
         </div>
         {statusQuery.data && (
-          <Badge variant={aiConfigured ? 'violet' : 'amber'}>
-            Model: {statusQuery.data.model} · Daily limit: {statusQuery.data.dailyLimit}
-          </Badge>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Select
+              value={selectedModel}
+              onChange={(e) => setSelectedModel(e.target.value)}
+              className="h-9 w-52 text-xs font-semibold"
+              aria-label="Select Gemini AI model"
+            >
+              {(statusQuery.data.availableModels || []).map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </Select>
+            <Badge
+              variant={
+                !aiConfigured
+                  ? 'amber'
+                  : statusQuery.data.remainingToday === 0
+                    ? 'red'
+                    : 'violet'
+              }
+            >
+              {statusQuery.data.remainingToday} / {statusQuery.data.dailyLimit} left today
+            </Badge>
+          </div>
         )}
       </div>
 

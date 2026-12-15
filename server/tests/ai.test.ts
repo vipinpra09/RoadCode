@@ -210,4 +210,69 @@ describe('Zuno AI Structured Output Validation & Quiz Grading', () => {
     expect(submitRes.body.data.attempt.percentage).toBe(50);
     expect(submitRes.body.data.weakAreas).toEqual(['Write Overhead']);
   });
+
+  it('supports configured Flash Lite models and enforces the 5-per-user daily AI limit', async () => {
+    envObj.geminiApiKey = 'test-gemini-key';
+    envObj.aiDailyRequestLimit = 5;
+    envObj.geminiModels = [
+      'gemini-2.5-flash-lite',
+      'gemini-3.1-flash-lite',
+      'gemini-3.5-flash-lite',
+    ];
+    const user = await registerUser('QuotaUser');
+
+    const statusBefore = await request(app)
+      .get('/api/v1/ai/status')
+      .set('Cookie', user.cookies);
+    expect(statusBefore.status).toBe(200);
+    expect(statusBefore.body.data.dailyLimit).toBe(5);
+    expect(statusBefore.body.data.remainingToday).toBe(5);
+    expect(statusBefore.body.data.availableModels).toHaveLength(3);
+
+    // Unsupported model must be rejected
+    const badModel = await request(app)
+      .post('/api/v1/ai/chat')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ message: 'Hello', model: 'gemini-99-unknown' });
+    expect(badModel.status).toBe(400);
+    expect(badModel.body.error.code).toBe('UNSUPPORTED_AI_MODEL');
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: 'Concise mentor reply' }] } }],
+      }),
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const modelsToUse = [
+      'gemini-2.5-flash-lite',
+      'gemini-3.1-flash-lite',
+      'gemini-3.5-flash-lite',
+      'gemini-2.5-flash-lite',
+      'gemini-3.1-flash-lite',
+    ];
+
+    for (const model of modelsToUse) {
+      const chatRes = await request(app)
+        .post('/api/v1/ai/chat')
+        .set('Cookie', user.cookies)
+        .set('X-CSRF-Token', user.csrf)
+        .send({ message: `Question on ${model}`, model });
+      expect(chatRes.status).toBe(200);
+    }
+
+    expect(String(fetchMock.mock.calls[1][0])).toContain('gemini-3.1-flash-lite');
+    expect(String(fetchMock.mock.calls[2][0])).toContain('gemini-3.5-flash-lite');
+
+    // 6th request on the same day must be blocked
+    const sixth = await request(app)
+      .post('/api/v1/ai/chat')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ message: 'One too many', model: 'gemini-3.5-flash-lite' });
+    expect(sixth.status).toBe(429);
+    expect(sixth.body.error.code).toBe('AI_DAILY_LIMIT_REACHED');
+  });
 });

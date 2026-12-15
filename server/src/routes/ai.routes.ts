@@ -35,8 +35,13 @@ export const aiRouter = Router();
 
 aiRouter.use(requireAuth, requireCsrf);
 
-aiRouter.get('/status', (_req, res) => {
-  res.json({ success: true, data: getAiStatus() });
+aiRouter.get('/status', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const status = await getAiStatus(req.user!.id);
+    res.json({ success: true, data: status });
+  } catch (err) {
+    next(err);
+  }
 });
 
 aiRouter.post(

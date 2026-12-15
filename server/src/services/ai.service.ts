@@ -51,10 +51,45 @@ function setCached<T>(key: string, value: T): void {
   aiResponseCache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
 }
 
-function makeCacheKey(userId: string, operation: string, payload: unknown): string {
+const MODEL_LABELS: Record<string, string> = {
+  'gemini-2.5-flash-lite': 'Gemini 2.5 Flash Lite',
+  'gemini-3.1-flash-lite': 'Gemini 3.1 Flash Lite',
+  'gemini-3.5-flash-lite': 'Gemini 3.5 Flash Lite',
+};
+
+function formatModelLabel(modelId: string): string {
+  if (MODEL_LABELS[modelId]) return MODEL_LABELS[modelId];
+  return modelId
+    .split('-')
+    .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ''))
+    .join(' ');
+}
+
+function resolveModel(requestedModel?: string): string {
+  const allowed = env.geminiModels.length > 0 ? env.geminiModels : [env.geminiModel];
+  if (!requestedModel || !requestedModel.trim()) {
+    return allowed.includes(env.geminiModel) ? env.geminiModel : allowed[0];
+  }
+  const normalized = requestedModel.trim();
+  if (!allowed.includes(normalized)) {
+    throw new AppError(
+      `Model "${normalized}" is not enabled. Allowed models: ${allowed.join(', ')}`,
+      400,
+      'UNSUPPORTED_AI_MODEL',
+    );
+  }
+  return normalized;
+}
+
+function makeCacheKey(
+  userId: string,
+  operation: string,
+  model: string,
+  payload: unknown,
+): string {
   return crypto
     .createHash('sha256')
-    .update(JSON.stringify({ userId, operation, model: env.geminiModel, payload }))
+    .update(JSON.stringify({ userId, operation, model, payload }))
     .digest('hex');
 }
 
@@ -123,10 +158,12 @@ export async function callGemini(opts: {
   userPrompt: string;
   expectJson: boolean;
   temperature?: number;
+  model?: string;
 }): Promise<string> {
   const apiKey = ensureGeminiConfigured();
+  const activeModel = resolveModel(opts.model);
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    env.geminiModel,
+    activeModel,
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const body = {
@@ -204,7 +241,12 @@ export async function callGemini(opts: {
 
 export async function callGeminiStructured<T>(
   schema: z.ZodSchema<T>,
-  opts: { systemInstruction: string; userPrompt: string; temperature?: number },
+  opts: {
+    systemInstruction: string;
+    userPrompt: string;
+    temperature?: number;
+    model?: string;
+  },
 ): Promise<T> {
   const raw = await callGemini({
     ...opts,
@@ -236,11 +278,36 @@ export async function callGeminiStructured<T>(
   return validated.data;
 }
 
-export function getAiStatus() {
+export async function getAiStatus(userId: string) {
+  const allowed = env.geminiModels.length > 0 ? env.geminiModels : [env.geminiModel];
+  const defaultModel = allowed.includes(env.geminiModel) ? env.geminiModel : allowed[0];
+
+  const now = new Date();
+  const prefs = await prisma.userPreferences.findUnique({
+    where: { userId },
+    select: { aiRequestsToday: true, aiRequestsResetAt: true },
+  });
+
+  let usedToday = 0;
+  if (prefs) {
+    const resetDate = new Date(prefs.aiRequestsResetAt);
+    const sameUtcDay =
+      resetDate.getUTCFullYear() === now.getUTCFullYear() &&
+      resetDate.getUTCMonth() === now.getUTCMonth() &&
+      resetDate.getUTCDate() === now.getUTCDate();
+    usedToday = sameUtcDay ? prefs.aiRequestsToday : 0;
+  }
+
   return {
     configured: Boolean(env.geminiApiKey && env.geminiApiKey.trim()),
-    model: env.geminiModel,
+    model: defaultModel,
+    availableModels: allowed.map((id) => ({
+      id,
+      label: formatModelLabel(id),
+    })),
     dailyLimit: env.aiDailyRequestLimit,
+    usedToday,
+    remainingToday: Math.max(0, env.aiDailyRequestLimit - usedToday),
     maxOutputTokens: env.aiMaxOutputTokens,
   };
 }
@@ -256,9 +323,11 @@ export async function generateRoadmapWithAi(
     targetDurationDays?: number;
     preferredTechnologies?: string;
     learningPreferences?: string;
+    model?: string;
   },
 ) {
-  const cacheKey = makeCacheKey(userId, 'generate-roadmap', input);
+  const model = resolveModel(input.model);
+  const cacheKey = makeCacheKey(userId, 'generate-roadmap', model, input);
   const cached = getCached<{ draft: GeneratedRoadmap; cached: boolean }>(cacheKey);
   if (cached) {
     return { ...cached, cached: true };
@@ -322,6 +391,7 @@ Include 3 to 6 well-structured learning phases (sections), each with 3 to 6 conc
     systemInstruction,
     userPrompt,
     temperature: 0.45,
+    model,
   });
 
   setCached(cacheKey, { draft, cached: false });
@@ -412,8 +482,9 @@ export async function saveGeneratedRoadmap(userId: string, draft: GeneratedRoadm
 
 export async function improveRoadmapWithAi(
   userId: string,
-  input: { roadmapId: string; instruction: string; preset: string },
+  input: { roadmapId: string; instruction: string; preset: string; model?: string },
 ) {
+  const model = resolveModel(input.model);
   const roadmap = await prisma.roadmap.findUnique({
     where: { id: input.roadmapId },
     include: {
@@ -478,6 +549,7 @@ ${JSON.stringify(compactRoadmap)}`;
     systemInstruction,
     userPrompt,
     temperature: 0.4,
+    model,
   });
 
   return { proposal, quota };
@@ -485,8 +557,9 @@ ${JSON.stringify(compactRoadmap)}`;
 
 export async function analyzeProgressWithAi(
   userId: string,
-  input: { roadmapId?: string; days: number },
+  input: { roadmapId?: string; days: number; model?: string },
 ) {
+  const model = resolveModel(input.model);
   const [overview, activity, roadmaps] = await Promise.all([
     getAnalyticsOverview(userId),
     getAnalyticsActivity(userId, input.days <= 7 ? '7d' : input.days <= 30 ? '30d' : '90d'),
@@ -546,6 +619,7 @@ Return ONLY valid JSON:
     systemInstruction,
     userPrompt: `Real user learning telemetry:\n${JSON.stringify(realStatsPayload, null, 2)}`,
     temperature: 0.3,
+    model,
   });
 
   return {
@@ -563,8 +637,10 @@ export async function createAiStudyPlan(
     dailyStudyMinutes: number;
     startDate?: string;
     focusNotes?: string;
+    model?: string;
   },
 ) {
+  const model = resolveModel(input.model);
   const topics = await prisma.topic.findMany({
     where: {
       userId,
@@ -619,6 +695,7 @@ Return ONLY valid JSON:
 Pending Topics:
 ${JSON.stringify(topics)}`,
     temperature: 0.35,
+    model,
   });
 
   return {
@@ -636,8 +713,10 @@ export async function generateQuizWithAi(
     topicTitle?: string;
     difficulty: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'EXPERT';
     questionCount: number;
+    model?: string;
   },
 ) {
+  const model = resolveModel(input.model);
   let topicContext = input.topicTitle || '';
   let resolvedRoadmapId = input.roadmapId ?? null;
   let resolvedTopicId = input.topicId ?? null;
@@ -695,6 +774,7 @@ Return ONLY valid JSON:
     systemInstruction,
     userPrompt: `Create a quiz covering:\n${topicContext}`,
     temperature: 0.4,
+    model,
   });
 
   const savedQuiz = await prisma.quiz.create({
@@ -812,8 +892,14 @@ export async function submitQuizAttempt(
 
 export async function chatWithAi(
   userId: string,
-  input: { conversationId?: string; roadmapId?: string | null; message: string },
+  input: {
+    conversationId?: string;
+    roadmapId?: string | null;
+    message: string;
+    model?: string;
+  },
 ) {
+  const model = resolveModel(input.model);
   let conversation = input.conversationId
     ? await prisma.chatConversation.findUnique({
         where: { id: input.conversationId },
@@ -886,6 +972,7 @@ ${roadmapContext}`;
     userPrompt,
     expectJson: false,
     temperature: 0.5,
+    model,
   });
 
   if (!conversation) {
@@ -964,9 +1051,10 @@ export async function deleteConversation(conversationId: string, userId: string)
 
 export async function findResourcesWithAi(
   userId: string,
-  input: { query: string; preferredTypes?: string[] },
+  input: { query: string; preferredTypes?: string[]; model?: string },
 ) {
-  const cacheKey = makeCacheKey(userId, 'find-resources', input);
+  const model = resolveModel(input.model);
+  const cacheKey = makeCacheKey(userId, 'find-resources', model, input);
   const cached = getCached<z.infer<typeof foundResourcesResponseSchema>>(cacheKey);
   if (cached) {
     return { result: cached, cached: true };
@@ -998,6 +1086,7 @@ Return ONLY valid JSON:
     userPrompt: `Recommend 5 to 8 high-quality learning resources for: "${input.query}".
 Preferred resource types: ${input.preferredTypes?.join(', ') || 'DOCUMENTATION, YOUTUBE, COURSE, GITHUB, BOOK'}`,
     temperature: 0.35,
+    model,
   });
 
   setCached(cacheKey, result);
