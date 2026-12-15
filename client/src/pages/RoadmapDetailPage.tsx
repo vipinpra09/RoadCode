@@ -1,6 +1,12 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import type { RoadmapProgressSummary, SubtopicItem, TopicStatus } from '@zuno/shared';
-import { ArrowLeft, Copy, Edit3, Sparkles } from 'lucide-react';
+import type {
+  GraphEdgeInput,
+  GraphNodeInput,
+  RoadmapProgressSummary,
+  SubtopicItem,
+  TopicStatus,
+} from '@zuno/shared';
+import { ArrowLeft, Copy, Edit3, GitFork, Sparkles } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
 import { Badge, statusBadgeVariant } from '../components/ui/badge';
@@ -50,6 +56,11 @@ export interface RoadmapFull {
   ownerUsername: string;
   isOwner: boolean;
   progress: RoadmapProgressSummary;
+  graphData?: {
+    nodes: GraphNodeInput[];
+    edges: GraphEdgeInput[];
+    topicNodeMap?: Record<string, string>;
+  } | null;
   sections: Array<{
     id: string;
     title: string;
@@ -160,6 +171,14 @@ export function RoadmapDetailPage() {
             <div className="flex flex-wrap gap-2">
               {roadmap.isOwner ? (
                 <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate(`/roadmaps/${roadmap.id}/builder`)}
+                  >
+                    <GitFork className="h-4 w-4 text-blue-600" />
+                    Edit Arrow Graph
+                  </Button>
                   <Button
                     variant="outline"
                     size="sm"

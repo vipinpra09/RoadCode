@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   Flame,
+  GitFork,
   Layers,
   Map as MapIcon,
   Plus,
@@ -205,6 +206,10 @@ export function DashboardPage() {
           <Button variant="outline" onClick={() => navigate('/roadmaps?new=1')}>
             <Plus className="h-4 w-4" />
             New Manual Roadmap
+          </Button>
+          <Button variant="outline" onClick={() => navigate('/roadmaps/builder')}>
+            <GitFork className="h-4 w-4 text-blue-600" />
+            Visual Graph Builder
           </Button>
           <Button variant="gradient" onClick={() => navigate('/ai?tab=generate')}>
             <Sparkles className="h-4 w-4" />

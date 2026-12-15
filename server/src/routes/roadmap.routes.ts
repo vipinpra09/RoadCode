@@ -1,6 +1,8 @@
 import {
+  createRoadmapFromGraphSchema,
   createRoadmapSchema,
   createSectionSchema,
+  updateRoadmapGraphSchema,
   updateRoadmapSchema,
 } from '@zuno/shared';
 import { Router } from 'express';
@@ -10,11 +12,13 @@ import { paramUuid, validateBody } from '../middleware/validate.js';
 import {
   clonePublicRoadmap,
   createRoadmap,
+  createRoadmapFromGraph,
   createSection,
   deleteRoadmap,
   getRoadmapById,
   listRoadmaps,
   updateRoadmap,
+  updateRoadmapGraph,
 } from '../services/roadmap.service.js';
 
 export const roadmapRouter = Router();
@@ -60,6 +64,36 @@ roadmapRouter.post(
     try {
       const roadmap = await createRoadmap(req.user!.id, req.body);
       res.status(201).json({ success: true, data: roadmap });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+roadmapRouter.post(
+  '/from-graph',
+  validateBody(createRoadmapFromGraphSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const roadmap = await createRoadmapFromGraph(req.user!.id, req.body);
+      res.status(201).json({ success: true, data: roadmap });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+roadmapRouter.put(
+  '/:id/graph',
+  validateBody(updateRoadmapGraphSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const roadmap = await updateRoadmapGraph(
+        paramUuid(req.params.id),
+        req.user!.id,
+        req.body,
+      );
+      res.json({ success: true, data: roadmap });
     } catch (err) {
       next(err);
     }

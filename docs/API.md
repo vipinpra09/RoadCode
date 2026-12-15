@@ -37,8 +37,10 @@ Errors return:
 - `GET /roadmaps/public` — Public unauthenticated catalog of `PUBLIC` roadmaps with section/topic previews.
 - `GET /roadmaps?scope=mine|public&search=&category=&status=&page=1&limit=20` — Paginated roadmap listing with dynamically computed `progress`.
 - `POST /roadmaps` — Create manual roadmap.
+- `POST /roadmaps/from-graph` — Create a roadmap directly from visual graph nodes (`phase` / `topic`) and directed arrow edges, automatically building normalized `Section` / `Topic` records and `prerequisites`.
 - `GET /roadmaps/:id` — Fetch full hierarchy (`sections` -> `topics` -> `resources`) and dynamic `progress`.
 - `PUT /roadmaps/:id` — Update roadmap metadata (owner only).
+- `PUT /roadmaps/:id/graph` — Update a roadmap's visual arrow graph (`nodes`, `edges`) while preserving matching topics' completion status and study notes (owner only).
 - `DELETE /roadmaps/:id` — Delete roadmap (owner only, cascades sections & topics).
 - `POST /roadmaps/:id/clone` — Clone a `PUBLIC` roadmap into caller's private workspace.
 - `POST /roadmaps/:id/sections` — Add a section to a roadmap.

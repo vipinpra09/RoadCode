@@ -34,6 +34,45 @@ export const createRoadmapSchema = z.object({
 
 export const updateRoadmapSchema = createRoadmapSchema.partial();
 
+export const graphNodeSchema = z.object({
+  id: z.string().min(1).max(100),
+  kind: z.enum(['PHASE', 'TOPIC']).default('TOPIC'),
+  title: z.string().trim().min(1, 'Node title is required').max(180),
+  description: z.string().trim().max(2000).optional().default(''),
+  difficulty: DifficultyEnum.optional().default('BEGINNER'),
+  priority: PriorityEnum.optional().default('MEDIUM'),
+  estimatedMinutes: z.number().int().min(5).max(10000).optional().default(60),
+  x: z.number().min(0).max(5000),
+  y: z.number().min(0).max(5000),
+});
+
+export const graphEdgeSchema = z.object({
+  id: z.string().min(1).max(120),
+  source: z.string().min(1).max(100),
+  target: z.string().min(1).max(100),
+  label: z.string().trim().max(60).optional().default(''),
+});
+
+export const createRoadmapFromGraphSchema = z.object({
+  title: z.string().trim().min(2, 'Title must be at least 2 characters').max(140),
+  description: z.string().trim().max(2000).optional().default(''),
+  category: z.string().trim().min(1, 'Category is required').max(60),
+  difficulty: DifficultyEnum.default('BEGINNER'),
+  visibility: VisibilityEnum.default('PRIVATE'),
+  nodes: z.array(graphNodeSchema).min(1, 'Add at least one node to save').max(150),
+  edges: z.array(graphEdgeSchema).max(400).default([]),
+});
+
+export const updateRoadmapGraphSchema = z.object({
+  nodes: z.array(graphNodeSchema).min(1).max(150),
+  edges: z.array(graphEdgeSchema).max(400).default([]),
+});
+
+export type GraphNodeInput = z.infer<typeof graphNodeSchema>;
+export type GraphEdgeInput = z.infer<typeof graphEdgeSchema>;
+export type CreateRoadmapFromGraphInput = z.infer<typeof createRoadmapFromGraphSchema>;
+export type UpdateRoadmapGraphInput = z.infer<typeof updateRoadmapGraphSchema>;
+
 export const createSectionSchema = z.object({
   title: z.string().trim().min(1, 'Section title is required').max(140),
   description: z.string().trim().max(1000).optional().default(''),

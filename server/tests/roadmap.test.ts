@@ -196,4 +196,130 @@ describe('Roadmaps, Topics, Progress Calculation & User Isolation', () => {
       'Context Switching',
     );
   });
+
+  it('creates and updates visual arrow-graph roadmaps, computes prerequisites, and enforces isolation', async () => {
+    const userA = await registerUser('GraphCreator');
+    const userB = await registerUser('GraphIntruder');
+
+    const createRes = await request(app)
+      .post('/api/v1/roadmaps/from-graph')
+      .set('Cookie', userA.cookies)
+      .set('X-CSRF-Token', userA.csrf)
+      .send({
+        title: 'Distributed Systems Graph',
+        description: 'Built by connecting nodes with arrows',
+        category: 'Systems',
+        difficulty: 'INTERMEDIATE',
+        visibility: 'PRIVATE',
+        nodes: [
+          {
+            id: 'p1',
+            kind: 'PHASE',
+            title: 'Phase 1: Fundamentals',
+            description: 'Core concepts',
+            difficulty: 'BEGINNER',
+            priority: 'HIGH',
+            estimatedMinutes: 45,
+            x: 80,
+            y: 120,
+          },
+          {
+            id: 't1',
+            kind: 'TOPIC',
+            title: 'Clocks & Ordering',
+            description: 'Lamport & vector clocks',
+            difficulty: 'INTERMEDIATE',
+            priority: 'CRITICAL',
+            estimatedMinutes: 90,
+            x: 380,
+            y: 80,
+          },
+          {
+            id: 't2',
+            kind: 'TOPIC',
+            title: 'Raft Consensus',
+            description: 'Leader election and log replication',
+            difficulty: 'ADVANCED',
+            priority: 'HIGH',
+            estimatedMinutes: 120,
+            x: 700,
+            y: 160,
+          },
+        ],
+        edges: [
+          { id: 'e1', source: 'p1', target: 't1', label: 'starts' },
+          { id: 'e2', source: 't1', target: 't2', label: 'unlocks' },
+        ],
+      });
+
+    expect(createRes.status).toBe(201);
+    const roadmap = createRes.body.data;
+    expect(roadmap.sections).toHaveLength(1);
+    expect(roadmap.sections[0].topics).toHaveLength(2);
+    expect(roadmap.sections[0].topics[0].title).toBe('Clocks & Ordering');
+    expect(roadmap.sections[0].topics[1].title).toBe('Raft Consensus');
+    expect(roadmap.sections[0].topics[1].prerequisites).toContain('Clocks & Ordering');
+    expect(roadmap.graphData?.nodes).toHaveLength(3);
+    expect(roadmap.graphData?.edges).toHaveLength(2);
+
+    // Mark first topic COMPLETED + add notes, then update graph adding another topic
+    const firstTopicId = roadmap.sections[0].topics[0].id;
+    await request(app)
+      .patch(`/api/v1/topics/${firstTopicId}/status`)
+      .set('Cookie', userA.cookies)
+      .set('X-CSRF-Token', userA.csrf)
+      .send({ status: 'COMPLETED' });
+
+    await request(app)
+      .put(`/api/v1/topics/${firstTopicId}`)
+      .set('Cookie', userA.cookies)
+      .set('X-CSRF-Token', userA.csrf)
+      .send({ notes: 'Mastered vector clocks!' });
+
+    // Non-owner cannot overwrite graph
+    const intruderRes = await request(app)
+      .put(`/api/v1/roadmaps/${roadmap.id}/graph`)
+      .set('Cookie', userB.cookies)
+      .set('X-CSRF-Token', userB.csrf)
+      .send({
+        nodes: roadmap.graphData.nodes,
+        edges: roadmap.graphData.edges,
+      });
+    expect(intruderRes.status).toBe(403);
+
+    // Owner updates graph adding a 3rd topic
+    const updateRes = await request(app)
+      .put(`/api/v1/roadmaps/${roadmap.id}/graph`)
+      .set('Cookie', userA.cookies)
+      .set('X-CSRF-Token', userA.csrf)
+      .send({
+        nodes: [
+          ...roadmap.graphData.nodes,
+          {
+            id: 't3',
+            kind: 'TOPIC',
+            title: 'Two-Phase Commit',
+            description: 'Distributed transactions',
+            difficulty: 'ADVANCED',
+            priority: 'MEDIUM',
+            estimatedMinutes: 75,
+            x: 1020,
+            y: 160,
+          },
+        ],
+        edges: [
+          ...roadmap.graphData.edges,
+          { id: 'e3', source: 't2', target: 't3', label: '' },
+        ],
+      });
+
+    expect(updateRes.status).toBe(200);
+    const updatedTopics = updateRes.body.data.sections[0].topics;
+    expect(updatedTopics).toHaveLength(3);
+    expect(updatedTopics[0].status).toBe('COMPLETED');
+    expect(updatedTopics[0].notes).toBe('Mastered vector clocks!');
+    expect(updatedTopics[2].prerequisites).toContain('Raft Consensus');
+    expect(updateRes.body.data.progress.completedTopics).toBe(1);
+    expect(updateRes.body.data.progress.totalTopics).toBe(3);
+  });
 });

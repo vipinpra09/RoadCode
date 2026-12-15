@@ -16,6 +16,7 @@ import { RoadmapEditorPage } from './pages/RoadmapEditorPage';
 import { RoadmapsPage } from './pages/RoadmapsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { StudyPlannerPage } from './pages/StudyPlannerPage';
+import { VisualRoadmapBuilderPage } from './pages/VisualRoadmapBuilderPage';
 
 function FullScreenLoader() {
   return (
@@ -69,7 +70,9 @@ export function App() {
       >
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/roadmaps" element={<RoadmapsPage />} />
+        <Route path="/roadmaps/builder" element={<VisualRoadmapBuilderPage />} />
         <Route path="/roadmaps/:id" element={<RoadmapDetailPage />} />
+        <Route path="/roadmaps/:id/builder" element={<VisualRoadmapBuilderPage />} />
         <Route path="/roadmaps/:id/edit" element={<RoadmapEditorPage />} />
         <Route path="/explore" element={<ExploreRoadmapsPage />} />
         <Route path="/ai" element={<AiWorkspacePage />} />

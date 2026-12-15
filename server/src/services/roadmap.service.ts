@@ -1,12 +1,17 @@
 import type {
+  CreateRoadmapFromGraphInput,
   CreateRoadmapInput,
   CreateSectionInput,
   CreateTopicInput,
+  GraphEdgeInput,
+  GraphNodeInput,
   TopicStatus,
+  UpdateRoadmapGraphInput,
   UpdateRoadmapInput,
   UpdateSectionInput,
   UpdateTopicInput,
 } from '@zuno/shared';
+import type { Prisma } from '@prisma/client';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import { AppError, ForbiddenError, NotFoundError } from '../utils/errors.js';
@@ -607,4 +612,344 @@ export async function reorderTopics(
       data: { lastActivityAt: new Date() },
     }),
   ]);
+}
+
+function organizeGraphIntoSections(
+  nodes: GraphNodeInput[],
+  edges: GraphEdgeInput[],
+) {
+  const nodeById = new Map(nodes.map((n) => [n.id, n]));
+  const phaseNodes = nodes
+    .filter((n) => n.kind === 'PHASE')
+    .sort((a, b) => (a.y !== b.y ? a.y - b.y : a.x - b.x));
+
+  const effectivePhases: Array<{
+    id: string;
+    title: string;
+    description: string;
+    y: number;
+    x: number;
+  }> =
+    phaseNodes.length > 0
+      ? phaseNodes
+      : [
+          {
+            id: '__default_phase__',
+            title: 'Core Learning Path',
+            description: 'Nodes connected in the visual graph builder',
+            y: 0,
+            x: 0,
+          },
+        ];
+
+  const phaseSet = new Set(effectivePhases.map((p) => p.id));
+
+  // Reverse edges: target -> sources
+  const incomingMap = new Map<string, string[]>();
+  const outgoingMap = new Map<string, string[]>();
+  for (const edge of edges) {
+    if (!nodeById.has(edge.source) || !nodeById.has(edge.target)) continue;
+    if (edge.source === edge.target) continue;
+
+    const inc = incomingMap.get(edge.target) || [];
+    inc.push(edge.source);
+    incomingMap.set(edge.target, inc);
+
+    const out = outgoingMap.get(edge.source) || [];
+    out.push(edge.target);
+    outgoingMap.set(edge.source, out);
+  }
+
+  // Assign each topic node to an ancestor phase node (BFS backwards), or nearest phase above it
+  const topicNodes = nodes.filter((n) => n.kind === 'TOPIC');
+  const topicsByPhase = new Map<string, GraphNodeInput[]>();
+  for (const p of effectivePhases) topicsByPhase.set(p.id, []);
+
+  for (const topic of topicNodes) {
+    let assignedPhaseId: string | null = null;
+    const queue = [...(incomingMap.get(topic.id) || [])];
+    const visited = new Set<string>([topic.id]);
+
+    while (queue.length > 0 && !assignedPhaseId) {
+      const curr = queue.shift()!;
+      if (visited.has(curr)) continue;
+      visited.add(curr);
+      if (phaseSet.has(curr)) {
+        assignedPhaseId = curr;
+        break;
+      }
+      for (const prev of incomingMap.get(curr) || []) {
+        if (!visited.has(prev)) queue.push(prev);
+      }
+    }
+
+    if (!assignedPhaseId) {
+      // Fall back to nearest phase above topic, or first phase
+      const above = effectivePhases.filter((p) => p.y <= topic.y);
+      assignedPhaseId =
+        above.length > 0 ? above[above.length - 1].id : effectivePhases[0].id;
+    }
+
+    topicsByPhase.get(assignedPhaseId)!.push(topic);
+  }
+
+  // Topologically sort topics within each phase using topic->topic arrows
+  return effectivePhases.map((phase, pIdx) => {
+    const group = topicsByPhase.get(phase.id) || [];
+    const groupIds = new Set(group.map((t) => t.id));
+    const inDegree = new Map<string, number>();
+    for (const t of group) inDegree.set(t.id, 0);
+
+    for (const t of group) {
+      for (const src of incomingMap.get(t.id) || []) {
+        if (groupIds.has(src)) {
+          inDegree.set(t.id, (inDegree.get(t.id) || 0) + 1);
+        }
+      }
+    }
+
+    const sortByPos = (a: GraphNodeInput, b: GraphNodeInput) =>
+      a.y !== b.y ? a.y - b.y : a.x - b.x;
+
+    const ready = group.filter((t) => (inDegree.get(t.id) || 0) === 0).sort(sortByPos);
+    const ordered: GraphNodeInput[] = [];
+    const seen = new Set<string>();
+
+    while (ready.length > 0) {
+      const curr = ready.shift()!;
+      if (seen.has(curr.id)) continue;
+      seen.add(curr.id);
+      ordered.push(curr);
+
+      for (const nextId of outgoingMap.get(curr.id) || []) {
+        if (!groupIds.has(nextId)) continue;
+        const deg = (inDegree.get(nextId) || 1) - 1;
+        inDegree.set(nextId, deg);
+        if (deg <= 0) {
+          const nextNode = nodeById.get(nextId);
+          if (nextNode && !seen.has(nextId)) {
+            ready.push(nextNode);
+            ready.sort(sortByPos);
+          }
+        }
+      }
+    }
+
+    // Append any nodes involved in cycles deterministically
+    for (const remaining of group.filter((t) => !seen.has(t.id)).sort(sortByPos)) {
+      ordered.push(remaining);
+    }
+
+    return {
+      phase,
+      phaseLabel: `Phase ${pIdx + 1}`,
+      topics: ordered.map((t) => ({
+        node: t,
+        prerequisites: (incomingMap.get(t.id) || [])
+          .map((srcId) => nodeById.get(srcId))
+          .filter((src): src is GraphNodeInput => Boolean(src && src.kind === 'TOPIC'))
+          .map((src) => src.title),
+      })),
+    };
+  });
+}
+
+export async function createRoadmapFromGraph(
+  userId: string,
+  input: CreateRoadmapFromGraphInput,
+) {
+  const existingCount = await prisma.roadmap.count({ where: { userId } });
+  if (existingCount >= env.maxRoadmapsPerUser) {
+    throw new AppError(
+      `Maximum limit of ${env.maxRoadmapsPerUser} roadmaps reached`,
+      400,
+      'ROADMAP_LIMIT_REACHED',
+    );
+  }
+
+  const organized = organizeGraphIntoSections(input.nodes, input.edges);
+
+  const createdId = await prisma.$transaction(async (tx) => {
+    const roadmap = await tx.roadmap.create({
+      data: {
+        userId,
+        title: input.title,
+        description: input.description ?? '',
+        category: input.category,
+        difficulty: input.difficulty,
+        visibility: input.visibility,
+        status: 'ACTIVE',
+      },
+    });
+
+    const topicNodeMap: Record<string, string> = {};
+
+    for (let sIdx = 0; sIdx < organized.length; sIdx++) {
+      const grp = organized[sIdx];
+      const sec = await tx.section.create({
+        data: {
+          roadmapId: roadmap.id,
+          title: grp.phase.title,
+          phaseLabel: grp.phaseLabel,
+          description: grp.phase.description ?? '',
+          orderIndex: sIdx,
+        },
+      });
+
+      for (let tIdx = 0; tIdx < grp.topics.length; tIdx++) {
+        const item = grp.topics[tIdx];
+        const createdTopic = await tx.topic.create({
+          data: {
+            sectionId: sec.id,
+            roadmapId: roadmap.id,
+            userId,
+            title: item.node.title,
+            description: item.node.description ?? '',
+            prerequisites: item.prerequisites,
+            difficulty: item.node.difficulty ?? input.difficulty,
+            priority: item.node.priority ?? 'MEDIUM',
+            estimatedMinutes: item.node.estimatedMinutes ?? 60,
+            status: 'NOT_STARTED',
+            orderIndex: tIdx,
+          },
+        });
+        topicNodeMap[item.node.id] = createdTopic.id;
+      }
+    }
+
+    await tx.roadmap.update({
+      where: { id: roadmap.id },
+      data: {
+        graphData: {
+          nodes: input.nodes,
+          edges: input.edges,
+          topicNodeMap,
+        } as unknown as Prisma.InputJsonValue,
+      },
+    });
+
+    return roadmap.id;
+  });
+
+  return getRoadmapById(createdId, userId);
+}
+
+export async function updateRoadmapGraph(
+  roadmapId: string,
+  userId: string,
+  input: UpdateRoadmapGraphInput,
+) {
+  const existing = await prisma.roadmap.findUnique({
+    where: { id: roadmapId },
+    include: { topics: true },
+  });
+  if (!existing) throw new NotFoundError('Roadmap not found');
+  if (existing.userId !== userId) throw new ForbiddenError('Access denied');
+
+  const prevGraph = (existing.graphData as {
+    topicNodeMap?: Record<string, string>;
+  } | null) || {};
+  const prevMap = prevGraph.topicNodeMap || {};
+  const existingTopicsById = new Map(existing.topics.map((t) => [t.id, t]));
+  const organized = organizeGraphIntoSections(input.nodes, input.edges);
+
+  await prisma.$transaction(async (tx) => {
+    const keptTopicIds = new Set<string>();
+    const nextTopicNodeMap: Record<string, string> = {};
+
+    // Replace sections cleanly while preserving matched topics' progress & notes
+    const newSections: Array<{ id: string; topics: typeof organized[number]['topics'] }> =
+      [];
+
+    for (let sIdx = 0; sIdx < organized.length; sIdx++) {
+      const grp = organized[sIdx];
+      const sec = await tx.section.create({
+        data: {
+          roadmapId,
+          title: grp.phase.title,
+          phaseLabel: grp.phaseLabel,
+          description: grp.phase.description ?? '',
+          orderIndex: sIdx,
+        },
+      });
+      newSections.push({ id: sec.id, topics: grp.topics });
+
+      for (let tIdx = 0; tIdx < grp.topics.length; tIdx++) {
+        const item = grp.topics[tIdx];
+        const matchedTopicId = prevMap[item.node.id];
+        const matchedTopic = matchedTopicId
+          ? existingTopicsById.get(matchedTopicId)
+          : undefined;
+
+        if (matchedTopic) {
+          keptTopicIds.add(matchedTopic.id);
+          await tx.topic.update({
+            where: { id: matchedTopic.id },
+            data: {
+              sectionId: sec.id,
+              title: item.node.title,
+              description: item.node.description ?? '',
+              prerequisites: item.prerequisites,
+              difficulty: item.node.difficulty ?? matchedTopic.difficulty,
+              priority: item.node.priority ?? matchedTopic.priority,
+              estimatedMinutes:
+                item.node.estimatedMinutes ?? matchedTopic.estimatedMinutes,
+              orderIndex: tIdx,
+            },
+          });
+          nextTopicNodeMap[item.node.id] = matchedTopic.id;
+        } else {
+          const created = await tx.topic.create({
+            data: {
+              sectionId: sec.id,
+              roadmapId,
+              userId,
+              title: item.node.title,
+              description: item.node.description ?? '',
+              prerequisites: item.prerequisites,
+              difficulty: item.node.difficulty ?? existing.difficulty,
+              priority: item.node.priority ?? 'MEDIUM',
+              estimatedMinutes: item.node.estimatedMinutes ?? 60,
+              status: 'NOT_STARTED',
+              orderIndex: tIdx,
+            },
+          });
+          keptTopicIds.add(created.id);
+          nextTopicNodeMap[item.node.id] = created.id;
+        }
+      }
+    }
+
+    // Delete topics removed from the graph and old sections
+    const newSectionIds = new Set(newSections.map((s) => s.id));
+    for (const oldTopic of existing.topics) {
+      if (!keptTopicIds.has(oldTopic.id)) {
+        await tx.topic.delete({ where: { id: oldTopic.id } });
+      }
+    }
+
+    const allSections = await tx.section.findMany({
+      where: { roadmapId },
+      select: { id: true },
+    });
+    for (const sec of allSections) {
+      if (!newSectionIds.has(sec.id)) {
+        await tx.section.delete({ where: { id: sec.id } });
+      }
+    }
+
+    await tx.roadmap.update({
+      where: { id: roadmapId },
+      data: {
+        lastActivityAt: new Date(),
+        graphData: {
+          nodes: input.nodes,
+          edges: input.edges,
+          topicNodeMap: nextTopicNodeMap,
+        } as unknown as Prisma.InputJsonValue,
+      },
+    });
+  });
+
+  return getRoadmapById(roadmapId, userId);
 }

@@ -171,6 +171,56 @@ export function RoadmapVisualizer({
     };
   }, [roadmap.sections]);
 
+  const customGraph = useMemo(() => {
+    const raw = roadmap.graphData;
+    if (!raw || !raw.nodes || raw.nodes.length === 0) return null;
+
+    const topicById = new Map<string, TopicDetail>();
+    roadmap.sections.forEach((s) => s.topics.forEach((t) => topicById.set(t.id, t)));
+
+    const topicNodeMap = raw.topicNodeMap || {};
+    const nodeW = 248;
+    const nodeH = 92;
+
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = 0;
+    let maxY = 0;
+    raw.nodes.forEach((n) => {
+      minX = Math.min(minX, n.x);
+      minY = Math.min(minY, n.y);
+      maxX = Math.max(maxX, n.x + nodeW);
+      maxY = Math.max(maxY, n.y + nodeH);
+    });
+
+    const offsetX = minX < 36 ? 36 - minX : 0;
+    const offsetY = minY < 36 ? 36 - minY : 0;
+
+    const nodes = raw.nodes.map((n) => {
+      const mappedId = topicNodeMap[n.id];
+      const topic =
+        (mappedId ? topicById.get(mappedId) : undefined) ||
+        allTopics.find(
+          (t) => t.title.trim().toLowerCase() === n.title.trim().toLowerCase(),
+        );
+      return {
+        ...n,
+        x: n.x + offsetX,
+        y: n.y + offsetY,
+        topic: topic || null,
+      };
+    });
+
+    return {
+      nodes,
+      edges: raw.edges || [],
+      nodeW,
+      nodeH,
+      width: Math.max(920, maxX + offsetX + 64),
+      height: Math.max(460, maxY + offsetY + 64),
+    };
+  }, [roadmap.graphData, roadmap.sections, allTopics]);
+
   const viewTabs: Array<{ id: RoadmapViewMode; label: string; icon: typeof GitFork }> = [
     { id: 'graph', label: 'Visual Flowchart', icon: GitFork },
     { id: 'timeline', label: 'Phase Columns', icon: Columns3 },
@@ -250,7 +300,261 @@ export function RoadmapVisualizer({
       </div>
 
       {/* 1. INTERACTIVE 2D SVG NODE-AND-EDGE FLOWCHART */}
-      {viewMode === 'graph' && (
+      {viewMode === 'graph' && customGraph && (
+        <div className="rounded-3xl border border-slate-200/90 bg-slate-50/70 bg-[radial-gradient(#CBD5E1_1px,transparent_1px)] [background-size:18px_18px] p-4 sm:p-6">
+          <div className="hidden md:block overflow-x-auto">
+            <div
+              className="mx-auto origin-top transition-transform duration-150"
+              style={{
+                width: `${customGraph.width * zoom}px`,
+                height: `${customGraph.height * zoom}px`,
+              }}
+            >
+              <div
+                className="relative"
+                style={{
+                  width: `${customGraph.width}px`,
+                  height: `${customGraph.height}px`,
+                  transform: `scale(${zoom})`,
+                  transformOrigin: 'top left',
+                }}
+              >
+                <svg
+                  width={customGraph.width}
+                  height={customGraph.height}
+                  viewBox={`0 0 ${customGraph.width} ${customGraph.height}`}
+                  className="pointer-events-none absolute inset-0"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <marker
+                      id="zuno-view-arrow-completed"
+                      viewBox="0 0 10 10"
+                      refX="8"
+                      refY="5"
+                      markerWidth="7"
+                      markerHeight="7"
+                      orient="auto-start-reverse"
+                    >
+                      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#10B981" />
+                    </marker>
+                    <marker
+                      id="zuno-view-arrow-progress"
+                      viewBox="0 0 10 10"
+                      refX="8"
+                      refY="5"
+                      markerWidth="7"
+                      markerHeight="7"
+                      orient="auto-start-reverse"
+                    >
+                      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#2563EB" />
+                    </marker>
+                    <marker
+                      id="zuno-view-arrow-hold"
+                      viewBox="0 0 10 10"
+                      refX="8"
+                      refY="5"
+                      markerWidth="7"
+                      markerHeight="7"
+                      orient="auto-start-reverse"
+                    >
+                      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#F59E0B" />
+                    </marker>
+                    <marker
+                      id="zuno-view-arrow-default"
+                      viewBox="0 0 10 10"
+                      refX="8"
+                      refY="5"
+                      markerWidth="7"
+                      markerHeight="7"
+                      orient="auto-start-reverse"
+                    >
+                      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#64748B" />
+                    </marker>
+                  </defs>
+
+                  {customGraph.edges.map((edge) => {
+                    const src = customGraph.nodes.find((n) => n.id === edge.source);
+                    const tgt = customGraph.nodes.find((n) => n.id === edge.target);
+                    if (!src || !tgt) return null;
+
+                    const sx = src.x + customGraph.nodeW;
+                    const sy = src.y + customGraph.nodeH / 2;
+                    const tx = tgt.x;
+                    const ty = tgt.y + customGraph.nodeH / 2;
+                    const dx = Math.max(48, Math.abs(tx - sx) * 0.45);
+                    const pathD = `M ${sx} ${sy} C ${sx + dx} ${sy}, ${tx - dx} ${ty}, ${tx} ${ty}`;
+
+                    const tgtStatus = tgt.topic?.status;
+                    const stroke =
+                      tgtStatus === 'COMPLETED'
+                        ? '#10B981'
+                        : tgtStatus === 'IN_PROGRESS'
+                          ? '#2563EB'
+                          : tgtStatus === 'ON_HOLD'
+                            ? '#F59E0B'
+                            : '#64748B';
+                    const markerId =
+                      tgtStatus === 'COMPLETED'
+                        ? 'zuno-view-arrow-completed'
+                        : tgtStatus === 'IN_PROGRESS'
+                          ? 'zuno-view-arrow-progress'
+                          : tgtStatus === 'ON_HOLD'
+                            ? 'zuno-view-arrow-hold'
+                            : 'zuno-view-arrow-default';
+
+                    return (
+                      <g key={edge.id}>
+                        <path
+                          d={pathD}
+                          stroke={stroke}
+                          strokeWidth="2.5"
+                          fill="none"
+                          markerEnd={`url(#${markerId})`}
+                        />
+                        {edge.label && (
+                          <text
+                            x={(sx + tx) / 2}
+                            y={(sy + ty) / 2 - 8}
+                            textAnchor="middle"
+                            className="fill-slate-600 text-[10px] font-semibold"
+                          >
+                            {edge.label}
+                          </text>
+                        )}
+                      </g>
+                    );
+                  })}
+                </svg>
+
+                {customGraph.nodes.map((node) => {
+                  const topic = node.topic;
+                  if (node.kind === 'PHASE') {
+                    return (
+                      <div
+                        key={node.id}
+                        style={{
+                          left: `${node.x}px`,
+                          top: `${node.y}px`,
+                          width: `${customGraph.nodeW}px`,
+                          minHeight: `${customGraph.nodeH}px`,
+                        }}
+                        className="absolute rounded-2xl border-2 border-navy-900 bg-navy-900 p-3.5 text-white shadow-elevated"
+                      >
+                        <span className="rounded bg-blue-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                          Phase Node
+                        </span>
+                        <h4 className="mt-1.5 font-display text-sm font-bold text-white line-clamp-1">
+                          {node.title}
+                        </h4>
+                        {node.description && (
+                          <p className="mt-0.5 text-[11px] text-blue-100 line-clamp-1">
+                            {node.description}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  }
+
+                  const status: TopicStatus = topic?.status || 'NOT_STARTED';
+                  return (
+                    <div
+                      key={node.id}
+                      role={topic ? 'button' : undefined}
+                      tabIndex={topic ? 0 : undefined}
+                      onClick={() => topic && openInspector(topic)}
+                      onKeyDown={(e) => {
+                        if (topic && (e.key === 'Enter' || e.key === ' ')) {
+                          e.preventDefault();
+                          openInspector(topic);
+                        }
+                      }}
+                      style={{
+                        left: `${node.x}px`,
+                        top: `${node.y}px`,
+                        width: `${customGraph.nodeW}px`,
+                        minHeight: `${customGraph.nodeH}px`,
+                      }}
+                      className={cn(
+                        'absolute rounded-2xl border-2 p-3 transition-all',
+                        topic ? 'cursor-pointer hover:-translate-y-0.5' : '',
+                        topicCardBorder(status),
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2 min-w-0">
+                          <StatusIcon status={status} />
+                          <div className="min-w-0">
+                            <h5 className="font-display text-xs font-bold text-navy-900 line-clamp-1">
+                              {topic?.title || node.title}
+                            </h5>
+                            <p className="mt-0.5 text-[10px] text-slate-500">
+                              {DIFFICULTY_LABELS[topic?.difficulty || node.difficulty || 'BEGINNER']}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 shrink-0">
+                          <Clock className="h-2.5 w-2.5" />
+                          {formatMinutes(topic?.estimatedMinutes ?? node.estimatedMinutes ?? 60)}
+                        </span>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between text-[10px] font-semibold text-blue-600">
+                        <span>{STATUS_LABELS[status]}</span>
+                        {topic && (
+                          <span className="inline-flex items-center gap-0.5">
+                            Open node
+                            <ChevronRight className="h-3 w-3" />
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Responsive Custom Node List */}
+          <div className="space-y-4 md:hidden">
+            {roadmap.sections.map((section, sIdx) => (
+              <div key={section.id} className="space-y-2.5">
+                <div className="rounded-2xl bg-navy-900 p-4 text-white">
+                  <span className="rounded bg-blue-600 px-2 py-0.5 text-[10px] font-bold uppercase">
+                    {section.phaseLabel || `Phase ${sIdx + 1}`}
+                  </span>
+                  <h4 className="mt-1 font-display text-base font-bold">{section.title}</h4>
+                </div>
+                <div className="ml-4 border-l-2 border-blue-300 pl-4 space-y-2">
+                  {section.topics.map((topic) => (
+                    <div
+                      key={topic.id}
+                      onClick={() => openInspector(topic)}
+                      className={cn(
+                        'cursor-pointer rounded-xl border-2 p-3',
+                        topicCardBorder(topic.status),
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <StatusIcon status={topic.status} />
+                          <span className="font-semibold text-sm text-navy-900 truncate">
+                            {topic.title}
+                          </span>
+                        </div>
+                        <Badge variant={statusBadgeVariant(topic.status)}>
+                          {STATUS_LABELS[topic.status]}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {viewMode === 'graph' && !customGraph && (
         <div className="rounded-3xl border border-slate-200/90 bg-slate-50/70 bg-[radial-gradient(#CBD5E1_1px,transparent_1px)] [background-size:18px_18px] p-4 sm:p-6">
           {/* Desktop Interactive SVG Flowchart Canvas */}
           <div className="hidden md:block overflow-x-auto">

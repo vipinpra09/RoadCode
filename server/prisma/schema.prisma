@@ -148,6 +148,7 @@ model Roadmap {
   dailyStudyMinutes    Int?
   visibility           Visibility    @default(PRIVATE)
   status               RoadmapStatus @default(ACTIVE)
+  graphData            Json?
   lastActivityAt       DateTime      @default(now())
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt

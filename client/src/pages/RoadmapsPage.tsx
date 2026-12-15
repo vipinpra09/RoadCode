@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { CreateRoadmapInput } from '@zuno/shared';
-import { Map as MapIcon, Plus, Search, Sparkles } from 'lucide-react';
+import { GitFork, Map as MapIcon, Plus, Search, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CreateRoadmapDialog } from '../components/roadmaps/CreateRoadmapDialog';
@@ -90,6 +90,10 @@ export function RoadmapsPage() {
           <Button variant="outline" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
             Create Manually
+          </Button>
+          <Button variant="outline" onClick={() => navigate('/roadmaps/builder')}>
+            <GitFork className="h-4 w-4 text-blue-600" />
+            Visual Graph Builder
           </Button>
           <Button variant="gradient" onClick={() => navigate('/ai?tab=generate')}>
             <Sparkles className="h-4 w-4" />
