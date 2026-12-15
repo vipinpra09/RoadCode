@@ -385,7 +385,10 @@ export function RoadmapVisualizer({
   savingNotes?: boolean;
 }) {
   const [viewMode, setViewMode] = useState<RoadmapViewMode>('graph');
-  const [zoom, setZoom] = useState<number>(1);
+  const [flowchartStyle, setFlowchartStyle] = useState<'mindmap' | 'flow' | 'custom'>(() =>
+    roadmap.graphData?.nodes?.length ? 'custom' : 'mindmap',
+  );
+  const [zoom, setZoom] = useState<number>(0.85);
   const [showCompleted, setShowCompleted] = useState<boolean>(true);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [isPanning, setIsPanning] = useState<boolean>(false);
@@ -509,208 +512,586 @@ export function RoadmapVisualizer({
     };
   }, [roadmap.graphData, roadmap.sections, allTopics]);
 
-  // True 2D Directed SVG Flowchart coordinates for non-customGraph roadmaps
-  const flowchartGraph = useMemo(() => {
-    const W = 960;
-    const NODE_W = 368;
-    const NODE_H = 172;
-    const LEFT_X = 56;
-    const RIGHT_X = 536;
-    const CENTER_X = (W - NODE_W) / 2;
-    const HUB_H = 74;
-    const ROW_GAP = 54;
+  // Helper: 90-degree rounded-corner orthogonal bracket (Horizontal Flow image style)
+  const orthogonalBracketPath = (sx: number, sy: number, tx: number, ty: number) => {
+    if (Math.abs(sy - ty) < 2) {
+      return `M ${sx} ${sy} L ${tx} ${ty}`;
+    }
+    const midX = sx + Math.min(34, Math.max(18, (tx - sx) * 0.45));
+    const r = Math.min(10, Math.abs(ty - sy) / 2, Math.abs(tx - midX) / 2, Math.abs(midX - sx) / 2);
+    const dy = ty > sy ? 1 : -1;
+    return `M ${sx} ${sy} L ${midX - r} ${sy} Q ${midX} ${sy} ${midX} ${sy + dy * r} L ${midX} ${ty - dy * r} Q ${midX} ${ty} ${midX + r} ${ty} L ${tx} ${ty}`;
+  };
 
-    interface FlowTopicPlacement {
-      topic: TopicDetail;
-      sIdx: number;
-      numIdx: number;
+  // 1) MIND MAP LAYOUT (Bidirectional organic Mind Map from Image 1)
+  const mindMapGraph = useMemo(() => {
+    const MINDMAP_PALETTES = [
+      {
+        line: '#FACC15',
+        phaseCls: 'bg-[#FDE047] text-[#1E293B] border-[#EAB308] dark:bg-amber-400 dark:text-[#0F172A] dark:border-amber-300',
+        topicCls: 'bg-[#FEF08A] text-[#1E293B] border-[#FACC15] dark:bg-amber-400/90 dark:text-[#0F172A] dark:border-amber-300',
+        subCls: 'bg-[#FEF9C3] text-[#1E293B] border-[#FDE047] dark:bg-amber-300/25 dark:text-amber-200 dark:border-amber-400/50',
+      },
+      {
+        line: '#2DD4BF',
+        phaseCls: 'bg-[#5EEAD4] text-[#0F172A] border-[#14B8A6] dark:bg-teal-400 dark:text-[#0F172A] dark:border-teal-300',
+        topicCls: 'bg-[#99F6E4] text-[#0F172A] border-[#2DD4BF] dark:bg-teal-400/90 dark:text-[#0F172A] dark:border-teal-300',
+        subCls: 'bg-[#CCFBF1] text-[#0F172A] border-[#5EEAD4] dark:bg-teal-400/20 dark:text-teal-200 dark:border-teal-400/50',
+      },
+      {
+        line: '#F97316',
+        phaseCls: 'bg-[#F97316] text-white border-[#EA580C] dark:bg-orange-500 dark:text-white dark:border-orange-400',
+        topicCls: 'bg-[#FB923C] text-white border-[#F97316] dark:bg-orange-500/90 dark:text-white dark:border-orange-400',
+        subCls: 'bg-[#FFEDD5] text-[#9A3412] border-[#FB923C] dark:bg-orange-500/25 dark:text-orange-200 dark:border-orange-400/50',
+      },
+      {
+        line: '#7C3AED',
+        phaseCls: 'bg-[#7C3AED] text-white border-[#6D28D9] dark:bg-violet-600 dark:text-white dark:border-violet-400',
+        topicCls: 'bg-[#8B5CF6] text-white border-[#7C3AED] dark:bg-violet-500 dark:text-white dark:border-violet-400',
+        subCls: 'bg-[#EDE9FE] text-[#4C1D95] border-[#A78BFA] dark:bg-violet-500/25 dark:text-violet-200 dark:border-violet-400/50',
+      },
+    ];
+
+    const W = 1780;
+    const CX = 890;
+    const ROOT_W = 216;
+    const ROOT_H = 54;
+    const PHASE_W = 178;
+    const PHASE_H = 48;
+    const TOPIC_W = 188;
+    const TOPIC_H = 44;
+    const SUB_W = 166;
+    const SUB_H = 34;
+    const SUB_STEP = 42;
+    const TOPIC_GAP = 14;
+    const PHASE_GAP = 34;
+
+    interface MindSubNode {
+      id: string;
+      title: string;
+      completed: boolean;
+      subtopicId: string;
+      parentTopic: TopicDetail;
       x: number;
       y: number;
-      col: 'left' | 'right' | 'center';
+      paletteIdx: number;
+      side: 'left' | 'right';
     }
-    interface FlowEdge {
+    interface MindTopicNode {
+      id: string;
+      topic: TopicDetail;
+      labelPrefix: string;
+      x: number;
+      y: number;
+      blockH: number;
+      paletteIdx: number;
+      side: 'left' | 'right';
+      subs: MindSubNode[];
+    }
+    interface MindPhaseNode {
+      id: string;
+      title: string;
+      phaseLabel: string;
+      state: 'completed' | 'active' | 'upcoming';
+      done: number;
+      total: number;
+      x: number;
+      y: number;
+      blockH: number;
+      paletteIdx: number;
+      side: 'left' | 'right';
+      topics: MindTopicNode[];
+    }
+    interface MindEdge {
       id: string;
       sourceId: string;
       targetId: string;
       d: string;
-      kind: 'hub' | 'progression' | 'prereq' | 'spine';
-      targetStatus?: TopicStatus;
+      color: string;
+      dotted?: boolean;
+      label?: string;
+      midX?: number;
+      midY?: number;
+      sx?: number;
+      sy?: number;
+      tx?: number;
+      ty?: number;
     }
 
-    const topicPlacements = new Map<string, FlowTopicPlacement>();
-    const edges: FlowEdge[] = [];
-    const phases: Array<{
-      meta: (typeof phaseStatuses)[number];
+    // Build logical branches (if only 1 phase exists, split its topics Left/Right for symmetry)
+    const rawBranches: Array<{
+      id: string;
+      title: string;
+      phaseLabel: string;
+      state: 'completed' | 'active' | 'upcoming';
+      done: number;
+      total: number;
       sIdx: number;
-      laneY: number;
-      laneH: number;
-      hubY: number;
-      visibleTopics: FlowTopicPlacement[];
+      topics: TopicDetail[];
+      side: 'left' | 'right';
+      paletteIdx: number;
     }> = [];
 
-    let cursorY = 148; // space below top hero banner
-
-    phaseStatuses.forEach((meta, sIdx) => {
-      const visible = showCompleted
-        ? meta.section.topics
-        : meta.section.topics.filter((t) => t.status !== 'COMPLETED');
-
-      const laneY = cursorY;
-      const hubY = laneY + 20;
-      const firstRowY = hubY + HUB_H + 44;
-
-      const placements: FlowTopicPlacement[] = [];
-      const count = visible.length;
-
-      visible.forEach((topic, idx) => {
-        const origIdx = meta.section.topics.findIndex((t) => t.id === topic.id);
-        const numIdx = (origIdx >= 0 ? origIdx : idx) + 1;
-        const isLastOdd = count % 2 === 1 && idx === count - 1;
-        const col: 'left' | 'right' | 'center' =
-          count === 1 || isLastOdd ? 'center' : idx % 2 === 0 ? 'left' : 'right';
-        const row = Math.floor(idx / 2);
-        const x = col === 'left' ? LEFT_X : col === 'right' ? RIGHT_X : CENTER_X;
-        const y = firstRowY + row * (NODE_H + ROW_GAP);
-
-        const item: FlowTopicPlacement = { topic, sIdx, numIdx, x, y, col };
-        placements.push(item);
-        topicPlacements.set(topic.id, item);
+    if (phaseStatuses.length === 1 && phaseStatuses[0].section.topics.length >= 2) {
+      const p = phaseStatuses[0];
+      const vis = showCompleted
+        ? p.section.topics
+        : p.section.topics.filter((t) => t.status !== 'COMPLETED');
+      const half = Math.ceil(vis.length / 2);
+      rawBranches.push({
+        id: `${p.section.id}-L`,
+        title: p.section.title,
+        phaseLabel: p.section.phaseLabel || 'Phase 1',
+        state: p.state,
+        done: p.done,
+        total: p.total,
+        sIdx: 0,
+        topics: vis.slice(0, half),
+        side: 'left',
+        paletteIdx: 0,
       });
-
-      const rowsCount = Math.max(1, Math.ceil(count / 2));
-      const contentBottom =
-        count === 0 ? firstRowY + 54 : firstRowY + rowsCount * NODE_H + (rowsCount - 1) * ROW_GAP;
-      const laneH = contentBottom - laneY + 28;
-
-      // Edge: Hero Banner -> First Phase, or previous Phase Lane -> this Phase Lane
-      if (sIdx === 0) {
-        edges.push({
-          id: `hero-to-${meta.section.id}`,
-          sourceId: '__hero__',
-          targetId: `hub-${meta.section.id}`,
-          d: `M 480 96 C 480 120, 480 124, 480 ${laneY - 4}`,
-          kind: 'spine',
-          targetStatus: meta.state === 'completed' ? 'COMPLETED' : 'IN_PROGRESS',
+      rawBranches.push({
+        id: `${p.section.id}-R`,
+        title: `${p.section.title} (Cont.)`,
+        phaseLabel: p.section.phaseLabel || 'Phase 1',
+        state: p.state,
+        done: p.done,
+        total: p.total,
+        sIdx: 0,
+        topics: vis.slice(half),
+        side: 'right',
+        paletteIdx: 1,
+      });
+    } else {
+      const half = Math.ceil(phaseStatuses.length / 2);
+      phaseStatuses.forEach((p, sIdx) => {
+        const vis = showCompleted
+          ? p.section.topics
+          : p.section.topics.filter((t) => t.status !== 'COMPLETED');
+        rawBranches.push({
+          id: p.section.id,
+          title: p.section.title,
+          phaseLabel: p.section.phaseLabel || `Phase ${sIdx + 1}`,
+          state: p.state,
+          done: p.done,
+          total: p.total,
+          sIdx,
+          topics: vis,
+          side: sIdx < half ? 'left' : 'right',
+          paletteIdx: sIdx % MINDMAP_PALETTES.length,
         });
-      } else {
-        const prev = phases[sIdx - 1];
-        const prevBottom = prev.laneY + prev.laneH;
-        edges.push({
-          id: `spine-${prev.meta.section.id}-${meta.section.id}`,
-          sourceId: `hub-${prev.meta.section.id}`,
-          targetId: `hub-${meta.section.id}`,
-          d: `M 480 ${prevBottom} C 480 ${prevBottom + 26}, 480 ${laneY - 28}, 480 ${laneY - 4}`,
-          kind: 'spine',
-          targetStatus:
-            meta.state === 'completed'
-              ? 'COMPLETED'
-              : meta.state === 'active'
-                ? 'IN_PROGRESS'
-                : 'NOT_STARTED',
-        });
-      }
+      });
+    }
 
-      // Edges inside this Phase: Hub -> first topic + Topic[i] -> Topic[i+1] S-curve progression
-      if (placements.length > 0) {
-        const first = placements[0];
-        const hubBottomY = hubY + HUB_H;
-        const fCenterX = first.x + NODE_W / 2;
-        edges.push({
-          id: `hub-${meta.section.id}-${first.topic.id}`,
-          sourceId: `hub-${meta.section.id}`,
-          targetId: first.topic.id,
-          d: `M 480 ${hubBottomY} C 480 ${hubBottomY + 24}, ${fCenterX} ${first.y - 24}, ${fCenterX} ${first.y - 4}`,
-          kind: 'hub',
-          targetStatus: first.topic.status,
-        });
+    const measureBranch = (b: (typeof rawBranches)[number]) => {
+      const topicBlocks = b.topics.map((t) => {
+        const subCount = Math.min(3, t.subtopics?.length || 0);
+        return Math.max(54, subCount * SUB_STEP);
+      });
+      const sumTopics =
+        topicBlocks.reduce((acc, h) => acc + h, 0) +
+        Math.max(0, topicBlocks.length - 1) * TOPIC_GAP;
+      return {
+        topicBlocks,
+        blockH: Math.max(76, sumTopics),
+      };
+    };
 
-        for (let i = 0; i < placements.length - 1; i++) {
-          const cur = placements[i];
-          const nxt = placements[i + 1];
+    const leftBranches = rawBranches.filter((b) => b.side === 'left');
+    const rightBranches = rawBranches.filter((b) => b.side === 'right');
 
-          let d = '';
-          if (cur.col === 'left' && nxt.col === 'right' && cur.y === nxt.y) {
-            // Horizontal flow arrow across the center gutter
-            const sx = cur.x + NODE_W;
-            const sy = cur.y + NODE_H / 2;
-            const tx = nxt.x - 5;
-            const ty = nxt.y + NODE_H / 2;
-            d = `M ${sx} ${sy} C ${sx + 44} ${sy}, ${tx - 44} ${ty}, ${tx} ${ty}`;
-          } else {
-            // S-curve downward drop to next row
-            const sx = cur.x + NODE_W / 2;
-            const sy = cur.y + NODE_H;
-            const tx = nxt.x + NODE_W / 2;
-            const ty = nxt.y - 5;
-            const midY = (sy + ty) / 2;
-            d = `M ${sx} ${sy} C ${sx} ${midY}, ${tx} ${midY}, ${tx} ${ty}`;
-          }
+    const leftTotalH =
+      leftBranches.reduce((acc, b) => acc + measureBranch(b).blockH, 0) +
+      Math.max(0, leftBranches.length - 1) * PHASE_GAP;
+    const rightTotalH =
+      rightBranches.reduce((acc, b) => acc + measureBranch(b).blockH, 0) +
+      Math.max(0, rightBranches.length - 1) * PHASE_GAP;
 
-          edges.push({
-            id: `flow-${cur.topic.id}-${nxt.topic.id}`,
-            sourceId: cur.topic.id,
-            targetId: nxt.topic.id,
-            d,
-            kind: 'progression',
-            targetStatus: nxt.topic.status,
+    const H = Math.max(560, leftTotalH + 96, rightTotalH + 96);
+    const CY = H / 2;
+
+    const phases: MindPhaseNode[] = [];
+    const edges: MindEdge[] = [];
+    const topicNodeById = new Map<string, MindTopicNode>();
+
+    const placeSide = (list: typeof rawBranches, totalSideH: number) => {
+      let curY = CY - totalSideH / 2;
+      list.forEach((b) => {
+        const { topicBlocks, blockH } = measureBranch(b);
+        const side = b.side;
+        const pColor = MINDMAP_PALETTES[b.paletteIdx].line;
+
+        const phaseX =
+          side === 'left'
+            ? CX - ROOT_W / 2 - 92 - PHASE_W
+            : CX + ROOT_W / 2 + 92;
+        const phaseY = curY + blockH / 2 - PHASE_H / 2;
+
+        const topicNodes: MindTopicNode[] = [];
+        let tCurY = curY;
+
+        b.topics.forEach((t, tIdx) => {
+          const tBlockH = topicBlocks[tIdx];
+          const topicX =
+            side === 'left' ? phaseX - 78 - TOPIC_W : phaseX + PHASE_W + 78;
+          const topicY = tCurY + tBlockH / 2 - TOPIC_H / 2;
+
+          const visSubs = (t.subtopics || []).slice(0, 3);
+          const subTotalH =
+            visSubs.length * SUB_STEP - (visSubs.length > 0 ? SUB_STEP - SUB_H : 0);
+          let subCurY = topicY + TOPIC_H / 2 - subTotalH / 2;
+
+          const subNodes: MindSubNode[] = visSubs.map((st) => {
+            const subX =
+              side === 'left' ? topicX - 64 - SUB_W : topicX + TOPIC_W + 64;
+            const subNode: MindSubNode = {
+              id: `sub-${st.id}`,
+              title: st.title,
+              completed: st.completed,
+              subtopicId: st.id,
+              parentTopic: t,
+              x: subX,
+              y: subCurY,
+              paletteIdx: b.paletteIdx,
+              side,
+            };
+
+            const tsx = side === 'left' ? topicX : topicX + TOPIC_W;
+            const tsy = topicY + TOPIC_H / 2;
+            const stx = side === 'left' ? subX + SUB_W : subX;
+            const sty = subCurY + SUB_H / 2;
+            const smx = (tsx + stx) / 2;
+            edges.push({
+              id: `e-${t.id}-${st.id}`,
+              sourceId: t.id,
+              targetId: subNode.id,
+              d: `M ${tsx} ${tsy} C ${smx} ${tsy}, ${smx} ${sty}, ${stx} ${sty}`,
+              color: pColor,
+            });
+
+            subCurY += SUB_STEP;
+            return subNode;
           });
-        }
-      }
 
-      phases.push({ meta, sIdx, laneY, laneH, hubY, visibleTopics: placements });
-      cursorY = laneY + laneH + 58;
-    });
+          const tNode: MindTopicNode = {
+            id: t.id,
+            topic: t,
+            labelPrefix: `${b.sIdx + 1}.${tIdx + 1}`,
+            x: topicX,
+            y: topicY,
+            blockH: tBlockH,
+            paletteIdx: b.paletteIdx,
+            side,
+            subs: subNodes,
+          };
+          topicNodes.push(tNode);
+          topicNodeById.set(t.id, tNode);
 
-    // Optional explicit prerequisite arcs (e.g., from AI / Arrow Graph dependencies)
-    const titleToPlacement = new Map<string, FlowTopicPlacement>();
-    topicPlacements.forEach((p) => {
-      titleToPlacement.set(p.topic.title.trim().toLowerCase(), p);
-    });
-    const existingPairs = new Set(edges.map((e) => `${e.sourceId}->${e.targetId}`));
-    topicPlacements.forEach((tgt) => {
-      (tgt.topic.prerequisites || []).forEach((preTitle) => {
-        const src = titleToPlacement.get(preTitle.trim().toLowerCase());
-        if (!src || src.topic.id === tgt.topic.id) return;
-        if (existingPairs.has(`${src.topic.id}->${tgt.topic.id}`)) return;
-        existingPairs.add(`${src.topic.id}->${tgt.topic.id}`);
-        const sx = src.x + NODE_W;
-        const sy = src.y + NODE_H * 0.72;
-        const tx = tgt.x + NODE_W + 4;
-        const ty = tgt.y + NODE_H * 0.28;
-        const arcX = Math.max(sx, tx) + 36;
-        edges.push({
-          id: `prereq-${src.topic.id}-${tgt.topic.id}`,
-          sourceId: src.topic.id,
-          targetId: tgt.topic.id,
-          d: `M ${sx} ${sy} C ${arcX} ${sy}, ${arcX} ${ty}, ${tx} ${ty}`,
-          kind: 'prereq',
-          targetStatus: tgt.topic.status,
+          // Curve: Phase -> Topic
+          const psx = side === 'left' ? phaseX : phaseX + PHASE_W;
+          const psy = phaseY + PHASE_H / 2;
+          const ttx = side === 'left' ? topicX + TOPIC_W : topicX;
+          const tty = topicY + TOPIC_H / 2;
+          const pmx = (psx + ttx) / 2;
+          edges.push({
+            id: `e-${b.id}-${t.id}`,
+            sourceId: b.id,
+            targetId: t.id,
+            d: `M ${psx} ${psy} C ${pmx} ${psy}, ${pmx} ${tty}, ${ttx} ${tty}`,
+            color: pColor,
+          });
+
+          tCurY += tBlockH + TOPIC_GAP;
         });
+
+        const phaseNode: MindPhaseNode = {
+          id: b.id,
+          title: b.title,
+          phaseLabel: b.phaseLabel,
+          state: b.state,
+          done: b.done,
+          total: b.total,
+          x: phaseX,
+          y: phaseY,
+          blockH,
+          paletteIdx: b.paletteIdx,
+          side,
+          topics: topicNodes,
+        };
+        phases.push(phaseNode);
+
+        // Curve: Root -> Phase
+        const rsx = side === 'left' ? CX - ROOT_W / 2 : CX + ROOT_W / 2;
+        const rsy = CY;
+        const ptx = side === 'left' ? phaseX + PHASE_W : phaseX;
+        const pty = phaseY + PHASE_H / 2;
+        const rmx = (rsx + ptx) / 2;
+        edges.push({
+          id: `e-root-${b.id}`,
+          sourceId: '__root__',
+          targetId: b.id,
+          d: `M ${rsx} ${rsy} C ${rmx} ${rsy}, ${rmx} ${pty}, ${ptx} ${pty}`,
+          color: pColor,
+        });
+
+        curY += blockH + PHASE_GAP;
+      });
+    };
+
+    placeSide(leftBranches, leftTotalH);
+    placeSide(rightBranches, rightTotalH);
+
+    // Dotted "Connection" arcs (from prerequisites OR adjacent cross-phase links, just like Image 1)
+    const addConnectionArc = (src: MindTopicNode, tgt: MindTopicNode, label = 'Connection') => {
+      const sameLeft = src.side === 'left' && tgt.side === 'left';
+      const sameRight = src.side === 'right' && tgt.side === 'right';
+      const sx = sameLeft ? src.x : src.x + TOPIC_W;
+      const sy = src.y + TOPIC_H / 2;
+      const tx = sameLeft ? tgt.x : sameRight ? tgt.x + TOPIC_W : tgt.x;
+      const ty = tgt.y + TOPIC_H / 2;
+      const offset = sameLeft ? -48 : sameRight ? 48 : 0;
+      const qx = (sx + tx) / 2 + offset;
+      const qy = (sy + ty) / 2;
+      const midX = 0.25 * sx + 0.5 * qx + 0.25 * tx;
+      const midY = 0.25 * sy + 0.5 * qy + 0.25 * ty;
+      edges.push({
+        id: `conn-${src.id}-${tgt.id}`,
+        sourceId: src.id,
+        targetId: tgt.id,
+        d: `M ${sx} ${sy} Q ${qx} ${qy}, ${tx} ${ty}`,
+        color: '#64748B',
+        dotted: true,
+        label,
+        midX,
+        midY,
+        sx,
+        sy,
+        tx,
+        ty,
+      });
+    };
+
+    const byTitle = new Map<string, MindTopicNode>();
+    topicNodeById.forEach((tn) => byTitle.set(tn.topic.title.trim().toLowerCase(), tn));
+
+    let addedCrossArcs = 0;
+    topicNodeById.forEach((tgt) => {
+      (tgt.topic.prerequisites || []).forEach((pre) => {
+        const src = byTitle.get(pre.trim().toLowerCase());
+        if (src && src.id !== tgt.id && addedCrossArcs < 4) {
+          addConnectionArc(src, tgt);
+          addedCrossArcs++;
+        }
       });
     });
+
+    if (addedCrossArcs === 0) {
+      [leftBranches, rightBranches].forEach((sideList) => {
+        for (let i = 0; i < sideList.length - 1; i++) {
+          const pA = phases.find((p) => p.id === sideList[i].id);
+          const pB = phases.find((p) => p.id === sideList[i + 1].id);
+          if (pA && pB && pA.topics.length > 0 && pB.topics.length > 0) {
+            addConnectionArc(pA.topics[pA.topics.length - 1], pB.topics[0]);
+          }
+        }
+      });
+    }
 
     return {
       width: W,
-      height: Math.max(460, cursorY - 24),
-      nodeW: NODE_W,
-      nodeH: NODE_H,
+      height: H,
+      cx: CX,
+      cy: CY,
+      rootW: ROOT_W,
+      rootH: ROOT_H,
+      phaseW: PHASE_W,
+      phaseH: PHASE_H,
+      topicW: TOPIC_W,
+      topicH: TOPIC_H,
+      subW: SUB_W,
+      subH: SUB_H,
+      palettes: MINDMAP_PALETTES,
       phases,
       edges,
     };
   }, [phaseStatuses, showCompleted]);
+
+  // 2) HORIZONTAL FLOW GRAPH (Left-to-Right rounded bracket layout from Image 2)
+  const horizontalFlowGraph = useMemo(() => {
+    const NODE_W = 248;
+    const NODE_H = 74;
+    const PHASE_W = 224;
+    const COL_GAP = 72;
+    const ROW_GAP = 22;
+
+    interface HNode {
+      id: string;
+      kind: 'root' | 'phase' | 'topic';
+      title: string;
+      subtitle: string;
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      active: boolean;
+      completed: boolean;
+      topic?: TopicDetail;
+    }
+    interface HEdge {
+      id: string;
+      sourceId: string;
+      targetId: string;
+      d: string;
+      accent?: 'amber' | 'emerald' | 'default';
+      tx: number;
+      ty: number;
+    }
+
+    const visiblePhases = phaseStatuses.map((p) => ({
+      meta: p,
+      topics: showCompleted
+        ? p.section.topics
+        : p.section.topics.filter((t) => t.status !== 'COMPLETED'),
+    }));
+
+    const maxStack = Math.max(1, ...visiblePhases.map((p) => p.topics.length));
+    const H = Math.max(420, maxStack * (NODE_H + ROW_GAP) + 120);
+    const MID_Y = H / 2;
+
+    const nodes: HNode[] = [];
+    const edges: HEdge[] = [];
+
+    let curX = 36;
+    const rootNode: HNode = {
+      id: '__hroot__',
+      kind: 'root',
+      title: roadmap.title,
+      subtitle: `${roadmap.progress.percentage}% complete · ${roadmap.progress.completedTopics}/${roadmap.progress.totalTopics} topics`,
+      x: curX,
+      y: MID_Y - NODE_H / 2,
+      w: 224,
+      h: NODE_H,
+      active: false,
+      completed: roadmap.progress.percentage === 100,
+    };
+    nodes.push(rootNode);
+    let prevOutX = curX + 224;
+    let prevOutY = MID_Y;
+    curX += 224 + COL_GAP;
+
+    visiblePhases.forEach((p, sIdx) => {
+      const pNode: HNode = {
+        id: `hphase-${p.meta.section.id}`,
+        kind: 'phase',
+        title: p.meta.section.phaseLabel || `Phase ${sIdx + 1}`,
+        subtitle: `${p.meta.section.title} · ${p.meta.done}/${p.meta.total}`,
+        x: curX,
+        y: MID_Y - NODE_H / 2,
+        w: PHASE_W,
+        h: NODE_H,
+        active: p.meta.state === 'active',
+        completed: p.meta.state === 'completed',
+      };
+      nodes.push(pNode);
+
+      edges.push({
+        id: `he-prev-${pNode.id}`,
+        sourceId: nodes[nodes.length - 2].id,
+        targetId: pNode.id,
+        d: orthogonalBracketPath(prevOutX, prevOutY, pNode.x, MID_Y),
+        accent: pNode.completed ? 'emerald' : pNode.active ? 'amber' : 'default',
+        tx: pNode.x,
+        ty: MID_Y,
+      });
+
+      const stackX = curX + PHASE_W + COL_GAP;
+      const stackH =
+        p.topics.length * NODE_H + Math.max(0, p.topics.length - 1) * ROW_GAP;
+      let tyCursor = MID_Y - stackH / 2;
+
+      p.topics.forEach((t, tIdx) => {
+        const tNode: HNode = {
+          id: t.id,
+          kind: 'topic',
+          title: t.title,
+          subtitle:
+            t.status === 'IN_PROGRESS'
+              ? `In Progress · ${formatMinutes(t.estimatedMinutes)}`
+              : t.status === 'COMPLETED'
+                ? `Completed · ${formatMinutes(t.actualMinutes || t.estimatedMinutes)}`
+                : `${sIdx + 1}.${tIdx + 1} · ${formatMinutes(t.estimatedMinutes)}`,
+          x: stackX,
+          y: tyCursor,
+          w: NODE_W,
+          h: NODE_H,
+          active: t.status === 'IN_PROGRESS',
+          completed: t.status === 'COMPLETED',
+          topic: t,
+        };
+        nodes.push(tNode);
+
+        edges.push({
+          id: `he-${pNode.id}-${t.id}`,
+          sourceId: pNode.id,
+          targetId: t.id,
+          d: orthogonalBracketPath(
+            pNode.x + PHASE_W,
+            MID_Y,
+            tNode.x,
+            tNode.y + NODE_H / 2,
+          ),
+          accent:
+            t.status === 'IN_PROGRESS'
+              ? 'amber'
+              : t.status === 'COMPLETED'
+                ? 'emerald'
+                : 'default',
+          tx: tNode.x,
+          ty: tNode.y + NODE_H / 2,
+        });
+
+        tyCursor += NODE_H + ROW_GAP;
+      });
+
+      if (p.topics.length > 0) {
+        const anchorTopic =
+          nodes.find((n) => n.topic && n.topic.status === 'IN_PROGRESS' && n.x === stackX) ||
+          nodes[nodes.length - 1];
+        prevOutX = stackX + NODE_W;
+        prevOutY = anchorTopic.y + NODE_H / 2;
+        curX = stackX + NODE_W + COL_GAP;
+      } else {
+        prevOutX = curX + PHASE_W;
+        prevOutY = MID_Y;
+        curX = curX + PHASE_W + COL_GAP;
+      }
+    });
+
+    return {
+      width: Math.max(940, curX + 20),
+      height: H,
+      nodes,
+      edges,
+    };
+  }, [phaseStatuses, showCompleted, roadmap.title, roadmap.progress]);
 
   // Connected nodes lookup for hover dependency highlighting
   const connectedToHover = useMemo(() => {
     const ids = new Set<string>();
     if (!hoveredId) return ids;
     ids.add(hoveredId);
-    const activeEdges = customGraph ? customGraph.edges.map((e) => ({ sourceId: e.source, targetId: e.target })) : flowchartGraph.edges;
+    const activeEdges =
+      flowchartStyle === 'custom' && customGraph
+        ? customGraph.edges.map((e) => ({ sourceId: e.source, targetId: e.target }))
+        : flowchartStyle === 'flow'
+          ? horizontalFlowGraph.edges
+          : mindMapGraph.edges;
     activeEdges.forEach((e) => {
       if (e.sourceId === hoveredId) ids.add(e.targetId);
       if (e.targetId === hoveredId) ids.add(e.sourceId);
     });
     return ids;
-  }, [hoveredId, customGraph, flowchartGraph.edges]);
+  }, [hoveredId, flowchartStyle, customGraph, horizontalFlowGraph.edges, mindMapGraph.edges]);
 
   const viewTabs: Array<{ id: RoadmapViewMode; label: string; icon: typeof GitFork }> = [
     { id: 'graph', label: 'Visual Flowchart', icon: GitFork },
@@ -749,11 +1130,61 @@ export function RoadmapVisualizer({
         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 px-1">
           {viewMode === 'graph' && (
             <>
+              <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFlowchartStyle('mindmap');
+                    setZoom(0.85);
+                  }}
+                  className={cn(
+                    'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
+                    flowchartStyle === 'mindmap'
+                      ? 'bg-white text-navy-900 shadow-2xs dark:bg-[#0F172A] dark:text-white'
+                      : 'text-slate-500 hover:text-navy-900 dark:text-slate-400 dark:hover:text-white',
+                  )}
+                >
+                  Mind Map
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFlowchartStyle('flow');
+                    setZoom(0.95);
+                  }}
+                  className={cn(
+                    'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
+                    flowchartStyle === 'flow'
+                      ? 'bg-white text-navy-900 shadow-2xs dark:bg-[#0F172A] dark:text-white'
+                      : 'text-slate-500 hover:text-navy-900 dark:text-slate-400 dark:hover:text-white',
+                  )}
+                >
+                  Flow Graph
+                </button>
+                {customGraph && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFlowchartStyle('custom');
+                      setZoom(1);
+                    }}
+                    className={cn(
+                      'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
+                      flowchartStyle === 'custom'
+                        ? 'bg-white text-navy-900 shadow-2xs dark:bg-[#0F172A] dark:text-white'
+                        : 'text-slate-500 hover:text-navy-900 dark:text-slate-400 dark:hover:text-white',
+                    )}
+                  >
+                    Arrow Graph
+                  </button>
+                )}
+              </div>
+
               {nextMilestone && (
-                <div className="hidden lg:flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/90 px-3 py-1.5 text-slate-600">
+                <div className="hidden lg:flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/90 px-3 py-1.5 text-slate-600 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
                   <Flag className="h-3.5 w-3.5 text-blue-600" />
-                  <span className="font-medium text-slate-500">Next Milestone:</span>
-                  <span className="max-w-[200px] truncate font-semibold text-navy-900">
+                  <span className="font-medium text-slate-500 dark:text-slate-400">Next Milestone:</span>
+                  <span className="max-w-[180px] truncate font-semibold text-navy-900 dark:text-white">
                     {nextMilestone.title}
                   </span>
                 </div>
@@ -764,12 +1195,12 @@ export function RoadmapVisualizer({
                 role="switch"
                 aria-checked={showCompleted}
                 onClick={() => setShowCompleted((v) => !v)}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               >
                 <span
                   className={cn(
                     'flex h-4 w-7 items-center rounded-full p-0.5 transition-colors',
-                    showCompleted ? 'bg-blue-600' : 'bg-slate-300',
+                    showCompleted ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-600',
                   )}
                 >
                   <span
@@ -785,7 +1216,7 @@ export function RoadmapVisualizer({
               <div className="hidden md:flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-1.5 py-1 dark:border-slate-700 dark:bg-slate-800">
                 <button
                   type="button"
-                  onClick={() => setZoom((z) => Math.max(0.65, Number((z - 0.1).toFixed(2))))}
+                  onClick={() => setZoom((z) => Math.max(0.55, Number((z - 0.1).toFixed(2))))}
                   aria-label="Zoom out roadmap"
                   className="rounded-lg p-1 text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700"
                 >
@@ -796,7 +1227,7 @@ export function RoadmapVisualizer({
                 </span>
                 <button
                   type="button"
-                  onClick={() => setZoom((z) => Math.min(1.3, Number((z + 0.1).toFixed(2))))}
+                  onClick={() => setZoom((z) => Math.min(1.4, Number((z + 0.1).toFixed(2))))}
                   aria-label="Zoom in roadmap"
                   className="rounded-lg p-1 text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700"
                 >
@@ -804,9 +1235,9 @@ export function RoadmapVisualizer({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setZoom(1)}
+                  onClick={() => setZoom(flowchartStyle === 'mindmap' ? 0.85 : 1)}
                   aria-label="Reset zoom"
-                  title="Reset zoom (100%)"
+                  title="Reset zoom"
                   className="rounded-lg p-1 text-slate-500 hover:bg-white hover:text-navy-900 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-white"
                 >
                   <Maximize2 className="h-3 w-3" />
@@ -892,11 +1323,14 @@ export function RoadmapVisualizer({
               setIsPanning(false);
             }}
             className={cn(
-              'h-[68vh] min-h-[620px] w-full rounded-3xl border border-slate-200/90 zuno-dot-canvas p-4 sm:p-5 dark:border-slate-800/80 md:overflow-auto select-none fullscreen:h-screen fullscreen:min-h-0 fullscreen:rounded-none',
+              'h-[72vh] min-h-[620px] w-full rounded-3xl border border-slate-200/90 p-4 sm:p-5 dark:border-slate-800/80 md:overflow-auto select-none fullscreen:h-screen fullscreen:min-h-0 fullscreen:rounded-none',
+              flowchartStyle === 'flow'
+                ? 'bg-slate-50/90 dark:bg-[#161412]'
+                : 'bg-white dark:bg-[#090E1B]',
               isPanning ? 'cursor-grabbing' : 'md:cursor-grab',
             )}
           >
-            {customGraph ? (
+            {flowchartStyle === 'custom' && customGraph ? (
               <>
                 <div className="hidden md:block">
                   <div
@@ -1118,271 +1552,117 @@ export function RoadmapVisualizer({
                   ))}
                 </div>
               </>
-            ) : (
-              /* TRUE DIRECTED 2D SVG SWIMLANE FLOWCHART (Day & Night Learning OS) */
+            ) : flowchartStyle === 'flow' ? (
+              /* LEFT-TO-RIGHT HORIZONTAL ORTHOGONAL FLOW (Image 2 Style) */
               <>
                 <div className="hidden md:block">
                   <div
                     className="mx-auto origin-top transition-transform duration-150"
                     style={{
-                      width: `${flowchartGraph.width * zoom}px`,
-                      height: `${flowchartGraph.height * zoom}px`,
+                      width: `${horizontalFlowGraph.width * zoom}px`,
+                      height: `${horizontalFlowGraph.height * zoom}px`,
                     }}
                   >
                     <div
                       className="relative"
                       style={{
-                        width: `${flowchartGraph.width}px`,
-                        height: `${flowchartGraph.height}px`,
+                        width: `${horizontalFlowGraph.width}px`,
+                        height: `${horizontalFlowGraph.height}px`,
                         transform: `scale(${zoom})`,
                         transformOrigin: 'top left',
                       }}
                     >
-                      {/* Phase Swimlane Backdrop Zones */}
-                      {flowchartGraph.phases.map((phase) => (
-                        <div
-                          key={`lane-${phase.meta.section.id}`}
-                          style={{
-                            left: '24px',
-                            top: `${phase.laneY}px`,
-                            width: '912px',
-                            height: `${phase.laneH}px`,
-                          }}
-                          className={cn(
-                            'absolute rounded-3xl border transition-colors',
-                            phase.meta.state === 'completed'
-                              ? 'border-emerald-200/80 bg-emerald-50/40 dark:border-emerald-500/25 dark:bg-emerald-950/15'
-                              : phase.meta.state === 'active'
-                                ? 'border-indigo-200/90 bg-white/75 shadow-soft dark:border-indigo-500/35 dark:bg-[#0D1426]/85'
-                                : 'border-slate-200/80 bg-slate-50/60 dark:border-slate-800/80 dark:bg-[#090E1B]/75',
-                          )}
-                        />
-                      ))}
-
-                      {/* Full-Canvas Directed SVG Arrows & Animated Learning Paths */}
                       <svg
-                        width={flowchartGraph.width}
-                        height={flowchartGraph.height}
-                        viewBox={`0 0 ${flowchartGraph.width} ${flowchartGraph.height}`}
+                        width={horizontalFlowGraph.width}
+                        height={horizontalFlowGraph.height}
+                        viewBox={`0 0 ${horizontalFlowGraph.width} ${horizontalFlowGraph.height}`}
                         className="pointer-events-none absolute inset-0"
                         aria-hidden="true"
                       >
-                        <defs>
-                          <filter id="zunoEdgeGlow" x="-20%" y="-20%" width="140%" height="140%">
-                            <feGaussianBlur stdDeviation="3.2" result="blur" />
-                            <feMerge>
-                              <feMergeNode in="blur" />
-                              <feMergeNode in="SourceGraphic" />
-                            </feMerge>
-                          </filter>
-                          <linearGradient id="zunoActiveFlowGrad" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0%" stopColor="#F59E0B" />
-                            <stop offset="55%" stopColor="#6366F1" />
-                            <stop offset="100%" stopColor="#3B82F6" />
-                          </linearGradient>
-                          <linearGradient id="zunoSpineGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#3B82F6" />
-                            <stop offset="100%" stopColor="#8B5CF6" />
-                          </linearGradient>
-                          <marker id="zunoArrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
-                            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#10B981" />
-                          </marker>
-                          <marker id="zunoArrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
-                            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#F59E0B" />
-                          </marker>
-                          <marker id="zunoArrowViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
-                            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#8B5CF6" />
-                          </marker>
-                          <marker id="zunoArrowSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
-                            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#64748B" />
-                          </marker>
-                        </defs>
-
-                        {flowchartGraph.edges.map((edge) => {
+                        {horizontalFlowGraph.edges.map((edge) => {
                           const isIncident =
                             hoveredId !== null &&
                             (edge.sourceId === hoveredId || edge.targetId === hoveredId);
-                          const isActivePath = edge.targetStatus === 'IN_PROGRESS';
-                          const isDonePath = edge.targetStatus === 'COMPLETED';
-                          const isSpine = edge.kind === 'spine';
-                          const isPrereq = edge.kind === 'prereq';
-
-                          const stroke = isPrereq
-                            ? '#8B5CF6'
-                            : isDonePath
+                          const stroke =
+                            edge.accent === 'emerald'
                               ? '#10B981'
-                              : isActivePath
-                                ? 'url(#zunoActiveFlowGrad)'
-                                : isSpine
-                                  ? 'url(#zunoSpineGrad)'
-                                  : '#64748B';
-
-                          const markerEnd = isPrereq || isSpine
-                            ? 'url(#zunoArrowViolet)'
-                            : isDonePath
-                              ? 'url(#zunoArrowGreen)'
-                              : isActivePath
-                                ? 'url(#zunoArrowAmber)'
-                                : 'url(#zunoArrowSlate)';
-
+                              : edge.accent === 'amber'
+                                ? '#94A3B8'
+                                : '#64748B';
                           return (
                             <g
                               key={edge.id}
                               style={{
-                                opacity: hoveredId
-                                  ? isIncident
-                                    ? 1
-                                    : 0.2
-                                  : edge.targetStatus === 'NOT_STARTED' && !isSpine
-                                    ? 0.55
-                                    : 0.92,
+                                opacity: hoveredId ? (isIncident ? 1 : 0.25) : 0.72,
                                 transition: 'opacity 180ms ease',
                               }}
-                              filter={isIncident || isActivePath ? 'url(#zunoEdgeGlow)' : undefined}
                             >
                               <path
                                 d={edge.d}
                                 stroke={stroke}
-                                strokeWidth={isIncident ? 3.5 : isSpine || isActivePath ? 2.8 : 2.2}
-                                strokeDasharray={isPrereq ? '5 4' : undefined}
-                                className={isActivePath ? 'zuno-flow-pulse' : undefined}
+                                strokeWidth={isIncident ? 2.4 : 1.75}
                                 fill="none"
-                                markerEnd={markerEnd}
                               />
+                              {edge.accent === 'amber' && (
+                                <circle cx={edge.tx - 2} cy={edge.ty} r="3.5" fill="#F97316" />
+                              )}
                             </g>
                           );
                         })}
                       </svg>
 
-                      {/* Root Hero Learning Roadmap Banner */}
-                      <div
-                        style={{ left: '220px', top: '10px', width: '520px', height: '86px' }}
-                        className="absolute rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 p-[1.5px] shadow-[0_14px_32px_-10px_rgba(79,70,229,0.45)]"
-                      >
-                        <div className="flex h-full flex-col justify-center rounded-[14px] bg-white/95 px-5 py-2.5 dark:bg-[#0E1526]/95">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[10px] font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400">
-                              Learning Roadmap &bull; {roadmap.category}
-                            </span>
-                            <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
-                              {roadmap.progress.percentage}% Complete
-                            </span>
-                          </div>
-                          <h3 className="mt-0.5 font-display text-sm font-extrabold text-navy-900 dark:text-white truncate">
-                            {roadmap.title}
-                          </h3>
-                          <div className="mt-1.5 flex items-center gap-3">
-                            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                              <div
-                                className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-blue-500 to-violet-500 transition-all duration-500"
-                                style={{ width: `${roadmap.progress.percentage}%` }}
-                              />
-                            </div>
-                            <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
-                              {roadmap.progress.completedTopics}/{roadmap.progress.totalTopics} Topics
-                              {totalEstimatedMinutes > 0
-                                ? ` · ${formatMinutes(totalActualMinutes)}/${formatMinutes(totalEstimatedMinutes)}`
-                                : ''}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Phase Hub Milestone Cards & Topic Flow Nodes */}
-                      {flowchartGraph.phases.map((phase) => {
-                        const hubId = `hub-${phase.meta.section.id}`;
-                        const isUpcoming = phase.meta.state === 'upcoming';
+                      {horizontalFlowGraph.nodes.map((node) => {
+                        const topic = node.topic;
+                        const isHighlight = node.kind === 'topic' && node.active;
                         return (
-                          <div key={phase.meta.section.id}>
-                            {/* Centered Phase Hub Header */}
-                            <div
-                              onMouseEnter={() => setHoveredId(hubId)}
-                              onMouseLeave={() => setHoveredId(null)}
-                              style={{
-                                left: '220px',
-                                top: `${phase.hubY}px`,
-                                width: '520px',
-                                height: '74px',
-                              }}
+                          <div
+                            key={node.id}
+                            role={topic ? 'button' : undefined}
+                            tabIndex={topic ? 0 : undefined}
+                            onMouseEnter={() => setHoveredId(node.id)}
+                            onMouseLeave={() => setHoveredId(null)}
+                            onClick={() => topic && openInspector(topic)}
+                            onKeyDown={(e) => {
+                              if (topic && (e.key === 'Enter' || e.key === ' ')) {
+                                e.preventDefault();
+                                openInspector(topic);
+                              }
+                            }}
+                            style={{
+                              left: `${node.x}px`,
+                              top: `${node.y}px`,
+                              width: `${node.w}px`,
+                              height: `${node.h}px`,
+                            }}
+                            className={cn(
+                              'absolute flex flex-col justify-center rounded-xl border px-4 py-3 transition-all',
+                              topic ? 'cursor-pointer hover:-translate-y-0.5' : '',
+                              hoveredId !== null && !connectedToHover.has(node.id) && 'opacity-40',
+                              isHighlight
+                                ? 'border-[#0F172A] bg-[#0F172A] text-white shadow-elevated dark:border-white dark:bg-white dark:text-[#111827]'
+                                : node.completed
+                                  ? 'border-emerald-300 bg-white text-navy-900 dark:border-emerald-500/40 dark:bg-[#1A1C1A] dark:text-white'
+                                  : 'border-slate-200 bg-white text-navy-900 shadow-2xs dark:border-white/15 dark:bg-[#191816] dark:text-white',
+                            )}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="font-display text-sm font-bold truncate">
+                                {node.title}
+                              </p>
+                              {node.completed && (
+                                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                              )}
+                            </div>
+                            <p
                               className={cn(
-                                'absolute rounded-2xl border px-5 py-2.5 transition-all',
-                                isUpcoming
-                                  ? 'border-slate-200 bg-white/95 text-navy-900 dark:border-slate-700 dark:bg-[#11192C] dark:text-slate-100'
-                                  : 'border-[#0B1221] bg-[#0B1221] text-white shadow-elevated dark:border-indigo-500/40 dark:bg-[#111B33]',
-                                hoveredId && !connectedToHover.has(hubId) && 'opacity-45',
+                                'mt-0.5 text-xs truncate',
+                                isHighlight
+                                  ? 'text-slate-300 dark:text-slate-600'
+                                  : 'text-slate-500 dark:text-slate-400',
                               )}
                             >
-                              <div className="flex items-center justify-between gap-2">
-                                <span
-                                  className={cn(
-                                    'rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider',
-                                    isUpcoming
-                                      ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                                      : 'bg-blue-600 text-white',
-                                  )}
-                                >
-                                  {phase.meta.section.phaseLabel || `Phase ${phase.sIdx + 1}`}
-                                </span>
-                                <span
-                                  className={cn(
-                                    'rounded-full px-2.5 py-0.5 text-[10px] font-bold',
-                                    phase.meta.state === 'completed' || phase.meta.state === 'active'
-                                      ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300'
-                                      : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400',
-                                  )}
-                                >
-                                  {phase.meta.done}/{phase.meta.total} Completed &bull;{' '}
-                                  {phase.meta.pct}%
-                                </span>
-                              </div>
-                              <div className="mt-1 flex items-center justify-between gap-3">
-                                <h4 className="font-display text-sm font-bold truncate">
-                                  {phase.meta.section.title}
-                                </h4>
-                                <span className="text-[11px] opacity-75 shrink-0">
-                                  {formatMinutes(phase.meta.totalMinutes)}
-                                </span>
-                              </div>
-                            </div>
-
-                            {phase.visibleTopics.length === 0 && (
-                              <div
-                                style={{
-                                  left: '260px',
-                                  top: `${phase.hubY + 96}px`,
-                                  width: '440px',
-                                }}
-                                className="absolute rounded-xl border border-dashed border-slate-300 px-4 py-3 text-center text-xs text-slate-400 dark:border-slate-700"
-                              >
-                                {showCompleted
-                                  ? 'No topics added to this phase yet.'
-                                  : 'All topics in this phase completed (enable Show Completed to view).'}
-                              </div>
-                            )}
-
-                            {/* Positioned Directed Flow Topic Cards */}
-                            {phase.visibleTopics.map((tp) => (
-                              <GraphTopicNodeCard
-                                key={tp.topic.id}
-                                topic={tp.topic}
-                                nodeTitle={tp.topic.title}
-                                nodeDescription={tp.topic.description}
-                                nodeDifficulty={tp.topic.difficulty}
-                                nodePriority={tp.topic.priority}
-                                estimatedMinutes={tp.topic.estimatedMinutes}
-                                labelPrefix={`${phase.sIdx + 1}.${tp.numIdx}`}
-                                width={flowchartGraph.nodeW}
-                                height={flowchartGraph.nodeH}
-                                left={tp.x}
-                                top={tp.y}
-                                selected={tp.topic.id === companionTopic?.id}
-                                dimmed={hoveredId !== null && !connectedToHover.has(tp.topic.id)}
-                                highlighted={hoveredId !== null && connectedToHover.has(tp.topic.id)}
-                                onHoverChange={(h) => setHoveredId(h ? tp.topic.id : null)}
-                                onOpen={() => openInspector(tp.topic)}
-                                onToggleSubtopic={roadmap.isOwner ? onToggleSubtopic : undefined}
-                              />
-                            ))}
+                              {node.subtitle}
+                            </p>
                           </div>
                         );
                       })}
@@ -1390,11 +1670,265 @@ export function RoadmapVisualizer({
                   </div>
                 </div>
 
-                {/* Mobile Responsive Visual Flow Spine */}
+                {/* Mobile Horizontal Flow fallback */}
+                <div className="space-y-4 md:hidden">
+                  {phaseStatuses.map((phase, sIdx) => (
+                    <div key={phase.section.id} className="space-y-2">
+                      <div className="rounded-xl border border-white/15 bg-[#191816] p-3 text-white">
+                        <p className="text-xs font-bold uppercase text-amber-400">
+                          {phase.section.phaseLabel || `Phase ${sIdx + 1}`}
+                        </p>
+                        <p className="text-sm font-bold">{phase.section.title}</p>
+                      </div>
+                      <div className="ml-3 space-y-2 border-l border-slate-500/40 pl-3">
+                        {phase.section.topics
+                          .filter((t) => showCompleted || t.status !== 'COMPLETED')
+                          .map((topic) => (
+                            <button
+                              key={topic.id}
+                              type="button"
+                              onClick={() => openInspector(topic)}
+                              className="w-full rounded-xl border border-slate-200 bg-white p-3 text-left dark:border-white/15 dark:bg-[#191816]"
+                            >
+                              <p className="text-sm font-bold text-navy-900 dark:text-white">
+                                {topic.title}
+                              </p>
+                              <p className="text-xs text-slate-500 dark:text-slate-400">
+                                {STATUS_LABELS[topic.status]} · {formatMinutes(topic.estimatedMinutes)}
+                              </p>
+                            </button>
+                          ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              /* BIDIRECTIONAL ORGANIC MIND MAP (Image 1 Style - Default) */
+              <>
+                <div className="hidden md:block">
+                  <div
+                    className="mx-auto origin-top transition-transform duration-150"
+                    style={{
+                      width: `${mindMapGraph.width * zoom}px`,
+                      height: `${mindMapGraph.height * zoom}px`,
+                    }}
+                  >
+                    <div
+                      className="relative"
+                      style={{
+                        width: `${mindMapGraph.width}px`,
+                        height: `${mindMapGraph.height}px`,
+                        transform: `scale(${zoom})`,
+                        transformOrigin: 'top left',
+                      }}
+                    >
+                      {/* Curved Mind Map Branches & Dotted "Connection" Arcs */}
+                      <svg
+                        width={mindMapGraph.width}
+                        height={mindMapGraph.height}
+                        viewBox={`0 0 ${mindMapGraph.width} ${mindMapGraph.height}`}
+                        className="pointer-events-none absolute inset-0"
+                        aria-hidden="true"
+                      >
+                        {mindMapGraph.edges.map((edge) => {
+                          const isIncident =
+                            hoveredId !== null &&
+                            (edge.sourceId === hoveredId || edge.targetId === hoveredId);
+
+                          if (edge.dotted) {
+                            return (
+                              <g
+                                key={edge.id}
+                                style={{
+                                  opacity: hoveredId ? (isIncident ? 1 : 0.25) : 0.9,
+                                  transition: 'opacity 180ms ease',
+                                }}
+                              >
+                                <path
+                                  d={edge.d}
+                                  stroke="currentColor"
+                                  strokeWidth="2.4"
+                                  strokeDasharray="2 6"
+                                  strokeLinecap="round"
+                                  fill="none"
+                                  className="text-[#1B2A3B] dark:text-slate-400"
+                                />
+                                {edge.sx !== undefined && edge.sy !== undefined && (
+                                  <circle cx={edge.sx} cy={edge.sy} r="3.5" className="fill-[#1B2A3B] dark:fill-slate-400" />
+                                )}
+                                {edge.tx !== undefined && edge.ty !== undefined && (
+                                  <circle cx={edge.tx} cy={edge.ty} r="3.5" className="fill-[#1B2A3B] dark:fill-slate-400" />
+                                )}
+                                {edge.label && edge.midX !== undefined && edge.midY !== undefined && (
+                                  <g>
+                                    <rect
+                                      x={edge.midX - 38}
+                                      y={edge.midY - 10}
+                                      width="76"
+                                      height="20"
+                                      rx="10"
+                                      className="fill-white dark:fill-[#090E1B]"
+                                    />
+                                    <text
+                                      x={edge.midX}
+                                      y={edge.midY + 3.5}
+                                      textAnchor="middle"
+                                      className="fill-[#1B2A3B] dark:fill-slate-200 text-[11px] font-bold"
+                                    >
+                                      {edge.label}
+                                    </text>
+                                  </g>
+                                )}
+                              </g>
+                            );
+                          }
+
+                          return (
+                            <path
+                              key={edge.id}
+                              d={edge.d}
+                              stroke={edge.color}
+                              strokeWidth={isIncident ? 4 : 3}
+                              strokeLinecap="round"
+                              fill="none"
+                              style={{
+                                opacity: hoveredId ? (isIncident ? 1 : 0.2) : 0.92,
+                                transition: 'opacity 180ms ease, stroke-width 180ms ease',
+                              }}
+                            />
+                          );
+                        })}
+                      </svg>
+
+                      {/* Center Root Pill Node */}
+                      <div
+                        style={{
+                          left: `${mindMapGraph.cx - mindMapGraph.rootW / 2}px`,
+                          top: `${mindMapGraph.cy - mindMapGraph.rootH / 2}px`,
+                          width: `${mindMapGraph.rootW}px`,
+                          height: `${mindMapGraph.rootH}px`,
+                        }}
+                        className="absolute flex flex-col items-center justify-center rounded-full bg-[#1B2A3B] px-5 text-white shadow-elevated dark:border dark:border-slate-700 dark:bg-[#0F172A]"
+                      >
+                        <span className="font-display text-sm font-extrabold truncate max-w-full">
+                          {roadmap.title}
+                        </span>
+                        <span className="text-[10px] font-medium text-blue-200">
+                          {roadmap.progress.percentage}% &bull; {roadmap.progress.completedTopics}/{roadmap.progress.totalTopics} Topics
+                        </span>
+                      </div>
+
+                      {/* Phase, Topic & Leaf Subtopic Pills */}
+                      {mindMapGraph.phases.map((phase) => {
+                        const palette = mindMapGraph.palettes[phase.paletteIdx];
+                        return (
+                          <div key={phase.id}>
+                            {/* Layer 1: Phase Pill */}
+                            <div
+                              onMouseEnter={() => setHoveredId(phase.id)}
+                              onMouseLeave={() => setHoveredId(null)}
+                              style={{
+                                left: `${phase.x}px`,
+                                top: `${phase.y}px`,
+                                width: `${mindMapGraph.phaseW}px`,
+                                height: `${mindMapGraph.phaseH}px`,
+                              }}
+                              className={cn(
+                                'absolute flex flex-col items-center justify-center rounded-full border px-4 shadow-soft transition-all',
+                                palette.phaseCls,
+                                hoveredId !== null && !connectedToHover.has(phase.id) && 'opacity-35',
+                              )}
+                            >
+                              <span className="font-display text-xs font-extrabold truncate max-w-full">
+                                {phase.title}
+                              </span>
+                              <span className="text-[10px] opacity-80">
+                                {phase.phaseLabel} · {phase.done}/{phase.total}
+                              </span>
+                            </div>
+
+                            {/* Layer 2: Topic Pills */}
+                            {phase.topics.map((tp) => {
+                              const status = tp.topic.status;
+                              return (
+                                <div key={tp.id}>
+                                  <button
+                                    type="button"
+                                    onMouseEnter={() => setHoveredId(tp.id)}
+                                    onMouseLeave={() => setHoveredId(null)}
+                                    onClick={() => openInspector(tp.topic)}
+                                    style={{
+                                      left: `${tp.x}px`,
+                                      top: `${tp.y}px`,
+                                      width: `${mindMapGraph.topicW}px`,
+                                      height: `${mindMapGraph.topicH}px`,
+                                    }}
+                                    className={cn(
+                                      'absolute flex items-center justify-between gap-2 rounded-full border px-3.5 text-left shadow-soft transition-all hover:scale-[1.03]',
+                                      palette.topicCls,
+                                      hoveredId !== null && !connectedToHover.has(tp.id) && 'opacity-35',
+                                      tp.id === companionTopic?.id && 'ring-2 ring-[#1B2A3B] ring-offset-2 dark:ring-white dark:ring-offset-[#090E1B]',
+                                    )}
+                                  >
+                                    <span className="truncate text-xs font-bold">
+                                      {tp.labelPrefix} {tp.topic.title}
+                                    </span>
+                                    {status === 'COMPLETED' ? (
+                                      <Check className="h-3.5 w-3.5 shrink-0 stroke-[3]" />
+                                    ) : status === 'IN_PROGRESS' ? (
+                                      <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-white ring-2 ring-current animate-pulse" />
+                                    ) : null}
+                                  </button>
+
+                                  {/* Layer 3: Subtopic Leaf Pills */}
+                                  {tp.subs.map((st) => (
+                                    <button
+                                      key={st.id}
+                                      type="button"
+                                      onMouseEnter={() => setHoveredId(st.id)}
+                                      onMouseLeave={() => setHoveredId(null)}
+                                      onClick={() => {
+                                        if (roadmap.isOwner) {
+                                          onToggleSubtopic(st.parentTopic, st.subtopicId);
+                                        } else {
+                                          openInspector(st.parentTopic);
+                                        }
+                                      }}
+                                      style={{
+                                        left: `${st.x}px`,
+                                        top: `${st.y}px`,
+                                        width: `${mindMapGraph.subW}px`,
+                                        height: `${mindMapGraph.subH}px`,
+                                      }}
+                                      className={cn(
+                                        'absolute flex items-center justify-between gap-1.5 rounded-full border px-3 text-left text-[11px] font-semibold transition-all hover:scale-[1.03]',
+                                        palette.subCls,
+                                        hoveredId !== null && !connectedToHover.has(st.id) && 'opacity-35',
+                                      )}
+                                      title={st.title}
+                                    >
+                                      <span className={cn('truncate', st.completed && 'line-through opacity-75')}>
+                                        {st.title}
+                                      </span>
+                                      {st.completed && <Check className="h-3 w-3 shrink-0 stroke-[2.5]" />}
+                                    </button>
+                                  ))}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Mobile Responsive Mind Map Spine */}
                 <div className="space-y-5 md:hidden">
                   {phaseStatuses.map((phase, sIdx) => (
                     <div key={phase.section.id} className="space-y-2.5">
-                      <div className="rounded-2xl bg-[#0B1221] p-4 text-white">
+                      <div className="rounded-2xl bg-[#1B2A3B] p-4 text-white">
                         <span className="rounded bg-blue-600 px-2 py-0.5 text-[10px] font-bold uppercase">
                           {phase.section.phaseLabel || `Phase ${sIdx + 1}`}
                         </span>
