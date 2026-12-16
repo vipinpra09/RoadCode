@@ -29,5 +29,7 @@ export const env = {
     .filter(Boolean),
   aiMaxOutputTokens: Math.max(512, Number(process.env.AI_MAX_OUTPUT_TOKENS || 4096)),
   aiDailyRequestLimit: Math.max(1, Number(process.env.AI_DAILY_REQUEST_LIMIT || 5)),
+  tinyfishApiKey: process.env.TINYFISH_API_KEY || '',
+  tinyfishUserLimit: Math.max(1, Number(process.env.TINYFISH_USER_LIMIT || 5)),
   maxRoadmapsPerUser: Math.max(5, Number(process.env.MAX_ROADMAPS_PER_USER || 100)),
 };

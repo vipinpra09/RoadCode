@@ -1049,6 +1049,114 @@ export async function deleteConversation(conversationId: string, userId: string)
   await prisma.chatConversation.delete({ where: { id: conversationId } });
 }
 
+type FoundResourceType =
+  | 'DOCUMENTATION'
+  | 'YOUTUBE'
+  | 'COURSE'
+  | 'ARTICLE'
+  | 'GITHUB'
+  | 'BOOK'
+  | 'OTHER';
+
+function inferResourceType(url: string, siteName?: string, title?: string): FoundResourceType {
+  const target = `${url} ${siteName || ''} ${title || ''}`.toLowerCase();
+  if (target.includes('youtube.com') || target.includes('youtu.be')) return 'YOUTUBE';
+  if (target.includes('github.com')) return 'GITHUB';
+  if (
+    target.includes('coursera.org') ||
+    target.includes('udemy.com') ||
+    target.includes('edx.org') ||
+    target.includes('freecodecamp.org') ||
+    target.includes('khanacademy.org') ||
+    target.includes('mit.edu')
+  ) {
+    return 'COURSE';
+  }
+  if (
+    target.includes('docs.') ||
+    target.includes('/docs') ||
+    target.includes('developer.mozilla.org') ||
+    target.includes('documentation') ||
+    target.includes('reference') ||
+    target.includes('manual')
+  ) {
+    return 'DOCUMENTATION';
+  }
+  if (target.includes('book') || target.includes('oreilly.com') || target.includes('goodreads')) {
+    return 'BOOK';
+  }
+  return 'ARTICLE';
+}
+
+interface TinyFishSearchResult {
+  position?: number;
+  site_name?: string;
+  title?: string;
+  snippet?: string;
+  url?: string;
+}
+
+async function searchTinyFishResources(
+  query: string,
+  preferredTypes?: string[],
+): Promise<z.infer<typeof foundResourcesResponseSchema> | null> {
+  if (!env.tinyfishApiKey) return null;
+
+  const params = new URLSearchParams({
+    query: `${query} tutorial documentation`,
+    purpose: `Find high-quality learning resources (${preferredTypes?.join(', ') || 'documentation, tutorials, courses, GitHub repos'}) for a student studying ${query}`,
+  });
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10_000);
+
+  try {
+    const response = await fetch(`https://api.search.tinyfish.ai?${params.toString()}`, {
+      method: 'GET',
+      headers: {
+        'X-API-Key': env.tinyfishApiKey,
+        Accept: 'application/json',
+      },
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      logger.warn({ status: response.status }, 'TinyFish Search API returned non-OK status');
+      return null;
+    }
+
+    const data = (await response.json()) as { results?: TinyFishSearchResult[] };
+    const rawResults = (data.results || []).filter((r) => r.url && r.title);
+    if (rawResults.length === 0) return null;
+
+    const resources = rawResults.slice(0, 8).map((r) => {
+      const url = r.url!;
+      const title = r.title!;
+      const type = inferResourceType(url, r.site_name, title);
+      return {
+        title,
+        type,
+        url,
+        searchHint: r.site_name ? `${r.site_name} — ${query}` : query,
+        description: r.snippet || `Live search result from ${r.site_name || url}`,
+        whyUseful: `Verified live resource from ${r.site_name || 'web search'} matching "${query}".`,
+        verified: true,
+      };
+    });
+
+    return {
+      topic: query,
+      verificationNotice: 'Live-verified learning resources retrieved via TinyFish Search API.',
+      resources,
+    };
+  } catch (err) {
+    logger.warn({ err }, 'TinyFish Search API request failed; falling back to Gemini');
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function findResourcesWithAi(
   userId: string,
   input: { query: string; preferredTypes?: string[]; model?: string },
@@ -1061,6 +1169,33 @@ export async function findResourcesWithAi(
   }
 
   const quota = await consumeAiQuota(userId);
+
+  if (env.tinyfishApiKey) {
+    const prefs = await prisma.userPreferences.upsert({
+      where: { userId },
+      create: { userId, tinyfishRequestsUsed: 0 },
+      update: {},
+      select: { tinyfishRequestsUsed: true },
+    });
+
+    if (prefs.tinyfishRequestsUsed >= env.tinyfishUserLimit) {
+      throw new AppError(
+        `TinyFish Resource Finder limit (${env.tinyfishUserLimit} uses per user) reached.`,
+        429,
+        'TINYFISH_LIMIT_REACHED',
+      );
+    }
+
+    const tinyFishResult = await searchTinyFishResources(input.query, input.preferredTypes);
+    if (tinyFishResult) {
+      await prisma.userPreferences.update({
+        where: { userId },
+        data: { tinyfishRequestsUsed: { increment: 1 } },
+      });
+      setCached(cacheKey, tinyFishResult);
+      return { result: tinyFishResult, cached: false, quota };
+    }
+  }
 
   const systemInstruction = `You are Zuno AI, a learning resource curator.
 CRITICAL INTEGRITY RULE: Do NOT fabricate or guess deep URLs. If you do not have 100% certainty of a canonical top-level URL, set "url": null and provide a clear "searchHint" the learner can search for. ALWAYS set "verified": false on every item because live link verification is not enabled.

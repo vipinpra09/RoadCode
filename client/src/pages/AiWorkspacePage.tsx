@@ -7,6 +7,7 @@ import {
   BookOpen,
   CalendarClock,
   CheckCircle2,
+  ExternalLink,
   MessageSquare,
   Search,
   Send,
@@ -508,7 +509,7 @@ export function AiWorkspacePage() {
       searchHint: string;
       description: string;
       whyUseful: string;
-      verified: false;
+      verified: boolean;
     }>;
   } | null>(null);
 
@@ -540,7 +541,7 @@ export function AiWorkspacePage() {
           description: `${r.description}\nSearch hint: ${r.searchHint}`,
           type: r.type,
           notes: r.whyUseful,
-          verified: false,
+          verified: r.verified,
         }),
       }),
     onSuccess: () => {
@@ -1499,10 +1500,17 @@ export function AiWorkspacePage() {
 
           {foundResources && (
             <div className="space-y-4">
-              <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                <span>{foundResources.verificationNotice}</span>
-              </div>
+              {foundResources.resources.some((r) => r.verified) ? (
+                <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-200">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <span>{foundResources.verificationNotice}</span>
+                </div>
+              ) : (
+                <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                  <span>{foundResources.verificationNotice}</span>
+                </div>
+              )}
 
               <div className="grid gap-4 md:grid-cols-2">
                 {foundResources.resources.map((res, idx) => (
@@ -1512,17 +1520,33 @@ export function AiWorkspacePage() {
                         <Badge variant="blue">
                           {RESOURCE_TYPE_LABELS[res.type] || res.type}
                         </Badge>
-                        <Badge variant="amber">Unverified AI Suggestion</Badge>
+                        {res.verified ? (
+                          <Badge variant="green">Verified via TinyFish</Badge>
+                        ) : (
+                          <Badge variant="amber">Unverified AI Suggestion</Badge>
+                        )}
                       </div>
-                      <h4 className="font-bold text-navy-900">{res.title}</h4>
-                      <p className="text-xs text-slate-600">{res.description}</p>
-                      <p className="text-xs text-slate-500">
+                      <h4 className="font-bold text-navy-900 dark:text-white">{res.title}</h4>
+                      <p className="text-xs text-slate-600 dark:text-slate-300">{res.description}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         <strong>Why useful:</strong> {res.whyUseful}
                       </p>
-                      <p className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700">
-                        <strong>Search hint:</strong> {res.searchHint}
-                      </p>
-                      <div className="pt-2">
+                      {res.url ? (
+                        <a
+                          href={res.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 break-all text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                          <span>{res.url}</span>
+                        </a>
+                      ) : (
+                        <p className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
+                          <strong>Search hint:</strong> {res.searchHint}
+                        </p>
+                      )}
+                      <div className="flex flex-wrap gap-2 pt-2">
                         <Button
                           variant="outline"
                           size="sm"
@@ -1531,6 +1555,17 @@ export function AiWorkspacePage() {
                           <BookmarkPlus className="h-3.5 w-3.5" />
                           Save to Library
                         </Button>
+                        {res.url && (
+                          <a
+                            href={res.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-navy-900 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-[#11192C] dark:text-slate-100 dark:hover:bg-slate-800"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                            Open Link
+                          </a>
+                        )}
                       </div>
                     </CardContent>
                   </Card>

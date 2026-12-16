@@ -189,7 +189,7 @@ export const foundResourcesResponseSchema = z.object({
       searchHint: z.string(),
       description: z.string(),
       whyUseful: z.string(),
-      verified: z.literal(false),
+      verified: z.boolean(),
     }),
   ),
 });

@@ -130,6 +130,7 @@ model UserPreferences {
   compactSidebar      Boolean    @default(false)
   aiRequestsToday     Int        @default(0)
   aiRequestsResetAt   DateTime   @default(now())
+  tinyfishRequestsUsed Int       @default(0)
   createdAt           DateTime   @default(now())
   updatedAt           DateTime   @updatedAt
 
