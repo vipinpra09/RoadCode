@@ -380,7 +380,7 @@ export async function callGemini(opts: {
         break;
       }
 
-      const json = (await response.json()) as {
+      let json: {
         candidates?: Array<{
           content?: { parts?: Array<{ text?: string }> };
         }>;
@@ -389,6 +389,14 @@ export async function callGemini(opts: {
           candidatesTokenCount?: number;
         };
       };
+      try {
+        json = (await response.json()) as typeof json;
+      } catch {
+        throw new ServiceUnavailableError(
+          'Gemini AI returned an unreadable response. Please try again shortly.',
+          'AI_PROVIDER_ERROR',
+        );
+      }
 
       const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
       if (!text) {
