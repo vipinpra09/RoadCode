@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { adminRouter } from './admin/index.js';
 import { aiRouter } from './ai.routes.js';
 import { analyticsRouter } from './analytics.routes.js';
 import { authRouter } from './auth.routes.js';
@@ -27,3 +28,4 @@ apiV1Router.use('/resources', resourceRouter);
 apiV1Router.use('/users', settingsRouter);
 apiV1Router.use('/integrations', integrationsRouter);
 apiV1Router.use('/privacy', privacyRouter);
+apiV1Router.use('/admin', adminRouter);

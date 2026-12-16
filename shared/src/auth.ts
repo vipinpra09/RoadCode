@@ -78,10 +78,15 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 export type RecoverAccountInput = z.infer<typeof recoverAccountSchema>;
 
+export type UserRole = 'USER' | 'ADMIN';
+export type AccountStatus = 'ACTIVE' | 'SUSPENDED';
+
 export interface AuthUser {
   id: string;
   name: string;
   username: string;
+  role: UserRole;
+  status: AccountStatus;
   createdAt: string;
   updatedAt: string;
 }

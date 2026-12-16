@@ -1,0 +1,369 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { CheckCircle2, Eye, Globe, Lock, Search, Star, XCircle } from 'lucide-react';
+import { useState } from 'react';
+import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
+import { Badge } from '../../components/ui/badge';
+import { Button } from '../../components/ui/button';
+import { Card, CardContent } from '../../components/ui/card';
+import { Dialog } from '../../components/ui/dialog';
+import { Input, Select } from '../../components/ui/input';
+import { Skeleton } from '../../components/ui/skeleton';
+import { useToast } from '../../hooks/useToast';
+import { apiRequest } from '../../lib/api';
+import { queryClient } from '../../lib/queryClient';
+
+interface AdminRoadmapRow {
+  id: string;
+  title: string;
+  category: string;
+  difficulty: string;
+  visibility: 'PUBLIC' | 'PRIVATE';
+  status: string;
+  isFeatured: boolean;
+  moderationStatus: string;
+  moderationReason: string;
+  createdAt: string;
+  updatedAt: string;
+  creator: { id: string; username: string };
+  phaseCount: number;
+  topicCount: number;
+  cloneCount: number;
+}
+
+export function AdminRoadmapsPage() {
+  const { toast } = useToast();
+  const [search, setSearch] = useState('');
+  const [visibility, setVisibility] = useState('ALL');
+  const [moderationStatus, setModerationStatus] = useState('ALL');
+  const [page, setPage] = useState(1);
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const [rejectTarget, setRejectTarget] = useState<AdminRoadmapRow | null>(null);
+
+  const query = useQuery({
+    queryKey: ['admin', 'roadmaps', search, visibility, moderationStatus, page],
+    queryFn: () => {
+      const params = new URLSearchParams({ page: String(page), limit: '20' });
+      if (search.trim()) params.set('search', search.trim());
+      if (visibility !== 'ALL') params.set('visibility', visibility);
+      if (moderationStatus !== 'ALL') params.set('moderationStatus', moderationStatus);
+      return apiRequest<{
+        items: AdminRoadmapRow[];
+        pagination: { page: number; totalPages: number; total: number };
+      }>(`/admin/roadmaps?${params.toString()}`);
+    },
+  });
+
+  const detailQuery = useQuery({
+    queryKey: ['admin', 'roadmap-detail', detailId],
+    queryFn: () =>
+      apiRequest<{
+        id: string;
+        title: string;
+        description: string;
+        category: string;
+        visibility: string;
+        cloneCount: number;
+        user: { username: string };
+        sections: Array<{
+          id: string;
+          phaseLabel: string | null;
+          title: string;
+          topics: Array<{ id: string; title: string; difficulty: string }>;
+        }>;
+      }>(`/admin/roadmaps/${detailId}`),
+    enabled: Boolean(detailId),
+  });
+
+  const moderateMutation = useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: Record<string, unknown> }) =>
+      apiRequest(`/admin/roadmaps/${id}/moderation`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      toast({ variant: 'success', title: 'Roadmap moderation updated' });
+      setRejectTarget(null);
+      queryClient.invalidateQueries({ queryKey: ['admin', 'roadmaps'] });
+    },
+    onError: (err) =>
+      toast({ variant: 'error', title: 'Moderation failed', description: err.message }),
+  });
+
+  const items = query.data?.items || [];
+  const pagination = query.data?.pagination;
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#0F172A] sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <Input
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Search roadmaps, categories, or creators..."
+            className="pl-9"
+          />
+        </div>
+        <Select
+          value={visibility}
+          onChange={(e) => {
+            setVisibility(e.target.value);
+            setPage(1);
+          }}
+          className="sm:w-40"
+        >
+          <option value="ALL">All Visibility</option>
+          <option value="PUBLIC">PUBLIC</option>
+          <option value="PRIVATE">PRIVATE</option>
+        </Select>
+        <Select
+          value={moderationStatus}
+          onChange={(e) => {
+            setModerationStatus(e.target.value);
+            setPage(1);
+          }}
+          className="sm:w-48"
+        >
+          <option value="ALL">All Moderation</option>
+          <option value="NONE">NONE</option>
+          <option value="PENDING_REVIEW">PENDING_REVIEW</option>
+          <option value="APPROVED">APPROVED</option>
+          <option value="REJECTED">REJECTED</option>
+          <option value="REPORTED">REPORTED</option>
+        </Select>
+      </div>
+
+      <Card className="overflow-hidden border-slate-200 dark:border-slate-800">
+        <CardContent className="p-0">
+          {query.isLoading ? (
+            <div className="space-y-3 p-4">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </div>
+          ) : items.length === 0 ? (
+            <div className="p-8 text-center text-sm text-slate-500">No roadmaps found.</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-900/60">
+                  <tr>
+                    <th className="px-4 py-3">Roadmap</th>
+                    <th className="px-4 py-3">Creator</th>
+                    <th className="px-4 py-3">Visibility</th>
+                    <th className="px-4 py-3">Structure</th>
+                    <th className="px-4 py-3">Clones</th>
+                    <th className="px-4 py-3">Moderation</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {items.map((rm) => (
+                    <tr key={rm.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-900/40">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2 font-semibold text-navy-900 dark:text-white">
+                          <span>{rm.title}</span>
+                          {rm.isFeatured && <Badge variant="amber">Featured</Badge>}
+                        </div>
+                        <div className="text-xs text-slate-500">{rm.category}</div>
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs">@{rm.creator.username}</td>
+                      <td className="px-4 py-3">
+                        <Badge variant={rm.visibility === 'PUBLIC' ? 'blue' : 'slate'}>
+                          {rm.visibility}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">
+                        {rm.phaseCount} phases · {rm.topicCount} topics
+                      </td>
+                      <td className="px-4 py-3">{rm.cloneCount}</td>
+                      <td className="px-4 py-3">
+                        <Badge
+                          variant={
+                            rm.moderationStatus === 'APPROVED'
+                              ? 'green'
+                              : rm.moderationStatus === 'REJECTED' ||
+                                  rm.moderationStatus === 'REPORTED'
+                                ? 'red'
+                                : 'slate'
+                          }
+                        >
+                          {rm.moderationStatus}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setDetailId(rm.id)}
+                            title="Inspect roadmap"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              moderateMutation.mutate({
+                                id: rm.id,
+                                payload: { isFeatured: !rm.isFeatured },
+                              })
+                            }
+                            title={rm.isFeatured ? 'Unfeature' : 'Feature'}
+                          >
+                            <Star
+                              className={`h-3.5 w-3.5 ${rm.isFeatured ? 'fill-amber-400 text-amber-500' : ''}`}
+                            />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              moderateMutation.mutate({
+                                id: rm.id,
+                                payload: {
+                                  visibility: rm.visibility === 'PUBLIC' ? 'PRIVATE' : 'PUBLIC',
+                                },
+                              })
+                            }
+                            title={rm.visibility === 'PUBLIC' ? 'Unpublish' : 'Publish'}
+                          >
+                            {rm.visibility === 'PUBLIC' ? (
+                              <Lock className="h-3.5 w-3.5" />
+                            ) : (
+                              <Globe className="h-3.5 w-3.5 text-blue-600" />
+                            )}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              moderateMutation.mutate({
+                                id: rm.id,
+                                payload: { moderationStatus: 'APPROVED', moderationReason: '' },
+                              })
+                            }
+                            title="Approve"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setRejectTarget(rm)}
+                            title="Reject with reason"
+                          >
+                            <XCircle className="h-3.5 w-3.5 text-red-600" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {pagination && pagination.totalPages > 1 && (
+        <div className="flex items-center justify-between text-xs text-slate-500">
+          <span>
+            Page {pagination.page} of {pagination.totalPages} ({pagination.total} roadmaps)
+          </span>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => p - 1)}
+            >
+              Previous
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={page >= pagination.totalPages}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <Dialog
+        open={Boolean(detailId)}
+        onClose={() => setDetailId(null)}
+        title="Roadmap Inspection"
+        maxWidth="max-w-2xl"
+      >
+        {detailQuery.isLoading ? (
+          <Skeleton className="h-44 w-full" />
+        ) : detailQuery.data ? (
+          <div className="space-y-4 text-sm">
+            <div>
+              <h3 className="text-lg font-bold">{detailQuery.data.title}</h3>
+              <p className="mt-1 text-slate-600 dark:text-slate-300">
+                {detailQuery.data.description}
+              </p>
+              <p className="mt-2 text-xs text-slate-500">
+                Creator: @{detailQuery.data.user.username} · Category: {detailQuery.data.category} ·
+                Clones: {detailQuery.data.cloneCount}
+              </p>
+            </div>
+            <div className="max-h-72 space-y-2 overflow-y-auto">
+              {detailQuery.data.sections.map((sec) => (
+                <div
+                  key={sec.id}
+                  className="rounded-lg border border-slate-200 p-3 dark:border-slate-800"
+                >
+                  <p className="font-semibold">
+                    {sec.phaseLabel ? `${sec.phaseLabel}: ` : ''}
+                    {sec.title}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {sec.topics.length} topics:{' '}
+                    {sec.topics
+                      .slice(0, 5)
+                      .map((t) => t.title)
+                      .join(', ')}
+                    {sec.topics.length > 5 ? '…' : ''}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </Dialog>
+
+      {rejectTarget && (
+        <AdminConfirmDialog
+          open
+          onClose={() => setRejectTarget(null)}
+          loading={moderateMutation.isPending}
+          variant="danger"
+          requireReason
+          title={`Reject "${rejectTarget.title}"`}
+          description="Rejecting will mark this roadmap REJECTED and set its visibility to PRIVATE without affecting existing user clones."
+          confirmLabel="Reject & Unpublish"
+          reasonLabel="Rejection reason"
+          onConfirm={(reason) =>
+            moderateMutation.mutate({
+              id: rejectTarget.id,
+              payload: {
+                moderationStatus: 'REJECTED',
+                moderationReason: reason || 'Policy violation',
+                visibility: 'PRIVATE',
+              },
+            })
+          }
+        />
+      )}
+    </div>
+  );
+}

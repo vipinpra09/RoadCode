@@ -133,6 +133,9 @@ export function createMockPrisma() {
     consentRecord: [],
     dataNominee: [],
     grievanceTicket: [],
+    adminAuditLog: [],
+    aIUsageLog: [],
+    platformSetting: [],
   };
 
   function hydrate(model: string, row: AnyRecord, include?: AnyRecord, select?: AnyRecord): AnyRecord {
@@ -145,10 +148,53 @@ export function createMockPrisma() {
       base.user = u ? applySelect(u, rels.user.select) : null;
     }
 
-    if (model === 'user' && rels.recoveryCodes) {
-      base.recoveryCodes = db.recoveryCode
-        .filter((rc) => rc.userId === row.id && matchesWhere(rc, rels.recoveryCodes.where))
-        .map(clone);
+    if (model === 'user') {
+      if (rels.recoveryCodes) {
+        base.recoveryCodes = db.recoveryCode
+          .filter((rc) => rc.userId === row.id && matchesWhere(rc, rels.recoveryCodes.where))
+          .map(clone);
+      }
+      if (rels.roadmaps) {
+        base.roadmaps = applyOrderBy(
+          db.roadmap.filter((r) => r.userId === row.id),
+          rels.roadmaps.orderBy,
+        ).map((r) => hydrate('roadmap', r, rels.roadmaps.include, rels.roadmaps.select));
+      }
+      if (rels.topics) {
+        base.topics = db.topic
+          .filter((t) => t.userId === row.id && matchesWhere(t, rels.topics.where))
+          .map((t) => (rels.topics.select ? applySelect(t, rels.topics.select) : clone(t)));
+      }
+      if (rels.studySessions) {
+        base.studySessions = applyOrderBy(
+          db.studySession.filter((s) => s.userId === row.id),
+          rels.studySessions.orderBy,
+        ).map((s) => (rels.studySessions.select ? applySelect(s, rels.studySessions.select) : clone(s)));
+      }
+      if (rels._count) {
+        base._count = {
+          roadmaps: db.roadmap.filter((r) => r.userId === row.id).length,
+          topics: db.topic.filter((t) => t.userId === row.id).length,
+          resources: db.resource.filter((r) => r.userId === row.id).length,
+          studySessions: db.studySession.filter((s) => s.userId === row.id).length,
+          grievanceTickets: db.grievanceTicket.filter((g) => g.userId === row.id).length,
+        };
+      }
+    }
+
+    if (model === 'adminAuditLog' && rels.actor) {
+      const u = db.user.find((x) => x.id === row.actorId);
+      base.actor = u ? applySelect(u, rels.actor.select) : null;
+    }
+
+    if (model === 'aIUsageLog' && rels.user) {
+      const u = db.user.find((x) => x.id === row.userId);
+      base.user = u ? applySelect(u, rels.user.select) : null;
+    }
+
+    if (model === 'grievanceTicket' && rels.user) {
+      const u = db.user.find((x) => x.id === row.userId);
+      base.user = u ? applySelect(u, rels.user.select) : null;
     }
 
     if (model === 'roadmap') {
@@ -333,8 +379,25 @@ export function createMockPrisma() {
           createdAt: data.createdAt || now,
           updatedAt: data.updatedAt || now,
         };
-        if (model === 'user') defaults.name = data.name ?? '';
-        if (model === 'roadmap') defaults.lastActivityAt = data.lastActivityAt || now;
+        if (model === 'user') {
+          defaults.name = data.name ?? '';
+          defaults.role = data.role ?? 'USER';
+          defaults.status = data.status ?? 'ACTIVE';
+          defaults.lastActiveAt = data.lastActiveAt ?? null;
+          defaults.suspendedAt = data.suspendedAt ?? null;
+          defaults.suspendedReason = data.suspendedReason ?? '';
+        }
+        if (model === 'roadmap') {
+          defaults.lastActivityAt = data.lastActivityAt || now;
+          defaults.isFeatured = data.isFeatured ?? false;
+          defaults.moderationStatus = data.moderationStatus ?? 'NONE';
+          defaults.moderationReason = data.moderationReason ?? '';
+          defaults.clonedFromId = data.clonedFromId ?? null;
+        }
+        if (model === 'resource') {
+          defaults.moderationStatus = data.moderationStatus ?? 'NONE';
+          defaults.moderationReason = data.moderationReason ?? '';
+        }
         if (model === 'topic') {
           defaults.actualMinutes = data.actualMinutes ?? 0;
           defaults.estimatedMinutes = data.estimatedMinutes ?? 60;

@@ -6,3 +6,4 @@ export * from './ai.js';
 export * from './settings.js';
 export * from './integrations.js';
 export * from './privacy.js';
+export * from './admin.js';

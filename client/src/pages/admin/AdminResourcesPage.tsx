@@ -1,0 +1,297 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { CheckCircle2, ExternalLink, Globe, Lock, Search, Trash2, XCircle } from 'lucide-react';
+import { useState } from 'react';
+import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
+import { Badge } from '../../components/ui/badge';
+import { Button } from '../../components/ui/button';
+import { Card, CardContent } from '../../components/ui/card';
+import { Input, Select } from '../../components/ui/input';
+import { Skeleton } from '../../components/ui/skeleton';
+import { useToast } from '../../hooks/useToast';
+import { apiRequest } from '../../lib/api';
+import { queryClient } from '../../lib/queryClient';
+
+interface AdminResourceRow {
+  id: string;
+  title: string;
+  url: string | null;
+  type: string;
+  visibility: 'PUBLIC' | 'PRIVATE';
+  verified: boolean;
+  moderationStatus: string;
+  user: { id: string; username: string };
+  roadmap: { id: string; title: string } | null;
+  createdAt: string;
+}
+
+export function AdminResourcesPage() {
+  const { toast } = useToast();
+  const [search, setSearch] = useState('');
+  const [type, setType] = useState('ALL');
+  const [visibility, setVisibility] = useState('ALL');
+  const [page, setPage] = useState(1);
+  const [deleteTarget, setDeleteTarget] = useState<AdminResourceRow | null>(null);
+
+  const query = useQuery({
+    queryKey: ['admin', 'resources', search, type, visibility, page],
+    queryFn: () => {
+      const params = new URLSearchParams({ page: String(page), limit: '20' });
+      if (search.trim()) params.set('search', search.trim());
+      if (type !== 'ALL') params.set('type', type);
+      if (visibility !== 'ALL') params.set('visibility', visibility);
+      return apiRequest<{
+        items: AdminResourceRow[];
+        pagination: { page: number; totalPages: number; total: number };
+      }>(`/admin/resources?${params.toString()}`);
+    },
+  });
+
+  const moderateMutation = useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: Record<string, unknown> }) =>
+      apiRequest(`/admin/resources/${id}/moderation`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      toast({ variant: 'success', title: 'Resource updated' });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'resources'] });
+    },
+    onError: (err) =>
+      toast({ variant: 'error', title: 'Update failed', description: err.message }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => apiRequest(`/admin/resources/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      toast({ variant: 'success', title: 'Resource removed' });
+      setDeleteTarget(null);
+      queryClient.invalidateQueries({ queryKey: ['admin', 'resources'] });
+    },
+    onError: (err) =>
+      toast({ variant: 'error', title: 'Delete failed', description: err.message }),
+  });
+
+  const items = query.data?.items || [];
+  const pagination = query.data?.pagination;
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#0F172A] sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <Input
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Search resource title, URL, or owner..."
+            className="pl-9"
+          />
+        </div>
+        <Select
+          value={type}
+          onChange={(e) => {
+            setType(e.target.value);
+            setPage(1);
+          }}
+          className="sm:w-44"
+        >
+          <option value="ALL">All Types</option>
+          <option value="DOCUMENTATION">DOCUMENTATION</option>
+          <option value="ARTICLE">ARTICLE</option>
+          <option value="COURSE">COURSE</option>
+          <option value="YOUTUBE">YOUTUBE</option>
+          <option value="GITHUB">GITHUB</option>
+          <option value="BOOK">BOOK</option>
+          <option value="OTHER">OTHER</option>
+        </Select>
+        <Select
+          value={visibility}
+          onChange={(e) => {
+            setVisibility(e.target.value);
+            setPage(1);
+          }}
+          className="sm:w-40"
+        >
+          <option value="ALL">All Visibility</option>
+          <option value="PUBLIC">PUBLIC</option>
+          <option value="PRIVATE">PRIVATE</option>
+        </Select>
+      </div>
+
+      <Card className="overflow-hidden border-slate-200 dark:border-slate-800">
+        <CardContent className="p-0">
+          {query.isLoading ? (
+            <div className="space-y-3 p-4">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </div>
+          ) : items.length === 0 ? (
+            <div className="p-8 text-center text-sm text-slate-500">No resources found.</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-900/60">
+                  <tr>
+                    <th className="px-4 py-3">Resource</th>
+                    <th className="px-4 py-3">Type</th>
+                    <th className="px-4 py-3">Owner</th>
+                    <th className="px-4 py-3">Visibility</th>
+                    <th className="px-4 py-3">Moderation</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {items.map((res) => (
+                    <tr key={res.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-900/40">
+                      <td className="px-4 py-3">
+                        <div className="font-semibold text-navy-900 dark:text-white">
+                          {res.title}
+                        </div>
+                        {res.url && (
+                          <a
+                            href={res.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline"
+                          >
+                            <span className="max-w-xs truncate">{res.url}</span>
+                            <ExternalLink className="h-3 w-3 shrink-0" />
+                          </a>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge variant="slate">{res.type}</Badge>
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs">@{res.user.username}</td>
+                      <td className="px-4 py-3">
+                        <Badge variant={res.visibility === 'PUBLIC' ? 'blue' : 'slate'}>
+                          {res.visibility}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge
+                          variant={
+                            res.moderationStatus === 'APPROVED'
+                              ? 'green'
+                              : res.moderationStatus === 'REJECTED'
+                                ? 'red'
+                                : 'slate'
+                          }
+                        >
+                          {res.moderationStatus}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              moderateMutation.mutate({
+                                id: res.id,
+                                payload: {
+                                  visibility: res.visibility === 'PUBLIC' ? 'PRIVATE' : 'PUBLIC',
+                                },
+                              })
+                            }
+                            title={res.visibility === 'PUBLIC' ? 'Unpublish' : 'Publish'}
+                          >
+                            {res.visibility === 'PUBLIC' ? (
+                              <Lock className="h-3.5 w-3.5" />
+                            ) : (
+                              <Globe className="h-3.5 w-3.5 text-blue-600" />
+                            )}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              moderateMutation.mutate({
+                                id: res.id,
+                                payload: { moderationStatus: 'APPROVED', verified: true },
+                              })
+                            }
+                            title="Approve"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              moderateMutation.mutate({
+                                id: res.id,
+                                payload: {
+                                  moderationStatus: 'REJECTED',
+                                  visibility: 'PRIVATE',
+                                  verified: false,
+                                },
+                              })
+                            }
+                            title="Reject"
+                          >
+                            <XCircle className="h-3.5 w-3.5 text-amber-600" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setDeleteTarget(res)}
+                            title="Delete resource"
+                          >
+                            <Trash2 className="h-3.5 w-3.5 text-red-600" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {pagination && pagination.totalPages > 1 && (
+        <div className="flex items-center justify-between text-xs text-slate-500">
+          <span>
+            Page {pagination.page} of {pagination.totalPages} ({pagination.total} resources)
+          </span>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => p - 1)}
+            >
+              Previous
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={page >= pagination.totalPages}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <AdminConfirmDialog
+          open
+          onClose={() => setDeleteTarget(null)}
+          loading={deleteMutation.isPending}
+          variant="danger"
+          title={`Delete "${deleteTarget.title}"`}
+          description="This permanently removes this resource record."
+          confirmLabel="Delete Resource"
+          onConfirm={() => deleteMutation.mutate(deleteTarget.id)}
+        />
+      )}
+    </div>
+  );
+}

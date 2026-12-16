@@ -111,3 +111,33 @@ npm run build
    - Build command: `npm --workspace=shared run build && npm --workspace=client run build`
    - Output directory: `client/dist`
    - Configure Vercel rewrite/proxy for `/api/*` to your backend service URL (or set up a custom API domain).
+
+---
+
+## Admin Dashboard & First Administrator Setup
+
+The Admin Console (`/admin`) is protected by database-backed `UserRole` (`USER` | `ADMIN`) RBAC and `requireAdmin` middleware. Public registration always assigns `USER` and never exposes administrator creation.
+
+### 1. Apply Database Migrations
+```bash
+npm run prisma:migrate
+npm --workspace=server run prisma:generate
+```
+
+### 2. Bootstrap the First Administrator (Trusted Server-Side CLI)
+Run one of the following on a trusted server shell with `DATABASE_URL` configured:
+
+- **Create a new initial admin account via environment variables:**
+  ```bash
+  ADMIN_USERNAME=zuno_admin ADMIN_PASSWORD="YourStrongPassword!1" npm --workspace=server run admin:bootstrap
+  ```
+- **Or promote an existing registered user:**
+  ```bash
+  PROMOTE_USERNAME=existing_user npm --workspace=server run admin:bootstrap
+  ```
+- **Or run interactively in a TTY:**
+  ```bash
+  npm --workspace=server run admin:bootstrap
+  ```
+
+By default, `admin:bootstrap` aborts if an `ADMIN` account already exists to prevent accidental duplicate admin creation (pass `--force` or `ALLOW_ADDITIONAL_ADMIN=true` only when intentionally adding another administrator).

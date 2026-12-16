@@ -1,7 +1,18 @@
 import React from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
+import { AdminLayout } from './components/admin/AdminLayout';
 import { useAuth } from './hooks/useAuth';
+import { AdminAIMonitorPage } from './pages/admin/AdminAIMonitorPage';
+import { AdminAnalyticsPage } from './pages/admin/AdminAnalyticsPage';
+import { AdminOverviewPage } from './pages/admin/AdminOverviewPage';
+import { AdminPrivacyPage } from './pages/admin/AdminPrivacyPage';
+import { AdminResourcesPage } from './pages/admin/AdminResourcesPage';
+import { AdminRoadmapsPage } from './pages/admin/AdminRoadmapsPage';
+import { AdminSecurityPage } from './pages/admin/AdminSecurityPage';
+import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
+import { AdminUsersPage } from './pages/admin/AdminUsersPage';
+import { UnauthorizedPage } from './pages/admin/UnauthorizedPage';
 import { AiWorkspacePage } from './pages/AiWorkspacePage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -33,6 +44,14 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) return <FullScreenLoader />;
   if (!user) return <Navigate to="/login" replace />;
+  return <>{children}</>;
+}
+
+function AdminRoute({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth();
+  if (loading) return <FullScreenLoader />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.role !== 'ADMIN') return <UnauthorizedPage />;
   return <>{children}</>;
 }
 
@@ -128,6 +147,25 @@ export function App() {
         <Route path="/analytics" element={<AnalyticsPage />} />
         <Route path="/resources" element={<ResourcesPage />} />
         <Route path="/settings" element={<SettingsPage />} />
+      </Route>
+
+      <Route
+        path="/admin"
+        element={
+          <AdminRoute>
+            <AdminLayout />
+          </AdminRoute>
+        }
+      >
+        <Route index element={<AdminOverviewPage />} />
+        <Route path="users" element={<AdminUsersPage />} />
+        <Route path="roadmaps" element={<AdminRoadmapsPage />} />
+        <Route path="resources" element={<AdminResourcesPage />} />
+        <Route path="ai-monitor" element={<AdminAIMonitorPage />} />
+        <Route path="analytics" element={<AdminAnalyticsPage />} />
+        <Route path="security" element={<AdminSecurityPage />} />
+        <Route path="privacy" element={<AdminPrivacyPage />} />
+        <Route path="settings" element={<AdminSettingsPage />} />
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />

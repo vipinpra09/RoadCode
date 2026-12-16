@@ -8,6 +8,24 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum ModerationStatus {
+  NONE
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  REPORTED
+}
+
 enum Difficulty {
   BEGINNER
   INTERMEDIATE
@@ -68,13 +86,18 @@ enum ExternalPlatform {
 }
 
 model User {
-  id            String   @id @default(uuid()) @db.Uuid
-  name          String   @default("") @db.VarChar(80)
-  username      String   @db.VarChar(20)
-  usernameLower String   @unique @db.VarChar(20)
-  passwordHash  String
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id              String        @id @default(uuid()) @db.Uuid
+  name            String        @default("") @db.VarChar(80)
+  username        String        @db.VarChar(20)
+  usernameLower   String        @unique @db.VarChar(20)
+  passwordHash    String
+  role            UserRole      @default(USER)
+  status          AccountStatus @default(ACTIVE)
+  lastActiveAt    DateTime?
+  suspendedAt     DateTime?
+  suspendedReason String        @default("")
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
   sessions      Session[]
   recoveryCodes RecoveryCode[]
@@ -91,8 +114,11 @@ model User {
   consentRecords   ConsentRecord[]
   dataNominee      DataNominee?
   grievanceTickets GrievanceTicket[]
+  auditLogs        AdminAuditLog[]
+  aiUsageLogs      AIUsageLog[]
 
   @@index([createdAt])
+  @@index([role, status])
 }
 
 model Session {
@@ -152,8 +178,14 @@ model Roadmap {
   targetDurationDays   Int?
   targetCompletionDate DateTime?
   dailyStudyMinutes    Int?
-  visibility           Visibility    @default(PRIVATE)
-  status               RoadmapStatus @default(ACTIVE)
+  visibility           Visibility       @default(PRIVATE)
+  status               RoadmapStatus    @default(ACTIVE)
+  isFeatured           Boolean          @default(false)
+  moderationStatus     ModerationStatus @default(NONE)
+  moderationReason     String           @default("")
+  moderatedAt          DateTime?
+  moderatedById        String?          @db.Uuid
+  clonedFromId         String?          @db.Uuid
   graphData            Json?
   lastActivityAt       DateTime      @default(now())
   createdAt            DateTime      @default(now())
@@ -171,6 +203,8 @@ model Roadmap {
   @@index([userId])
   @@index([visibility, status])
   @@index([category])
+  @@index([moderationStatus])
+  @@index([clonedFromId])
 }
 
 model Section {
@@ -236,12 +270,16 @@ model Resource {
   title       String       @db.VarChar(200)
   url         String?      @db.VarChar(1000)
   description String       @default("")
-  type        ResourceType @default(OTHER)
-  visibility  Visibility   @default(PRIVATE)
-  notes       String       @default("")
-  verified    Boolean      @default(true)
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  type             ResourceType     @default(OTHER)
+  visibility       Visibility       @default(PRIVATE)
+  notes            String           @default("")
+  verified         Boolean          @default(true)
+  moderationStatus ModerationStatus @default(NONE)
+  moderationReason String           @default("")
+  moderatedAt      DateTime?
+  moderatedById    String?          @db.Uuid
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
 
   user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   roadmap Roadmap? @relation(fields: [roadmapId], references: [id], onDelete: SetNull)
@@ -455,6 +493,8 @@ model GrievanceTicket {
   subject         String    @db.VarChar(160)
   description     String
   status          String    @default("ACKNOWLEDGED") @db.VarChar(32)
+  assignedAdminId String?   @db.Uuid
+  resolutionNotes String    @default("")
   acknowledgedAt  DateTime  @default(now())
   resolutionDueAt DateTime
   resolvedAt      DateTime?
@@ -464,4 +504,52 @@ model GrievanceTicket {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String   @db.VarChar(80)
+  targetType String   @db.VarChar(60)
+  targetId   String?  @db.VarChar(80)
+  metadata   Json     @default("{}")
+  ipAddress  String?  @db.VarChar(100)
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+  @@index([createdAt])
+}
+
+model AIUsageLog {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String?  @db.Uuid
+  feature          String   @db.VarChar(60)
+  provider         String   @default("google-gemini") @db.VarChar(40)
+  model            String   @db.VarChar(80)
+  success          Boolean
+  latencyMs        Int      @default(0)
+  promptTokens     Int?
+  completionTokens Int?
+  totalTokens      Int?
+  errorCode        String?  @db.VarChar(80)
+  errorMessage     String?  @db.VarChar(500)
+  createdAt        DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([feature, createdAt])
+  @@index([success, createdAt])
+  @@index([userId, createdAt])
+}
+
+model PlatformSetting {
+  key         String   @id @db.VarChar(80)
+  value       Json
+  updatedById String?  @db.Uuid
+  updatedAt   DateTime @updatedAt
 }

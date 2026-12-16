@@ -17,6 +17,7 @@ import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import { AppError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { calculateRoadmapProgress } from '../utils/progress.js';
+import { getPlatformSettings } from './admin/settings.service.js';
 
 export async function listRoadmaps(
   userId: string,
@@ -182,6 +183,17 @@ export async function assertRoadmapLimitNotReached(userId: string): Promise<void
 
 export async function createRoadmap(userId: string, input: CreateRoadmapInput) {
   await assertRoadmapLimitNotReached(userId);
+  const { settings } = await getPlatformSettings();
+  if (input.visibility === 'PUBLIC' && !settings.allowPublicRoadmapSubmissions) {
+    throw new ForbiddenError(
+      'Public roadmap submissions are currently disabled by an administrator.',
+      'PUBLIC_SUBMISSIONS_DISABLED',
+    );
+  }
+  const moderationStatus =
+    input.visibility === 'PUBLIC' && settings.requireModerationForPublicRoadmaps
+      ? 'PENDING_REVIEW'
+      : 'NONE';
 
   const roadmap = await prisma.roadmap.create({
     data: {
@@ -197,6 +209,7 @@ export async function createRoadmap(userId: string, input: CreateRoadmapInput) {
       dailyStudyMinutes: input.dailyStudyMinutes ?? null,
       visibility: input.visibility,
       status: input.status,
+      moderationStatus,
     },
     include: {
       sections: true,
@@ -305,6 +318,7 @@ export async function clonePublicRoadmap(roadmapId: string, userId: string) {
           dailyStudyMinutes: source.dailyStudyMinutes,
           visibility: 'PRIVATE',
           status: 'ACTIVE',
+          clonedFromId: source.id,
         },
       });
 

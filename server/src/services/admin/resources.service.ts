@@ -1,0 +1,195 @@
+import type { Prisma } from '@prisma/client';
+import { prisma } from '../../db/prisma.js';
+import { NotFoundError } from '../../utils/errors.js';
+import { recordAdminAuditLog } from './audit.service.js';
+
+export async function listAdminResources(opts: {
+  page?: number;
+  limit?: number;
+  search?: string;
+  type?: string;
+  visibility?: string;
+  moderationStatus?: string;
+}) {
+  const page = Math.max(1, opts.page || 1);
+  const limit = Math.min(100, Math.max(1, opts.limit || 20));
+  const skip = (page - 1) * limit;
+
+  const where: Prisma.ResourceWhereInput = {};
+  if (opts.visibility === 'PUBLIC' || opts.visibility === 'PRIVATE') {
+    where.visibility = opts.visibility;
+  }
+  if (
+    opts.type &&
+    ['DOCUMENTATION', 'YOUTUBE', 'COURSE', 'ARTICLE', 'GITHUB', 'BOOK', 'OTHER'].includes(opts.type)
+  ) {
+    where.type = opts.type as Prisma.EnumResourceTypeFilter;
+  }
+  if (
+    opts.moderationStatus &&
+    ['NONE', 'PENDING_REVIEW', 'APPROVED', 'REJECTED', 'REPORTED'].includes(opts.moderationStatus)
+  ) {
+    where.moderationStatus = opts.moderationStatus as Prisma.EnumModerationStatusFilter;
+  }
+  if (opts.search?.trim()) {
+    const q = opts.search.trim();
+    where.OR = [
+      { title: { contains: q, mode: 'insensitive' } },
+      { url: { contains: q, mode: 'insensitive' } },
+      { user: { username: { contains: q, mode: 'insensitive' } } },
+    ];
+  }
+
+  const [total, items] = await Promise.all([
+    prisma.resource.count({ where }),
+    prisma.resource.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        user: { select: { id: true, username: true } },
+        roadmap: { select: { id: true, title: true } },
+      },
+    }),
+  ]);
+
+  return {
+    items,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    },
+  };
+}
+
+export async function moderateAdminResource(
+  resourceId: string,
+  input: {
+    moderationStatus?: 'NONE' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED' | 'REPORTED';
+    moderationReason?: string;
+    visibility?: 'PUBLIC' | 'PRIVATE';
+    verified?: boolean;
+  },
+  actorId: string,
+  ipAddress?: string,
+) {
+  const existing = await prisma.resource.findUnique({
+    where: { id: resourceId },
+    select: { id: true, title: true, visibility: true, moderationStatus: true },
+  });
+  if (!existing) throw new NotFoundError('Resource not found');
+
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.resource.update({
+      where: { id: resourceId },
+      data: {
+        ...(input.moderationStatus !== undefined
+          ? {
+              moderationStatus: input.moderationStatus,
+              moderatedAt: new Date(),
+              moderatedById: actorId,
+            }
+          : {}),
+        ...(input.moderationReason !== undefined
+          ? { moderationReason: input.moderationReason }
+          : {}),
+        ...(input.visibility !== undefined ? { visibility: input.visibility } : {}),
+        ...(input.verified !== undefined ? { verified: input.verified } : {}),
+      },
+    });
+
+    await recordAdminAuditLog(
+      {
+        actorId,
+        action: 'RESOURCE_MODERATED',
+        targetType: 'Resource',
+        targetId: resourceId,
+        metadata: { title: existing.title, changes: input },
+        ipAddress: ipAddress ?? null,
+      },
+      tx,
+    );
+
+    return updated;
+  });
+}
+
+export async function updateAdminResource(
+  resourceId: string,
+  input: {
+    title?: string;
+    url?: string | null;
+    description?: string;
+    type?: 'DOCUMENTATION' | 'YOUTUBE' | 'COURSE' | 'ARTICLE' | 'GITHUB' | 'BOOK' | 'OTHER';
+    visibility?: 'PUBLIC' | 'PRIVATE';
+    verified?: boolean;
+  },
+  actorId: string,
+  ipAddress?: string,
+) {
+  const existing = await prisma.resource.findUnique({
+    where: { id: resourceId },
+    select: { id: true, title: true },
+  });
+  if (!existing) throw new NotFoundError('Resource not found');
+
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.resource.update({
+      where: { id: resourceId },
+      data: {
+        ...(input.title !== undefined ? { title: input.title } : {}),
+        ...(input.url !== undefined ? { url: input.url } : {}),
+        ...(input.description !== undefined ? { description: input.description } : {}),
+        ...(input.type !== undefined ? { type: input.type } : {}),
+        ...(input.visibility !== undefined ? { visibility: input.visibility } : {}),
+        ...(input.verified !== undefined ? { verified: input.verified } : {}),
+      },
+    });
+
+    await recordAdminAuditLog(
+      {
+        actorId,
+        action: 'RESOURCE_UPDATED',
+        targetType: 'Resource',
+        targetId: resourceId,
+        metadata: { title: existing.title, changes: input },
+        ipAddress: ipAddress ?? null,
+      },
+      tx,
+    );
+
+    return updated;
+  });
+}
+
+export async function deleteAdminResource(
+  resourceId: string,
+  actorId: string,
+  ipAddress?: string,
+) {
+  const existing = await prisma.resource.findUnique({
+    where: { id: resourceId },
+    select: { id: true, title: true },
+  });
+  if (!existing) throw new NotFoundError('Resource not found');
+
+  await prisma.$transaction(async (tx) => {
+    await recordAdminAuditLog(
+      {
+        actorId,
+        action: 'RESOURCE_DELETED',
+        targetType: 'Resource',
+        targetId: resourceId,
+        metadata: { title: existing.title },
+        ipAddress: ipAddress ?? null,
+      },
+      tx,
+    );
+    await tx.resource.delete({ where: { id: resourceId } });
+  });
+
+  return { deleted: true, id: resourceId };
+}

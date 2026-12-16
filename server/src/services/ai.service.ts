@@ -26,6 +26,7 @@ import {
   getAnalyticsRoadmaps,
 } from './analytics.service.js';
 import { assertRoadmapLimitNotReached } from './roadmap.service.js';
+import { getPlatformSettings } from './admin/settings.service.js';
 
 interface CacheEntry<T> {
   value: T;
@@ -273,13 +274,59 @@ function sleepWithJitter(attempt: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, baseMs + jitterMs));
 }
 
+async function recordAiUsageLog(entry: {
+  userId?: string | null;
+  feature: string;
+  model: string;
+  success: boolean;
+  latencyMs: number;
+  promptTokens?: number | null;
+  completionTokens?: number | null;
+  totalTokens?: number | null;
+  errorCode?: string | null;
+  errorMessage?: string | null;
+}): Promise<void> {
+  const aiUsageModel = (prisma as unknown as { aIUsageLog?: typeof prisma.aIUsageLog }).aIUsageLog;
+  if (!aiUsageModel || typeof aiUsageModel.create !== 'function') return;
+  try {
+    await aiUsageModel.create({
+      data: {
+        id: crypto.randomUUID(),
+        userId: entry.userId ?? null,
+        feature: entry.feature.slice(0, 60),
+        provider: 'google-gemini',
+        model: entry.model.slice(0, 80),
+        success: entry.success,
+        latencyMs: Math.max(0, Math.round(entry.latencyMs)),
+        promptTokens: entry.promptTokens ?? null,
+        completionTokens: entry.completionTokens ?? null,
+        totalTokens: entry.totalTokens ?? null,
+        errorCode: entry.errorCode ? entry.errorCode.slice(0, 80) : null,
+        errorMessage: entry.errorMessage ? entry.errorMessage.slice(0, 500) : null,
+      },
+    });
+  } catch {
+    // Non-blocking instrumentation
+  }
+}
+
 export async function callGemini(opts: {
   systemInstruction: string;
   userPrompt: string;
   expectJson: boolean;
   temperature?: number;
   model?: string;
+  userId?: string;
+  feature?: string;
 }): Promise<string> {
+  const { settings: platformSettings } = await getPlatformSettings();
+  if (!platformSettings.aiAssistantEnabled) {
+    throw new ServiceUnavailableError(
+      'Zuno AI is temporarily disabled by an administrator.',
+      'AI_DISABLED_BY_ADMIN',
+    );
+  }
+  const featureName = opts.feature || 'ai_assistant';
   const apiKey = ensureGeminiConfigured();
   const primaryModel = resolveModel(opts.model);
   const allowed = env.geminiModels.length > 0 ? env.geminiModels : [env.geminiModel];
@@ -348,6 +395,15 @@ export async function callGemini(opts: {
 
       if (!response.ok) {
         if (response.status === 401 || response.status === 403) {
+          await recordAiUsageLog({
+            userId: opts.userId,
+            feature: featureName,
+            model: activeModel,
+            success: false,
+            latencyMs: Date.now() - startedAt,
+            errorCode: 'AI_AUTH_FAILED',
+            errorMessage: `Provider returned status ${response.status}`,
+          });
           throw new ServiceUnavailableError(
             'Gemini API key was rejected by the provider. Verify GEMINI_API_KEY in server configuration.',
             'AI_AUTH_FAILED',
@@ -413,11 +469,29 @@ export async function callGemini(opts: {
       }
 
       const latencyMs = Date.now() - startedAt;
+      const actualPromptTokens = json.usageMetadata?.promptTokenCount ?? null;
+      const actualCompletionTokens = json.usageMetadata?.candidatesTokenCount ?? null;
+      const actualTotalTokens =
+        actualPromptTokens !== null && actualCompletionTokens !== null
+          ? actualPromptTokens + actualCompletionTokens
+          : null;
+
+      await recordAiUsageLog({
+        userId: opts.userId,
+        feature: featureName,
+        model: activeModel,
+        success: true,
+        latencyMs,
+        promptTokens: actualPromptTokens,
+        completionTokens: actualCompletionTokens,
+        totalTokens: actualTotalTokens,
+      });
+
       const inputTokens =
-        json.usageMetadata?.promptTokenCount ??
+        actualPromptTokens ??
         Math.ceil((safeSystemInstruction.length + safeUserPrompt.length) / 4);
       const outputTokens =
-        json.usageMetadata?.candidatesTokenCount ?? Math.ceil(text.length / 4);
+        actualCompletionTokens ?? Math.ceil(text.length / 4);
       const estimatedCostUsd = Number(
         ((inputTokens * 0.075 + outputTokens * 0.3) / 1_000_000).toFixed(6),
       );
@@ -439,13 +513,24 @@ export async function callGemini(opts: {
     }
   }
 
-  throw (
+  const finalError =
     lastError ??
     new ServiceUnavailableError(
       'All configured Gemini AI models failed to respond. Please try again shortly.',
       'AI_PROVIDER_ERROR',
-    )
-  );
+    );
+
+  await recordAiUsageLog({
+    userId: opts.userId,
+    feature: featureName,
+    model: primaryModel,
+    success: false,
+    latencyMs: 0,
+    errorCode: finalError.code,
+    errorMessage: finalError.message,
+  });
+
+  throw finalError;
 }
 
 export async function callGeminiStructured<T>(
@@ -455,11 +540,14 @@ export async function callGeminiStructured<T>(
     userPrompt: string;
     temperature?: number;
     model?: string;
+    userId?: string;
+    feature?: string;
   },
 ): Promise<T> {
   const raw = await callGemini({
     ...opts,
     expectJson: true,
+    feature: opts.feature || 'ai_structured_generation',
   });
 
   let parsedJson: unknown;
@@ -1240,6 +1328,8 @@ ${roadmapContext}${learnerProfileContext ? `\n${learnerProfileContext}` : ''}`;
     expectJson: false,
     temperature: 0.5,
     model,
+    userId,
+    feature: 'ai_learning_mentor',
   });
 
   if (!conversation) {

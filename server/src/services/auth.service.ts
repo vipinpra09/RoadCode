@@ -9,6 +9,7 @@ import {
   verifySecretArgon2id,
 } from '../utils/crypto.js';
 import { ConflictError, ForbiddenError, UnauthorizedError } from '../utils/errors.js';
+import { recordAdminAuditLog } from './admin/audit.service.js';
 import { verifyParentalConsentToken } from './privacy.service.js';
 
 // Lazily precomputed dummy Argon2id hash to mitigate username-enumeration timing attacks
@@ -24,6 +25,8 @@ function toAuthUser(user: {
   id: string;
   name?: string | null;
   username: string;
+  role?: 'USER' | 'ADMIN' | null;
+  status?: 'ACTIVE' | 'SUSPENDED' | null;
   createdAt: Date;
   updatedAt: Date;
 }): AuthUser {
@@ -31,6 +34,8 @@ function toAuthUser(user: {
     id: user.id,
     name: user.name ?? '',
     username: user.username,
+    role: user.role ?? 'USER',
+    status: user.status ?? 'ACTIVE',
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),
   };
@@ -102,11 +107,16 @@ export async function registerUser(input: {
         username,
         usernameLower,
         passwordHash,
+        role: 'USER',
+        status: 'ACTIVE',
+        lastActiveAt: new Date(),
       },
       select: {
         id: true,
         name: true,
         username: true,
+        role: true,
+        status: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -188,6 +198,8 @@ export async function loginUser(input: {
       name: true,
       username: true,
       passwordHash: true,
+      role: true,
+      status: true,
       createdAt: true,
       updatedAt: true,
     },
@@ -198,6 +210,13 @@ export async function loginUser(input: {
 
   if (!user || !isValid) {
     throw new UnauthorizedError('Invalid username or password');
+  }
+
+  if (user.status === 'SUSPENDED') {
+    throw new ForbiddenError(
+      'This account has been suspended by an administrator.',
+      'ACCOUNT_SUSPENDED',
+    );
   }
 
   const rawToken = generateOpaqueToken(32);
@@ -216,6 +235,24 @@ export async function loginUser(input: {
     },
   });
 
+  await prisma.user
+    .update({
+      where: { id: user.id },
+      data: { lastActiveAt: new Date() },
+    })
+    .catch(() => {});
+
+  if (user.role === 'ADMIN') {
+    await recordAdminAuditLog({
+      actorId: user.id,
+      action: 'ADMIN_LOGIN',
+      targetType: 'User',
+      targetId: user.id,
+      metadata: { username: user.username },
+      ipAddress: input.ipAddress ?? null,
+    });
+  }
+
   return {
     user: toAuthUser(user),
     rawToken,
@@ -224,11 +261,24 @@ export async function loginUser(input: {
   };
 }
 
-export async function logoutSession(sessionId: string): Promise<void> {
+export async function logoutSession(
+  sessionId: string,
+  meta?: { actorId?: string; role?: 'USER' | 'ADMIN'; ipAddress?: string | null },
+): Promise<void> {
   await prisma.session.update({
     where: { id: sessionId },
     data: { revokedAt: new Date() },
   });
+
+  if (meta?.role === 'ADMIN' && meta.actorId) {
+    await recordAdminAuditLog({
+      actorId: meta.actorId,
+      action: 'ADMIN_LOGOUT',
+      targetType: 'User',
+      targetId: meta.actorId,
+      ipAddress: meta.ipAddress ?? null,
+    });
+  }
 }
 
 export async function changePassword(input: {

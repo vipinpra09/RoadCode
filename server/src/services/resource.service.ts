@@ -2,6 +2,7 @@ import type { CreateResourceInput, UpdateResourceInput } from '@zuno/shared';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import { AppError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+import { getPlatformSettings } from './admin/settings.service.js';
 import { CURATED_PUBLIC_RESOURCES } from './curated-resources.js';
 
 export async function listResources(
@@ -74,6 +75,13 @@ export async function listResources(
 }
 
 export async function createResource(userId: string, input: CreateResourceInput) {
+  const { settings } = await getPlatformSettings();
+  if (!settings.allowResourceSubmissions) {
+    throw new ForbiddenError(
+      'Resource submissions are currently disabled by an administrator.',
+      'RESOURCE_SUBMISSIONS_DISABLED',
+    );
+  }
   const existingCount = await prisma.resource.count({ where: { userId } });
   if (existingCount >= env.maxResourcesPerUser) {
     throw new AppError(

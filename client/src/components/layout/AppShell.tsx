@@ -15,6 +15,7 @@ import {
   Search,
   Send,
   Settings,
+  ShieldCheck,
   Sparkles,
   Sun,
   User,
@@ -190,6 +191,17 @@ export function AppShell() {
               </NavLink>
             );
           })}
+          {user?.role === 'ADMIN' && (
+            <NavLink
+              to="/admin"
+              onClick={() => setMobileOpen(false)}
+              className="mt-2 flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50/80 px-3 py-2.5 text-sm font-semibold text-blue-700 transition hover:bg-blue-100 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300"
+              title={collapsed && !isMobile ? 'Admin Console' : undefined}
+            >
+              <ShieldCheck className="h-4.5 w-4.5 shrink-0" />
+              {(!collapsed || isMobile) && <span>Admin Console</span>}
+            </NavLink>
+          )}
         </nav>
       </div>
 

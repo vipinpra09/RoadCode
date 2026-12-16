@@ -1,0 +1,55 @@
+import { moderateRoadmapSchema } from '@zuno/shared';
+import { Router } from 'express';
+import type { AuthenticatedRequest } from '../../middleware/auth.js';
+import { paramUuid, validateBody } from '../../middleware/validate.js';
+import {
+  getAdminRoadmapDetail,
+  listAdminRoadmaps,
+  moderateAdminRoadmap,
+} from '../../services/admin/roadmaps.service.js';
+
+export const adminRoadmapsRouter = Router();
+
+adminRoadmapsRouter.get('/', async (req, res, next) => {
+  try {
+    const data = await listAdminRoadmaps({
+      page: req.query.page ? Number(req.query.page) : 1,
+      limit: req.query.limit ? Number(req.query.limit) : 20,
+      search: typeof req.query.search === 'string' ? req.query.search : undefined,
+      visibility: typeof req.query.visibility === 'string' ? req.query.visibility : undefined,
+      moderationStatus:
+        typeof req.query.moderationStatus === 'string' ? req.query.moderationStatus : undefined,
+      category: typeof req.query.category === 'string' ? req.query.category : undefined,
+    });
+    res.json({ success: true, data });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRoadmapsRouter.get('/:id', async (req, res, next) => {
+  try {
+    const data = await getAdminRoadmapDetail(paramUuid(req.params.id));
+    res.json({ success: true, data });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRoadmapsRouter.patch(
+  '/:id/moderation',
+  validateBody(moderateRoadmapSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const data = await moderateAdminRoadmap(
+        paramUuid(req.params.id),
+        req.body,
+        req.user!.id,
+        req.ip,
+      );
+      res.json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  },
+);

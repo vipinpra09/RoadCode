@@ -8,6 +8,7 @@ import { ensureRemediationSchema } from './db/prisma.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { globalRateLimiter } from './middleware/rateLimit.js';
 import { livenessHandler, readinessHandler } from './routes/health.routes.js';
+import { adminRouter } from './routes/admin/index.js';
 import { apiV1Router } from './routes/index.js';
 
 export function createApp() {
@@ -107,6 +108,14 @@ export function createApp() {
   });
 
   app.use('/api/v1', apiV1Router);
+  app.use('/api/admin', async (_req, _res, next) => {
+    try {
+      await ensureRemediationSchema();
+    } catch {
+      // Handled downstream if DB is unavailable
+    }
+    next();
+  }, adminRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

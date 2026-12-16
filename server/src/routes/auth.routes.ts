@@ -132,7 +132,11 @@ authRouter.post(
   async (req: AuthenticatedRequest, res, next) => {
     try {
       if (req.sessionRecord) {
-        await logoutSession(req.sessionRecord.id);
+        await logoutSession(req.sessionRecord.id, {
+          actorId: req.user?.id,
+          role: req.user?.role,
+          ipAddress: req.ip,
+        });
       }
       clearAuthCookies(res);
       res.json({ success: true, data: { message: 'Logged out successfully' } });
@@ -160,6 +164,8 @@ authRouter.get('/me', requireAuth, (req: AuthenticatedRequest, res) => {
         id: req.user!.id,
         name: req.user!.name ?? '',
         username: req.user!.username,
+        role: req.user!.role ?? 'USER',
+        status: req.user!.status ?? 'ACTIVE',
         createdAt: req.user!.createdAt.toISOString(),
         updatedAt: req.user!.updatedAt.toISOString(),
       },
