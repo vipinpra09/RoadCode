@@ -252,8 +252,14 @@ function ensureGeminiConfigured(): string {
 
 function extractJsonText(rawText: string): string {
   const trimmed = rawText.trim();
-  if (trimmed.startsWith('```')) {
-    return trimmed.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  if (fenced?.[1]) {
+    return fenced[1].trim();
+  }
+  const firstBrace = trimmed.indexOf('{');
+  const lastBrace = trimmed.lastIndexOf('}');
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    return trimmed.slice(firstBrace, lastBrace + 1);
   }
   return trimmed;
 }
@@ -1175,6 +1181,38 @@ ${rm.sections
     roadmapContext = `User Learning Snapshot: ${overview.totalRoadmaps} roadmaps, ${overview.completedTopics}/${overview.totalTopics} topics completed (${overview.overallPercentage}%), ${overview.totalLearningHours}h studied, ${overview.currentStreakDays}-day streak.`;
   }
 
+  const [prefs, recentAttempts] = await Promise.all([
+    prisma.userPreferences.findUnique({
+      where: { userId },
+      select: {
+        dailyGoalMinutes: true,
+        preferredDifficulty: true,
+        learningStyle: true,
+      },
+    }),
+    prisma.quizAttempt.findMany({
+      where: { userId },
+      orderBy: { completedAt: 'desc' },
+      take: 3,
+      select: { weakAreas: true },
+    }),
+  ]);
+
+  const recentWeakAreas = Array.from(
+    new Set(recentAttempts.flatMap((a) => a.weakAreas || [])),
+  ).slice(0, 6);
+
+  const learnerProfileContext = [
+    prefs
+      ? `Learner Profile: preferred difficulty ${prefs.preferredDifficulty}, daily goal ${prefs.dailyGoalMinutes} mins/day, learning style "${prefs.learningStyle}".`
+      : null,
+    recentWeakAreas.length > 0
+      ? `Recent Quiz Weak Areas: ${recentWeakAreas.join(', ')}.`
+      : null,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
   const quota = await consumeAiQuota(userId);
 
   const historyText = conversation?.messages
@@ -1183,10 +1221,14 @@ ${rm.sections
 
   const systemInstruction = `You are Zuno AI, an intelligent, concise, supportive learning mentor inside the ZUNO platform.
 Help the learner understand concepts, decide what to study next, debug misconceptions, and stay consistent.
-Use clear markdown formatting and practical examples. Never fabricate study metrics or URLs.
+Response guidelines:
+- Tailor explanations to the learner's profile, active roadmap, and recent weak areas when relevant.
+- Structure longer answers with clear markdown headings, bullet points, and runnable/concrete examples in fenced code blocks.
+- End conceptual or planning answers with a brief, actionable **Next Step** aligned with their current progress.
+- Never fabricate study metrics, quiz scores, or URLs.
 
 Context:
-${roadmapContext}`;
+${roadmapContext}${learnerProfileContext ? `\n${learnerProfileContext}` : ''}`;
 
   const userPrompt = historyText
     ? `Conversation so far:\n${historyText}\n\nUSER: ${input.message}`

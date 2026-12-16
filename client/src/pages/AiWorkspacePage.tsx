@@ -7,6 +7,7 @@ import {
   BookOpen,
   CalendarClock,
   CheckCircle2,
+  Copy,
   ExternalLink,
   MessageSquare,
   Search,
@@ -26,6 +27,7 @@ import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Input, Label, Select, Textarea } from '../components/ui/input';
+import { MarkdownRenderer } from '../components/ui/markdown-renderer';
 import { Skeleton } from '../components/ui/skeleton';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
@@ -1692,13 +1694,36 @@ export function AiWorkspacePage() {
                     <div
                       key={m.id}
                       className={cn(
-                        'rounded-2xl px-4 py-3 text-sm whitespace-pre-wrap leading-relaxed',
+                        'rounded-2xl px-4 py-3 text-sm leading-relaxed',
                         m.role === 'USER'
-                          ? 'ml-12 bg-blue-600 text-white'
+                          ? 'ml-12 whitespace-pre-wrap bg-blue-600 text-white'
                           : 'mr-12 border border-slate-200 bg-slate-50 text-navy-900 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100',
                       )}
                     >
-                      {m.content}
+                      {m.role === 'ASSISTANT' ? (
+                        <div className="space-y-2">
+                          <MarkdownRenderer content={m.content} />
+                          <div className="flex justify-end border-t border-slate-200/70 pt-1.5 dark:border-slate-700/70">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  await navigator.clipboard.writeText(m.content);
+                                  toast({ title: 'Response copied to clipboard' });
+                                } catch {
+                                  // Clipboard unavailable
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium text-slate-500 transition hover:bg-slate-200/60 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100"
+                            >
+                              <Copy className="h-3 w-3" />
+                              Copy
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        m.content
+                      )}
                     </div>
                   ))
                 )}
