@@ -119,7 +119,25 @@ async function assertAiConsentGranted(userId: string): Promise<void> {
   }
 }
 
-async function consumeAiQuota(userId: string): Promise<{ remaining: number; limit: number }> {
+async function isAdminUser(userId: string): Promise<boolean> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true },
+  });
+  return user?.role === 'ADMIN';
+}
+
+async function consumeAiQuota(
+  userId: string,
+): Promise<{ remaining: number | null; limit: number | null; unlimited: boolean }> {
+  if (await isAdminUser(userId)) {
+    return {
+      remaining: null,
+      limit: null,
+      unlimited: true,
+    };
+  }
+
   const now = new Date();
   const limit = env.aiDailyRequestLimit;
   const windowBoundary = new Date(now.getTime() - QUOTA_WINDOW_MS);
@@ -149,6 +167,7 @@ async function consumeAiQuota(userId: string): Promise<{ remaining: number; limi
     return {
       remaining: Math.max(0, limit - 1),
       limit,
+      unlimited: false,
     };
   }
 
@@ -179,12 +198,17 @@ async function consumeAiQuota(userId: string): Promise<{ remaining: number; limi
   return {
     remaining: Math.max(0, limit - used),
     limit,
+    unlimited: false,
   };
 }
 
 async function consumeTinyfishQuota(
   userId: string,
-): Promise<{ remaining: number; limit: number }> {
+): Promise<{ remaining: number | null; limit: number | null; unlimited: boolean }> {
+  if (await isAdminUser(userId)) {
+    return { remaining: null, limit: null, unlimited: true };
+  }
+
   const now = new Date();
   const limit = env.tinyfishUserLimit;
   const windowBoundary = new Date(now.getTime() - QUOTA_WINDOW_MS);
@@ -211,7 +235,7 @@ async function consumeTinyfishQuota(
   });
 
   if (resetRes.count === 1) {
-    return { remaining: Math.max(0, limit - 1), limit };
+    return { remaining: Math.max(0, limit - 1), limit, unlimited: false };
   }
 
   const incRes = await prisma.userPreferences.updateMany({
@@ -238,7 +262,7 @@ async function consumeTinyfishQuota(
     select: { tinyfishRequestsUsed: true },
   });
   const used = updated?.tinyfishRequestsUsed ?? limit;
-  return { remaining: Math.max(0, limit - used), limit };
+  return { remaining: Math.max(0, limit - used), limit, unlimited: false };
 }
 
 function ensureGeminiConfigured(): string {
@@ -579,6 +603,7 @@ export async function getAiStatus(userId: string) {
   const allowed = env.geminiModels.length > 0 ? env.geminiModels : [env.geminiModel];
   const defaultModel = allowed.includes(env.geminiModel) ? env.geminiModel : allowed[0];
 
+  const isAdmin = await isAdminUser(userId);
   const now = new Date();
   const prefs = await prisma.userPreferences.findUnique({
     where: { userId },
@@ -608,17 +633,19 @@ export async function getAiStatus(userId: string) {
       id,
       label: formatModelLabel(id),
     })),
-    dailyLimit: env.aiDailyRequestLimit,
+    dailyLimit: isAdmin ? null : env.aiDailyRequestLimit,
     usedToday,
-    remainingToday: Math.max(0, env.aiDailyRequestLimit - usedToday),
+    remainingToday: isAdmin ? null : Math.max(0, env.aiDailyRequestLimit - usedToday),
+    unlimited: isAdmin,
     windowMinutes: 60,
     maxOutputTokens: env.aiMaxOutputTokens,
     tinyfish: {
       configured: Boolean(env.tinyfishApiKey && env.tinyfishApiKey.trim()),
       model: 'TinyFish Web Search',
-      limit: env.tinyfishUserLimit,
+      limit: isAdmin ? null : env.tinyfishUserLimit,
       used: tinyfishUsed,
-      remaining: Math.max(0, env.tinyfishUserLimit - tinyfishUsed),
+      remaining: isAdmin ? null : Math.max(0, env.tinyfishUserLimit - tinyfishUsed),
+      unlimited: isAdmin,
       windowMinutes: 60,
     },
   };

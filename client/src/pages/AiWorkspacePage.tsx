@@ -123,15 +123,17 @@ export function AiWorkspacePage() {
         configured: boolean;
         model: string;
         availableModels: Array<{ id: string; label: string }>;
-        dailyLimit: number;
+        dailyLimit: number | null;
         usedToday: number;
-        remainingToday: number;
+        remainingToday: number | null;
+        unlimited?: boolean;
         tinyfish?: {
           configured: boolean;
           model: string;
-          limit: number;
+          limit: number | null;
           used: number;
-          remaining: number;
+          remaining: number | null;
+          unlimited?: boolean;
         };
       }>('/ai/status'),
   });
@@ -653,18 +655,24 @@ export function AiWorkspacePage() {
   });
 
   const aiConfigured = statusQuery.data?.configured ?? true;
+  const aiUnlimited = Boolean(statusQuery.data?.unlimited);
   const usedToday = statusQuery.data?.usedToday ?? 0;
   const dailyLimit = statusQuery.data?.dailyLimit ?? 5;
   const remainingToday = statusQuery.data?.remainingToday ?? dailyLimit;
-  const quotaPct = Math.min(100, Math.round((usedToday / Math.max(1, dailyLimit)) * 100));
+  const quotaPct = aiUnlimited
+    ? 0
+    : Math.min(100, Math.round((usedToday / Math.max(1, dailyLimit)) * 100));
 
   const isResourceTab = activeTab === 'resources';
   const tfStatus = statusQuery.data?.tinyfish;
   const tfConfigured = tfStatus?.configured ?? false;
+  const tfUnlimited = Boolean(tfStatus?.unlimited ?? aiUnlimited);
   const tfLimit = tfStatus?.limit ?? 5;
   const tfUsed = tfStatus?.used ?? 0;
   const tfRemaining = tfStatus?.remaining ?? tfLimit;
-  const tfPct = Math.min(100, Math.round((tfUsed / Math.max(1, tfLimit)) * 100));
+  const tfPct = tfUnlimited
+    ? 0
+    : Math.min(100, Math.round((tfUsed / Math.max(1, tfLimit)) * 100));
 
   return (
     <div className="space-y-6">
@@ -713,12 +721,12 @@ export function AiWorkspacePage() {
                       variant={
                         !tfConfigured
                           ? 'amber'
-                          : tfRemaining === 0
+                          : !tfUnlimited && tfRemaining === 0
                             ? 'red'
                             : 'green'
                       }
                     >
-                      {tfRemaining} / {tfLimit} left / hr
+                      {tfUnlimited ? 'Unlimited' : `${tfRemaining} / ${tfLimit} left / hr`}
                     </Badge>
                   </div>
 
@@ -737,13 +745,15 @@ export function AiWorkspacePage() {
                       <div
                         className={cn(
                           'h-full rounded-full transition-all duration-300',
-                          tfRemaining === 0 ? 'bg-red-500' : 'bg-emerald-500',
+                          !tfUnlimited && tfRemaining === 0 ? 'bg-red-500' : 'bg-emerald-500',
                         )}
                         style={{ width: `${100 - tfPct}%` }}
                       />
                     </div>
                     <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                      {tfUsed} of {tfLimit} used this hour • Resets every 1 hour
+                      {tfUnlimited
+                        ? 'Unlimited searches • Admin account'
+                        : `${tfUsed} of ${tfLimit} used this hour • Resets every 1 hour`}
                     </p>
                   </div>
                 </>
@@ -757,12 +767,12 @@ export function AiWorkspacePage() {
                       variant={
                         !aiConfigured
                           ? 'amber'
-                          : remainingToday === 0
+                          : !aiUnlimited && remainingToday === 0
                             ? 'red'
                             : 'violet'
                       }
                     >
-                      {remainingToday} / {dailyLimit} left / hr
+                      {aiUnlimited ? 'Unlimited' : `${remainingToday} / ${dailyLimit} left / hr`}
                     </Badge>
                   </div>
 
@@ -784,7 +794,7 @@ export function AiWorkspacePage() {
                       <div
                         className={cn(
                           'h-full rounded-full transition-all duration-300',
-                          remainingToday === 0 ? 'bg-red-500' : 'zuno-gradient-bg',
+                          !aiUnlimited && remainingToday === 0 ? 'bg-red-500' : 'zuno-gradient-bg',
                         )}
                         style={{ width: `${100 - quotaPct}%` }}
                       />

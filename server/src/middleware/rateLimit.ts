@@ -1,5 +1,6 @@
 import rateLimit from 'express-rate-limit';
 import { env } from '../config/env.js';
+import type { AuthenticatedRequest } from './auth.js';
 
 const isTest = env.nodeEnv === 'test';
 
@@ -34,6 +35,7 @@ export const authRateLimiter = rateLimit({
 export const aiRateLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: isTest ? 1000 : 15,
+  skip: (req) => (req as AuthenticatedRequest).user?.role === 'ADMIN',
   standardHeaders: true,
   legacyHeaders: false,
   message: {

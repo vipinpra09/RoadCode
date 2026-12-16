@@ -323,4 +323,58 @@ describe('Zuno AI Structured Output Validation & Quiz Grading', () => {
     expect(successes).toHaveLength(5);
     expect(rateLimited).toHaveLength(3);
   });
+
+  it('removes AI and TinyFish usage limits for ADMIN users', async () => {
+    envObj.geminiApiKey = 'test-gemini-key';
+    envObj.aiDailyRequestLimit = 2;
+    envObj.tinyfishUserLimit = 2;
+
+    const reg = await request(app).post('/api/v1/auth/register').send({
+      username: 'AiAdminUser',
+      password: 'StrongPass123!',
+      confirmPassword: 'StrongPass123!',
+      consentAccepted: true,
+      isAdultConfirmed: true,
+      aiConsent: true,
+    });
+    const adminId = reg.body.data.user.id as string;
+    const cookies = reg.headers['set-cookie'] as unknown as string[];
+    const csrf = reg.body.data.csrfToken as string;
+
+    await mockPrisma.user.update({
+      where: { id: adminId },
+      data: { role: 'ADMIN' },
+    });
+
+    const statusRes = await request(app).get('/api/v1/ai/status').set('Cookie', cookies);
+    expect(statusRes.status).toBe(200);
+    expect(statusRes.body.data.unlimited).toBe(true);
+    expect(statusRes.body.data.dailyLimit).toBeNull();
+    expect(statusRes.body.data.remainingToday).toBeNull();
+    expect(statusRes.body.data.tinyfish.unlimited).toBe(true);
+    expect(statusRes.body.data.tinyfish.limit).toBeNull();
+    expect(statusRes.body.data.tinyfish.remaining).toBeNull();
+
+    let callCount = 0;
+    const fetchMock = vi.fn().mockImplementation(async () => {
+      callCount += 1;
+      return {
+        ok: true,
+        json: async () => ({
+          candidates: [{ content: { parts: [{ text: `Admin reply ${callCount}` }] } }],
+        }),
+      };
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    for (let i = 0; i < 4; i += 1) {
+      const chatRes = await request(app)
+        .post('/api/v1/ai/chat')
+        .set('Cookie', cookies)
+        .set('X-CSRF-Token', csrf)
+        .send({ message: `Admin message ${i}` });
+      expect(chatRes.status).toBe(200);
+      expect(chatRes.body.data.quota.unlimited).toBe(true);
+    }
+  });
 });
