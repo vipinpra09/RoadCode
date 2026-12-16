@@ -11,10 +11,12 @@ import {
   MessageSquare,
   Search,
   Send,
+  ShieldCheck,
   Sparkles,
   Trash2,
   Wand2,
   XCircle,
+  Zap,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -38,14 +40,55 @@ type AiTab =
   | 'mentor'
   | 'resources';
 
-const tabs: Array<{ id: AiTab; label: string; icon: typeof Sparkles }> = [
-  { id: 'generate', label: 'Roadmap Generator', icon: Sparkles },
-  { id: 'improve', label: 'Roadmap Improver', icon: Wand2 },
-  { id: 'analyst', label: 'Progress Analyst', icon: BarChart2 },
-  { id: 'planner', label: 'AI Study Planner', icon: CalendarClock },
-  { id: 'quiz', label: 'Knowledge Tester', icon: BookOpen },
-  { id: 'mentor', label: 'Learning Mentor', icon: MessageSquare },
-  { id: 'resources', label: 'Resource Finder', icon: Search },
+const tabs: Array<{ id: AiTab; label: string; shortDesc: string; icon: typeof Sparkles }> = [
+  { id: 'generate', label: 'Roadmap Generator', shortDesc: 'Prompt to curriculum', icon: Sparkles },
+  { id: 'improve', label: 'Roadmap Improver', shortDesc: 'Upgrade existing paths', icon: Wand2 },
+  { id: 'analyst', label: 'Progress Analyst', shortDesc: 'Real-data insights', icon: BarChart2 },
+  { id: 'planner', label: 'AI Study Planner', shortDesc: 'Weekly schedules', icon: CalendarClock },
+  { id: 'quiz', label: 'Knowledge Tester', shortDesc: 'Adaptive quizzes', icon: BookOpen },
+  { id: 'mentor', label: 'Learning Mentor', shortDesc: 'Context-aware chat', icon: MessageSquare },
+  { id: 'resources', label: 'Resource Finder', shortDesc: 'Verified links', icon: Search },
+];
+
+const GENERATOR_PRESETS = [
+  {
+    label: 'Full-Stack TypeScript',
+    subject: 'Full-Stack Web Development',
+    goal: 'Senior Full-Stack Engineer',
+    tech: 'TypeScript, React, Node.js, PostgreSQL',
+    prompt:
+      'Build a practical Full-Stack TypeScript roadmap covering React, Node.js APIs, PostgreSQL schema design, testing, and production deployment.',
+  },
+  {
+    label: 'System Design',
+    subject: 'Distributed Systems',
+    goal: 'Staff Backend Engineer',
+    tech: 'Redis, Kafka, PostgreSQL, Docker',
+    prompt:
+      'Create a hands-on System Design roadmap from networking and caching to consistent hashing, message queues, and multi-region resilience.',
+  },
+  {
+    label: 'AI & ML Engineer',
+    subject: 'Machine Learning & LLMs',
+    goal: 'Applied AI Engineer',
+    tech: 'Python, PyTorch, RAG, FastAPI',
+    prompt:
+      'Design a complete Applied AI & Machine Learning roadmap from Python foundations and neural networks to LLM evaluation and RAG pipelines.',
+  },
+  {
+    label: 'DSA & Interviews',
+    subject: 'Algorithms & Data Structures',
+    goal: 'FAANG / Product Engineering',
+    tech: 'C++ / Python, LeetCode',
+    prompt:
+      'Create a structured 60-day Data Structures and Algorithms roadmap covering arrays, trees, graphs, dynamic programming, and timed mock rounds.',
+  },
+];
+
+const MENTOR_STARTERS = [
+  'Explain the hardest concept in my active roadmap with a real-world analogy.',
+  'Give me a 30-minute revision plan for today based on my current progress.',
+  'Quiz me with 3 quick conceptual questions on my current topic.',
 ];
 
 export function AiWorkspacePage() {
@@ -551,52 +594,91 @@ export function AiWorkspacePage() {
   });
 
   const aiConfigured = statusQuery.data?.configured ?? true;
+  const usedToday = statusQuery.data?.usedToday ?? 0;
+  const dailyLimit = statusQuery.data?.dailyLimit ?? 5;
+  const remainingToday = statusQuery.data?.remainingToday ?? dailyLimit;
+  const quotaPct = Math.min(100, Math.round((usedToday / Math.max(1, dailyLimit)) * 100));
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h2 className="text-2xl font-bold text-navy-900">Zuno AI Workspace</h2>
-          <p className="text-sm text-slate-500">
-            Generate structured roadmaps, analyze real progress, plan study weeks, and
-            test your mastery.
-          </p>
-        </div>
-        {statusQuery.data && (
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Select
-              value={selectedModel}
-              onChange={(e) => setSelectedModel(e.target.value)}
-              className="h-9 w-52 text-xs font-semibold"
-              aria-label="Select Gemini AI model"
-            >
-              {(statusQuery.data.availableModels || []).map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.label}
-                </option>
-              ))}
-            </Select>
-            <Badge
-              variant={
-                !aiConfigured
-                  ? 'amber'
-                  : statusQuery.data.remainingToday === 0
-                    ? 'red'
-                    : 'violet'
-              }
-            >
-              {statusQuery.data.remainingToday} / {statusQuery.data.dailyLimit} left today
-            </Badge>
+      {/* Studio Command Header */}
+      <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-soft dark:border-slate-800 dark:bg-[#0F172A] sm:p-6">
+        <div className="pointer-events-none absolute inset-0 zuno-studio-grid opacity-60" />
+        <div className="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+                <Sparkles className="h-3 w-3" />
+                Zuno AI Studio
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                <ShieldCheck className="h-3 w-3" />
+                DPDP PII Shield Active
+              </span>
+            </div>
+            <h2 className="text-2xl font-bold text-navy-900 dark:text-white sm:text-3xl">
+              Zuno AI Workspace
+            </h2>
+            <p className="max-w-2xl text-sm text-slate-500 dark:text-slate-400">
+              Generate structured roadmaps, analyze real progress, plan study weeks, and
+              test your mastery—always previewed before saving.
+            </p>
           </div>
-        )}
+
+          {statusQuery.data && (
+            <div className="flex flex-col gap-3 rounded-xl border border-slate-200/80 bg-slate-50/90 p-3.5 dark:border-slate-700/80 dark:bg-[#0B111E] sm:min-w-[290px]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  Active Model
+                </span>
+                <Badge
+                  variant={
+                    !aiConfigured
+                      ? 'amber'
+                      : remainingToday === 0
+                        ? 'red'
+                        : 'violet'
+                  }
+                >
+                  {remainingToday} / {dailyLimit} left today
+                </Badge>
+              </div>
+
+              <Select
+                value={selectedModel}
+                onChange={(e) => setSelectedModel(e.target.value)}
+                className="h-9 w-full text-xs font-semibold"
+                aria-label="Select Gemini AI model"
+              >
+                {(statusQuery.data.availableModels || []).map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label}
+                  </option>
+                ))}
+              </Select>
+
+              <div className="space-y-1">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                  <div
+                    className={cn(
+                      'h-full rounded-full transition-all duration-300',
+                      remainingToday === 0 ? 'bg-red-500' : 'zuno-gradient-bg',
+                    )}
+                    style={{ width: `${100 - quotaPct}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       {!aiConfigured && (
-        <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+        <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
           <div>
             <p className="font-semibold">GEMINI_API_KEY is not configured</p>
-            <p className="mt-0.5 text-xs text-amber-800">
+            <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-300">
               Zuno AI makes server-side Gemini requests and never fabricates AI responses.
               Add a valid <code>GEMINI_API_KEY</code> to your <code>.env</code> file and
               restart the backend server to enable live AI generation.
@@ -605,8 +687,8 @@ export function AiWorkspacePage() {
         </div>
       )}
 
-      {/* Horizontal Tab Bar */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      {/* Studio Tool Switcher */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -616,14 +698,30 @@ export function AiWorkspacePage() {
               type="button"
               onClick={() => selectTab(tab.id)}
               className={cn(
-                'inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all',
+                'group flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-all',
                 active
-                  ? 'border-blue-600 bg-blue-600 text-white shadow-soft'
-                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-navy-900',
+                  ? 'border-blue-600 zuno-gradient-bg text-white shadow-soft'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-[#0F172A] dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800/70',
               )}
             >
-              <Icon className="h-3.5 w-3.5" />
-              <span>{tab.label}</span>
+              <div className="flex w-full items-center justify-between">
+                <Icon
+                  className={cn(
+                    'h-4 w-4',
+                    active ? 'text-white' : 'text-blue-600 dark:text-blue-400',
+                  )}
+                />
+                {active && <span className="h-1.5 w-1.5 rounded-full bg-white/90" />}
+              </div>
+              <span className="text-xs font-bold leading-tight">{tab.label}</span>
+              <span
+                className={cn(
+                  'text-[10px] leading-tight',
+                  active ? 'text-blue-100' : 'text-slate-400 dark:text-slate-400',
+                )}
+              >
+                {tab.shortDesc}
+              </span>
             </button>
           );
         })}
@@ -649,7 +747,32 @@ export function AiWorkspacePage() {
                 className="space-y-4"
               >
                 <div>
-                  <Label htmlFor="ai-prompt">What do you want to learn?</Label>
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <Label htmlFor="ai-prompt" className="mb-0">
+                      What do you want to learn?
+                    </Label>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400">
+                        <Zap className="h-3 w-3 text-amber-500" />
+                        Quick templates:
+                      </span>
+                      {GENERATOR_PRESETS.map((preset) => (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          onClick={() => {
+                            setGenPrompt(preset.prompt);
+                            setGenSubject(preset.subject);
+                            setGenGoal(preset.goal);
+                            setGenTech(preset.tech);
+                          }}
+                          className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-blue-500/60 dark:hover:bg-blue-500/15"
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   <Textarea
                     id="ai-prompt"
                     required
@@ -1410,9 +1533,26 @@ export function AiWorkspacePage() {
             <CardContent className="flex flex-1 flex-col justify-between p-5">
               <div className="flex-1 space-y-4 overflow-y-auto max-h-[400px] pr-1">
                 {!activeConvQuery.data?.messages?.length ? (
-                  <div className="py-12 text-center text-sm text-slate-500">
-                    Start a conversation below—Zuno AI uses your selected roadmap context
-                    to tailor every response.
+                  <div className="flex flex-col items-center justify-center space-y-4 py-10 text-center">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+                      <MessageSquare className="h-5 w-5" />
+                    </div>
+                    <p className="max-w-md text-sm text-slate-500 dark:text-slate-400">
+                      Start a conversation below—Zuno AI uses your selected roadmap context
+                      to tailor every response.
+                    </p>
+                    <div className="flex max-w-lg flex-wrap justify-center gap-2">
+                      {MENTOR_STARTERS.map((starter) => (
+                        <button
+                          key={starter}
+                          type="button"
+                          onClick={() => setChatInput(starter)}
+                          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-blue-400 hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-blue-500/60"
+                        >
+                          {starter}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 ) : (
                   activeConvQuery.data.messages.map((m) => (
@@ -1422,7 +1562,7 @@ export function AiWorkspacePage() {
                         'rounded-2xl px-4 py-3 text-sm whitespace-pre-wrap leading-relaxed',
                         m.role === 'USER'
                           ? 'ml-12 bg-blue-600 text-white'
-                          : 'mr-12 border border-slate-200 bg-slate-50 text-navy-900',
+                          : 'mr-12 border border-slate-200 bg-slate-50 text-navy-900 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100',
                       )}
                     >
                       {m.content}
