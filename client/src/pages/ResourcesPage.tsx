@@ -273,39 +273,43 @@ export function ResourcesPage() {
             return (
               <Card
                 key={item.id}
-                className="flex flex-col justify-between border-[#E6E0D6] bg-white dark:border-slate-800 dark:bg-[#0F172A]"
+                className="flex flex-col border-[#E6E0D6] bg-white dark:border-slate-800 dark:bg-[#0F172A]"
               >
-                <CardContent className="p-5 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <Badge variant="blue">{RESOURCE_TYPE_LABELS[item.type] || item.type}</Badge>
-                    {!item.verified && <Badge variant="amber">Unverified AI</Badge>}
-                  </div>
+                <CardContent className="flex flex-1 flex-col justify-between gap-4 p-5">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge variant="blue">{RESOURCE_TYPE_LABELS[item.type] || item.type}</Badge>
+                      {!item.verified && <Badge variant="amber">Unverified AI</Badge>}
+                    </div>
 
-                  <div>
-                    <h3 className="font-bold text-[#1C1917] dark:text-slate-100 line-clamp-1">
-                      {item.title}
-                    </h3>
-                    {item.roadmap && (
-                      <Link
-                        to={`/roadmaps/${item.roadmap.id}`}
-                        className="mt-0.5 inline-block text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
-                      >
-                        {item.roadmap.title}
-                      </Link>
+                    <div>
+                      <h3 className="font-bold leading-snug text-[#1C1917] dark:text-slate-100">
+                        {item.title}
+                      </h3>
+                      {item.roadmap && (
+                        <Link
+                          to={`/roadmaps/${item.roadmap.id}`}
+                          className="mt-0.5 inline-block text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                        >
+                          {item.roadmap.title}
+                        </Link>
+                      )}
+                    </div>
+
+                    {item.description && (
+                      <p className="text-xs leading-relaxed text-stone-600 dark:text-slate-300 line-clamp-3 whitespace-pre-wrap">
+                        {item.description}
+                      </p>
+                    )}
+
+                    {item.notes && (
+                      <div className="rounded-lg border border-[#EAE4DA] bg-[#FAF8F5] p-2.5 dark:border-slate-800 dark:bg-slate-800/80">
+                        <p className="text-xs leading-relaxed text-stone-600 dark:text-slate-300 line-clamp-3 whitespace-pre-wrap">
+                          {item.notes}
+                        </p>
+                      </div>
                     )}
                   </div>
-
-                  {item.description && (
-                    <p className="text-xs text-stone-600 dark:text-slate-300 line-clamp-2 whitespace-pre-wrap">
-                      {item.description}
-                    </p>
-                  )}
-
-                  {item.notes && (
-                    <p className="rounded-lg bg-[#FAF8F5] p-2 text-xs text-stone-600 dark:bg-slate-800/80 dark:text-slate-300 line-clamp-2">
-                      {item.notes}
-                    </p>
-                  )}
 
                   <div className="flex items-center justify-between border-t border-[#EAE4DA] pt-3 dark:border-slate-800">
                     {safeUrl ? (
