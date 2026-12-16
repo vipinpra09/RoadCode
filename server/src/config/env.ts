@@ -19,10 +19,10 @@ export const env = {
     (isProd ? '' : 'zuno-dev-session-secret-change-in-production-32chars'),
   sessionTtlDays: Math.max(1, Number(process.env.SESSION_TTL_DAYS || 14)),
   geminiApiKey: process.env.GEMINI_API_KEY || '',
-  geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite',
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
   geminiModels: (
     process.env.GEMINI_MODELS ||
-    'gemini-2.5-flash-lite,gemini-3.1-flash-lite,gemini-3.5-flash-lite'
+    'gemini-3.5-flash-lite,gemini-3.1-flash-lite'
   )
     .split(',')
     .map((m) => m.trim())

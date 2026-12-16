@@ -211,6 +211,10 @@ export async function callGemini(opts: {
   }
 
   if (!response.ok) {
+    if (response.status === 404 && activeModel !== 'gemini-3.5-flash-lite') {
+      logger.warn({ activeModel }, 'Gemini model returned 404; falling back to gemini-3.5-flash-lite');
+      return callGemini({ ...opts, model: 'gemini-3.5-flash-lite' });
+    }
     const errorBody = await response.text().catch(() => '');
     logger.warn({ status: response.status, errorBody }, 'Gemini API error response');
 

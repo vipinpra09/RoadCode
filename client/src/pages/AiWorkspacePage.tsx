@@ -26,6 +26,7 @@ import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Input, Label, Select, Textarea } from '../components/ui/input';
+import { Skeleton } from '../components/ui/skeleton';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
@@ -133,7 +134,7 @@ export function AiWorkspacePage() {
       }>('/ai/status'),
   });
 
-  const [selectedModel, setSelectedModel] = useState<string>('gemini-2.5-flash-lite');
+  const [selectedModel, setSelectedModel] = useState<string>('gemini-3.5-flash-lite');
 
   useEffect(() => {
     if (statusQuery.data?.model) {
@@ -654,7 +655,16 @@ export function AiWorkspacePage() {
             </p>
           </div>
 
-          {statusQuery.data && (
+          {statusQuery.isLoading ? (
+            <Skeleton className="h-28 w-full rounded-xl sm:min-w-[300px]" />
+          ) : statusQuery.isError ? (
+            <div className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200 sm:min-w-[300px]">
+              <span className="font-semibold">Unable to load AI & TinyFish usage</span>
+              <Button variant="outline" size="sm" onClick={() => statusQuery.refetch()}>
+                Retry
+              </Button>
+            </div>
+          ) : statusQuery.data ? (
             <div className="flex flex-col gap-3 rounded-xl border border-slate-200/80 bg-slate-50/90 p-3.5 dark:border-slate-700/80 dark:bg-[#0B111E] sm:min-w-[300px]">
               {isResourceTab ? (
                 <>
@@ -746,7 +756,7 @@ export function AiWorkspacePage() {
                 </>
               )}
             </div>
-          )}
+          ) : null}
         </div>
       </div>
 
