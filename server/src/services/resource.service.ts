@@ -80,6 +80,24 @@ export async function updateResource(
   if (!existing) throw new NotFoundError('Resource not found');
   if (existing.userId !== userId) throw new ForbiddenError('Access denied');
 
+  if (input.roadmapId) {
+    const rm = await prisma.roadmap.findUnique({
+      where: { id: input.roadmapId },
+      select: { userId: true },
+    });
+    if (!rm) throw new NotFoundError('Roadmap not found');
+    if (rm.userId !== userId) throw new ForbiddenError('Access denied');
+  }
+
+  if (input.topicId) {
+    const topic = await prisma.topic.findUnique({
+      where: { id: input.topicId },
+      select: { userId: true },
+    });
+    if (!topic) throw new NotFoundError('Topic not found');
+    if (topic.userId !== userId) throw new ForbiddenError('Access denied');
+  }
+
   return prisma.resource.update({
     where: { id: resourceId },
     data: {

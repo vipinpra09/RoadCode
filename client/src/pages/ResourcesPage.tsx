@@ -1,7 +1,17 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { ResourceType } from '@zuno/shared';
-import { BookMarked, Edit3, ExternalLink, Plus, Search, Trash2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  BookMarked,
+  Edit3,
+  ExternalLink,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { RoadmapListItem } from '../components/roadmaps/RoadmapCard';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
@@ -33,6 +43,7 @@ export function ResourcesPage() {
   const { toast } = useToast();
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('ALL');
+  const [roadmapFilter, setRoadmapFilter] = useState('ALL');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ResourceItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ResourceItem | null>(null);
@@ -45,11 +56,12 @@ export function ResourcesPage() {
   const [notes, setNotes] = useState('');
 
   const resourcesQuery = useQuery({
-    queryKey: ['resources', search, typeFilter],
+    queryKey: ['resources', search, typeFilter, roadmapFilter],
     queryFn: () => {
       const params = new URLSearchParams();
       if (search.trim()) params.set('search', search.trim());
       if (typeFilter !== 'ALL') params.set('type', typeFilter);
+      if (roadmapFilter !== 'ALL') params.set('roadmapId', roadmapFilter);
       return apiRequest<ResourceItem[]>(`/resources?${params.toString()}`);
     },
   });
@@ -61,14 +73,17 @@ export function ResourcesPage() {
 
   const saveMutation = useMutation({
     mutationFn: () => {
+      const rawUrl = url.trim();
+      const normalizedUrl =
+        rawUrl && !/^https?:\/\//i.test(rawUrl) ? `https://${rawUrl}` : rawUrl;
       const body = {
-        title,
-        url: url.trim() || null,
+        title: title.trim(),
+        url: normalizedUrl || null,
         type,
         roadmapId: roadmapId || null,
-        description,
+        description: description.trim(),
         notes,
-        verified: true,
+        verified: editing ? editing.verified : true,
       };
       if (editing) {
         return apiRequest(`/resources/${editing.id}`, {
@@ -104,6 +119,12 @@ export function ResourcesPage() {
       setDeleteTarget(null);
       queryClient.invalidateQueries({ queryKey: ['resources'] });
     },
+    onError: (err) =>
+      toast({
+        variant: 'error',
+        title: 'Delete failed',
+        description: err instanceof Error ? err.message : undefined,
+      }),
   });
 
   const openCreate = () => {
@@ -129,25 +150,35 @@ export function ResourcesPage() {
   };
 
   const items = resourcesQuery.data || [];
+  const hasActiveFilters =
+    Boolean(search.trim()) || typeFilter !== 'ALL' || roadmapFilter !== 'ALL';
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-2xl font-bold text-navy-900">Resource Library</h2>
-          <p className="text-sm text-slate-500">
+          <h2 className="text-2xl font-bold text-[#1C1917] dark:text-white">Resource Library</h2>
+          <p className="text-sm text-stone-600 dark:text-slate-400">
             Save documentation, courses, videos, repositories, and personal study notes.
           </p>
         </div>
-        <Button variant="gradient" onClick={openCreate}>
-          <Plus className="h-4 w-4" />
-          Add Resource
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/ai?tab=resources">
+            <Button variant="outline">
+              <Sparkles className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              Find via TinyFish
+            </Button>
+          </Link>
+          <Button variant="gradient" onClick={openCreate}>
+            <Plus className="h-4 w-4" />
+            Add Resource
+          </Button>
+        </div>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:flex-row">
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#E6E0D6] bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-[#0F172A] sm:flex-row">
         <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3.5 top-3 h-4 w-4 text-stone-400" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -158,13 +189,26 @@ export function ResourcesPage() {
         <Select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="sm:w-52"
+          className="sm:w-48"
           aria-label="Filter by resource type"
         >
           <option value="ALL">All Types</option>
           {Object.entries(RESOURCE_TYPE_LABELS).map(([k, label]) => (
             <option key={k} value={k}>
               {label}
+            </option>
+          ))}
+        </Select>
+        <Select
+          value={roadmapFilter}
+          onChange={(e) => setRoadmapFilter(e.target.value)}
+          className="sm:w-52"
+          aria-label="Filter by roadmap"
+        >
+          <option value="ALL">All Roadmaps</option>
+          {(roadmapsQuery.data?.items || []).map((rm) => (
+            <option key={rm.id} value={rm.id}>
+              {rm.title}
             </option>
           ))}
         </Select>
@@ -176,84 +220,134 @@ export function ResourcesPage() {
             <Skeleton key={i} className="h-44 w-full" />
           ))}
         </div>
+      ) : resourcesQuery.isError ? (
+        <div className="flex items-center justify-between gap-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-950/30 dark:text-red-200">
+          <div className="flex items-center gap-2.5">
+            <AlertTriangle className="h-5 w-5 shrink-0 text-red-600 dark:text-red-400" />
+            <span>
+              {resourcesQuery.error instanceof Error
+                ? resourcesQuery.error.message
+                : 'Failed to load resources.'}
+            </span>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => resourcesQuery.refetch()}>
+            Retry
+          </Button>
+        </div>
       ) : items.length === 0 ? (
-        <EmptyState
-          icon={BookMarked}
-          title="No saved resources yet"
-          description="Save documentation, tutorials, or books manually—or discover suggestions with Zuno AI Resource Finder."
-          action={
-            <Button variant="gradient" onClick={openCreate}>
-              Add First Resource
-            </Button>
-          }
-        />
+        hasActiveFilters ? (
+          <EmptyState
+            icon={Search}
+            title="No matching resources"
+            description="Try clearing your search or changing the type/roadmap filter."
+            action={
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSearch('');
+                  setTypeFilter('ALL');
+                  setRoadmapFilter('ALL');
+                }}
+              >
+                Clear Filters
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={BookMarked}
+            title="No saved resources yet"
+            description="Save documentation, tutorials, or books manually—or discover verified links with Zuno AI Resource Finder."
+            action={
+              <Button variant="gradient" onClick={openCreate}>
+                Add First Resource
+              </Button>
+            }
+          />
+        )
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {items.map((item) => (
-            <Card key={item.id} className="flex flex-col justify-between">
-              <CardContent className="p-5 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <Badge variant="blue">{RESOURCE_TYPE_LABELS[item.type]}</Badge>
-                  {!item.verified && <Badge variant="amber">Unverified AI</Badge>}
-                </div>
-
-                <div>
-                  <h3 className="font-bold text-navy-900 line-clamp-1">{item.title}</h3>
-                  {item.roadmap && (
-                    <p className="text-xs text-blue-600 mt-0.5">{item.roadmap.title}</p>
-                  )}
-                </div>
-
-                {item.description && (
-                  <p className="text-xs text-slate-600 line-clamp-2 whitespace-pre-wrap">
-                    {item.description}
-                  </p>
-                )}
-
-                {item.notes && (
-                  <p className="rounded-lg bg-slate-50 p-2 text-xs text-slate-600 line-clamp-2">
-                    {item.notes}
-                  </p>
-                )}
-
-                <div className="flex items-center justify-between border-t border-slate-100 pt-3">
-                  {item.url ? (
-                    <a
-                      href={item.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline"
-                    >
-                      Open Link
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
-                  ) : (
-                    <span className="text-xs text-slate-400">No URL attached</span>
-                  )}
-
-                  <div className="flex gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => openEdit(item)}
-                      aria-label={`Edit ${item.title}`}
-                    >
-                      <Edit3 className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setDeleteTarget(item)}
-                      aria-label={`Delete ${item.title}`}
-                      className="text-red-600 hover:bg-red-50"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+          {items.map((item) => {
+            const safeUrl =
+              item.url && /^https?:\/\//i.test(item.url) ? item.url : null;
+            return (
+              <Card
+                key={item.id}
+                className="flex flex-col justify-between border-[#E6E0D6] bg-white dark:border-slate-800 dark:bg-[#0F172A]"
+              >
+                <CardContent className="p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge variant="blue">{RESOURCE_TYPE_LABELS[item.type] || item.type}</Badge>
+                    {!item.verified && <Badge variant="amber">Unverified AI</Badge>}
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+
+                  <div>
+                    <h3 className="font-bold text-[#1C1917] dark:text-slate-100 line-clamp-1">
+                      {item.title}
+                    </h3>
+                    {item.roadmap && (
+                      <Link
+                        to={`/roadmaps/${item.roadmap.id}`}
+                        className="mt-0.5 inline-block text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                      >
+                        {item.roadmap.title}
+                      </Link>
+                    )}
+                  </div>
+
+                  {item.description && (
+                    <p className="text-xs text-stone-600 dark:text-slate-300 line-clamp-2 whitespace-pre-wrap">
+                      {item.description}
+                    </p>
+                  )}
+
+                  {item.notes && (
+                    <p className="rounded-lg bg-[#FAF8F5] p-2 text-xs text-stone-600 dark:bg-slate-800/80 dark:text-slate-300 line-clamp-2">
+                      {item.notes}
+                    </p>
+                  )}
+
+                  <div className="flex items-center justify-between border-t border-[#EAE4DA] pt-3 dark:border-slate-800">
+                    {safeUrl ? (
+                      <a
+                        href={safeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                      >
+                        Open Link
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    ) : (
+                      <span className="text-xs text-stone-400 dark:text-slate-500">
+                        No URL attached
+                      </span>
+                    )}
+
+                    <div className="flex gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => openEdit(item)}
+                        aria-label={`Edit ${item.title}`}
+                      >
+                        <Edit3 className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setDeleteTarget(item)}
+                        aria-label={`Delete ${item.title}`}
+                        className="text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
 
@@ -313,10 +407,11 @@ export function ResourcesPage() {
             <Label htmlFor="res-url">URL (optional)</Label>
             <Input
               id="res-url"
-              type="url"
+              type="text"
+              inputMode="url"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://..."
+              placeholder="https://docs.example.com"
             />
           </div>
           <div>
