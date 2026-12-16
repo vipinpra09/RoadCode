@@ -168,7 +168,7 @@ export function AnalyticsPage() {
           stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0;
         const shortName = category.length > 14 ? `${category.slice(0, 12)}…` : category;
         return {
-          subject: `${shortName} (${completionPct}%)`,
+          subject: shortName,
           fullLabel: category,
           mastery: completionPct,
           detail: `${stats.completed}/${stats.total} topics · ${formatMinutes(stats.minutes)} logged`,
@@ -194,19 +194,19 @@ export function AnalyticsPage() {
 
     return [
       {
-        subject: `Completion (${completionScore}%)`,
+        subject: 'Completion',
         fullLabel: 'Topic Completion',
         mastery: completionScore,
         detail: `${completed}/${totalTopics} topics completed`,
       },
       {
-        subject: `Consistency (${consistencyScore}%)`,
+        subject: 'Consistency',
         fullLabel: 'Study Consistency',
         mastery: consistencyScore,
         detail: `${activity?.activeDays ?? 0}/${activity?.totalDays ?? 0} active days`,
       },
       {
-        subject: `Quizzes (${quizScore}%)`,
+        subject: 'Quizzes',
         fullLabel: 'Quiz Mastery',
         mastery: quizScore,
         detail:
@@ -216,19 +216,19 @@ export function AnalyticsPage() {
             : 'No quizzes taken yet',
       },
       {
-        subject: `Momentum (${momentumScore}%)`,
+        subject: 'Momentum',
         fullLabel: 'Active Momentum',
         mastery: momentumScore,
         detail: `${inProgress} topics currently in progress`,
       },
       {
-        subject: `Pace (${paceScore}%)`,
+        subject: 'Daily Pace',
         fullLabel: '7-Day Daily Pace',
         mastery: paceScore,
         detail: `${formatMinutes(avgDailyMins)}/day vs 60m target`,
       },
       {
-        subject: `Streak (${streakScore}%)`,
+        subject: 'Streak',
         fullLabel: 'Streak Strength',
         mastery: streakScore,
         detail: `${streakDays}-day streak (best: ${overview?.longestStreakDays ?? 0}d)`,
@@ -529,16 +529,58 @@ export function AnalyticsPage() {
               )}
             </div>
           </CardHeader>
-          <CardContent className="h-72">
+          <CardContent className="h-80">
             {roadmapsQuery.isLoading || overviewQuery.isLoading ? (
               <Skeleton className="h-full w-full" />
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <RadarChart cx="50%" cy="50%" outerRadius="66%" data={activeRadarData}>
+                <RadarChart
+                  cx="50%"
+                  cy="50%"
+                  outerRadius="54%"
+                  margin={{ top: 20, right: 38, bottom: 20, left: 38 }}
+                  data={activeRadarData}
+                >
                   <PolarGrid stroke="#CBD5E1" />
                   <PolarAngleAxis
                     dataKey="subject"
-                    tick={{ fontSize: 10.5, fill: '#475569', fontWeight: 600 }}
+                    tick={(props: {
+                      x?: number | string;
+                      y?: number | string;
+                      payload?: { value?: string; index?: number };
+                      textAnchor?: 'start' | 'middle' | 'end' | 'inherit';
+                    }) => {
+                      const x = Number(props.x ?? 0);
+                      const y = Number(props.y ?? 0);
+                      const idx = props.payload?.index ?? 0;
+                      const item = activeRadarData[idx];
+                      return (
+                        <g transform={`translate(${x},${y})`}>
+                          <text
+                            x={0}
+                            y={-3}
+                            textAnchor={props.textAnchor || 'middle'}
+                            fill="#475569"
+                            fontSize={11}
+                            fontWeight={600}
+                          >
+                            {props.payload?.value}
+                          </text>
+                          {item && (
+                            <text
+                              x={0}
+                              y={11}
+                              textAnchor={props.textAnchor || 'middle'}
+                              fill="#2563EB"
+                              fontSize={11}
+                              fontWeight={700}
+                            >
+                              {item.mastery}%
+                            </text>
+                          )}
+                        </g>
+                      );
+                    }}
                   />
                   <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
                   <Radar
