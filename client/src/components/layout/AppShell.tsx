@@ -201,15 +201,17 @@ export function AppShell() {
           )}
         >
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 font-bold text-sm dark:bg-blue-500/20 dark:text-blue-300">
-            {user?.username?.slice(0, 2).toUpperCase() || <User className="h-4 w-4" />}
+            {(user?.name || user?.username)?.slice(0, 2).toUpperCase() || (
+              <User className="h-4 w-4" />
+            )}
           </div>
           {(!collapsed || isMobile) && (
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100">
-                {user?.username}
+                {user?.name || user?.username}
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Username-only account
+              <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                {user?.name ? `@${user.username}` : 'Username-only account'}
               </p>
             </div>
           )}

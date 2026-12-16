@@ -1,5 +1,11 @@
 import { z } from 'zod';
 
+export const nameSchema = z
+  .string()
+  .trim()
+  .min(1, 'Name is required')
+  .max(80, 'Name must be at most 80 characters');
+
 export const usernameSchema = z
   .string()
   .trim()
@@ -18,6 +24,7 @@ export const passwordSchema = z
 
 export const registerSchema = z
   .object({
+    name: z.string().trim().max(80, 'Name must be at most 80 characters').optional().default(''),
     username: usernameSchema,
     password: passwordSchema,
     confirmPassword: z.string(),
@@ -73,6 +80,7 @@ export type RecoverAccountInput = z.infer<typeof recoverAccountSchema>;
 
 export interface AuthUser {
   id: string;
+  name: string;
   username: string;
   createdAt: string;
   updatedAt: string;

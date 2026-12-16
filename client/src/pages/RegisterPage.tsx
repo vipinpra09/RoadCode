@@ -38,6 +38,7 @@ export function RegisterPage() {
   } = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
+      name: '',
       username: '',
       password: '',
       confirmPassword: '',
@@ -60,6 +61,10 @@ export function RegisterPage() {
 
   const onSubmit = async (values: RegisterInput) => {
     setServerError(null);
+    if (!values.name || !values.name.trim()) {
+      setServerError('Please enter your name.');
+      return;
+    }
     if (!values.isAdultConfirmed) {
       setServerError('Please confirm you are 18 years or older (DPDP Section 9).');
       return;
@@ -134,7 +139,11 @@ export function RegisterPage() {
               </div>
               <CardTitle className="mt-3">Save Your Recovery Code</CardTitle>
               <CardDescription>
-                Welcome, <span className="font-semibold text-navy-900">{registeredUser?.username}</span>!
+                Welcome,{' '}
+                <span className="font-semibold text-navy-900">
+                  {registeredUser?.name || registeredUser?.username}
+                </span>
+                !
                 This code is shown only once and only its cryptographic hash is stored.
               </CardDescription>
             </CardHeader>
@@ -193,6 +202,21 @@ export function RegisterPage() {
                     {serverError}
                   </div>
                 )}
+
+                <div>
+                  <Label htmlFor="reg-name">Full Name</Label>
+                  <Input
+                    id="reg-name"
+                    autoComplete="name"
+                    placeholder="e.g. Ananya Sharma"
+                    {...register('name')}
+                  />
+                  {errors.name && (
+                    <p className="mt-1 text-xs font-medium text-red-600">
+                      {errors.name.message}
+                    </p>
+                  )}
+                </div>
 
                 <div>
                   <Label htmlFor="reg-username">Username</Label>

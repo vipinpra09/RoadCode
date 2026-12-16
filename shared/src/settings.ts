@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { usernameSchema } from './auth.js';
+import { nameSchema, usernameSchema } from './auth.js';
 
 export const analyticsRangeSchema = z.enum(['7d', '30d', '90d', 'all']).default('30d');
 export type AnalyticsRange = z.infer<typeof analyticsRangeSchema>;
@@ -17,5 +17,10 @@ export const updateUsernameSchema = z.object({
   currentPassword: z.string().min(1, 'Current password is required to change username'),
 });
 
+export const updateProfileSchema = z.object({
+  name: nameSchema,
+});
+
 export type UpdatePreferencesInput = z.infer<typeof updatePreferencesSchema>;
 export type UpdateUsernameInput = z.infer<typeof updateUsernameSchema>;
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;

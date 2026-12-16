@@ -1,4 +1,8 @@
-import type { UpdatePreferencesInput, UpdateUsernameInput } from '@zuno/shared';
+import type {
+  UpdatePreferencesInput,
+  UpdateProfileInput,
+  UpdateUsernameInput,
+} from '@zuno/shared';
 import { prisma } from '../db/prisma.js';
 import { verifySecretArgon2id } from '../utils/crypto.js';
 import { ConflictError, UnauthorizedError } from '../utils/errors.js';
@@ -85,6 +89,23 @@ export async function updateUsername(userId: string, input: UpdateUsernameInput)
     },
     select: {
       id: true,
+      name: true,
+      username: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+}
+
+export async function updateUserProfile(userId: string, input: UpdateProfileInput) {
+  return prisma.user.update({
+    where: { id: userId },
+    data: {
+      name: input.name.trim(),
+    },
+    select: {
+      id: true,
+      name: true,
       username: true,
       createdAt: true,
       updatedAt: true,

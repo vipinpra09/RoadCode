@@ -23,7 +23,8 @@ export function SettingsPage() {
     useState<Difficulty>('INTERMEDIATE');
   const [learningStyle, setLearningStyle] = useState('');
 
-  // Username change state
+  // Profile & Username state
+  const [profileName, setProfileName] = useState(user?.name || '');
   const [newUsername, setNewUsername] = useState(user?.username || '');
   const [usernamePassword, setUsernamePassword] = useState('');
 
@@ -51,8 +52,9 @@ export function SettingsPage() {
   }, [prefsQuery.data]);
 
   useEffect(() => {
+    if (user?.name !== undefined) setProfileName(user.name);
     if (user?.username) setNewUsername(user.username);
-  }, [user?.username]);
+  }, [user?.name, user?.username]);
 
   const prefsMutation = useMutation({
     mutationFn: () =>
@@ -72,6 +74,26 @@ export function SettingsPage() {
       toast({
         variant: 'error',
         title: 'Could not save preferences',
+        description: err instanceof Error ? err.message : undefined,
+      }),
+  });
+
+  const profileMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<{ user: AuthUser }>('/users/profile', {
+        method: 'PUT',
+        body: JSON.stringify({
+          name: profileName,
+        }),
+      }),
+    onSuccess: (res) => {
+      setUser(res.user);
+      toast({ variant: 'success', title: 'Profile name updated' });
+    },
+    onError: (err) =>
+      toast({
+        variant: 'error',
+        title: 'Could not update profile',
         description: err instanceof Error ? err.message : undefined,
       }),
   });
@@ -255,6 +277,56 @@ export function SettingsPage() {
               <Button type="submit" variant="gradient" loading={prefsMutation.isPending}>
                 <Save className="h-4 w-4" />
                 Save Preferences
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      {/* Profile Name */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <User className="h-5 w-5 text-blue-600" />
+            <CardTitle>Profile</CardTitle>
+          </div>
+          <CardDescription>
+            Your display name shown in your profile and personalized dashboard greetings.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              profileMutation.mutate();
+            }}
+            className="space-y-4"
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="set-name">Full Name</Label>
+                <Input
+                  id="set-name"
+                  required
+                  value={profileName}
+                  onChange={(e) => setProfileName(e.target.value)}
+                  placeholder="Enter your name"
+                />
+              </div>
+              <div>
+                <Label>Username</Label>
+                <Input value={user?.username ? `@${user.username}` : ''} disabled />
+              </div>
+            </div>
+            <div className="flex justify-end">
+              <Button
+                type="submit"
+                variant="gradient"
+                loading={profileMutation.isPending}
+                disabled={!profileName.trim() || profileName.trim() === (user?.name || '')}
+              >
+                <Save className="h-4 w-4" />
+                Save Profile
               </Button>
             </div>
           </form>

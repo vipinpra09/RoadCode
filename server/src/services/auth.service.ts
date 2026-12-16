@@ -22,12 +22,14 @@ function getDummyArgon2Hash(): Promise<string> {
 
 function toAuthUser(user: {
   id: string;
+  name?: string | null;
   username: string;
   createdAt: Date;
   updatedAt: Date;
 }): AuthUser {
   return {
     id: user.id,
+    name: user.name ?? '',
     username: user.username,
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),
@@ -41,6 +43,7 @@ function buildSessionExpiry(): Date {
 }
 
 export async function registerUser(input: {
+  name?: string;
   username: string;
   password: string;
   userAgent?: string;
@@ -50,6 +53,7 @@ export async function registerUser(input: {
   isAdultConfirmed: boolean;
   parentalConsentToken?: string;
 }) {
+  const name = (input.name ?? '').trim();
   const username = input.username.trim();
   const usernameLower = username.toLowerCase();
 
@@ -94,12 +98,14 @@ export async function registerUser(input: {
   const created = await prisma.$transaction(async (tx) => {
     const user = await tx.user.create({
       data: {
+        name,
         username,
         usernameLower,
         passwordHash,
       },
       select: {
         id: true,
+        name: true,
         username: true,
         createdAt: true,
         updatedAt: true,
@@ -179,6 +185,7 @@ export async function loginUser(input: {
     where: { usernameLower },
     select: {
       id: true,
+      name: true,
       username: true,
       passwordHash: true,
       createdAt: true,

@@ -226,4 +226,32 @@ describe('Authentication & Session Security', () => {
     expect(rightPwRes.status).toBe(200);
     expect(rightPwRes.body.data.user.username).toBe('RenamedUser');
   });
+
+  it('stores user name on registration, exposes it on /auth/me, and updates it via /users/profile', async () => {
+    const regRes = await request(app).post('/api/v1/auth/register').send({
+      name: 'Ananya Sharma',
+      username: 'AnanyaDev',
+      password: 'StrongPass123!',
+      confirmPassword: 'StrongPass123!',
+      consentAccepted: true,
+      isAdultConfirmed: true,
+    });
+    expect(regRes.status).toBe(201);
+    expect(regRes.body.data.user.name).toBe('Ananya Sharma');
+
+    const cookies = regRes.headers['set-cookie'] as unknown as string[];
+    const csrfToken = regRes.body.data.csrfToken;
+
+    const meRes = await request(app).get('/api/v1/auth/me').set('Cookie', cookies);
+    expect(meRes.status).toBe(200);
+    expect(meRes.body.data.user.name).toBe('Ananya Sharma');
+
+    const updateRes = await request(app)
+      .put('/api/v1/users/profile')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ name: 'Ananya S.' });
+    expect(updateRes.status).toBe(200);
+    expect(updateRes.body.data.user.name).toBe('Ananya S.');
+  });
 });

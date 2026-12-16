@@ -56,7 +56,7 @@ export function LoginPage() {
       });
       setCsrfToken(data.csrfToken);
       setUser(data.user);
-      toast({ variant: 'success', title: `Welcome back, ${data.user.username}!` });
+      toast({ variant: 'success', title: `Welcome back, ${data.user.name || data.user.username}!` });
       navigate('/dashboard');
     } catch (err) {
       setServerError(err instanceof Error ? err.message : 'Login failed');

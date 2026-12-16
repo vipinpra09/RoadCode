@@ -1,10 +1,15 @@
-import { updatePreferencesSchema, updateUsernameSchema } from '@zuno/shared';
+import {
+  updatePreferencesSchema,
+  updateProfileSchema,
+  updateUsernameSchema,
+} from '@zuno/shared';
 import { Router } from 'express';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { requireCsrf } from '../middleware/csrf.js';
 import { validateBody } from '../middleware/validate.js';
 import {
   getUserPreferences,
+  updateUserProfile,
   updateUsername,
   updateUserPreferences,
 } from '../services/settings.service.js';
@@ -41,6 +46,19 @@ settingsRouter.put(
   async (req: AuthenticatedRequest, res, next) => {
     try {
       const user = await updateUsername(req.user!.id, req.body);
+      res.json({ success: true, data: { user } });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+settingsRouter.put(
+  '/profile',
+  validateBody(updateProfileSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const user = await updateUserProfile(req.user!.id, req.body);
       res.json({ success: true, data: { user } });
     } catch (err) {
       next(err);

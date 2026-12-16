@@ -241,7 +241,7 @@ export function DashboardPage() {
             Personal Learning Workspace
           </span>
           <h2 className="mt-2 font-display text-2xl font-extrabold text-navy-900 dark:text-white sm:text-3xl">
-            Welcome back, {user?.username}
+            Welcome back, {user?.name || user?.username}
           </h2>
           <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
             Keep building your future, one milestone at a time.

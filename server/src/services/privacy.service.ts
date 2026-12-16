@@ -210,6 +210,7 @@ export async function exportUserData(userId: string) {
     where: { id: userId },
     select: {
       id: true,
+      name: true,
       username: true,
       createdAt: true,
       updatedAt: true,

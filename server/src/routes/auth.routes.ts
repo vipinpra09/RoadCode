@@ -70,6 +70,7 @@ authRouter.post(
   async (req, res, next) => {
     try {
       const result = await registerUser({
+        name: req.body.name,
         username: req.body.username,
         password: req.body.password,
         userAgent: req.get('user-agent'),
@@ -157,6 +158,7 @@ authRouter.get('/me', requireAuth, (req: AuthenticatedRequest, res) => {
     data: {
       user: {
         id: req.user!.id,
+        name: req.user!.name ?? '',
         username: req.user!.username,
         createdAt: req.user!.createdAt.toISOString(),
         updatedAt: req.user!.updatedAt.toISOString(),

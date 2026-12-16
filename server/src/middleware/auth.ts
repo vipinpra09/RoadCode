@@ -9,6 +9,7 @@ export const CSRF_COOKIE_NAME = 'zuno_csrf';
 export interface AuthenticatedRequest extends Request {
   user?: {
     id: string;
+    name: string;
     username: string;
     createdAt: Date;
     updatedAt: Date;
@@ -38,6 +39,7 @@ export async function requireAuth(
         user: {
           select: {
             id: true,
+            name: true,
             username: true,
             createdAt: true,
             updatedAt: true,
@@ -81,6 +83,7 @@ export async function optionalAuth(
         user: {
           select: {
             id: true,
+            name: true,
             username: true,
             createdAt: true,
             updatedAt: true,

@@ -333,6 +333,7 @@ export function createMockPrisma() {
           createdAt: data.createdAt || now,
           updatedAt: data.updatedAt || now,
         };
+        if (model === 'user') defaults.name = data.name ?? '';
         if (model === 'roadmap') defaults.lastActivityAt = data.lastActivityAt || now;
         if (model === 'topic') {
           defaults.actualMinutes = data.actualMinutes ?? 0;

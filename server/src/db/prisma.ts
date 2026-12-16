@@ -115,6 +115,10 @@ export function ensureRemediationSchema(): Promise<void> {
         await prisma.$executeRawUnsafe(`
           CREATE INDEX IF NOT EXISTS "Resource_visibility_createdAt_idx" ON "Resource"("visibility", "createdAt");
         `);
+        await prisma.$executeRawUnsafe(`
+          ALTER TABLE "User"
+            ADD COLUMN IF NOT EXISTS "name" VARCHAR(80) NOT NULL DEFAULT '';
+        `);
       } catch {
         // Reset so a transient cold-start failure can retry on the next request
         schemaReadyPromise = null;
