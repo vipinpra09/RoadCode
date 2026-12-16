@@ -23,7 +23,7 @@ import { Badge, statusBadgeVariant } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Card, CardContent } from '../ui/card';
 import { Progress } from '../ui/progress';
-import { RoadmapSubjectIllustration } from './RoadmapSubjectIllustration';
+import { getSubjectImagePath } from './RoadmapSubjectIllustration';
 
 export interface RoadmapSectionPreview {
   id: string;
@@ -100,57 +100,68 @@ export function RoadmapCard({
 
   return (
     <Card className="group/card relative flex flex-col justify-between overflow-hidden border-[#E4E4E7] bg-white shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-elevated dark:border-slate-800 dark:bg-[#0F172A] dark:hover:border-blue-500/40">
-      {/* Subtle top accent bar */}
-      <div className="h-1 w-full bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 opacity-85" />
+      {/* Full-width Top Hero Header with Badges + Isometric Subject Image */}
+      <div className="relative flex min-h-[144px] items-stretch justify-between gap-2 overflow-hidden border-b border-slate-100 !bg-white px-5 pt-4 pb-3 dark:border-slate-800 sm:px-6">
+        <div className="relative z-10 flex flex-col justify-between gap-2.5 py-0.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center rounded-full bg-emerald-500 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-2xs">
+              {roadmap.category}
+            </span>
+            <Badge variant={statusBadgeVariant(roadmap.status)}>
+              {STATUS_LABELS[roadmap.status] || roadmap.status}
+            </Badge>
+          </div>
+
+          {roadmap.status === 'ACTIVE' && (
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold !text-slate-700">
+              <Flame className="h-3.5 w-3.5 text-orange-500" />
+              <span>Active Streak</span>
+            </div>
+          )}
+
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold !text-slate-800">
+              Lvl {level}{' '}
+              <span className="font-medium !text-slate-500">
+                • {DIFFICULTY_LABELS[roadmap.difficulty] || roadmap.difficulty}
+              </span>
+            </span>
+            <span
+              className="!text-slate-400"
+              title={roadmap.visibility === 'PUBLIC' ? 'Public roadmap' : 'Private roadmap'}
+            >
+              {roadmap.visibility === 'PUBLIC' ? (
+                <Globe className="h-3.5 w-3.5 text-blue-600" />
+              ) : (
+                <Lock className="h-3.5 w-3.5" />
+              )}
+            </span>
+          </div>
+        </div>
+
+        <div className="relative flex w-36 shrink-0 items-center justify-end sm:w-44">
+          <img
+            src={getSubjectImagePath(roadmap.category, roadmap.title)}
+            alt=""
+            loading="lazy"
+            className="h-32 w-full object-contain object-right sm:h-36"
+          />
+        </div>
+      </div>
 
       <CardContent className="flex flex-1 flex-col justify-between p-5 sm:p-6">
         <div>
-          {/* Top Header: Gamified Badges (left) + XP & Subject Illustration (right) */}
+          {/* Title + XP Pill Row */}
           <div className="flex items-start justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#059669] dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
-                {roadmap.category}
-              </span>
-              <Badge variant={statusBadgeVariant(roadmap.status)}>
-                {STATUS_LABELS[roadmap.status] || roadmap.status}
-              </Badge>
-              {roadmap.status === 'ACTIVE' && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300">
-                  <Flame className="h-3 w-3 text-orange-500" />
-                  Active Streak
-                </span>
-              )}
-              <span className="inline-flex items-center rounded-full border border-violet-200 bg-violet-50 px-2.5 py-0.5 text-[11px] font-semibold text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-300">
-                Lvl {level} • {DIFFICULTY_LABELS[roadmap.difficulty] || roadmap.difficulty}
-              </span>
-            </div>
-
-            <div className="flex shrink-0 items-start gap-2">
-              <div className="flex flex-col items-end gap-1">
-                <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300">
-                  <Sparkles className="h-3 w-3" />+{totalXp.toLocaleString()} XP
-                </span>
-                <span
-                  className="text-zinc-400 dark:text-slate-400"
-                  title={roadmap.visibility === 'PUBLIC' ? 'Public roadmap' : 'Private roadmap'}
-                >
-                  {roadmap.visibility === 'PUBLIC' ? (
-                    <Globe className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
-                  ) : (
-                    <Lock className="h-3.5 w-3.5" />
-                  )}
-                </span>
-              </div>
-              <RoadmapSubjectIllustration category={roadmap.category} title={roadmap.title} />
-            </div>
+            <Link to={`/roadmaps/${roadmap.id}`} className="block min-w-0 flex-1 group">
+              <h3 className="text-lg font-extrabold tracking-tight text-[#09090B] transition-colors group-hover:text-blue-600 dark:text-slate-100 dark:group-hover:text-blue-400 line-clamp-2 sm:text-xl">
+                {roadmap.title}
+              </h3>
+            </Link>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300">
+              <Sparkles className="h-3 w-3 text-amber-500" />+{totalXp.toLocaleString()} XP
+            </span>
           </div>
-
-          {/* Title & Description */}
-          <Link to={`/roadmaps/${roadmap.id}`} className="mt-3.5 block group">
-            <h3 className="text-lg font-extrabold tracking-tight text-[#09090B] transition-colors group-hover:text-blue-600 dark:text-slate-100 dark:group-hover:text-blue-400 line-clamp-2 sm:text-xl">
-              {roadmap.title}
-            </h3>
-          </Link>
 
           <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-zinc-600 dark:text-slate-300 min-h-[2.6rem]">
             {roadmap.description || 'Structured learning roadmap ready for your next study session.'}

@@ -61,6 +61,10 @@ const IMAGE_PATHS: Record<SubjectTheme, string> = {
   default: '/images/roadmaps/default.jpg',
 };
 
+export function getSubjectImagePath(category: string, title: string): string {
+  return IMAGE_PATHS[detectSubjectTheme(category, title)];
+}
+
 export function RoadmapSubjectIllustration({
   category,
   title,
