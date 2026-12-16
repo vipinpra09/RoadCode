@@ -377,4 +377,46 @@ describe('Zuno AI Structured Output Validation & Quiz Grading', () => {
       expect(chatRes.body.data.quota.unlimited).toBe(true);
     }
   });
+
+  it('deletes old AI chat conversations for any user when there are more than 5', async () => {
+    envObj.geminiApiKey = 'test-gemini-key';
+    envObj.aiDailyRequestLimit = 20;
+
+    const user = await registerUser('ChatPruneUser');
+
+    let callCount = 0;
+    const fetchMock = vi.fn().mockImplementation(async () => {
+      callCount += 1;
+      return {
+        ok: true,
+        json: async () => ({
+          candidates: [{ content: { parts: [{ text: `Reply ${callCount}` }] } }],
+        }),
+      };
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const createdIds: string[] = [];
+    for (let i = 1; i <= 7; i += 1) {
+      const chatRes = await request(app)
+        .post('/api/v1/ai/chat')
+        .set('Cookie', user.cookies)
+        .set('X-CSRF-Token', user.csrf)
+        .send({ message: `Topic ${i}` });
+      expect(chatRes.status).toBe(200);
+      createdIds.push(chatRes.body.data.conversationId as string);
+    }
+
+    const listRes = await request(app)
+      .get('/api/v1/ai/conversations')
+      .set('Cookie', user.cookies);
+    expect(listRes.status).toBe(200);
+    const remainingIds = (listRes.body.data as Array<{ id: string }>).map((c) => c.id);
+    expect(remainingIds).toHaveLength(5);
+    expect(remainingIds).not.toContain(createdIds[0]);
+    expect(remainingIds).not.toContain(createdIds[1]);
+    for (const id of createdIds.slice(2)) {
+      expect(remainingIds).toContain(id);
+    }
+  });
 });

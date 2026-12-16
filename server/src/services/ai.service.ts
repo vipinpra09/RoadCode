@@ -1391,6 +1391,8 @@ ${roadmapContext}${learnerProfileContext ? `\n${learnerProfileContext}` : ''}`;
     }),
   ]);
 
+  await pruneOldConversations(userId);
+
   return {
     conversationId: conversation.id,
     userMessage: userMsg,
@@ -1399,7 +1401,28 @@ ${roadmapContext}${learnerProfileContext ? `\n${learnerProfileContext}` : ''}`;
   };
 }
 
+const MAX_CONVERSATIONS_PER_USER = 5;
+
+async function pruneOldConversations(userId: string): Promise<void> {
+  const stale = await prisma.chatConversation.findMany({
+    where: { userId },
+    orderBy: [{ updatedAt: 'desc' }, { createdAt: 'desc' }],
+    skip: MAX_CONVERSATIONS_PER_USER,
+    select: { id: true },
+  });
+
+  if (stale.length === 0) return;
+
+  await prisma.chatConversation.deleteMany({
+    where: {
+      userId,
+      id: { in: stale.map((c) => c.id) },
+    },
+  });
+}
+
 export async function listConversations(userId: string) {
+  await pruneOldConversations(userId);
   return prisma.chatConversation.findMany({
     where: { userId },
     orderBy: { updatedAt: 'desc' },
