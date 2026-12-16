@@ -123,64 +123,62 @@ async function consumeAiQuota(userId: string): Promise<{ remaining: number; limi
   const limit = env.aiDailyRequestLimit;
   const windowBoundary = new Date(now.getTime() - QUOTA_WINDOW_MS);
 
-  return prisma.$transaction(async (tx) => {
-    await tx.userPreferences.upsert({
-      where: { userId },
-      create: {
-        userId,
-        aiRequestsToday: 0,
-        aiRequestsResetAt: now,
-      },
-      update: {},
-    });
+  await prisma.userPreferences.upsert({
+    where: { userId },
+    create: {
+      userId,
+      aiRequestsToday: 0,
+      aiRequestsResetAt: now,
+    },
+    update: {},
+  });
 
-    const resetRes = await tx.userPreferences.updateMany({
-      where: {
-        userId,
-        aiRequestsResetAt: { lte: windowBoundary },
-      },
-      data: {
-        aiRequestsToday: 1,
-        aiRequestsResetAt: now,
-      },
-    });
+  const resetRes = await prisma.userPreferences.updateMany({
+    where: {
+      userId,
+      aiRequestsResetAt: { lte: windowBoundary },
+    },
+    data: {
+      aiRequestsToday: 1,
+      aiRequestsResetAt: now,
+    },
+  });
 
-    if (resetRes.count === 1) {
-      return {
-        remaining: Math.max(0, limit - 1),
-        limit,
-      };
-    }
-
-    const incRes = await tx.userPreferences.updateMany({
-      where: {
-        userId,
-        aiRequestsResetAt: { gt: windowBoundary },
-        aiRequestsToday: { lt: limit },
-      },
-      data: {
-        aiRequestsToday: { increment: 1 },
-      },
-    });
-
-    if (incRes.count !== 1) {
-      throw new AppError(
-        `Hourly Zuno AI limit (${limit} requests per hour) reached. Please try again later.`,
-        429,
-        'AI_DAILY_LIMIT_REACHED',
-      );
-    }
-
-    const updated = await tx.userPreferences.findUnique({
-      where: { userId },
-      select: { aiRequestsToday: true },
-    });
-    const used = updated?.aiRequestsToday ?? limit;
+  if (resetRes.count === 1) {
     return {
-      remaining: Math.max(0, limit - used),
+      remaining: Math.max(0, limit - 1),
       limit,
     };
+  }
+
+  const incRes = await prisma.userPreferences.updateMany({
+    where: {
+      userId,
+      aiRequestsResetAt: { gt: windowBoundary },
+      aiRequestsToday: { lt: limit },
+    },
+    data: {
+      aiRequestsToday: { increment: 1 },
+    },
   });
+
+  if (incRes.count !== 1) {
+    throw new AppError(
+      `Hourly Zuno AI limit (${limit} requests per hour) reached. Please try again later.`,
+      429,
+      'AI_DAILY_LIMIT_REACHED',
+    );
+  }
+
+  const updated = await prisma.userPreferences.findUnique({
+    where: { userId },
+    select: { aiRequestsToday: true },
+  });
+  const used = updated?.aiRequestsToday ?? limit;
+  return {
+    remaining: Math.max(0, limit - used),
+    limit,
+  };
 }
 
 async function consumeTinyfishQuota(
@@ -190,58 +188,56 @@ async function consumeTinyfishQuota(
   const limit = env.tinyfishUserLimit;
   const windowBoundary = new Date(now.getTime() - QUOTA_WINDOW_MS);
 
-  return prisma.$transaction(async (tx) => {
-    await tx.userPreferences.upsert({
-      where: { userId },
-      create: {
-        userId,
-        tinyfishRequestsUsed: 0,
-        tinyfishRequestsResetAt: now,
-      },
-      update: {},
-    });
-
-    const resetRes = await tx.userPreferences.updateMany({
-      where: {
-        userId,
-        tinyfishRequestsResetAt: { lte: windowBoundary },
-      },
-      data: {
-        tinyfishRequestsUsed: 1,
-        tinyfishRequestsResetAt: now,
-      },
-    });
-
-    if (resetRes.count === 1) {
-      return { remaining: Math.max(0, limit - 1), limit };
-    }
-
-    const incRes = await tx.userPreferences.updateMany({
-      where: {
-        userId,
-        tinyfishRequestsResetAt: { gt: windowBoundary },
-        tinyfishRequestsUsed: { lt: limit },
-      },
-      data: {
-        tinyfishRequestsUsed: { increment: 1 },
-      },
-    });
-
-    if (incRes.count !== 1) {
-      throw new AppError(
-        `Hourly TinyFish Resource Finder limit (${limit} searches per hour) reached. Please try again later.`,
-        429,
-        'TINYFISH_LIMIT_REACHED',
-      );
-    }
-
-    const updated = await tx.userPreferences.findUnique({
-      where: { userId },
-      select: { tinyfishRequestsUsed: true },
-    });
-    const used = updated?.tinyfishRequestsUsed ?? limit;
-    return { remaining: Math.max(0, limit - used), limit };
+  await prisma.userPreferences.upsert({
+    where: { userId },
+    create: {
+      userId,
+      tinyfishRequestsUsed: 0,
+      tinyfishRequestsResetAt: now,
+    },
+    update: {},
   });
+
+  const resetRes = await prisma.userPreferences.updateMany({
+    where: {
+      userId,
+      tinyfishRequestsResetAt: { lte: windowBoundary },
+    },
+    data: {
+      tinyfishRequestsUsed: 1,
+      tinyfishRequestsResetAt: now,
+    },
+  });
+
+  if (resetRes.count === 1) {
+    return { remaining: Math.max(0, limit - 1), limit };
+  }
+
+  const incRes = await prisma.userPreferences.updateMany({
+    where: {
+      userId,
+      tinyfishRequestsResetAt: { gt: windowBoundary },
+      tinyfishRequestsUsed: { lt: limit },
+    },
+    data: {
+      tinyfishRequestsUsed: { increment: 1 },
+    },
+  });
+
+  if (incRes.count !== 1) {
+    throw new AppError(
+      `Hourly TinyFish Resource Finder limit (${limit} searches per hour) reached. Please try again later.`,
+      429,
+      'TINYFISH_LIMIT_REACHED',
+    );
+  }
+
+  const updated = await prisma.userPreferences.findUnique({
+    where: { userId },
+    select: { tinyfishRequestsUsed: true },
+  });
+  const used = updated?.tinyfishRequestsUsed ?? limit;
+  return { remaining: Math.max(0, limit - used), limit };
 }
 
 function ensureGeminiConfigured(): string {

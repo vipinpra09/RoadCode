@@ -69,7 +69,8 @@ export function errorHandler(
       prismaCode === 'P1002' ||
       prismaCode === 'P1008' ||
       prismaCode === 'P1017' ||
-      prismaCode === 'P2024'
+      prismaCode === 'P2024' ||
+      prismaCode === 'P2028'
     ) {
       logger.error({ prismaCode, path: req.path }, 'Database connectivity error');
       res.status(503).json({
