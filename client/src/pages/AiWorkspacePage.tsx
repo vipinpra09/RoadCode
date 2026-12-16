@@ -811,8 +811,8 @@ export function AiWorkspacePage() {
         </div>
       )}
 
-      {/* Studio Tool Switcher */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+      {/* Studio Tool Switcher (Horizontal Pill Bar) */}
+      <div className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -821,45 +821,35 @@ export function AiWorkspacePage() {
               key={tab.id}
               type="button"
               onClick={() => selectTab(tab.id)}
+              title={tab.shortDesc}
               className={cn(
-                'group flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-all',
+                'inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all',
                 active
-                  ? 'border-blue-600 zuno-gradient-bg text-white shadow-soft'
-                  : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-[#0F172A] dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800/70',
+                  ? 'zuno-gradient-bg text-white shadow-2xs'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white',
               )}
             >
-              <div className="flex w-full items-center justify-between">
-                <Icon
-                  className={cn(
-                    'h-4 w-4',
-                    active ? 'text-white' : 'text-blue-600 dark:text-blue-400',
-                  )}
-                />
-                {active && <span className="h-1.5 w-1.5 rounded-full bg-white/90" />}
-              </div>
-              <span className="text-xs font-bold leading-tight">{tab.label}</span>
-              <span
+              <Icon
                 className={cn(
-                  'text-[10px] leading-tight',
-                  active ? 'text-blue-100' : 'text-slate-400 dark:text-slate-400',
+                  'h-4 w-4',
+                  active ? 'text-white' : 'text-slate-500 dark:text-slate-400',
                 )}
-              >
-                {tab.shortDesc}
-              </span>
+              />
+              <span>{tab.label}</span>
             </button>
           );
         })}
       </div>
 
-      {/* TAB A: AI Roadmap Generator */}
+      {/* TAB A: AI Roadmap Generator (2-Column Studio Layout) */}
       {activeTab === 'generate' && (
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>AI Roadmap Generator</CardTitle>
+        <div className="grid gap-6 xl:grid-cols-12">
+          {/* Left Column: 1. Define & Parameters */}
+          <Card className="xl:col-span-5 border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">1. Define &amp; Parameters</CardTitle>
               <CardDescription>
-                Describe your goal in natural language. Zuno AI generates a structured
-                JSON curriculum for you to review and edit before saving.
+                Pick a template or describe your goal in natural language.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -871,53 +861,64 @@ export function AiWorkspacePage() {
                 className="space-y-4"
               >
                 <div>
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <Label htmlFor="ai-prompt" className="mb-0">
-                      What do you want to learn?
-                    </Label>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400">
-                        <Zap className="h-3 w-3 text-amber-500" />
-                        Quick templates:
-                      </span>
-                      {GENERATOR_PRESETS.map((preset) => (
-                        <button
-                          key={preset.label}
-                          type="button"
-                          onClick={() => {
-                            setGenPrompt(preset.prompt);
-                            setGenSubject(preset.subject);
-                            setGenGoal(preset.goal);
-                            setGenTech(preset.tech);
-                          }}
-                          className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-blue-500/60 dark:hover:bg-blue-500/15"
-                        >
-                          {preset.label}
-                        </button>
-                      ))}
-                    </div>
+                  <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    <Zap className="h-3.5 w-3.5 text-amber-500" />
+                    Quick Templates
                   </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {GENERATOR_PRESETS.map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => {
+                          setGenPrompt(preset.prompt);
+                          setGenSubject(preset.subject);
+                          setGenGoal(preset.goal);
+                          setGenTech(preset.tech);
+                        }}
+                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-blue-500/60 dark:hover:bg-blue-500/15"
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="ai-prompt">Prompt</Label>
                   <Textarea
                     id="ai-prompt"
                     required
+                    rows={4}
                     value={genPrompt}
                     onChange={(e) => setGenPrompt(e.target.value)}
                     placeholder="e.g. Create a complete Machine Learning roadmap from beginner to advanced level. My goal is to become an ML Engineer. I can study 2 hours every day."
                   />
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <Label htmlFor="ai-sub">Subject (optional)</Label>
+                    <Label htmlFor="ai-mins">Study Pace (mins/day)</Label>
                     <Input
-                      id="ai-sub"
-                      value={genSubject}
-                      onChange={(e) => setGenSubject(e.target.value)}
-                      placeholder="e.g. Machine Learning"
+                      id="ai-mins"
+                      type="number"
+                      min={15}
+                      value={genDailyMins}
+                      onChange={(e) => setGenDailyMins(Number(e.target.value) || 60)}
                     />
                   </div>
                   <div>
-                    <Label htmlFor="ai-lvl">Current Skill Level</Label>
+                    <Label htmlFor="ai-days">Duration (days)</Label>
+                    <Input
+                      id="ai-days"
+                      type="number"
+                      min={7}
+                      value={genDurationDays}
+                      onChange={(e) => setGenDurationDays(Number(e.target.value) || 60)}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="ai-lvl">Skill Level</Label>
                     <Select
                       id="ai-lvl"
                       value={genLevel}
@@ -930,7 +931,7 @@ export function AiWorkspacePage() {
                     </Select>
                   </div>
                   <div>
-                    <Label htmlFor="ai-goal">Target Goal (optional)</Label>
+                    <Label htmlFor="ai-goal">Target Goal</Label>
                     <Input
                       id="ai-goal"
                       value={genGoal}
@@ -938,31 +939,17 @@ export function AiWorkspacePage() {
                       placeholder="e.g. ML Engineer"
                     />
                   </div>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-4">
                   <div>
-                    <Label htmlFor="ai-mins">Daily Minutes</Label>
+                    <Label htmlFor="ai-sub">Subject (optional)</Label>
                     <Input
-                      id="ai-mins"
-                      type="number"
-                      min={15}
-                      value={genDailyMins}
-                      onChange={(e) => setGenDailyMins(Number(e.target.value) || 60)}
+                      id="ai-sub"
+                      value={genSubject}
+                      onChange={(e) => setGenSubject(e.target.value)}
+                      placeholder="e.g. Machine Learning"
                     />
                   </div>
                   <div>
-                    <Label htmlFor="ai-days">Target Days</Label>
-                    <Input
-                      id="ai-days"
-                      type="number"
-                      min={7}
-                      value={genDurationDays}
-                      onChange={(e) => setGenDurationDays(Number(e.target.value) || 60)}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="ai-tech">Preferred Technologies</Label>
+                    <Label htmlFor="ai-tech">Technologies</Label>
                     <Input
                       id="ai-tech"
                       value={genTech}
@@ -970,43 +957,87 @@ export function AiWorkspacePage() {
                       placeholder="Python, PyTorch, SQL"
                     />
                   </div>
-                  <div>
-                    <Label htmlFor="ai-pref">Learning Style</Label>
-                    <Input
-                      id="ai-pref"
-                      value={genPrefs}
-                      onChange={(e) => setGenPrefs(e.target.value)}
-                      placeholder="Project-heavy"
-                    />
-                  </div>
                 </div>
 
-                <div className="flex justify-end">
-                  <Button
-                    type="submit"
-                    variant="gradient"
-                    loading={generateMutation.isPending}
-                    disabled={genPrompt.trim().length < 8}
-                  >
-                    <Sparkles className="h-4 w-4" />
-                    Generate Structured Roadmap
-                  </Button>
+                <div>
+                  <Label htmlFor="ai-pref">Learning Focus / Style</Label>
+                  <Input
+                    id="ai-pref"
+                    value={genPrefs}
+                    onChange={(e) => setGenPrefs(e.target.value)}
+                    placeholder="Practical Projects + Math"
+                  />
                 </div>
+
+                <Button
+                  type="submit"
+                  variant="gradient"
+                  loading={generateMutation.isPending}
+                  disabled={genPrompt.trim().length < 8}
+                  className="w-full rounded-xl"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  Generate Roadmap
+                </Button>
               </form>
             </CardContent>
           </Card>
 
-          {generatedDraft && (
-            <RoadmapPreviewEditor
-              draft={generatedDraft}
-              onChange={setGeneratedDraft}
-              onSave={() => saveDraftMutation.mutate(generatedDraft)}
-              onRegenerate={() => generateMutation.mutate()}
-              onCancel={() => setGeneratedDraft(null)}
-              saving={saveDraftMutation.isPending}
-              regenerating={generateMutation.isPending}
-            />
-          )}
+          {/* Right Column: 2. Live Preview & Interactive Roadmap */}
+          <div className="xl:col-span-7">
+            {generatedDraft ? (
+              <RoadmapPreviewEditor
+                draft={generatedDraft}
+                onChange={setGeneratedDraft}
+                onSave={() => saveDraftMutation.mutate(generatedDraft)}
+                onRegenerate={() => generateMutation.mutate()}
+                onCancel={() => setGeneratedDraft(null)}
+                saving={saveDraftMutation.isPending}
+                regenerating={generateMutation.isPending}
+              />
+            ) : (
+              <Card className="flex h-full min-h-[460px] flex-col justify-between border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+                <CardHeader className="border-b border-slate-100 pb-4 dark:border-slate-800">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                      <CardTitle className="text-base">
+                        2. Live Preview &amp; Interactive Roadmap
+                      </CardTitle>
+                    </div>
+                    <Badge variant="slate">Awaiting prompt</Badge>
+                  </div>
+                  <CardDescription>
+                    Your generated curriculum, modules, estimated hours, and resources will appear
+                    here for review before saving.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-1 flex-col items-center justify-center p-8 text-center">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+                    <Wand2 className="h-7 w-7" />
+                  </div>
+                  <h3 className="mt-4 font-display text-lg font-bold text-navy-900 dark:text-white">
+                    Ready to Architect Your Curriculum
+                  </h3>
+                  <p className="mt-1.5 max-w-md text-sm text-slate-500 dark:text-slate-400">
+                    Select a quick template on the left or describe your learning goal, pace, and
+                    target duration, then click <strong>Generate Roadmap</strong>.
+                  </p>
+                  <div className="mt-6 grid w-full max-w-md gap-2.5 text-left text-xs text-slate-600 dark:text-slate-300">
+                    <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-900/50">
+                      • Multi-phase modules with prerequisite ordering
+                    </div>
+                    <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-900/50">
+                      • Inline editing before saving to My Roadmaps
+                    </div>
+                    <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-900/50">
+                      • DPDP PII Shield active on every AI request
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
         </div>
       )}
 
