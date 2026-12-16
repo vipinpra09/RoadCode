@@ -620,18 +620,25 @@ export function AiWorkspacePage() {
   });
 
   const saveFoundResourceMutation = useMutation({
-    mutationFn: (r: NonNullable<typeof foundResources>['resources'][number]) =>
-      apiRequest('/resources', {
+    mutationFn: (r: NonNullable<typeof foundResources>['resources'][number]) => {
+      const trimmedTitle = r.title.trim();
+      const safeTitle =
+        trimmedTitle.length > 200
+          ? `${trimmedTitle.slice(0, 197).trimEnd()}...`
+          : trimmedTitle;
+      const safeDescription = `${r.description}\nSearch hint: ${r.searchHint}`.slice(0, 2000);
+      return apiRequest('/resources', {
         method: 'POST',
         body: JSON.stringify({
-          title: r.title,
-          url: r.url || null,
-          description: `${r.description}\nSearch hint: ${r.searchHint}`,
+          title: safeTitle,
+          url: r.url ? r.url.slice(0, 1000) : null,
+          description: safeDescription,
           type: r.type,
-          notes: r.whyUseful,
+          notes: (r.whyUseful || '').slice(0, 5000),
           verified: r.verified,
         }),
-      }),
+      });
+    },
     onSuccess: () => {
       toast({ variant: 'success', title: 'Saved to Resource Library' });
       queryClient.invalidateQueries({ queryKey: ['resources'] });

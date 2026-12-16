@@ -1397,16 +1397,22 @@ async function searchTinyFishResources(
     if (rawResults.length === 0) return null;
 
     const resources = rawResults.slice(0, 8).map((r) => {
-      const url = r.url!;
-      const title = r.title!;
+      const url = r.url!.trim().slice(0, 1000);
+      const rawTitle = r.title!.trim();
+      const title =
+        rawTitle.length > 200 ? `${rawTitle.slice(0, 197).trimEnd()}...` : rawTitle;
       const type = inferResourceType(url, r.site_name, title);
+      const rawDesc = r.snippet || `Live search result from ${r.site_name || url}`;
       return {
         title,
         type,
         url,
-        searchHint: r.site_name ? `${r.site_name} — ${query}` : query,
-        description: r.snippet || `Live search result from ${r.site_name || url}`,
-        whyUseful: `Verified live resource from ${r.site_name || 'web search'} matching "${query}".`,
+        searchHint: (r.site_name ? `${r.site_name} — ${query}` : query).slice(0, 160),
+        description: rawDesc.slice(0, 1800),
+        whyUseful: `Verified live resource from ${r.site_name || 'web search'} matching "${query}".`.slice(
+          0,
+          1000,
+        ),
         verified: true,
       };
     });
