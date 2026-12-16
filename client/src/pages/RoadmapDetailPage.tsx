@@ -140,6 +140,24 @@ export function RoadmapDetailPage() {
     );
   }
 
+  if (query.isError) {
+    return (
+      <div className="text-center py-12 space-y-3">
+        <p className="text-slate-700 font-medium">
+          {query.error instanceof Error ? query.error.message : 'Unable to load roadmap.'}
+        </p>
+        <div className="flex items-center justify-center gap-3">
+          <Button variant="outline" size="sm" onClick={() => query.refetch()}>
+            Retry
+          </Button>
+          <Link to="/roadmaps" className="text-sm text-blue-600 underline">
+            Back to My Roadmaps
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   const roadmap = query.data;
   if (!roadmap) {
     return (

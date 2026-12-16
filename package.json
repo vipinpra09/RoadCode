@@ -14,7 +14,7 @@
     "dev:server": "npm --workspace=server run dev",
     "dev:client": "npm --workspace=client run dev",
     "build": "npm run build:shared && npm --workspace=server run build && npm --workspace=client run build",
-    "vercel-build": "npm run build:shared && npm --workspace=server run prisma:generate && npm --workspace=server run build && npm --workspace=client run build",
+    "vercel-build": "npm run build:shared && npm --workspace=server run prisma:generate && npm --workspace=server run prisma:migrate && npm --workspace=server run build && npm --workspace=client run build",
     "test": "npm --workspace=server run test",
     "prisma:generate": "npm --workspace=server run prisma:generate",
     "prisma:migrate": "npm --workspace=server run prisma:migrate"
