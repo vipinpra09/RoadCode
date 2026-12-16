@@ -16,6 +16,7 @@ async function main() {
   const curatorUsername = 'zuno_curated';
   let curator = await prisma.user.findUnique({
     where: { usernameLower: curatorUsername },
+    select: { id: true },
   });
 
   if (!curator) {
@@ -33,6 +34,7 @@ async function main() {
           },
         },
       },
+      select: { id: true },
     });
   }
 
@@ -171,6 +173,7 @@ async function main() {
               status: 'ACTIVE',
               graphData: Prisma.DbNull,
             },
+            select: { id: true },
           });
         } else {
           await tx.roadmap.create({
@@ -186,6 +189,7 @@ async function main() {
               visibility: 'PUBLIC',
               status: 'ACTIVE',
             },
+            select: { id: true },
           });
         }
 
