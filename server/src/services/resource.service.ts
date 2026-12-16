@@ -1,6 +1,7 @@
 import type { CreateResourceInput, UpdateResourceInput } from '@zuno/shared';
+import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
-import { ForbiddenError, NotFoundError } from '../utils/errors.js';
+import { AppError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 
 export async function listResources(
   userId: string,
@@ -31,6 +32,15 @@ export async function listResources(
 }
 
 export async function createResource(userId: string, input: CreateResourceInput) {
+  const existingCount = await prisma.resource.count({ where: { userId } });
+  if (existingCount >= env.maxResourcesPerUser) {
+    throw new AppError(
+      `Maximum limit of ${env.maxResourcesPerUser} resources reached`,
+      400,
+      'RESOURCE_LIMIT_REACHED',
+    );
+  }
+
   if (input.roadmapId) {
     const rm = await prisma.roadmap.findUnique({
       where: { id: input.roadmapId },

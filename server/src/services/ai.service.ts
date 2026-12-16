@@ -25,6 +25,7 @@ import {
   getAnalyticsOverview,
   getAnalyticsRoadmaps,
 } from './analytics.service.js';
+import { assertRoadmapLimitNotReached } from './roadmap.service.js';
 
 interface CacheEntry<T> {
   value: T;
@@ -424,16 +425,15 @@ Include 3 to 6 well-structured learning phases (sections), each with 3 to 6 conc
 }
 
 export async function saveGeneratedRoadmap(userId: string, draft: GeneratedRoadmap) {
-  const existingCount = await prisma.roadmap.count({ where: { userId } });
-  if (existingCount >= env.maxRoadmapsPerUser) {
-    throw new AppError(
-      `Maximum limit of ${env.maxRoadmapsPerUser} roadmaps reached`,
-      400,
-      'ROADMAP_LIMIT_REACHED',
-    );
-  }
+  await assertRoadmapLimitNotReached(userId);
 
   return prisma.$transaction(async (tx) => {
+    const existingResourceCount = await tx.resource.count({ where: { userId } });
+    let remainingResourceSlots = Math.max(
+      0,
+      env.maxResourcesPerUser - existingResourceCount,
+    );
+
     const roadmap = await tx.roadmap.create({
       data: {
         userId,
@@ -485,6 +485,8 @@ export async function saveGeneratedRoadmap(userId: string, draft: GeneratedRoadm
         });
 
         for (const res of top.recommendedResources ?? []) {
+          if (remainingResourceSlots <= 0) break;
+          remainingResourceSlots -= 1;
           await tx.resource.create({
             data: {
               userId,

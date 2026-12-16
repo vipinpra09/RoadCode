@@ -157,9 +157,16 @@ export function ResourcesPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-2xl font-bold text-[#09090B] dark:text-white">Resource Library</h2>
+          <div className="flex items-center gap-2.5">
+            <h2 className="text-2xl font-bold text-[#09090B] dark:text-white">Resource Library</h2>
+            {!hasActiveFilters && !resourcesQuery.isLoading && (
+              <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-600 dark:bg-slate-800 dark:text-slate-300">
+                {items.length} / 5 saved
+              </span>
+            )}
+          </div>
           <p className="text-sm text-zinc-600 dark:text-slate-400">
-            Save documentation, courses, videos, repositories, and personal study notes.
+            Save up to 5 documentation links, courses, videos, repositories, and personal study notes.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

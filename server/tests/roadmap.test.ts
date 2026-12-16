@@ -322,4 +322,108 @@ describe('Roadmaps, Topics, Progress Calculation & User Isolation', () => {
     expect(updateRes.body.data.progress.completedTopics).toBe(1);
     expect(updateRes.body.data.progress.totalTopics).toBe(3);
   });
+
+  it('enforces a maximum of 5 roadmaps per user across creation and cloning', async () => {
+    const owner = await registerUser('LimitOwner');
+    const publicAuthor = await registerUser('PublicAuthor');
+
+    const pubRes = await request(app)
+      .post('/api/v1/roadmaps')
+      .set('Cookie', publicAuthor.cookies)
+      .set('X-CSRF-Token', publicAuthor.csrf)
+      .send({
+        title: 'Public Template',
+        category: 'General',
+        visibility: 'PUBLIC',
+      });
+    expect(pubRes.status).toBe(201);
+
+    const createdIds: string[] = [];
+    for (let i = 1; i <= 5; i++) {
+      const res = await request(app)
+        .post('/api/v1/roadmaps')
+        .set('Cookie', owner.cookies)
+        .set('X-CSRF-Token', owner.csrf)
+        .send({ title: `Roadmap ${i}`, category: 'Backend' });
+      expect(res.status).toBe(201);
+      createdIds.push(res.body.data.id);
+    }
+
+    const sixthCreate = await request(app)
+      .post('/api/v1/roadmaps')
+      .set('Cookie', owner.cookies)
+      .set('X-CSRF-Token', owner.csrf)
+      .send({ title: 'Roadmap 6', category: 'Backend' });
+    expect(sixthCreate.status).toBe(400);
+    expect(sixthCreate.body.error.code).toBe('ROADMAP_LIMIT_REACHED');
+
+    const sixthClone = await request(app)
+      .post(`/api/v1/roadmaps/${pubRes.body.data.id}/clone`)
+      .set('Cookie', owner.cookies)
+      .set('X-CSRF-Token', owner.csrf);
+    expect(sixthClone.status).toBe(400);
+    expect(sixthClone.body.error.code).toBe('ROADMAP_LIMIT_REACHED');
+
+    // Deleting one frees a slot
+    const delRes = await request(app)
+      .delete(`/api/v1/roadmaps/${createdIds[0]}`)
+      .set('Cookie', owner.cookies)
+      .set('X-CSRF-Token', owner.csrf);
+    expect(delRes.status).toBe(200);
+
+    const replacementRes = await request(app)
+      .post('/api/v1/roadmaps')
+      .set('Cookie', owner.cookies)
+      .set('X-CSRF-Token', owner.csrf)
+      .send({ title: 'Replacement Roadmap', category: 'Backend' });
+    expect(replacementRes.status).toBe(201);
+  });
+
+  it('enforces a maximum of 5 resources per user', async () => {
+    const user = await registerUser('ResourceLimitUser');
+
+    const createdIds: string[] = [];
+    for (let i = 1; i <= 5; i++) {
+      const res = await request(app)
+        .post('/api/v1/resources')
+        .set('Cookie', user.cookies)
+        .set('X-CSRF-Token', user.csrf)
+        .send({
+          title: `Resource ${i}`,
+          type: 'DOCUMENTATION',
+          url: `https://example.com/doc-${i}`,
+        });
+      expect(res.status).toBe(201);
+      createdIds.push(res.body.data.id);
+    }
+
+    const sixthRes = await request(app)
+      .post('/api/v1/resources')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({
+        title: 'Resource 6',
+        type: 'DOCUMENTATION',
+        url: 'https://example.com/doc-6',
+      });
+    expect(sixthRes.status).toBe(400);
+    expect(sixthRes.body.error.code).toBe('RESOURCE_LIMIT_REACHED');
+
+    // Deleting one frees a slot
+    const delRes = await request(app)
+      .delete(`/api/v1/resources/${createdIds[0]}`)
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf);
+    expect(delRes.status).toBe(200);
+
+    const replacementRes = await request(app)
+      .post('/api/v1/resources')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({
+        title: 'Replacement Resource',
+        type: 'ARTICLE',
+      });
+    expect(replacementRes.status).toBe(201);
+  });
 });

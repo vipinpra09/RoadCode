@@ -205,6 +205,13 @@ export function AiWorkspacePage() {
       queryClient.invalidateQueries({ queryKey: ['analytics'] });
       navigate(`/roadmaps/${saved.id}`);
     },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not save roadmap',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
   });
 
   // B. Improver State
@@ -597,6 +604,13 @@ export function AiWorkspacePage() {
     onSuccess: () => {
       toast({ variant: 'success', title: 'Saved to Resource Library' });
       queryClient.invalidateQueries({ queryKey: ['resources'] });
+    },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not save resource',
+        description: err instanceof Error ? err.message : undefined,
+      });
     },
   });
 

@@ -122,6 +122,13 @@ export function RoadmapDetailPage() {
       toast({ variant: 'success', title: 'Cloned to your roadmaps' });
       navigate(`/roadmaps/${cloned.id}`);
     },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Clone failed',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
   });
 
   if (query.isLoading) {

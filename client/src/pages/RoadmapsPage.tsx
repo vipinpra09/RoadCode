@@ -80,9 +80,16 @@ export function RoadmapsPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-2xl font-bold text-navy-900">My Roadmaps</h2>
+          <div className="flex items-center gap-2.5">
+            <h2 className="text-2xl font-bold text-navy-900">My Roadmaps</h2>
+            {!search.trim() && statusFilter === 'ALL' && !query.isLoading && (
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                {roadmaps.length} / 5 saved
+              </span>
+            )}
+          </div>
           <p className="text-sm text-slate-500">
-            Create, organize, and track every learning path in your workspace.
+            Create, organize, and track up to 5 learning paths in your workspace.
           </p>
         </div>
 

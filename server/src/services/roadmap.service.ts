@@ -163,7 +163,8 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
   };
 }
 
-export async function createRoadmap(userId: string, input: CreateRoadmapInput) {
+/** Ensures a user has not exceeded the maximum number of saved roadmaps. */
+export async function assertRoadmapLimitNotReached(userId: string): Promise<void> {
   const existingCount = await prisma.roadmap.count({ where: { userId } });
   if (existingCount >= env.maxRoadmapsPerUser) {
     throw new AppError(
@@ -172,6 +173,10 @@ export async function createRoadmap(userId: string, input: CreateRoadmapInput) {
       'ROADMAP_LIMIT_REACHED',
     );
   }
+}
+
+export async function createRoadmap(userId: string, input: CreateRoadmapInput) {
+  await assertRoadmapLimitNotReached(userId);
 
   const roadmap = await prisma.roadmap.create({
     data: {
@@ -279,6 +284,8 @@ export async function clonePublicRoadmap(roadmapId: string, userId: string) {
   if (source.visibility !== 'PUBLIC' && source.userId !== userId) {
     throw new ForbiddenError('Cannot clone a private roadmap');
   }
+
+  await assertRoadmapLimitNotReached(userId);
 
   const cloned = await prisma.$transaction(async (tx) => {
     const newRoadmap = await tx.roadmap.create({
@@ -758,14 +765,7 @@ export async function createRoadmapFromGraph(
   userId: string,
   input: CreateRoadmapFromGraphInput,
 ) {
-  const existingCount = await prisma.roadmap.count({ where: { userId } });
-  if (existingCount >= env.maxRoadmapsPerUser) {
-    throw new AppError(
-      `Maximum limit of ${env.maxRoadmapsPerUser} roadmaps reached`,
-      400,
-      'ROADMAP_LIMIT_REACHED',
-    );
-  }
+  await assertRoadmapLimitNotReached(userId);
 
   const organized = organizeGraphIntoSections(input.nodes, input.edges);
 
