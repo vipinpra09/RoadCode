@@ -104,41 +104,144 @@ function isWithinQuotaWindow(resetAt: Date | string | null | undefined, now: Dat
   return now.getTime() - resetMs < QUOTA_WINDOW_MS;
 }
 
-async function consumeAiQuota(userId: string): Promise<{ remaining: number; limit: number }> {
-  const now = new Date();
-  const prefs = await prisma.userPreferences.upsert({
-    where: { userId },
-    create: {
-      userId,
-      aiRequestsToday: 0,
-      aiRequestsResetAt: now,
-    },
-    update: {},
+async function assertAiConsentGranted(userId: string): Promise<void> {
+  const latest = await prisma.consentRecord.findFirst({
+    where: { userId, purpose: 'AI_PROCESSING' },
+    orderBy: { createdAt: 'desc' },
+    select: { granted: true },
   });
-
-  const withinWindow = isWithinQuotaWindow(prefs.aiRequestsResetAt, now);
-  const currentCount = withinWindow ? prefs.aiRequestsToday : 0;
-
-  if (currentCount >= env.aiDailyRequestLimit) {
-    throw new AppError(
-      `Hourly Zuno AI limit (${env.aiDailyRequestLimit} requests per hour) reached. Please try again later.`,
-      429,
-      'AI_DAILY_LIMIT_REACHED',
+  if (!latest || !latest.granted) {
+    throw new ForbiddenError(
+      'AI processing consent is required. Enable AI consent in Settings -> Privacy & DPDP Rights.',
+      'AI_CONSENT_REQUIRED',
     );
   }
+}
 
-  await prisma.userPreferences.update({
-    where: { userId },
-    data: {
-      aiRequestsToday: currentCount + 1,
-      ...(withinWindow ? {} : { aiRequestsResetAt: now }),
-    },
+async function consumeAiQuota(userId: string): Promise<{ remaining: number; limit: number }> {
+  const now = new Date();
+  const limit = env.aiDailyRequestLimit;
+  const windowBoundary = new Date(now.getTime() - QUOTA_WINDOW_MS);
+
+  return prisma.$transaction(async (tx) => {
+    await tx.userPreferences.upsert({
+      where: { userId },
+      create: {
+        userId,
+        aiRequestsToday: 0,
+        aiRequestsResetAt: now,
+      },
+      update: {},
+    });
+
+    const resetRes = await tx.userPreferences.updateMany({
+      where: {
+        userId,
+        aiRequestsResetAt: { lte: windowBoundary },
+      },
+      data: {
+        aiRequestsToday: 1,
+        aiRequestsResetAt: now,
+      },
+    });
+
+    if (resetRes.count === 1) {
+      return {
+        remaining: Math.max(0, limit - 1),
+        limit,
+      };
+    }
+
+    const incRes = await tx.userPreferences.updateMany({
+      where: {
+        userId,
+        aiRequestsResetAt: { gt: windowBoundary },
+        aiRequestsToday: { lt: limit },
+      },
+      data: {
+        aiRequestsToday: { increment: 1 },
+      },
+    });
+
+    if (incRes.count !== 1) {
+      throw new AppError(
+        `Hourly Zuno AI limit (${limit} requests per hour) reached. Please try again later.`,
+        429,
+        'AI_DAILY_LIMIT_REACHED',
+      );
+    }
+
+    const updated = await tx.userPreferences.findUnique({
+      where: { userId },
+      select: { aiRequestsToday: true },
+    });
+    const used = updated?.aiRequestsToday ?? limit;
+    return {
+      remaining: Math.max(0, limit - used),
+      limit,
+    };
   });
+}
 
-  return {
-    remaining: env.aiDailyRequestLimit - (currentCount + 1),
-    limit: env.aiDailyRequestLimit,
-  };
+async function consumeTinyfishQuota(
+  userId: string,
+): Promise<{ remaining: number; limit: number }> {
+  const now = new Date();
+  const limit = env.tinyfishUserLimit;
+  const windowBoundary = new Date(now.getTime() - QUOTA_WINDOW_MS);
+
+  return prisma.$transaction(async (tx) => {
+    await tx.userPreferences.upsert({
+      where: { userId },
+      create: {
+        userId,
+        tinyfishRequestsUsed: 0,
+        tinyfishRequestsResetAt: now,
+      },
+      update: {},
+    });
+
+    const resetRes = await tx.userPreferences.updateMany({
+      where: {
+        userId,
+        tinyfishRequestsResetAt: { lte: windowBoundary },
+      },
+      data: {
+        tinyfishRequestsUsed: 1,
+        tinyfishRequestsResetAt: now,
+      },
+    });
+
+    if (resetRes.count === 1) {
+      return { remaining: Math.max(0, limit - 1), limit };
+    }
+
+    const incRes = await tx.userPreferences.updateMany({
+      where: {
+        userId,
+        tinyfishRequestsResetAt: { gt: windowBoundary },
+        tinyfishRequestsUsed: { lt: limit },
+      },
+      data: {
+        tinyfishRequestsUsed: { increment: 1 },
+      },
+    });
+
+    if (incRes.count !== 1) {
+      throw new AppError(
+        `Hourly TinyFish Resource Finder limit (${limit} searches per hour) reached. Please try again later.`,
+        429,
+        'TINYFISH_LIMIT_REACHED',
+      );
+    }
+
+    const updated = await tx.userPreferences.findUnique({
+      where: { userId },
+      select: { tinyfishRequestsUsed: true },
+    });
+    const used = updated?.tinyfishRequestsUsed ?? limit;
+    return { remaining: Math.max(0, limit - used), limit };
+  });
 }
 
 function ensureGeminiConfigured(): string {
@@ -159,6 +262,15 @@ function extractJsonText(rawText: string): string {
   return trimmed;
 }
 
+function sleepWithJitter(attempt: number): Promise<void> {
+  if (env.nodeEnv === 'test') {
+    return Promise.resolve();
+  }
+  const baseMs = Math.min(4000, 300 * 2 ** attempt);
+  const jitterMs = Math.floor(Math.random() * 200);
+  return new Promise((resolve) => setTimeout(resolve, baseMs + jitterMs));
+}
+
 export async function callGemini(opts: {
   systemInstruction: string;
   userPrompt: string;
@@ -167,19 +279,27 @@ export async function callGemini(opts: {
   model?: string;
 }): Promise<string> {
   const apiKey = ensureGeminiConfigured();
-  const activeModel = resolveModel(opts.model);
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    activeModel,
-  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const primaryModel = resolveModel(opts.model);
+  const allowed = env.geminiModels.length > 0 ? env.geminiModels : [env.geminiModel];
+  const fallbackChain = [
+    primaryModel,
+    ...allowed.filter((m) => m !== primaryModel),
+  ];
 
-  const { maskedText: safeUserPrompt, redactedTypes } = maskIndianPii(opts.userPrompt);
+  const { maskedText: safeSystemInstruction, redactedTypes: sysRedacted } = maskIndianPii(
+    opts.systemInstruction,
+  );
+  const { maskedText: safeUserPrompt, redactedTypes: userRedacted } = maskIndianPii(
+    opts.userPrompt,
+  );
+  const redactedTypes = Array.from(new Set([...sysRedacted, ...userRedacted]));
   if (redactedTypes.length > 0 && env.nodeEnv !== 'test') {
     logger.info({ redactedTypes }, 'dpdp_pii_masked_before_ai_call');
   }
 
   const body = {
     systemInstruction: {
-      parts: [{ text: opts.systemInstruction }],
+      parts: [{ text: safeSystemInstruction }],
     },
     contents: [
       {
@@ -194,64 +314,128 @@ export async function callGemini(opts: {
     },
   };
 
-  let response: Response;
-  try {
-    response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(45000),
-    });
-  } catch (err) {
-    logger.error({ err }, 'Gemini network error');
-    throw new ServiceUnavailableError(
-      'Unable to reach Gemini AI service right now. Please try again shortly.',
-      'AI_PROVIDER_UNREACHABLE',
-    );
+  let lastError: AppError | null = null;
+
+  for (const activeModel of fallbackChain) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      activeModel,
+    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const startedAt = Date.now();
+      let response: Response;
+      try {
+        response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(45000),
+        });
+      } catch (err) {
+        logger.warn({ model: activeModel, attempt, err: err instanceof Error ? err.message : 'network_error' }, 'Gemini network error');
+        lastError = new ServiceUnavailableError(
+          'Unable to reach Gemini AI service right now. Please try again shortly.',
+          'AI_PROVIDER_UNREACHABLE',
+        );
+        if (attempt < 2) {
+          await sleepWithJitter(attempt);
+          continue;
+        }
+        break;
+      }
+
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          throw new ServiceUnavailableError(
+            'Gemini API key was rejected by the provider. Verify GEMINI_API_KEY in server configuration.',
+            'AI_AUTH_FAILED',
+          );
+        }
+
+        if (response.status === 404) {
+          logger.warn({ activeModel }, 'Gemini model returned 404; trying next configured fallback model');
+          lastError = new ServiceUnavailableError(
+            `Gemini model ${activeModel} was unavailable (404).`,
+            'AI_MODEL_UNAVAILABLE',
+          );
+          break;
+        }
+
+        const isTransient = response.status === 429 || response.status >= 500;
+        logger.warn({ status: response.status, model: activeModel, attempt }, 'Gemini API error response');
+
+        if (response.status === 429) {
+          lastError = new AppError(
+            'Gemini AI provider rate limit reached. Please wait a moment and try again.',
+            429,
+            'AI_PROVIDER_RATE_LIMIT',
+          );
+        } else {
+          lastError = new ServiceUnavailableError(
+            `Gemini AI returned status ${response.status}. Please try again.`,
+            'AI_PROVIDER_ERROR',
+          );
+        }
+
+        if (isTransient && attempt < 2) {
+          await sleepWithJitter(attempt);
+          continue;
+        }
+        break;
+      }
+
+      const json = (await response.json()) as {
+        candidates?: Array<{
+          content?: { parts?: Array<{ text?: string }> };
+        }>;
+        usageMetadata?: {
+          promptTokenCount?: number;
+          candidatesTokenCount?: number;
+        };
+      };
+
+      const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) {
+        throw new ServiceUnavailableError(
+          'Gemini AI returned an empty response. Please refine your prompt and retry.',
+          'AI_EMPTY_RESPONSE',
+        );
+      }
+
+      const latencyMs = Date.now() - startedAt;
+      const inputTokens =
+        json.usageMetadata?.promptTokenCount ??
+        Math.ceil((safeSystemInstruction.length + safeUserPrompt.length) / 4);
+      const outputTokens =
+        json.usageMetadata?.candidatesTokenCount ?? Math.ceil(text.length / 4);
+      const estimatedCostUsd = Number(
+        ((inputTokens * 0.075 + outputTokens * 0.3) / 1_000_000).toFixed(6),
+      );
+
+      if (env.nodeEnv !== 'test') {
+        logger.info(
+          {
+            model: activeModel,
+            latencyMs,
+            inputTokens,
+            outputTokens,
+            estimatedCostUsd,
+          },
+          'ai_call_completed',
+        );
+      }
+
+      return text;
+    }
   }
 
-  if (!response.ok) {
-    if (response.status === 404 && activeModel !== 'gemini-3.5-flash-lite') {
-      logger.warn({ activeModel }, 'Gemini model returned 404; falling back to gemini-3.5-flash-lite');
-      return callGemini({ ...opts, model: 'gemini-3.5-flash-lite' });
-    }
-    const errorBody = await response.text().catch(() => '');
-    logger.warn({ status: response.status, errorBody }, 'Gemini API error response');
-
-    if (response.status === 429) {
-      throw new AppError(
-        'Gemini AI provider rate limit reached. Please wait a moment and try again.',
-        429,
-        'AI_PROVIDER_RATE_LIMIT',
-      );
-    }
-    if (response.status === 401 || response.status === 403) {
-      throw new ServiceUnavailableError(
-        'Gemini API key was rejected by the provider. Verify GEMINI_API_KEY in server configuration.',
-        'AI_AUTH_FAILED',
-      );
-    }
-    throw new ServiceUnavailableError(
-      `Gemini AI returned status ${response.status}. Please try again.`,
+  throw (
+    lastError ??
+    new ServiceUnavailableError(
+      'All configured Gemini AI models failed to respond. Please try again shortly.',
       'AI_PROVIDER_ERROR',
-    );
-  }
-
-  const json = (await response.json()) as {
-    candidates?: Array<{
-      content?: { parts?: Array<{ text?: string }> };
-    }>;
-  };
-
-  const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) {
-    throw new ServiceUnavailableError(
-      'Gemini AI returned an empty response. Please refine your prompt and retry.',
-      'AI_EMPTY_RESPONSE',
-    );
-  }
-
-  return text;
+    )
+  );
 }
 
 export async function callGeminiStructured<T>(
@@ -356,6 +540,7 @@ export async function generateRoadmapWithAi(
     model?: string;
   },
 ) {
+  await assertAiConsentGranted(userId);
   const model = resolveModel(input.model);
   const cacheKey = makeCacheKey(userId, 'generate-roadmap', model, input);
   const cached = getCached<{ draft: GeneratedRoadmap; cached: boolean }>(cacheKey);
@@ -515,6 +700,7 @@ export async function improveRoadmapWithAi(
   userId: string,
   input: { roadmapId: string; instruction: string; preset: string; model?: string },
 ) {
+  await assertAiConsentGranted(userId);
   const model = resolveModel(input.model);
   const roadmap = await prisma.roadmap.findUnique({
     where: { id: input.roadmapId },
@@ -590,6 +776,7 @@ export async function analyzeProgressWithAi(
   userId: string,
   input: { roadmapId?: string; days: number; model?: string },
 ) {
+  await assertAiConsentGranted(userId);
   const model = resolveModel(input.model);
   const [overview, activity, roadmaps] = await Promise.all([
     getAnalyticsOverview(userId),
@@ -671,6 +858,7 @@ export async function createAiStudyPlan(
     model?: string;
   },
 ) {
+  await assertAiConsentGranted(userId);
   const model = resolveModel(input.model);
   const topics = await prisma.topic.findMany({
     where: {
@@ -747,6 +935,7 @@ export async function generateQuizWithAi(
     model?: string;
   },
 ) {
+  await assertAiConsentGranted(userId);
   const model = resolveModel(input.model);
   let topicContext = input.topicTitle || '';
   let resolvedRoadmapId = input.roadmapId ?? null;
@@ -930,6 +1119,7 @@ export async function chatWithAi(
     model?: string;
   },
 ) {
+  await assertAiConsentGranted(userId);
   const model = resolveModel(input.model);
   let conversation = input.conversationId
     ? await prisma.chatConversation.findUnique({
@@ -1192,6 +1382,7 @@ export async function findResourcesWithAi(
   userId: string,
   input: { query: string; preferredTypes?: string[]; model?: string },
 ) {
+  await assertAiConsentGranted(userId);
   const model = resolveModel(input.model);
   const cacheKey = makeCacheKey(userId, 'find-resources', model, input);
   const cached = getCached<z.infer<typeof foundResourcesResponseSchema>>(cacheKey);
@@ -1200,39 +1391,14 @@ export async function findResourcesWithAi(
   }
 
   if (env.tinyfishApiKey) {
-    const now = new Date();
-    const prefs = await prisma.userPreferences.upsert({
-      where: { userId },
-      create: { userId, tinyfishRequestsUsed: 0, tinyfishRequestsResetAt: now },
-      update: {},
-      select: { tinyfishRequestsUsed: true, tinyfishRequestsResetAt: true },
-    });
-
-    const withinWindow = isWithinQuotaWindow(prefs.tinyfishRequestsResetAt, now);
-    const currentTinyfishUsed = withinWindow ? prefs.tinyfishRequestsUsed : 0;
-
-    if (currentTinyfishUsed >= env.tinyfishUserLimit) {
-      throw new AppError(
-        `Hourly TinyFish Resource Finder limit (${env.tinyfishUserLimit} searches per hour) reached. Please try again later.`,
-        429,
-        'TINYFISH_LIMIT_REACHED',
-      );
-    }
-
+    const tinyfishQuota = await consumeTinyfishQuota(userId);
     const tinyFishResult = await searchTinyFishResources(input.query, input.preferredTypes);
     if (tinyFishResult) {
-      await prisma.userPreferences.update({
-        where: { userId },
-        data: {
-          tinyfishRequestsUsed: currentTinyfishUsed + 1,
-          ...(withinWindow ? {} : { tinyfishRequestsResetAt: now }),
-        },
-      });
       setCached(cacheKey, tinyFishResult);
       return {
         result: tinyFishResult,
         cached: false,
-        tinyfishRemaining: Math.max(0, env.tinyfishUserLimit - (currentTinyfishUsed + 1)),
+        tinyfishRemaining: tinyfishQuota.remaining,
       };
     }
   }

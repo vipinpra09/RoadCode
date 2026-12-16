@@ -566,6 +566,79 @@ export async function updateTopicStatus(
   return updateTopic(topicId, userId, { status });
 }
 
+export async function toggleTopicBookmark(topicId: string, userId: string) {
+  const existing = await prisma.topic.findUnique({
+    where: { id: topicId },
+    select: { id: true, userId: true, isBookmarked: true },
+  });
+  if (!existing) throw new NotFoundError('Topic not found');
+  if (existing.userId !== userId) throw new ForbiddenError('Access denied');
+
+  return prisma.topic.update({
+    where: { id: topicId },
+    data: { isBookmarked: !existing.isBookmarked },
+    include: { resources: true },
+  });
+}
+
+export async function recordTopicRevision(topicId: string, userId: string) {
+  const existing = await prisma.topic.findUnique({
+    where: { id: topicId },
+    select: { id: true, userId: true, roadmapId: true, revisionCount: true },
+  });
+  if (!existing) throw new NotFoundError('Topic not found');
+  if (existing.userId !== userId) throw new ForbiddenError('Access denied');
+
+  const now = new Date();
+  const [updated] = await prisma.$transaction([
+    prisma.topic.update({
+      where: { id: topicId },
+      data: {
+        revisionCount: (existing.revisionCount ?? 0) + 1,
+        lastReviewedAt: now,
+      },
+      include: { resources: true },
+    }),
+    prisma.roadmap.update({
+      where: { id: existing.roadmapId },
+      data: { lastActivityAt: now },
+    }),
+  ]);
+  return updated;
+}
+
+export async function exportRoadmapData(roadmapId: string, userId: string) {
+  const roadmap = await getRoadmapById(roadmapId, userId);
+  return {
+    exportedAt: new Date().toISOString(),
+    format: 'zuno-roadmap-v1',
+    roadmap: {
+      title: roadmap.title,
+      description: roadmap.description,
+      category: roadmap.category,
+      difficulty: roadmap.difficulty,
+      targetDurationDays: roadmap.targetDurationDays,
+      dailyStudyMinutes: roadmap.dailyStudyMinutes,
+      sections: roadmap.sections.map((s) => ({
+        title: s.title,
+        description: s.description,
+        phaseLabel: s.phaseLabel,
+        topics: s.topics.map((t) => ({
+          title: t.title,
+          description: t.description,
+          difficulty: t.difficulty,
+          priority: t.priority,
+          estimatedMinutes: t.estimatedMinutes,
+          status: t.status,
+          learningObjectives: t.learningObjectives,
+          subtopics: t.subtopics,
+          prerequisites: t.prerequisites,
+        })),
+      })),
+    },
+  };
+}
+
 export async function deleteTopic(topicId: string, userId: string): Promise<void> {
   const existing = await prisma.topic.findUnique({
     where: { id: topicId },

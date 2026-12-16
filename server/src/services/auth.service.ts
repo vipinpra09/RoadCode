@@ -8,10 +8,17 @@ import {
   hashSessionToken,
   verifySecretArgon2id,
 } from '../utils/crypto.js';
-import { ConflictError, UnauthorizedError } from '../utils/errors.js';
+import { ConflictError, ForbiddenError, UnauthorizedError } from '../utils/errors.js';
+import { verifyParentalConsentToken } from './privacy.service.js';
 
-// Precomputed dummy Argon2id hash to mitigate username-enumeration timing attacks
-const DUMMY_ARGON2_HASH = hashSecretArgon2id('ZunoDummyPassword!99');
+// Lazily precomputed dummy Argon2id hash to mitigate username-enumeration timing attacks
+let dummyArgon2HashPromise: Promise<string> | null = null;
+function getDummyArgon2Hash(): Promise<string> {
+  if (!dummyArgon2HashPromise) {
+    dummyArgon2HashPromise = hashSecretArgon2id('ZunoDummyPassword!99');
+  }
+  return dummyArgon2HashPromise;
+}
 
 function toAuthUser(user: {
   id: string;
@@ -38,11 +45,32 @@ export async function registerUser(input: {
   password: string;
   userAgent?: string;
   ipAddress?: string;
-  consentAccepted?: boolean;
+  consentAccepted: boolean;
   aiConsent?: boolean;
+  isAdultConfirmed: boolean;
+  parentalConsentToken?: string;
 }) {
   const username = input.username.trim();
   const usernameLower = username.toLowerCase();
+
+  if (input.consentAccepted !== true) {
+    throw new ForbiddenError(
+      'Core account consent is required to create an account.',
+      'CONSENT_REQUIRED',
+    );
+  }
+
+  let consentMechanism = 'unchecked_checkbox_submit';
+  if (!input.isAdultConfirmed) {
+    if (!input.parentalConsentToken) {
+      throw new ForbiddenError(
+        'Verifiable parental consent from a registered adult guardian is required for users under 18 (DPDP Act Section 9).',
+        'PARENTAL_CONSENT_REQUIRED',
+      );
+    }
+    verifyParentalConsentToken(input.parentalConsentToken, username);
+    consentMechanism = 'verifiable_parental_consent_token';
+  }
 
   const existing = await prisma.user.findUnique({
     where: { usernameLower },
@@ -53,9 +81,11 @@ export async function registerUser(input: {
     throw new ConflictError('That username is already taken. Please choose another.');
   }
 
-  const passwordHash = hashSecretArgon2id(input.password);
-  const recoveryCode = generateRecoveryCode();
-  const recoveryCodeHash = hashSecretArgon2id(recoveryCode);
+  const [passwordHash, recoveryCode] = await Promise.all([
+    hashSecretArgon2id(input.password),
+    Promise.resolve(generateRecoveryCode()),
+  ]);
+  const recoveryCodeHash = await hashSecretArgon2id(recoveryCode);
   const rawToken = generateOpaqueToken(32);
   const tokenHash = hashSessionToken(rawToken);
   const csrfToken = generateOpaqueToken(24);
@@ -100,33 +130,30 @@ export async function registerUser(input: {
       },
     });
 
-    if (input.consentAccepted !== undefined) {
-      await tx.consentRecord.create({
-        data: {
-          userId: user.id,
-          noticeVersion: DPDP_NOTICE_VERSION,
-          purpose: 'CORE_ACCOUNT',
-          granted: Boolean(input.consentAccepted),
-          mechanism: 'unchecked_checkbox_submit',
-          userAgent: input.userAgent?.slice(0, 500),
-          ipAddress: input.ipAddress?.slice(0, 100),
-        },
-      });
-    }
+    await tx.consentRecord.create({
+      data: {
+        userId: user.id,
+        noticeVersion: DPDP_NOTICE_VERSION,
+        purpose: 'CORE_ACCOUNT',
+        granted: true,
+        mechanism: consentMechanism,
+        userAgent: input.userAgent?.slice(0, 500),
+        ipAddress: input.ipAddress?.slice(0, 100),
+      },
+    });
 
-    if (input.aiConsent !== undefined) {
-      await tx.consentRecord.create({
-        data: {
-          userId: user.id,
-          noticeVersion: DPDP_NOTICE_VERSION,
-          purpose: 'AI_PROCESSING',
-          granted: Boolean(input.aiConsent),
-          mechanism: 'unchecked_checkbox_submit',
-          userAgent: input.userAgent?.slice(0, 500),
-          ipAddress: input.ipAddress?.slice(0, 100),
-        },
-      });
-    }
+    await tx.consentRecord.create({
+      data: {
+        userId: user.id,
+        noticeVersion: DPDP_NOTICE_VERSION,
+        purpose: 'AI_PROCESSING',
+        // Under DPDP Section 9, minor accounts default AI processing to false unless explicitly enabled
+        granted: input.isAdultConfirmed ? Boolean(input.aiConsent) : false,
+        mechanism: consentMechanism,
+        userAgent: input.userAgent?.slice(0, 500),
+        ipAddress: input.ipAddress?.slice(0, 100),
+      },
+    });
 
     return user;
   });
@@ -159,8 +186,8 @@ export async function loginUser(input: {
     },
   });
 
-  const hashToCheck = user ? user.passwordHash : DUMMY_ARGON2_HASH;
-  const isValid = verifySecretArgon2id(input.password, hashToCheck);
+  const hashToCheck = user ? user.passwordHash : await getDummyArgon2Hash();
+  const isValid = await verifySecretArgon2id(input.password, hashToCheck);
 
   if (!user || !isValid) {
     throw new UnauthorizedError('Invalid username or password');
@@ -208,11 +235,11 @@ export async function changePassword(input: {
     select: { id: true, passwordHash: true },
   });
 
-  if (!user || !verifySecretArgon2id(input.currentPassword, user.passwordHash)) {
+  if (!user || !(await verifySecretArgon2id(input.currentPassword, user.passwordHash))) {
     throw new UnauthorizedError('Current password is incorrect');
   }
 
-  const newPasswordHash = hashSecretArgon2id(input.newPassword);
+  const newPasswordHash = await hashSecretArgon2id(input.newPassword);
 
   await prisma.$transaction(async (tx) => {
     await tx.user.update({
@@ -253,13 +280,13 @@ export async function recoverAccount(input: {
 
   if (!user || user.recoveryCodes.length === 0) {
     // Perform dummy hash verify to keep timing uniform
-    verifySecretArgon2id(normalizedCode, DUMMY_ARGON2_HASH);
+    await verifySecretArgon2id(normalizedCode, await getDummyArgon2Hash());
     throw new UnauthorizedError('Invalid username or recovery code');
   }
 
   let matchedCodeId: string | null = null;
   for (const rc of user.recoveryCodes) {
-    if (verifySecretArgon2id(normalizedCode, rc.codeHash)) {
+    if (await verifySecretArgon2id(normalizedCode, rc.codeHash)) {
       matchedCodeId = rc.id;
       break;
     }
@@ -269,19 +296,24 @@ export async function recoverAccount(input: {
     throw new UnauthorizedError('Invalid username or recovery code');
   }
 
-  const newPasswordHash = hashSecretArgon2id(input.newPassword);
   const newRecoveryCode = generateRecoveryCode();
-  const newRecoveryCodeHash = hashSecretArgon2id(newRecoveryCode);
+  const [newPasswordHash, newRecoveryCodeHash] = await Promise.all([
+    hashSecretArgon2id(input.newPassword),
+    hashSecretArgon2id(newRecoveryCode),
+  ]);
   const rawToken = generateOpaqueToken(32);
   const tokenHash = hashSessionToken(rawToken);
   const csrfToken = generateOpaqueToken(24);
   const expiresAt = buildSessionExpiry();
 
   await prisma.$transaction(async (tx) => {
-    await tx.recoveryCode.update({
-      where: { id: matchedCodeId! },
+    const consumed = await tx.recoveryCode.updateMany({
+      where: { id: matchedCodeId!, usedAt: null },
       data: { usedAt: new Date() },
     });
+    if (consumed.count !== 1) {
+      throw new UnauthorizedError('Invalid username or recovery code');
+    }
 
     await tx.recoveryCode.create({
       data: {

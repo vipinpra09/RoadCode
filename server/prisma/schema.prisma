@@ -205,6 +205,9 @@ model Topic {
   actualMinutes      Int         @default(0)
   status             TopicStatus @default(NOT_STARTED)
   orderIndex         Int         @default(0)
+  isBookmarked       Boolean     @default(false)
+  revisionCount      Int         @default(0)
+  lastReviewedAt     DateTime?
   startedAt          DateTime?
   completedAt        DateTime?
   createdAt          DateTime    @default(now())
@@ -221,6 +224,7 @@ model Topic {
   @@index([sectionId, orderIndex])
   @@index([roadmapId, status])
   @@index([userId, status])
+  @@index([userId, completedAt])
 }
 
 model Resource {
@@ -253,6 +257,8 @@ model StudySession {
   topicId         String?   @db.Uuid
   startedAt       DateTime  @default(now())
   endedAt         DateTime?
+  pausedAt        DateTime?
+  pausedSeconds   Int       @default(0)
   durationMinutes Int       @default(0)
   notes           String    @default("")
   completed       Boolean   @default(false)
@@ -264,6 +270,7 @@ model StudySession {
   topic   Topic?   @relation(fields: [topicId], references: [id], onDelete: SetNull)
 
   @@index([userId, startedAt])
+  @@index([userId, completed])
   @@index([topicId])
 }
 
@@ -303,6 +310,7 @@ model StudyPlanItem {
   topic     Topic?    @relation(fields: [topicId], references: [id], onDelete: SetNull)
 
   @@index([studyPlanId, scheduledDate])
+  @@index([topicId])
 }
 
 model Quiz {

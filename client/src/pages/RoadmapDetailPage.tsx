@@ -6,7 +6,7 @@ import type {
   SubtopicItem,
   TopicStatus,
 } from '@zuno/shared';
-import { ArrowLeft, Copy, Edit3, GitFork, Sparkles } from 'lucide-react';
+import { ArrowLeft, Copy, Download, Edit3, FileText, GitFork, Sparkles } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
 import { Badge, statusBadgeVariant } from '../components/ui/badge';
@@ -178,6 +178,65 @@ export function RoadmapDetailPage() {
             </Link>
 
             <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const payload = {
+                    title: roadmap.title,
+                    description: roadmap.description,
+                    category: roadmap.category,
+                    difficulty: roadmap.difficulty,
+                    sections: roadmap.sections,
+                  };
+                  const blob = new Blob([JSON.stringify(payload, null, 2)], {
+                    type: 'application/json',
+                  });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `${roadmap.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+              >
+                <Download className="h-4 w-4" />
+                Export JSON
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const lines = [
+                    `# ${roadmap.title}`,
+                    '',
+                    roadmap.description || '',
+                    '',
+                    `**Category:** ${roadmap.category} | **Difficulty:** ${roadmap.difficulty} | **Progress:** ${roadmap.progress.percentage}%`,
+                    '',
+                    ...roadmap.sections.flatMap((s) => [
+                      `## ${s.title}`,
+                      s.description ? s.description : '',
+                      '',
+                      ...s.topics.map(
+                        (t) =>
+                          `- [${t.status === 'COMPLETED' ? 'x' : ' '}] **${t.title}** (${t.estimatedMinutes}m)`,
+                      ),
+                      '',
+                    ]),
+                  ];
+                  const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `${roadmap.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.md`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+              >
+                <FileText className="h-4 w-4" />
+                Export MD
+              </Button>
               {roadmap.isOwner ? (
                 <>
                   <Button

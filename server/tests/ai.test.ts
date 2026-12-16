@@ -31,6 +31,9 @@ async function registerUser(username: string) {
     username,
     password: 'StrongPass123!',
     confirmPassword: 'StrongPass123!',
+    consentAccepted: true,
+    isAdultConfirmed: true,
+    aiConsent: true,
   });
   return {
     cookies: res.headers['set-cookie'] as unknown as string[],
@@ -274,5 +277,50 @@ describe('Zuno AI Structured Output Validation & Quiz Grading', () => {
       .send({ message: 'One too many', model: 'gemini-3.5-flash-lite' });
     expect(sixth.status).toBe(429);
     expect(sixth.body.error.code).toBe('AI_DAILY_LIMIT_REACHED');
+  });
+
+  it('prevents AI quota bypass under concurrent requests and falls back on 404 model errors', async () => {
+    envObj.geminiApiKey = 'test-gemini-key';
+    envObj.aiDailyRequestLimit = 5;
+    envObj.geminiModels = ['gemini-2.5-flash-lite', 'gemini-3.5-flash-lite'];
+    const user = await registerUser('ConcurrentAiUser');
+
+    let callCount = 0;
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+      callCount += 1;
+      if (url.includes('gemini-2.5-flash-lite')) {
+        return {
+          ok: false,
+          status: 404,
+          text: async () => 'Model not found',
+        };
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          candidates: [{ content: { parts: [{ text: `Reply ${callCount}` }] } }],
+        }),
+      };
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    // 8 concurrent requests when limit is 5: at most 5 must succeed, rest 429
+    const results = await Promise.all(
+      Array.from({ length: 8 }, (_, idx) =>
+        request(app)
+          .post('/api/v1/ai/chat')
+          .set('Cookie', user.cookies)
+          .set('X-CSRF-Token', user.csrf)
+          .send({
+            message: `Concurrent message ${idx}`,
+            model: 'gemini-2.5-flash-lite',
+          }),
+      ),
+    );
+
+    const successes = results.filter((r) => r.status === 200);
+    const rateLimited = results.filter((r) => r.status === 429);
+    expect(successes).toHaveLength(5);
+    expect(rateLimited).toHaveLength(3);
   });
 });

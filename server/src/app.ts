@@ -6,6 +6,7 @@ import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { globalRateLimiter } from './middleware/rateLimit.js';
+import { livenessHandler, readinessHandler } from './routes/health.routes.js';
 import { apiV1Router } from './routes/index.js';
 
 export function createApp() {
@@ -13,15 +14,9 @@ export function createApp() {
 
   app.set('trust proxy', 1);
 
-  app.use(
-    helmet({
-      contentSecurityPolicy: false,
-      crossOriginResourcePolicy: { policy: 'cross-origin' },
-    }),
-  );
-
   const allowedOrigins = new Set(
-    env.clientUrl
+    [env.clientUrl, env.allowedOrigins]
+      .join(',')
       .split(',')
       .map((u) => u.trim())
       .filter(Boolean),
@@ -32,11 +27,37 @@ export function createApp() {
   if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
     allowedOrigins.add(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
   }
+  if (!env.isProd) {
+    allowedOrigins.add('http://localhost:5173');
+    allowedOrigins.add('http://127.0.0.1:5173');
+  }
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+          imgSrc: ["'self'", 'data:', 'https:'],
+          connectSrc: ["'self'", ...Array.from(allowedOrigins)],
+          objectSrc: ["'none'"],
+          frameAncestors: ["'none'"],
+          baseUri: ["'self'"],
+          formAction: ["'self'"],
+          ...(env.isProd ? { upgradeInsecureRequests: [] } : {}),
+        },
+      },
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+    }),
+  );
 
   app.use(
     cors({
       origin: (origin, callback) => {
-        if (!origin || allowedOrigins.has(origin) || origin.endsWith('.vercel.app')) {
+        if (!origin || allowedOrigins.has(origin)) {
           callback(null, true);
           return;
         }
@@ -71,9 +92,9 @@ export function createApp() {
     next();
   });
 
-  app.get('/health', (_req, res) => {
-    res.json({ success: true, data: { service: 'zuno-api', status: 'ok' } });
-  });
+  app.get('/health/live', livenessHandler);
+  app.get('/health/ready', readinessHandler);
+  app.get('/health', readinessHandler);
 
   app.use('/api/v1', apiV1Router);
 

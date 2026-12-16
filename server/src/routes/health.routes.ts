@@ -1,24 +1,50 @@
-import { Router } from 'express';
+import { Router, type Request, type Response } from 'express';
 import { prisma } from '../db/prisma.js';
 
 export const healthRouter = Router();
 
-healthRouter.get('/', async (_req, res) => {
-  let database = 'unknown';
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-    database = 'connected';
-  } catch {
-    database = 'disconnected';
-  }
-
+export function livenessHandler(_req: Request, res: Response) {
   res.json({
     success: true,
     data: {
       service: 'zuno-api',
-      status: 'ok',
-      database,
+      status: 'alive',
+      uptimeSeconds: Math.floor(process.uptime()),
       timestamp: new Date().toISOString(),
     },
   });
-});
+}
+
+export async function readinessHandler(_req: Request, res: Response) {
+  const timestamp = new Date().toISOString();
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({
+      success: true,
+      data: {
+        service: 'zuno-api',
+        status: 'ready',
+        database: 'connected',
+        timestamp,
+      },
+    });
+  } catch {
+    res.status(503).json({
+      success: false,
+      error: {
+        code: 'SERVICE_UNAVAILABLE',
+        message: 'Database connectivity check failed',
+      },
+      data: {
+        service: 'zuno-api',
+        status: 'not_ready',
+        database: 'disconnected',
+        timestamp,
+      },
+    });
+  }
+}
+
+healthRouter.get('/live', livenessHandler);
+healthRouter.get('/ready', readinessHandler);
+healthRouter.get('/', readinessHandler);

@@ -23,6 +23,8 @@ describe('Authentication & Session Security', () => {
       username: 'Vipin_Dev',
       password: 'StrongPass123!',
       confirmPassword: 'StrongPass123!',
+      consentAccepted: true,
+      isAdultConfirmed: true,
     });
 
     expect(res.status).toBe(201);
@@ -43,12 +45,16 @@ describe('Authentication & Session Security', () => {
       username: 'AlexCoder',
       password: 'StrongPass123!',
       confirmPassword: 'StrongPass123!',
+      consentAccepted: true,
+      isAdultConfirmed: true,
     });
 
     const dup = await request(app).post('/api/v1/auth/register').send({
       username: 'alexcoder',
       password: 'AnotherPass123!',
       confirmPassword: 'AnotherPass123!',
+      consentAccepted: true,
+      isAdultConfirmed: true,
     });
 
     expect(dup.status).toBe(409);
@@ -60,6 +66,8 @@ describe('Authentication & Session Security', () => {
       username: 'tester1',
       password: 'password',
       confirmPassword: 'password',
+      consentAccepted: true,
+      isAdultConfirmed: true,
     });
     expect(weak.status).toBe(400);
 
@@ -67,6 +75,8 @@ describe('Authentication & Session Security', () => {
       username: 'tester2',
       password: 'StrongPass123!',
       confirmPassword: 'StrongPass124!',
+      consentAccepted: true,
+      isAdultConfirmed: true,
     });
     expect(mismatch.status).toBe(400);
   });
@@ -76,6 +86,8 @@ describe('Authentication & Session Security', () => {
       username: 'LearnerOne',
       password: 'StrongPass123!',
       confirmPassword: 'StrongPass123!',
+      consentAccepted: true,
+      isAdultConfirmed: true,
     });
 
     const loginRes = await request(app).post('/api/v1/auth/login').send({
@@ -113,6 +125,8 @@ describe('Authentication & Session Security', () => {
       username: 'RecoverUser',
       password: 'StrongPass123!',
       confirmPassword: 'StrongPass123!',
+      consentAccepted: true,
+      isAdultConfirmed: true,
     });
 
     const code = reg.body.data.recoveryCode;
@@ -141,5 +155,41 @@ describe('Authentication & Session Security', () => {
       password: 'NewStrongPass456!',
     });
     expect(login.status).toBe(200);
+  });
+
+  it('rejects registration without mandatory consent or age/parental verification', async () => {
+    const noConsent = await request(app).post('/api/v1/auth/register').send({
+      username: 'NoConsentUser',
+      password: 'StrongPass123!',
+      confirmPassword: 'StrongPass123!',
+      consentAccepted: false,
+      isAdultConfirmed: true,
+    });
+    expect(noConsent.status).toBe(400);
+
+    const minorNoToken = await request(app).post('/api/v1/auth/register').send({
+      username: 'MinorNoToken',
+      password: 'StrongPass123!',
+      confirmPassword: 'StrongPass123!',
+      consentAccepted: true,
+      isAdultConfirmed: false,
+    });
+    expect(minorNoToken.status).toBe(400);
+  });
+
+  it('enforces strict CORS origins, CSP headers, and separate live/ready health endpoints', async () => {
+    const live = await request(app).get('/api/v1/health/live');
+    expect(live.status).toBe(200);
+    expect(live.body.data.status).toBe('alive');
+    expect(live.headers['content-security-policy']).toBeTruthy();
+
+    const ready = await request(app).get('/api/v1/health/ready');
+    expect(ready.status).toBe(200);
+    expect(ready.body.data.status).toBe('ready');
+
+    const evilCors = await request(app)
+      .get('/api/v1/health/live')
+      .set('Origin', 'https://attacker-app.vercel.app');
+    expect(evilCors.headers['access-control-allow-origin']).toBeUndefined();
   });
 });

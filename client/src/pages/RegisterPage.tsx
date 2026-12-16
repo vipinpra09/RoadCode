@@ -49,6 +49,7 @@ export function RegisterPage() {
 
   const consentAccepted = watch('consentAccepted');
   const isAdultConfirmed = watch('isAdultConfirmed');
+  const parentalConsentToken = watch('parentalConsentToken');
 
   const passwordVal = watch('password') || '';
   const checks = [
@@ -60,8 +61,10 @@ export function RegisterPage() {
 
   const onSubmit = async (values: RegisterInput) => {
     setServerError(null);
-    if (!values.isAdultConfirmed) {
-      setServerError('Please confirm you are 18+ (or have verifiable parental consent under DPDP Section 9).');
+    if (!values.isAdultConfirmed && !values.parentalConsentToken?.trim()) {
+      setServerError(
+        'Please confirm you are 18+ or provide a verifiable parental consent token from an adult guardian (DPDP Section 9).',
+      );
       return;
     }
     if (!values.consentAccepted) {
@@ -283,6 +286,20 @@ export function RegisterPage() {
                     </span>
                   </label>
 
+                  {!isAdultConfirmed && (
+                    <div className="rounded-lg border border-amber-200 bg-amber-50/80 p-2.5">
+                      <Label htmlFor="reg-parental-token" className="text-[11px] text-amber-900">
+                        Under 18? Enter Verifiable Parental Consent Token
+                      </Label>
+                      <Input
+                        id="reg-parental-token"
+                        className="mt-1 h-8 text-xs"
+                        placeholder="Issued by a parent/guardian account in Settings -> DPDP Rights"
+                        {...register('parentalConsentToken')}
+                      />
+                    </div>
+                  )}
+
                   <label className="flex cursor-pointer items-start gap-2">
                     <input
                       type="checkbox"
@@ -312,7 +329,9 @@ export function RegisterPage() {
                   variant="gradient"
                   className="w-full"
                   loading={isSubmitting}
-                  disabled={!consentAccepted || !isAdultConfirmed}
+                  disabled={
+                    !consentAccepted || (!isAdultConfirmed && !parentalConsentToken?.trim())
+                  }
                 >
                   <Lock className="h-4 w-4" />
                   Create Account

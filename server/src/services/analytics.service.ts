@@ -1,21 +1,53 @@
 import type { AnalyticsRange } from '@zuno/shared';
 import { prisma } from '../db/prisma.js';
+import { AppError } from '../utils/errors.js';
 import { calculateRoadmapProgress } from '../utils/progress.js';
 
-function toDateKey(date: Date): string {
-  return date.toISOString().slice(0, 10);
+export function resolveTimeZone(tz?: string): string {
+  if (!tz || !tz.trim()) return 'UTC';
+  const candidate = tz.trim();
+  try {
+    new Intl.DateTimeFormat('en-CA', { timeZone: candidate });
+    return candidate;
+  } catch {
+    throw new AppError(`Invalid IANA timezone: "${candidate}"`, 400, 'INVALID_TIMEZONE');
+  }
 }
 
-function getRangeStartDate(range: AnalyticsRange): Date | null {
-  if (range === 'all') return null;
+export function toDateKey(date: Date, timeZone = 'UTC'): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
+function addDaysToDateKey(dateKey: string, deltaDays: number): string {
+  const dt = new Date(`${dateKey}T12:00:00.000Z`);
+  dt.setUTCDate(dt.getUTCDate() + deltaDays);
+  return dt.toISOString().slice(0, 10);
+}
+
+function getRangeWindow(
+  range: AnalyticsRange,
+  timeZone = 'UTC',
+): { startDateKey: string | null; queryStartDate: Date | null; todayKey: string } {
+  const todayKey = toDateKey(new Date(), timeZone);
+  if (range === 'all') {
+    return { startDateKey: null, queryStartDate: null, todayKey };
+  }
   const days = range === '7d' ? 7 : range === '90d' ? 90 : 30;
-  const start = new Date();
-  start.setUTCHours(0, 0, 0, 0);
-  start.setUTCDate(start.getUTCDate() - (days - 1));
-  return start;
+  const startDateKey = addDaysToDateKey(todayKey, -(days - 1));
+  // Pad query start by 1 day earlier in UTC so timezone offsets never miss boundary records
+  const queryStartDate = new Date(`${addDaysToDateKey(startDateKey, -1)}T00:00:00.000Z`);
+  return { startDateKey, queryStartDate, todayKey };
 }
 
-export function computeStreaks(activeDayKeys: Set<string>): {
+export function computeStreaks(
+  activeDayKeys: Set<string>,
+  timeZone = 'UTC',
+): {
   currentStreakDays: number;
   longestStreakDays: number;
 } {
@@ -23,21 +55,16 @@ export function computeStreaks(activeDayKeys: Set<string>): {
     return { currentStreakDays: 0, longestStreakDays: 0 };
   }
 
-  const today = new Date();
-  today.setUTCHours(0, 0, 0, 0);
-  const todayKey = toDateKey(today);
+  const todayKey = toDateKey(new Date(), timeZone);
+  const yesterdayKey = addDaysToDateKey(todayKey, -1);
 
-  const yesterday = new Date(today);
-  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
-  const yesterdayKey = toDateKey(yesterday);
-
-  // Current streak is active if user studied today or yesterday
+  // Current streak is active if user studied today or yesterday in their timezone
   let currentStreakDays = 0;
   if (activeDayKeys.has(todayKey) || activeDayKeys.has(yesterdayKey)) {
-    const cursor = new Date(activeDayKeys.has(todayKey) ? today : yesterday);
-    while (activeDayKeys.has(toDateKey(cursor))) {
+    let cursorKey = activeDayKeys.has(todayKey) ? todayKey : yesterdayKey;
+    while (activeDayKeys.has(cursorKey)) {
       currentStreakDays += 1;
-      cursor.setUTCDate(cursor.getUTCDate() - 1);
+      cursorKey = addDaysToDateKey(cursorKey, -1);
     }
   }
 
@@ -61,7 +88,8 @@ export function computeStreaks(activeDayKeys: Set<string>): {
   return { currentStreakDays, longestStreakDays };
 }
 
-export async function getAnalyticsOverview(userId: string) {
+export async function getAnalyticsOverview(userId: string, timeZone = 'UTC') {
+  const tz = resolveTimeZone(timeZone);
   const [roadmaps, topics, sessions, quizAttempts] = await Promise.all([
     prisma.roadmap.findMany({
       where: { userId },
@@ -92,21 +120,42 @@ export async function getAnalyticsOverview(userId: string) {
 
   const progress = calculateRoadmapProgress(topics);
 
-  const sessionMinutes = sessions.reduce((sum, s) => sum + (s.durationMinutes || 0), 0);
-  const totalLearningMinutes = sessionMinutes > 0 ? sessionMinutes : progress.totalActualMinutes;
+  const totalLearningMinutes = sessions.reduce(
+    (sum, s) => sum + Math.max(0, s.durationMinutes || 0),
+    0,
+  );
   const totalLearningHours = Number((totalLearningMinutes / 60).toFixed(1));
 
   const activeDayKeys = new Set<string>();
   for (const s of sessions) {
-    activeDayKeys.add(toDateKey(s.startedAt));
+    activeDayKeys.add(toDateKey(s.startedAt, tz));
   }
   for (const t of topics) {
     if (t.completedAt) {
-      activeDayKeys.add(toDateKey(t.completedAt));
+      activeDayKeys.add(toDateKey(t.completedAt, tz));
     }
   }
 
-  const { currentStreakDays, longestStreakDays } = computeStreaks(activeDayKeys);
+  const { currentStreakDays, longestStreakDays } = computeStreaks(activeDayKeys, tz);
+
+  // Productivity & Goal Completion Prediction
+  const todayKey = toDateKey(new Date(), tz);
+  const sevenDaysAgoKey = addDaysToDateKey(todayKey, -6);
+  const last7DaysMinutes = sessions
+    .filter((s) => toDateKey(s.startedAt, tz) >= sevenDaysAgoKey)
+    .reduce((sum, s) => sum + Math.max(0, s.durationMinutes || 0), 0);
+  const avgDailyMinutesLast7d = Math.round(last7DaysMinutes / 7);
+  const avgSessionMinutes =
+    sessions.length > 0 ? Math.round(totalLearningMinutes / sessions.length) : 0;
+  const remainingEstimatedMinutes = topics
+    .filter((t) => t.status !== 'COMPLETED')
+    .reduce((sum, t) => sum + Math.max(0, (t.estimatedMinutes || 0) - (t.actualMinutes || 0)), 0);
+  const estimatedDaysToGoal =
+    remainingEstimatedMinutes === 0
+      ? 0
+      : avgDailyMinutesLast7d > 0
+        ? Math.ceil(remainingEstimatedMinutes / avgDailyMinutesLast7d)
+        : null;
 
   const recentCompletedTopics = topics
     .filter((t) => t.status === 'COMPLETED' && t.completedAt)
@@ -143,18 +192,33 @@ export async function getAnalyticsOverview(userId: string) {
     longestStreakDays,
     quizAveragePercentage,
     recentCompletedTopics,
+    timeZone: tz,
+    productivity: {
+      avgSessionMinutes,
+      avgDailyMinutesLast7d,
+      last7DaysMinutes,
+    },
+    goalPrediction: {
+      remainingEstimatedMinutes,
+      estimatedDaysToGoal,
+    },
   };
 }
 
-export async function getAnalyticsActivity(userId: string, range: AnalyticsRange) {
-  const startDate = getRangeStartDate(range);
+export async function getAnalyticsActivity(
+  userId: string,
+  range: AnalyticsRange,
+  timeZone = 'UTC',
+) {
+  const tz = resolveTimeZone(timeZone);
+  const { startDateKey, queryStartDate, todayKey } = getRangeWindow(range, tz);
 
   const [sessions, completedTopics] = await Promise.all([
     prisma.studySession.findMany({
       where: {
         userId,
         completed: true,
-        ...(startDate ? { startedAt: { gte: startDate } } : {}),
+        ...(queryStartDate ? { startedAt: { gte: queryStartDate } } : {}),
       },
       select: { startedAt: true, durationMinutes: true },
       orderBy: { startedAt: 'asc' },
@@ -163,9 +227,9 @@ export async function getAnalyticsActivity(userId: string, range: AnalyticsRange
       where: {
         userId,
         status: 'COMPLETED',
-        completedAt: startDate ? { gte: startDate } : { not: null },
+        completedAt: queryStartDate ? { gte: queryStartDate } : { not: null },
       },
-      select: { completedAt: true },
+      select: { id: true, completedAt: true },
       orderBy: { completedAt: 'asc' },
     }),
   ]);
@@ -175,39 +239,40 @@ export async function getAnalyticsActivity(userId: string, range: AnalyticsRange
     { date: string; studyMinutes: number; topicsCompleted: number; sessionsCount: number }
   >();
 
-  // Populate contiguous calendar days for fixed windows so charts never show misleading gaps
-  if (startDate) {
-    const cursor = new Date(startDate);
-    const today = new Date();
-    today.setUTCHours(0, 0, 0, 0);
-    while (cursor <= today) {
-      const key = toDateKey(cursor);
-      bucket.set(key, {
-        date: key,
+  // Populate contiguous calendar days for fixed windows in the user's timezone
+  if (startDateKey) {
+    let cursorKey = startDateKey;
+    while (cursorKey <= todayKey) {
+      bucket.set(cursorKey, {
+        date: cursorKey,
         studyMinutes: 0,
         topicsCompleted: 0,
         sessionsCount: 0,
       });
-      cursor.setUTCDate(cursor.getUTCDate() + 1);
+      cursorKey = addDaysToDateKey(cursorKey, 1);
     }
   }
 
   for (const s of sessions) {
-    const key = toDateKey(s.startedAt);
+    const key = toDateKey(s.startedAt, tz);
+    if (startDateKey && key < startDateKey) continue;
     const entry = bucket.get(key) ?? {
       date: key,
       studyMinutes: 0,
       topicsCompleted: 0,
       sessionsCount: 0,
     };
-    entry.studyMinutes += s.durationMinutes || 0;
+    entry.studyMinutes += Math.max(0, s.durationMinutes || 0);
     entry.sessionsCount += 1;
     bucket.set(key, entry);
   }
 
+  const seenTopicIds = new Set<string>();
   for (const t of completedTopics) {
-    if (!t.completedAt) continue;
-    const key = toDateKey(t.completedAt);
+    if (!t.completedAt || seenTopicIds.has(t.id)) continue;
+    seenTopicIds.add(t.id);
+    const key = toDateKey(t.completedAt, tz);
+    if (startDateKey && key < startDateKey) continue;
     const entry = bucket.get(key) ?? {
       date: key,
       studyMinutes: 0,
@@ -235,6 +300,7 @@ export async function getAnalyticsActivity(userId: string, range: AnalyticsRange
 
   return {
     range,
+    timeZone: tz,
     activeDays,
     totalDays: daily.length,
     consistencyPercentage,
@@ -269,17 +335,23 @@ export async function getAnalyticsRoadmaps(userId: string) {
   }));
 }
 
-export async function getAnalyticsStudyTime(userId: string, range: AnalyticsRange) {
-  const startDate = getRangeStartDate(range);
+export async function getAnalyticsStudyTime(
+  userId: string,
+  range: AnalyticsRange,
+  timeZone = 'UTC',
+) {
+  const tz = resolveTimeZone(timeZone);
+  const { startDateKey, queryStartDate } = getRangeWindow(range, tz);
 
   const sessions = await prisma.studySession.findMany({
     where: {
       userId,
       completed: true,
-      ...(startDate ? { startedAt: { gte: startDate } } : {}),
+      ...(queryStartDate ? { startedAt: { gte: queryStartDate } } : {}),
     },
     include: {
       roadmap: { select: { id: true, title: true, category: true } },
+      topic: { select: { id: true, title: true } },
     },
     orderBy: { startedAt: 'asc' },
   });
@@ -287,24 +359,32 @@ export async function getAnalyticsStudyTime(userId: string, range: AnalyticsRang
   const weeklyMap = new Map<string, { week: string; minutes: number; hours: number }>();
   const monthlyMap = new Map<string, { month: string; minutes: number; hours: number }>();
   const categoryMap = new Map<string, { category: string; minutes: number; hours: number }>();
+  const topicMap = new Map<
+    string,
+    { topicId: string | null; title: string; minutes: number; hours: number }
+  >();
+
+  let totalMinutes = 0;
 
   for (const s of sessions) {
-    const mins = s.durationMinutes || 0;
-    const d = new Date(s.startedAt);
+    const dateKey = toDateKey(s.startedAt, tz);
+    if (startDateKey && dateKey < startDateKey) continue;
 
-    // ISO week start (Monday)
+    const mins = Math.max(0, s.durationMinutes || 0);
+    totalMinutes += mins;
+
+    // ISO week start (Monday) in user's local calendar date
+    const d = new Date(`${dateKey}T12:00:00.000Z`);
     const day = d.getUTCDay();
     const diffToMon = (day === 0 ? -6 : 1) - day;
-    const weekStart = new Date(d);
-    weekStart.setUTCDate(d.getUTCDate() + diffToMon);
-    const weekKey = toDateKey(weekStart);
+    const weekKey = addDaysToDateKey(dateKey, diffToMon);
 
     const weekEntry = weeklyMap.get(weekKey) ?? { week: weekKey, minutes: 0, hours: 0 };
     weekEntry.minutes += mins;
     weekEntry.hours = Number((weekEntry.minutes / 60).toFixed(2));
     weeklyMap.set(weekKey, weekEntry);
 
-    const monthKey = s.startedAt.toISOString().slice(0, 7);
+    const monthKey = dateKey.slice(0, 7);
     const monthEntry = monthlyMap.get(monthKey) ?? { month: monthKey, minutes: 0, hours: 0 };
     monthEntry.minutes += mins;
     monthEntry.hours = Number((monthEntry.minutes / 60).toFixed(2));
@@ -315,13 +395,29 @@ export async function getAnalyticsStudyTime(userId: string, range: AnalyticsRang
     catEntry.minutes += mins;
     catEntry.hours = Number((catEntry.minutes / 60).toFixed(2));
     categoryMap.set(cat, catEntry);
+
+    const topicKey = s.topic?.id || 'general';
+    const topicTitle = s.topic?.title || 'General / Unassigned';
+    const topicEntry = topicMap.get(topicKey) ?? {
+      topicId: s.topic?.id ?? null,
+      title: topicTitle,
+      minutes: 0,
+      hours: 0,
+    };
+    topicEntry.minutes += mins;
+    topicEntry.hours = Number((topicEntry.minutes / 60).toFixed(2));
+    topicMap.set(topicKey, topicEntry);
   }
 
   return {
     range,
-    totalMinutes: sessions.reduce((sum, s) => sum + (s.durationMinutes || 0), 0),
+    timeZone: tz,
+    totalMinutes,
     weekly: Array.from(weeklyMap.values()).sort((a, b) => a.week.localeCompare(b.week)),
     monthly: Array.from(monthlyMap.values()).sort((a, b) => a.month.localeCompare(b.month)),
     byCategory: Array.from(categoryMap.values()).sort((a, b) => b.minutes - a.minutes),
+    byTopic: Array.from(topicMap.values())
+      .sort((a, b) => b.minutes - a.minutes)
+      .slice(0, 15),
   };
 }

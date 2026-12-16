@@ -14,7 +14,8 @@ analyticsRouter.use(requireAuth);
 
 analyticsRouter.get('/overview', async (req: AuthenticatedRequest, res, next) => {
   try {
-    const data = await getAnalyticsOverview(req.user!.id);
+    const tz = typeof req.query.tz === 'string' ? req.query.tz : undefined;
+    const data = await getAnalyticsOverview(req.user!.id, tz);
     res.json({ success: true, data });
   } catch (err) {
     next(err);
@@ -24,7 +25,8 @@ analyticsRouter.get('/overview', async (req: AuthenticatedRequest, res, next) =>
 analyticsRouter.get('/activity', async (req: AuthenticatedRequest, res, next) => {
   try {
     const range = analyticsRangeSchema.parse(req.query.range);
-    const data = await getAnalyticsActivity(req.user!.id, range);
+    const tz = typeof req.query.tz === 'string' ? req.query.tz : undefined;
+    const data = await getAnalyticsActivity(req.user!.id, range, tz);
     res.json({ success: true, data });
   } catch (err) {
     next(err);
@@ -43,7 +45,8 @@ analyticsRouter.get('/roadmaps', async (req: AuthenticatedRequest, res, next) =>
 analyticsRouter.get('/study-time', async (req: AuthenticatedRequest, res, next) => {
   try {
     const range = analyticsRangeSchema.parse(req.query.range);
-    const data = await getAnalyticsStudyTime(req.user!.id, range);
+    const tz = typeof req.query.tz === 'string' ? req.query.tz : undefined;
+    const data = await getAnalyticsStudyTime(req.user!.id, range, tz);
     res.json({ success: true, data });
   } catch (err) {
     next(err);

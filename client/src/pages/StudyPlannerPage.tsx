@@ -67,23 +67,86 @@ export function StudyPlannerPage() {
   const [sessionNotes, setSessionNotes] = useState('');
   const [manualMinutes, setManualMinutes] = useState(45);
 
-  // Live timer state linked to active backend StudySession
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
+  // Live timer state synced with active backend StudySession
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [timerPaused, setTimerPaused] = useState(false);
+  const [pomodoroMode, setPomodoroMode] = useState(false);
+  const [pomodoroNotifiedCycle, setPomodoroNotifiedCycle] = useState(0);
+  const [focusMode, setFocusMode] = useState(false);
 
   // New study plan modal
   const [planModalOpen, setPlanModalOpen] = useState(false);
   const [planTitle, setPlanTitle] = useState('');
-  const [planDate, setPlanDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [planDate, setPlanDate] = useState(() => new Date().toLocaleDateString('en-CA'));
   const [planItemTitle, setPlanItemTitle] = useState('');
   const [planMinutes, setPlanMinutes] = useState(60);
 
+  const activeSessionQuery = useQuery({
+    queryKey: ['study-sessions', 'active'],
+    queryFn: () =>
+      apiRequest<
+        (StudySessionRecord & {
+          pausedAt: string | null;
+          pausedSeconds: number;
+          isPaused: boolean;
+          elapsedSeconds: number;
+        }) | null
+      >('/study-sessions/active'),
+    refetchOnWindowFocus: true,
+  });
+
+  const activeSession = activeSessionQuery.data ?? null;
+  const activeSessionId = activeSession?.id ?? null;
+  const timerPaused = Boolean(activeSession?.isPaused);
+
   useEffect(() => {
-    if (!activeSessionId || timerPaused) return;
-    const id = setInterval(() => setElapsedSeconds((s) => s + 1), 1000);
-    return () => clearInterval(id);
-  }, [activeSessionId, timerPaused]);
+    if (!activeSession) {
+      setElapsedSeconds(0);
+      setPomodoroNotifiedCycle(0);
+      return;
+    }
+
+    const computeElapsed = () => {
+      const startedMs = new Date(activeSession.startedAt).getTime();
+      const pausedMs =
+        (activeSession.pausedSeconds || 0) * 1000 +
+        (activeSession.pausedAt
+          ? Math.max(0, Date.now() - new Date(activeSession.pausedAt).getTime())
+          : 0);
+      return Math.max(0, Math.floor((Date.now() - startedMs - pausedMs) / 1000));
+    };
+
+    setElapsedSeconds(computeElapsed());
+    if (activeSession.isPaused) return;
+
+    const tick = () => {
+      const secs = computeElapsed();
+      setElapsedSeconds(secs);
+      if (pomodoroMode) {
+        const cycle = Math.floor(secs / (25 * 60));
+        if (cycle > 0 && cycle > pomodoroNotifiedCycle) {
+          setPomodoroNotifiedCycle(cycle);
+          toast({
+            variant: 'success',
+            title: 'Pomodoro 25-minute block complete!',
+            description: 'Take a 5-minute break to recharge before your next block.',
+          });
+        }
+      }
+    };
+
+    const id = setInterval(tick, 500);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') {
+        tick();
+        queryClient.invalidateQueries({ queryKey: ['study-sessions', 'active'] });
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [activeSession, pomodoroMode, pomodoroNotifiedCycle, toast]);
 
   const roadmapsQuery = useQuery({
     queryKey: ['roadmaps', 'mine'],
@@ -118,11 +181,43 @@ export function StudyPlannerPage() {
           notes: sessionNotes,
         }),
       }),
-    onSuccess: (session) => {
-      setActiveSessionId(session.id);
+    onSuccess: () => {
       setElapsedSeconds(0);
-      setTimerPaused(false);
+      setPomodoroNotifiedCycle(0);
       toast({ variant: 'success', title: 'Study session started' });
+      queryClient.invalidateQueries({ queryKey: ['study-sessions'] });
+    },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not start session',
+        description: err instanceof Error ? err.message : 'Please try again',
+      });
+    },
+  });
+
+  const pauseResumeMutation = useMutation({
+    mutationFn: (action: 'pause' | 'resume') => {
+      if (!activeSessionId) throw new Error('No active session');
+      return apiRequest(`/study-sessions/${activeSessionId}/${action}`, {
+        method: 'PATCH',
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['study-sessions', 'active'] });
+    },
+  });
+
+  const discardLiveMutation = useMutation({
+    mutationFn: () => {
+      if (!activeSessionId) throw new Error('No active session');
+      return apiRequest(`/study-sessions/${activeSessionId}`, {
+        method: 'DELETE',
+      });
+    },
+    onSuccess: () => {
+      setElapsedSeconds(0);
+      toast({ title: 'Active session discarded' });
       queryClient.invalidateQueries({ queryKey: ['study-sessions'] });
     },
   });
@@ -130,19 +225,16 @@ export function StudyPlannerPage() {
   const finishLiveMutation = useMutation({
     mutationFn: (markTopicCompleted: boolean) => {
       if (!activeSessionId) throw new Error('No active session');
-      const mins = Math.max(1, Math.round(elapsedSeconds / 60));
       return apiRequest(`/study-sessions/${activeSessionId}/complete`, {
         method: 'PATCH',
         body: JSON.stringify({
           endedAt: new Date().toISOString(),
-          durationMinutes: mins,
           notes: sessionNotes,
           markTopicCompleted,
         }),
       });
     },
     onSuccess: () => {
-      setActiveSessionId(null);
       setElapsedSeconds(0);
       setSessionNotes('');
       toast({ variant: 'success', title: 'Study session saved!' });
@@ -175,9 +267,10 @@ export function StudyPlannerPage() {
 
   const createPlanMutation = useMutation({
     mutationFn: () => {
-      const startIso = new Date(`${planDate}T09:00:00.000Z`).toISOString();
-      const endDateObj = new Date(`${planDate}T09:00:00.000Z`);
+      const startDateObj = new Date(`${planDate}T09:00:00`);
+      const endDateObj = new Date(`${planDate}T09:00:00`);
       endDateObj.setDate(endDateObj.getDate() + 7);
+      const startIso = startDateObj.toISOString();
       return apiRequest('/study-plans', {
         method: 'POST',
         body: JSON.stringify({
@@ -306,17 +399,49 @@ export function StudyPlannerPage() {
 
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
               <div>
-                <p className="text-xs font-medium text-slate-500">Live Timer</p>
+                <div className="flex items-center gap-2">
+                  <p className="text-xs font-medium text-slate-500">
+                    {pomodoroMode ? 'Pomodoro Timer (25m Focus)' : 'Live Timer'}
+                  </p>
+                  {activeSessionId && (
+                    <Badge variant={timerPaused ? 'slate' : 'blue'}>
+                      {timerPaused ? 'Paused' : 'Running'}
+                    </Badge>
+                  )}
+                </div>
                 <p className="font-mono text-3xl font-bold text-navy-900">
                   {formattedClock}
                 </p>
+                {pomodoroMode && (
+                  <p className="mt-0.5 text-[11px] text-slate-500">
+                    Next break reminder in{' '}
+                    {formatMinutes(Math.max(1, 25 - (Math.floor(elapsedSeconds / 60) % 25)))}
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={pomodoroMode ? 'primary' : 'outline'}
+                  onClick={() => setPomodoroMode((v) => !v)}
+                >
+                  Pomodoro {pomodoroMode ? 'On' : 'Off'}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={focusMode ? 'primary' : 'outline'}
+                  onClick={() => setFocusMode((v) => !v)}
+                >
+                  Focus Mode
+                </Button>
                 {!activeSessionId ? (
                   <Button
                     variant="gradient"
                     loading={startLiveMutation.isPending}
+                    disabled={startLiveMutation.isPending || activeSessionQuery.isLoading}
                     onClick={() => startLiveMutation.mutate()}
                   >
                     <Play className="h-4 w-4" />
@@ -326,7 +451,11 @@ export function StudyPlannerPage() {
                   <>
                     <Button
                       variant="outline"
-                      onClick={() => setTimerPaused((p) => !p)}
+                      loading={pauseResumeMutation.isPending}
+                      disabled={pauseResumeMutation.isPending}
+                      onClick={() =>
+                        pauseResumeMutation.mutate(timerPaused ? 'resume' : 'pause')
+                      }
                     >
                       {timerPaused ? (
                         <>
@@ -343,6 +472,7 @@ export function StudyPlannerPage() {
                     <Button
                       variant="primary"
                       loading={finishLiveMutation.isPending}
+                      disabled={finishLiveMutation.isPending}
                       onClick={() => finishLiveMutation.mutate(false)}
                     >
                       <Square className="h-4 w-4" />
@@ -352,12 +482,23 @@ export function StudyPlannerPage() {
                       <Button
                         variant="gradient"
                         loading={finishLiveMutation.isPending}
+                        disabled={finishLiveMutation.isPending}
                         onClick={() => finishLiveMutation.mutate(true)}
                       >
                         <CheckCircle2 className="h-4 w-4" />
                         Finish &amp; Complete Topic
                       </Button>
                     )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      loading={discardLiveMutation.isPending}
+                      disabled={discardLiveMutation.isPending}
+                      onClick={() => discardLiveMutation.mutate()}
+                    >
+                      <XCircle className="h-4 w-4 text-slate-500" />
+                      Discard
+                    </Button>
                   </>
                 )}
               </div>

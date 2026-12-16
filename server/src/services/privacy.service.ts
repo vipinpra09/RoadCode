@@ -8,9 +8,10 @@ import {
   type UpdateConsentInput,
   type UpsertNomineeInput,
 } from '@zuno/shared';
+import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import { verifySecretArgon2id } from '../utils/crypto.js';
-import { NotFoundError, UnauthorizedError } from '../utils/errors.js';
+import { AppError, ForbiddenError, NotFoundError, UnauthorizedError } from '../utils/errors.js';
 
 export const GRIEVANCE_OFFICER = {
   name: 'Vipin (Data Protection & Grievance Officer)',
@@ -78,6 +79,14 @@ export async function updateConsentPreference(
   input: UpdateConsentInput,
   meta: { ipAddress?: string; userAgent?: string },
 ) {
+  if (input.purpose === 'CORE_ACCOUNT' && !input.granted) {
+    throw new AppError(
+      'Core account consent cannot be withdrawn while the account remains active. Use permanent account erasure in Settings -> DPDP Rights.',
+      400,
+      'CORE_CONSENT_REQUIRED',
+    );
+  }
+
   await recordConsent({
     userId,
     purpose: input.purpose,
@@ -89,6 +98,111 @@ export async function updateConsentPreference(
   });
 
   return getConsentSummary(userId);
+}
+
+const PARENTAL_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+
+export async function issueParentalConsentToken(
+  guardianUserId: string,
+  minorUsername: string,
+) {
+  const guardian = await prisma.user.findUnique({
+    where: { id: guardianUserId },
+    select: { id: true, username: true },
+  });
+  if (!guardian) {
+    throw new NotFoundError('Guardian account not found');
+  }
+
+  // Ensure the issuing account is not itself a minor-registered account
+  const minorConsentRecord = await prisma.consentRecord.findFirst({
+    where: {
+      userId: guardianUserId,
+      purpose: 'CORE_ACCOUNT',
+      mechanism: 'verifiable_parental_consent_token',
+    },
+    select: { id: true },
+  });
+  if (minorConsentRecord) {
+    throw new ForbiddenError(
+      'Only an adult account holder (18+) can issue verifiable parental consent.',
+      'GUARDIAN_ADULT_REQUIRED',
+    );
+  }
+
+  const now = Date.now();
+  const expiresAt = now + PARENTAL_TOKEN_TTL_MS;
+  const payload = {
+    g: guardian.id,
+    m: minorUsername.trim().toLowerCase(),
+    exp: expiresAt,
+    n: crypto.randomBytes(8).toString('hex'),
+  };
+  const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', env.sessionSecret)
+    .update(`parental:${encoded}`)
+    .digest('base64url');
+
+  return {
+    parentalConsentToken: `${encoded}.${sig}`,
+    minorUsername: minorUsername.trim(),
+    guardianUsername: guardian.username,
+    expiresAt: new Date(expiresAt).toISOString(),
+  };
+}
+
+export function verifyParentalConsentToken(
+  token: string,
+  minorUsername: string,
+): { guardianUserId: string } {
+  const parts = token.trim().split('.');
+  if (parts.length !== 2) {
+    throw new ForbiddenError(
+      'Invalid verifiable parental consent token format.',
+      'INVALID_PARENTAL_CONSENT',
+    );
+  }
+  const [encoded, providedSig] = parts;
+  const expectedSig = crypto
+    .createHmac('sha256', env.sessionSecret)
+    .update(`parental:${encoded}`)
+    .digest('base64url');
+
+  const bufA = Buffer.from(providedSig);
+  const bufB = Buffer.from(expectedSig);
+  if (bufA.length !== bufB.length || !crypto.timingSafeEqual(bufA, bufB)) {
+    throw new ForbiddenError(
+      'Verifiable parental consent token signature is invalid.',
+      'INVALID_PARENTAL_CONSENT',
+    );
+  }
+
+  let parsed: { g?: string; m?: string; exp?: number };
+  try {
+    parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+  } catch {
+    throw new ForbiddenError(
+      'Verifiable parental consent token is corrupted.',
+      'INVALID_PARENTAL_CONSENT',
+    );
+  }
+
+  if (!parsed.g || !parsed.m || !parsed.exp || Date.now() > parsed.exp) {
+    throw new ForbiddenError(
+      'Verifiable parental consent token has expired. Please ask your parent/guardian to issue a new one.',
+      'EXPIRED_PARENTAL_CONSENT',
+    );
+  }
+
+  if (parsed.m !== minorUsername.trim().toLowerCase()) {
+    throw new ForbiddenError(
+      'Verifiable parental consent token was issued for a different username.',
+      'PARENTAL_CONSENT_USERNAME_MISMATCH',
+    );
+  }
+
+  return { guardianUserId: parsed.g };
 }
 
 export async function exportUserData(userId: string) {
@@ -254,7 +368,7 @@ export async function eraseUserAccount(userId: string, input: EraseAccountInput)
     select: { id: true, passwordHash: true, username: true },
   });
 
-  if (!user || !verifySecretArgon2id(input.currentPassword, user.passwordHash)) {
+  if (!user || !(await verifySecretArgon2id(input.currentPassword, user.passwordHash))) {
     throw new UnauthorizedError('Current password is incorrect');
   }
 

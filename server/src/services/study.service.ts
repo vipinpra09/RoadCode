@@ -4,7 +4,41 @@ import type {
   UpdateStudyPlanInput,
 } from '@zuno/shared';
 import { prisma } from '../db/prisma.js';
-import { AppError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+import { AppError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+
+function computeElapsedSeconds(
+  session: {
+    startedAt: Date;
+    pausedAt?: Date | null;
+    pausedSeconds?: number | null;
+  },
+  now = new Date(),
+): number {
+  const pausedTotalMs =
+    (session.pausedSeconds ?? 0) * 1000 +
+    (session.pausedAt ? Math.max(0, now.getTime() - session.pausedAt.getTime()) : 0);
+  const activeMs = Math.max(0, now.getTime() - session.startedAt.getTime() - pausedTotalMs);
+  return Math.floor(activeMs / 1000);
+}
+
+export async function getActiveStudySession(userId: string) {
+  const session = await prisma.studySession.findFirst({
+    where: { userId, completed: false },
+    orderBy: { startedAt: 'desc' },
+    include: {
+      roadmap: { select: { id: true, title: true } },
+      topic: { select: { id: true, title: true, status: true } },
+    },
+  });
+
+  if (!session) return null;
+
+  return {
+    ...session,
+    isPaused: Boolean(session.pausedAt),
+    elapsedSeconds: computeElapsedSeconds(session),
+  };
+}
 
 async function assertOwnership(
   userId: string,
@@ -77,6 +111,14 @@ export async function createStudySession(
       : new Date()
     : null;
 
+  if (endedAt && endedAt.getTime() < startedAt.getTime()) {
+    throw new AppError('Session end time cannot be earlier than start time', 400, 'INVALID_DURATION');
+  }
+
+  if (input.durationMinutes !== undefined && input.durationMinutes < 0) {
+    throw new AppError('Duration minutes cannot be negative', 400, 'INVALID_DURATION');
+  }
+
   const computedDuration =
     input.durationMinutes !== undefined
       ? input.durationMinutes
@@ -85,6 +127,18 @@ export async function createStudySession(
         : 0;
 
   return prisma.$transaction(async (tx) => {
+    if (!isCompleted) {
+      const existingActive = await tx.studySession.findFirst({
+        where: { userId, completed: false },
+        select: { id: true },
+      });
+      if (existingActive) {
+        throw new ConflictError(
+          'An active study session is already running. Finish or discard it before starting a new one.',
+        );
+      }
+    }
+
     const session = await tx.studySession.create({
       data: {
         userId,
@@ -92,6 +146,8 @@ export async function createStudySession(
         topicId: input.topicId ?? null,
         startedAt,
         endedAt,
+        pausedAt: null,
+        pausedSeconds: 0,
         durationMinutes: isCompleted ? computedDuration : 0,
         notes: input.notes ?? '',
         completed: isCompleted,
@@ -147,15 +203,23 @@ export async function completeStudySession(
   }
 
   const endedAt = input.endedAt ? new Date(input.endedAt) : new Date();
+  if (endedAt.getTime() < existing.startedAt.getTime()) {
+    throw new AppError('Session end time cannot be earlier than start time', 400, 'INVALID_DURATION');
+  }
+
+  const serverElapsedSeconds = computeElapsedSeconds(existing, endedAt);
+  const serverComputedMinutes = Math.max(1, Math.round(serverElapsedSeconds / 60));
   const durationMinutes =
-    input.durationMinutes ??
-    Math.max(1, Math.round((endedAt.getTime() - existing.startedAt.getTime()) / 60000));
+    input.durationMinutes !== undefined
+      ? Math.max(1, input.durationMinutes)
+      : serverComputedMinutes;
 
   return prisma.$transaction(async (tx) => {
     const updated = await tx.studySession.update({
       where: { id: sessionId },
       data: {
         endedAt,
+        pausedAt: null,
         durationMinutes,
         notes: input.notes !== undefined ? input.notes : existing.notes,
         completed: true,
@@ -193,6 +257,92 @@ export async function completeStudySession(
 
     return updated;
   });
+}
+
+export async function pauseStudySession(sessionId: string, userId: string) {
+  const existing = await prisma.studySession.findUnique({ where: { id: sessionId } });
+  if (!existing) throw new NotFoundError('Study session not found');
+  if (existing.userId !== userId) throw new ForbiddenError('Access denied');
+  if (existing.completed) {
+    throw new AppError('Completed study sessions cannot be modified', 400, 'SESSION_COMPLETED');
+  }
+
+  const now = new Date();
+  if (existing.pausedAt) {
+    return {
+      ...existing,
+      isPaused: true,
+      elapsedSeconds: computeElapsedSeconds(existing, now),
+    };
+  }
+
+  const updated = await prisma.studySession.update({
+    where: { id: sessionId },
+    data: { pausedAt: now },
+    include: {
+      roadmap: { select: { id: true, title: true } },
+      topic: { select: { id: true, title: true, status: true } },
+    },
+  });
+
+  return {
+    ...updated,
+    isPaused: true,
+    elapsedSeconds: computeElapsedSeconds(updated, now),
+  };
+}
+
+export async function resumeStudySession(sessionId: string, userId: string) {
+  const existing = await prisma.studySession.findUnique({ where: { id: sessionId } });
+  if (!existing) throw new NotFoundError('Study session not found');
+  if (existing.userId !== userId) throw new ForbiddenError('Access denied');
+  if (existing.completed) {
+    throw new AppError('Completed study sessions cannot be modified', 400, 'SESSION_COMPLETED');
+  }
+
+  const now = new Date();
+  if (!existing.pausedAt) {
+    return {
+      ...existing,
+      isPaused: false,
+      elapsedSeconds: computeElapsedSeconds(existing, now),
+    };
+  }
+
+  const extraPausedSeconds = Math.max(
+    0,
+    Math.floor((now.getTime() - existing.pausedAt.getTime()) / 1000),
+  );
+
+  const updated = await prisma.studySession.update({
+    where: { id: sessionId },
+    data: {
+      pausedAt: null,
+      pausedSeconds: (existing.pausedSeconds ?? 0) + extraPausedSeconds,
+    },
+    include: {
+      roadmap: { select: { id: true, title: true } },
+      topic: { select: { id: true, title: true, status: true } },
+    },
+  });
+
+  return {
+    ...updated,
+    isPaused: false,
+    elapsedSeconds: computeElapsedSeconds(updated, now),
+  };
+}
+
+export async function discardStudySession(sessionId: string, userId: string) {
+  const existing = await prisma.studySession.findUnique({ where: { id: sessionId } });
+  if (!existing) throw new NotFoundError('Study session not found');
+  if (existing.userId !== userId) throw new ForbiddenError('Access denied');
+  if (existing.completed) {
+    throw new AppError('Completed study sessions cannot be deleted', 400, 'SESSION_COMPLETED');
+  }
+
+  await prisma.studySession.delete({ where: { id: sessionId } });
+  return { discarded: true };
 }
 
 export async function listStudyPlans(userId: string) {

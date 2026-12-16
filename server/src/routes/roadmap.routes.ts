@@ -15,6 +15,7 @@ import {
   createRoadmapFromGraph,
   createSection,
   deleteRoadmap,
+  exportRoadmapData,
   getRoadmapById,
   listRoadmaps,
   updateRoadmap,
@@ -99,6 +100,15 @@ roadmapRouter.put(
     }
   },
 );
+
+roadmapRouter.get('/:id/export', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const data = await exportRoadmapData(paramUuid(req.params.id), req.user!.id);
+    res.json({ success: true, data });
+  } catch (err) {
+    next(err);
+  }
+});
 
 roadmapRouter.get('/:id', async (req: AuthenticatedRequest, res, next) => {
   try {

@@ -22,6 +22,8 @@ async function registerUser(username: string) {
     username,
     password: 'StrongPass123!',
     confirmPassword: 'StrongPass123!',
+    consentAccepted: true,
+    isAdultConfirmed: true,
   });
   return {
     cookies: res.headers['set-cookie'] as unknown as string[],
@@ -156,5 +158,76 @@ describe('Study Sessions, Study Plans & Analytics Calculations', () => {
       });
     expect(rescheduleRes.status).toBe(200);
     expect(rescheduleRes.body.data.items[0].missed).toBe(false);
+  });
+
+  it('persists active timer, prevents duplicate active sessions, supports pause/resume, and handles timezone-aware analytics', async () => {
+    const user = await registerUser('TimerUser');
+
+    // Start active session
+    const startRes = await request(app)
+      .post('/api/v1/study-sessions')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ completed: false, notes: 'Deep work' });
+    expect(startRes.status).toBe(201);
+    const sessionId = startRes.body.data.id;
+
+    // Duplicate active session must be rejected with 409
+    const dupRes = await request(app)
+      .post('/api/v1/study-sessions')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ completed: false });
+    expect(dupRes.status).toBe(409);
+
+    // Active session is restored via /active
+    const activeRes = await request(app)
+      .get('/api/v1/study-sessions/active')
+      .set('Cookie', user.cookies);
+    expect(activeRes.status).toBe(200);
+    expect(activeRes.body.data.id).toBe(sessionId);
+    expect(activeRes.body.data.isPaused).toBe(false);
+
+    // Pause & resume persist
+    const pauseRes = await request(app)
+      .patch(`/api/v1/study-sessions/${sessionId}/pause`)
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf);
+    expect(pauseRes.status).toBe(200);
+    expect(pauseRes.body.data.isPaused).toBe(true);
+
+    const resumeRes = await request(app)
+      .patch(`/api/v1/study-sessions/${sessionId}/resume`)
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf);
+    expect(resumeRes.status).toBe(200);
+    expect(resumeRes.body.data.isPaused).toBe(false);
+
+    // Complete session
+    const finishRes = await request(app)
+      .patch(`/api/v1/study-sessions/${sessionId}/complete`)
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ durationMinutes: 25 });
+    expect(finishRes.status).toBe(200);
+
+    // Completed session cannot be modified or deleted
+    const modifyCompleted = await request(app)
+      .patch(`/api/v1/study-sessions/${sessionId}/pause`)
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf);
+    expect(modifyCompleted.status).toBe(400);
+
+    // Timezone-aware analytics
+    const tzOverview = await request(app)
+      .get('/api/v1/analytics/overview?tz=Asia/Kolkata')
+      .set('Cookie', user.cookies);
+    expect(tzOverview.status).toBe(200);
+    expect(tzOverview.body.data.timeZone).toBe('Asia/Kolkata');
+
+    const badTz = await request(app)
+      .get('/api/v1/analytics/overview?tz=Mars/Olympus')
+      .set('Cookie', user.cookies);
+    expect(badTz.status).toBe(400);
   });
 });

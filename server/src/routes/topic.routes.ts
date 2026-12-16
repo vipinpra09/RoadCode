@@ -9,7 +9,9 @@ import { requireCsrf } from '../middleware/csrf.js';
 import { paramUuid, validateBody } from '../middleware/validate.js';
 import {
   deleteTopic,
+  recordTopicRevision,
   reorderTopics,
+  toggleTopicBookmark,
   updateTopic,
   updateTopicStatus,
 } from '../services/roadmap.service.js';
@@ -60,6 +62,24 @@ topicRouter.patch(
     }
   },
 );
+
+topicRouter.patch('/:id/bookmark', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const topic = await toggleTopicBookmark(paramUuid(req.params.id), req.user!.id);
+    res.json({ success: true, data: topic });
+  } catch (err) {
+    next(err);
+  }
+});
+
+topicRouter.post('/:id/revision', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const topic = await recordTopicRevision(paramUuid(req.params.id), req.user!.id);
+    res.json({ success: true, data: topic });
+  } catch (err) {
+    next(err);
+  }
+});
 
 topicRouter.delete('/:id', async (req: AuthenticatedRequest, res, next) => {
   try {

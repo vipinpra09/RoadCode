@@ -1,6 +1,7 @@
 import {
   createGrievanceSchema,
   eraseAccountSchema,
+  parentalConsentRequestSchema,
   updateConsentSchema,
   upsertNomineeSchema,
 } from '@zuno/shared';
@@ -13,6 +14,7 @@ import {
   type AuthenticatedRequest,
 } from '../middleware/auth.js';
 import { requireCsrf } from '../middleware/csrf.js';
+import { authRateLimiter } from '../middleware/rateLimit.js';
 import { validateBody } from '../middleware/validate.js';
 import {
   createGrievance,
@@ -21,6 +23,7 @@ import {
   exportUserData,
   getConsentSummary,
   getNominee,
+  issueParentalConsentToken,
   listGrievances,
   updateConsentPreference,
   upsertNominee,
@@ -86,6 +89,22 @@ privacyRouter.put(
   },
 );
 
+privacyRouter.post(
+  '/parental-consent',
+  validateBody(parentalConsentRequestSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const result = await issueParentalConsentToken(
+        req.user!.id,
+        req.body.minorUsername,
+      );
+      res.status(201).json({ success: true, data: result });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
 privacyRouter.delete('/nominee', async (req: AuthenticatedRequest, res, next) => {
   try {
     const result = await deleteNominee(req.user!.id);
@@ -117,8 +136,25 @@ privacyRouter.post(
   },
 );
 
+privacyRouter.post(
+  '/parental-consent',
+  validateBody(parentalConsentRequestSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const result = await issueParentalConsentToken(
+        req.user!.id,
+        req.body.minorUsername,
+      );
+      res.status(201).json({ success: true, data: result });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
 privacyRouter.delete(
   '/account',
+  authRateLimiter,
   validateBody(eraseAccountSchema),
   async (req: AuthenticatedRequest, res, next) => {
     try {

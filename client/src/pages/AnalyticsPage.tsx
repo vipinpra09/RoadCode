@@ -23,9 +23,14 @@ import { cn, formatMinutes } from '../lib/utils';
 
 export function AnalyticsPage() {
   const [range, setRange] = useState<AnalyticsRange>('30d');
+  const timeZone =
+    typeof Intl !== 'undefined'
+      ? Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+      : 'UTC';
+  const tzParam = encodeURIComponent(timeZone);
 
   const overviewQuery = useQuery({
-    queryKey: ['analytics', 'overview'],
+    queryKey: ['analytics', 'overview', timeZone],
     queryFn: () =>
       apiRequest<{
         overallPercentage: number;
@@ -35,11 +40,20 @@ export function AnalyticsPage() {
         currentStreakDays: number;
         longestStreakDays: number;
         quizAveragePercentage: number | null;
-      }>('/analytics/overview'),
+        productivity?: {
+          avgSessionMinutes: number;
+          avgDailyMinutesLast7d: number;
+          last7DaysMinutes: number;
+        };
+        goalPrediction?: {
+          remainingEstimatedMinutes: number;
+          estimatedDaysToGoal: number | null;
+        };
+      }>(`/analytics/overview?tz=${tzParam}`),
   });
 
   const activityQuery = useQuery({
-    queryKey: ['analytics', 'activity', range],
+    queryKey: ['analytics', 'activity', range, timeZone],
     queryFn: () =>
       apiRequest<{
         activeDays: number;
@@ -56,7 +70,7 @@ export function AnalyticsPage() {
           topicsCompleted: number;
           level: number;
         }>;
-      }>(`/analytics/activity?range=${range}`),
+      }>(`/analytics/activity?range=${range}&tz=${tzParam}`),
   });
 
   const roadmapsQuery = useQuery({
@@ -78,13 +92,14 @@ export function AnalyticsPage() {
   });
 
   const studyTimeQuery = useQuery({
-    queryKey: ['analytics', 'study-time', range],
+    queryKey: ['analytics', 'study-time', range, timeZone],
     queryFn: () =>
       apiRequest<{
         totalMinutes: number;
         weekly: Array<{ week: string; hours: number; minutes: number }>;
         monthly: Array<{ month: string; hours: number; minutes: number }>;
-      }>(`/analytics/study-time?range=${range}`),
+        byTopic?: Array<{ topicId: string | null; title: string; minutes: number; hours: number }>;
+      }>(`/analytics/study-time?range=${range}&tz=${tzParam}`),
   });
 
   const overview = overviewQuery.data;
@@ -297,6 +312,67 @@ export function AnalyticsPage() {
 
       {/* GitHub & LeetCode External Contribution Heatmaps */}
       <ExternalActivityTracker />
+
+      {/* Productivity & Time Spent Per Topic */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Productivity &amp; Goal Prediction</CardTitle>
+            <CardDescription>
+              Pace calculated in your local timezone ({timeZone})
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-xs font-medium text-slate-500">Avg Session Length</p>
+              <p className="mt-1 font-display text-2xl font-bold text-navy-900">
+                {formatMinutes(overview?.productivity?.avgSessionMinutes ?? 0)}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-xs font-medium text-slate-500">7-Day Daily Pace</p>
+              <p className="mt-1 font-display text-2xl font-bold text-navy-900">
+                {formatMinutes(overview?.productivity?.avgDailyMinutesLast7d ?? 0)}/day
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:col-span-2">
+              <p className="text-xs font-medium text-slate-500">Estimated Goal Completion</p>
+              <p className="mt-1 text-sm font-semibold text-navy-900">
+                {overview?.goalPrediction?.remainingEstimatedMinutes === 0
+                  ? 'All active roadmap topics completed!'
+                  : overview?.goalPrediction?.estimatedDaysToGoal !== null &&
+                      overview?.goalPrediction?.estimatedDaysToGoal !== undefined
+                    ? `~${overview.goalPrediction.estimatedDaysToGoal} days remaining (${formatMinutes(overview.goalPrediction.remainingEstimatedMinutes)} left at your 7-day pace)`
+                    : `${formatMinutes(overview?.goalPrediction?.remainingEstimatedMinutes ?? 0)} remaining — log a session to project completion`}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Time Spent Per Topic</CardTitle>
+            <CardDescription>Top studied topics in selected range</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {(studyTimeQuery.data?.byTopic || []).length === 0 ? (
+              <p className="text-sm text-slate-500">
+                No topic-level study sessions recorded in this range yet.
+              </p>
+            ) : (
+              studyTimeQuery.data?.byTopic?.slice(0, 6).map((item, idx) => (
+                <div
+                  key={`${item.topicId || 'gen'}-${idx}`}
+                  className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 text-sm"
+                >
+                  <span className="truncate font-medium text-navy-900">{item.title}</span>
+                  <Badge variant="blue">{formatMinutes(item.minutes)}</Badge>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+      </div>
 
       {/* Roadmap-wise Progress */}
       <Card>

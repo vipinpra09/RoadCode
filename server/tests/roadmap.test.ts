@@ -22,6 +22,8 @@ async function registerUser(username: string) {
     username,
     password: 'StrongPass123!',
     confirmPassword: 'StrongPass123!',
+    consentAccepted: true,
+    isAdultConfirmed: true,
   });
   return {
     cookies: res.headers['set-cookie'] as unknown as string[],

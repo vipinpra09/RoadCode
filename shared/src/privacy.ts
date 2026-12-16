@@ -55,7 +55,17 @@ export const eraseAccountSchema = z.object({
     }),
 });
 
+export const parentalConsentRequestSchema = z.object({
+  minorUsername: z
+    .string()
+    .trim()
+    .min(3, 'Minor username must be at least 3 characters')
+    .max(20, 'Minor username must be at most 20 characters')
+    .regex(/^[a-zA-Z0-9_]+$/, 'Username can only contain letters, numbers, and underscores'),
+});
+
 export type UpdateConsentInput = z.infer<typeof updateConsentSchema>;
 export type UpsertNomineeInput = z.infer<typeof upsertNomineeSchema>;
 export type CreateGrievanceInput = z.infer<typeof createGrievanceSchema>;
 export type EraseAccountInput = z.infer<typeof eraseAccountSchema>;
+export type ParentalConsentRequestInput = z.infer<typeof parentalConsentRequestSchema>;

@@ -76,6 +76,8 @@ authRouter.post(
         ipAddress: req.ip,
         consentAccepted: req.body.consentAccepted,
         aiConsent: req.body.aiConsent,
+        isAdultConfirmed: req.body.isAdultConfirmed,
+        parentalConsentToken: req.body.parentalConsentToken,
       });
 
       setAuthCookies(res, result.rawToken, result.csrfToken, result.expiresAt);
@@ -166,6 +168,7 @@ authRouter.get('/me', requireAuth, (req: AuthenticatedRequest, res) => {
 
 authRouter.post(
   '/change-password',
+  authRateLimiter,
   requireAuth,
   requireCsrf,
   validateBody(changePasswordSchema),

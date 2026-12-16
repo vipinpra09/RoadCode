@@ -64,6 +64,40 @@ export function errorHandler(
       });
       return;
     }
+    if (
+      prismaCode === 'P1001' ||
+      prismaCode === 'P1002' ||
+      prismaCode === 'P1008' ||
+      prismaCode === 'P1017' ||
+      prismaCode === 'P2024'
+    ) {
+      logger.error({ prismaCode, path: req.path }, 'Database connectivity error');
+      res.status(503).json({
+        success: false,
+        error: {
+          code: 'DATABASE_UNAVAILABLE',
+          message: 'Database is temporarily unavailable. Please try again shortly.',
+        },
+      });
+      return;
+    }
+  }
+
+  if (
+    typeof err === 'object' &&
+    err !== null &&
+    'name' in err &&
+    (err as { name?: string }).name === 'PrismaClientInitializationError'
+  ) {
+    logger.error({ path: req.path }, 'Prisma client initialization error');
+    res.status(503).json({
+      success: false,
+      error: {
+        code: 'DATABASE_UNAVAILABLE',
+        message: 'Database is temporarily unavailable. Please try again shortly.',
+      },
+    });
+    return;
   }
 
   logger.error({ err, path: req.path, method: req.method }, 'Unhandled server error');

@@ -10,6 +10,11 @@ export interface PiiRedactionResult {
 
 const PII_PATTERNS: Array<{ type: string; regex: RegExp; replacement: string }> = [
   {
+    type: 'PHONE_IN',
+    regex: /(?:(?:\+91[\s-]?|(?<!\d)0)[6-9][0-9]{9}|\b[6-9][0-9]{9}\b)/g,
+    replacement: '[REDACTED_PHONE]',
+  },
+  {
     type: 'AADHAAR',
     regex: /\b[2-9][0-9]{3}[\s-]?[0-9]{4}[\s-]?[0-9]{4}\b/g,
     replacement: '[REDACTED_AADHAAR]',
@@ -25,19 +30,20 @@ const PII_PATTERNS: Array<{ type: string; regex: RegExp; replacement: string }> 
     replacement: '[REDACTED_IFSC]',
   },
   {
+    type: 'UPI',
+    regex:
+      /\b[a-zA-Z0-9._-]{2,}@(okaxis|okicici|okhdfcbank|oksbi|ybl|ibl|axl|paytm|upi|apl|waicici|fbl|sbi|hdfcbank|icici|axisbank|kotak|indus|airtel|jio|freecharge|amazonpay|pingpay|barodampay)\b/gi,
+    replacement: '[REDACTED_UPI]',
+  },
+  {
     type: 'EMAIL',
     regex: /\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b/g,
     replacement: '[REDACTED_EMAIL]',
   },
   {
-    type: 'UPI',
-    regex: /\b[a-zA-Z0-9._-]{2,}@(okaxis|okicici|okhdfcbank|oksbi|ybl|ibl|axl|paytm|upi|apl|waicici|fbl)\b/gi,
-    replacement: '[REDACTED_UPI]',
-  },
-  {
-    type: 'PHONE_IN',
-    regex: /(?:\+91[\s-]?|0)?\b[6-9][0-9]{9}\b/g,
-    replacement: '[REDACTED_PHONE]',
+    type: 'CARD',
+    regex: /\b(?:4[0-9]{3}|5[1-5][0-9]{2}|6(?:011|5[0-9]{2}))[\s-]?[0-9]{4}[\s-]?[0-9]{4}[\s-]?[0-9]{4}\b/g,
+    replacement: '[REDACTED_CARD]',
   },
 ];
 

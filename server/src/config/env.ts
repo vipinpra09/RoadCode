@@ -7,16 +7,24 @@ dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 const isProd = process.env.NODE_ENV === 'production';
+const rawSessionSecret =
+  process.env.SESSION_SECRET ||
+  (isProd ? '' : 'zuno-dev-session-secret-change-in-production-32chars');
+
+if (isProd && rawSessionSecret.length < 32) {
+  throw new Error(
+    'FATAL: SESSION_SECRET must be set and at least 32 characters in production.',
+  );
+}
 
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   isProd,
   port: Number(process.env.PORT || 4000),
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  allowedOrigins: process.env.ALLOWED_ORIGINS || '',
   databaseUrl: process.env.DATABASE_URL || '',
-  sessionSecret:
-    process.env.SESSION_SECRET ||
-    (isProd ? '' : 'zuno-dev-session-secret-change-in-production-32chars'),
+  sessionSecret: rawSessionSecret,
   sessionTtlDays: Math.max(1, Number(process.env.SESSION_TTL_DAYS || 14)),
   geminiApiKey: process.env.GEMINI_API_KEY || '',
   geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',

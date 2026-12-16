@@ -21,13 +21,21 @@ export const registerSchema = z
     username: usernameSchema,
     password: passwordSchema,
     confirmPassword: z.string(),
-    consentAccepted: z.boolean().optional(),
-    aiConsent: z.boolean().optional(),
-    isAdultConfirmed: z.boolean().optional(),
+    consentAccepted: z.boolean().refine((val) => val === true, {
+      message: 'Core account consent is required to create an account',
+    }),
+    aiConsent: z.boolean().optional().default(false),
+    isAdultConfirmed: z.boolean(),
+    parentalConsentToken: z.string().trim().min(10).max(512).optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Passwords do not match',
     path: ['confirmPassword'],
+  })
+  .refine((data) => data.isAdultConfirmed || Boolean(data.parentalConsentToken), {
+    message:
+      'You must confirm you are 18+ or provide a verifiable parental consent token from an adult guardian',
+    path: ['isAdultConfirmed'],
   });
 
 export const loginSchema = z.object({

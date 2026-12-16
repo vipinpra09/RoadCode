@@ -12,8 +12,12 @@ import {
   completeStudySession,
   createStudyPlan,
   createStudySession,
+  discardStudySession,
+  getActiveStudySession,
   listStudyPlans,
   listStudySessions,
+  pauseStudySession,
+  resumeStudySession,
   updateStudyPlan,
 } from '../services/study.service.js';
 
@@ -34,6 +38,15 @@ studySessionsRouter.get('/', async (req: AuthenticatedRequest, res, next) => {
   }
 });
 
+studySessionsRouter.get('/active', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const active = await getActiveStudySession(req.user!.id);
+    res.json({ success: true, data: active });
+  } catch (err) {
+    next(err);
+  }
+});
+
 studySessionsRouter.post(
   '/',
   validateBody(createStudySessionSchema),
@@ -46,6 +59,39 @@ studySessionsRouter.post(
     }
   },
 );
+
+studySessionsRouter.patch(
+  '/:id/pause',
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const session = await pauseStudySession(paramUuid(req.params.id), req.user!.id);
+      res.json({ success: true, data: session });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+studySessionsRouter.patch(
+  '/:id/resume',
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const session = await resumeStudySession(paramUuid(req.params.id), req.user!.id);
+      res.json({ success: true, data: session });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+studySessionsRouter.delete('/:id', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const result = await discardStudySession(paramUuid(req.params.id), req.user!.id);
+    res.json({ success: true, data: result });
+  } catch (err) {
+    next(err);
+  }
+});
 
 studySessionsRouter.patch(
   '/:id/complete',

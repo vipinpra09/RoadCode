@@ -140,17 +140,60 @@ describe('DPDP Act 2023 Compliance & Rights', () => {
 
   it('masks Indian PII (Aadhaar, PAN, UPI, phone, email, IFSC) before outbound AI calls', () => {
     const raw =
-      'My Aadhaar is 2345 6789 0123, PAN ABCDE1234F, UPI user@okicici, phone +91 9876543210, email test@example.com, IFSC HDFC0001234';
+      'My Aadhaar is 2345 6789 0123, PAN ABCDE1234F, UPI user@okicici and alt@sbi, phone +919876543210, email test@example.com, IFSC HDFC0001234';
     const result = maskIndianPii(raw);
 
     expect(result.maskedText).not.toContain('2345 6789 0123');
     expect(result.maskedText).not.toContain('ABCDE1234F');
     expect(result.maskedText).not.toContain('user@okicici');
+    expect(result.maskedText).not.toContain('alt@sbi');
     expect(result.maskedText).not.toContain('9876543210');
     expect(result.maskedText).not.toContain('test@example.com');
     expect(result.maskedText).not.toContain('HDFC0001234');
     expect(result.redactedTypes).toEqual(
-      expect.arrayContaining(['AADHAAR', 'PAN', 'IFSC', 'EMAIL', 'PHONE_IN']),
+      expect.arrayContaining(['AADHAAR', 'PAN', 'IFSC', 'UPI', 'EMAIL', 'PHONE_IN']),
     );
+  });
+
+  it('supports verifiable parental consent for minors and blocks AI calls when AI consent is withdrawn', async () => {
+    const guardian = await registerWithConsent('guardian_adult');
+
+    const tokenRes = await request(app)
+      .post('/api/v1/privacy/parental-consent')
+      .set('Cookie', guardian.cookies)
+      .set('X-CSRF-Token', guardian.csrfToken)
+      .send({ minorUsername: 'minor_learner' });
+    expect(tokenRes.status).toBe(201);
+    const parentalConsentToken = tokenRes.body.data.parentalConsentToken;
+
+    const minorReg = await request(app).post('/api/v1/auth/register').send({
+      username: 'minor_learner',
+      password: 'StrongPass123!',
+      confirmPassword: 'StrongPass123!',
+      consentAccepted: true,
+      isAdultConfirmed: false,
+      parentalConsentToken,
+    });
+    expect(minorReg.status).toBe(201);
+
+    const minorCookies = minorReg.headers['set-cookie'] as unknown as string[];
+    const minorCsrf = minorReg.body.data.csrfToken as string;
+
+    // Minor has AI_PROCESSING=false by default, so AI calls must be blocked with 403
+    const aiBlocked = await request(app)
+      .post('/api/v1/ai/generate-roadmap')
+      .set('Cookie', minorCookies)
+      .set('X-CSRF-Token', minorCsrf)
+      .send({ prompt: 'Learn TypeScript' });
+    expect(aiBlocked.status).toBe(403);
+    expect(aiBlocked.body.error.code).toBe('AI_CONSENT_REQUIRED');
+
+    // Core account consent cannot be withdrawn without account erasure
+    const coreWithdraw = await request(app)
+      .put('/api/v1/privacy/consent')
+      .set('Cookie', guardian.cookies)
+      .set('X-CSRF-Token', guardian.csrfToken)
+      .send({ purpose: 'CORE_ACCOUNT', granted: false });
+    expect(coreWithdraw.status).toBe(400);
   });
 });

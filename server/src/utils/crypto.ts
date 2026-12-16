@@ -1,19 +1,25 @@
 import crypto from 'node:crypto';
+import { promisify } from 'node:util';
 import { env } from '../config/env.js';
 
-type Argon2SyncFn = (
-  algorithm: 'argon2d' | 'argon2i' | 'argon2id',
-  parameters: {
-    message: string | Buffer;
-    nonce: Buffer;
-    parallelism: number;
-    memory: number;
-    passes: number;
-    tagLength: number;
-  },
-) => Buffer;
+type Argon2Params = {
+  message: string | Buffer;
+  nonce: Buffer;
+  parallelism: number;
+  memory: number;
+  passes: number;
+  tagLength: number;
+};
 
-const argon2Sync = (crypto as unknown as { argon2Sync: Argon2SyncFn }).argon2Sync;
+const argon2Async = promisify(
+  (crypto as unknown as {
+    argon2: (
+      algorithm: 'argon2d' | 'argon2i' | 'argon2id',
+      parameters: Argon2Params,
+      callback: (err: Error | null, derivedKey: Buffer) => void,
+    ) => void;
+  }).argon2,
+);
 
 const ARGON_MEMORY = 65536; // 64 MiB
 const ARGON_PASSES = 3;
@@ -21,12 +27,13 @@ const ARGON_PARALLELISM = 1;
 const ARGON_TAG_LENGTH = 32;
 
 /**
- * Hash a secret (password or recovery code) using Argon2id via Node's OpenSSL crypto.argon2Sync.
+ * Asynchronously hash a secret (password or recovery code) using Argon2id
+ * via Node's OpenSSL crypto.argon2 so the event loop is never blocked.
  * Encoded in standard PHC string format: $argon2id$v=19$m=65536,t=3,p=1$<saltB64>$<hashB64>
  */
-export function hashSecretArgon2id(secret: string): string {
+export async function hashSecretArgon2id(secret: string): Promise<string> {
   const salt = crypto.randomBytes(16);
-  const derived = argon2Sync('argon2id', {
+  const derived = await argon2Async('argon2id', {
     message: secret,
     nonce: salt,
     parallelism: ARGON_PARALLELISM,
@@ -41,9 +48,12 @@ export function hashSecretArgon2id(secret: string): string {
 }
 
 /**
- * Verify a secret against a PHC-formatted Argon2id hash using constant-time comparison.
+ * Asynchronously verify a secret against a PHC-formatted Argon2id hash using constant-time comparison.
  */
-export function verifySecretArgon2id(secret: string, storedHash: string): boolean {
+export async function verifySecretArgon2id(
+  secret: string,
+  storedHash: string,
+): Promise<boolean> {
   try {
     const parts = storedHash.split('$');
     if (parts.length !== 6 || parts[1] !== 'argon2id') {
@@ -67,7 +77,7 @@ export function verifySecretArgon2id(secret: string, storedHash: string): boolea
     const salt = Buffer.from(saltB64, 'base64url');
     const expected = Buffer.from(hashB64, 'base64url');
 
-    const actual = argon2Sync('argon2id', {
+    const actual = await argon2Async('argon2id', {
       message: secret,
       nonce: salt,
       parallelism,

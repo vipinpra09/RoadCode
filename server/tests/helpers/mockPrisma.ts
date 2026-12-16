@@ -38,8 +38,33 @@ function matchesWhere(row: AnyRecord, where?: AnyRecord): boolean {
           return false;
         }
       }
-      if ('gte' in cond && cond.gte instanceof Date) {
-        if (!val || new Date(val).getTime() < cond.gte.getTime()) return false;
+      if ('gte' in cond) {
+        if (cond.gte instanceof Date) {
+          if (!val || new Date(val).getTime() < cond.gte.getTime()) return false;
+        } else if (typeof cond.gte === 'number') {
+          if (typeof val !== 'number' || val < cond.gte) return false;
+        }
+      }
+      if ('gt' in cond) {
+        if (cond.gt instanceof Date) {
+          if (!val || new Date(val).getTime() <= cond.gt.getTime()) return false;
+        } else if (typeof cond.gt === 'number') {
+          if (typeof val !== 'number' || val <= cond.gt) return false;
+        }
+      }
+      if ('lte' in cond) {
+        if (cond.lte instanceof Date) {
+          if (!val || new Date(val).getTime() > cond.lte.getTime()) return false;
+        } else if (typeof cond.lte === 'number') {
+          if (typeof val !== 'number' || val > cond.lte) return false;
+        }
+      }
+      if ('lt' in cond) {
+        if (cond.lt instanceof Date) {
+          if (!val || new Date(val).getTime() >= cond.lt.getTime()) return false;
+        } else if (typeof cond.lt === 'number') {
+          if (typeof val !== 'number' || val >= cond.lt) return false;
+        }
       }
       if ('contains' in cond) {
         const hay = String(val ?? '');
@@ -271,6 +296,13 @@ export function createMockPrisma() {
         if (!row) return null;
         return hydrate(model, row, args.include, args.select);
       },
+      async findFirst(args: AnyRecord = {}) {
+        let rows = db[model].filter((r) => matchesWhere(r, args.where));
+        rows = applyOrderBy(rows, args.orderBy);
+        if (args.skip) rows = rows.slice(args.skip);
+        if (rows.length === 0) return null;
+        return hydrate(model, rows[0], args.include, args.select);
+      },
       async findMany(args: AnyRecord = {}) {
         let rows = db[model].filter((r) => matchesWhere(r, args.where));
         rows = applyOrderBy(rows, args.orderBy);
@@ -365,7 +397,15 @@ export function createMockPrisma() {
         let count = 0;
         for (let i = 0; i < db[model].length; i++) {
           if (matchesWhere(db[model][i], args.where)) {
-            db[model][i] = { ...db[model][i], ...clone(args.data), updatedAt: new Date() };
+            const next = { ...db[model][i], updatedAt: new Date() };
+            for (const [k, v] of Object.entries(args.data || {})) {
+              if (v && typeof v === 'object' && 'increment' in v) {
+                next[k] = Number(next[k] || 0) + Number((v as any).increment);
+              } else {
+                next[k] = clone(v);
+              }
+            }
+            db[model][i] = next;
             count++;
           }
         }
