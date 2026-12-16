@@ -1466,9 +1466,9 @@ export function AiWorkspacePage() {
             <CardHeader>
               <CardTitle>AI Resource Finder</CardTitle>
               <CardDescription>
-                Discover official documentation, video courses, GitHub repos, and practice
-                platforms. Suggestions without live link verification are explicitly marked
-                unverified.
+                Discover live-verified documentation, video courses, GitHub repos, and tutorials
+                via TinyFish Web Search (up to 5 searches per user, separate from daily Gemini AI
+                quota).
               </CardDescription>
             </CardHeader>
             <CardContent>

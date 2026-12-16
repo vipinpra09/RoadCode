@@ -1168,8 +1168,6 @@ export async function findResourcesWithAi(
     return { result: cached, cached: true };
   }
 
-  const quota = await consumeAiQuota(userId);
-
   if (env.tinyfishApiKey) {
     const prefs = await prisma.userPreferences.upsert({
       where: { userId },
@@ -1193,9 +1191,15 @@ export async function findResourcesWithAi(
         data: { tinyfishRequestsUsed: { increment: 1 } },
       });
       setCached(cacheKey, tinyFishResult);
-      return { result: tinyFishResult, cached: false, quota };
+      return {
+        result: tinyFishResult,
+        cached: false,
+        tinyfishRemaining: Math.max(0, env.tinyfishUserLimit - (prefs.tinyfishRequestsUsed + 1)),
+      };
     }
   }
+
+  const quota = await consumeAiQuota(userId);
 
   const systemInstruction = `You are Zuno AI, a learning resource curator.
 CRITICAL INTEGRITY RULE: Do NOT fabricate or guess deep URLs. If you do not have 100% certainty of a canonical top-level URL, set "url": null and provide a clear "searchHint" the learner can search for. ALWAYS set "verified": false on every item because live link verification is not enabled.
