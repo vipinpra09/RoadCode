@@ -25,6 +25,7 @@ import { Link } from 'react-router-dom';
 import { ZunoLogo } from '../components/layout/ZunoLogo';
 import type { RoadmapListItem } from '../components/roadmaps/RoadmapCard';
 import { RoadmapMiniDiagram } from '../components/roadmaps/RoadmapMiniDiagram';
+import { RoadmapSubjectIllustration } from '../components/roadmaps/RoadmapSubjectIllustration';
 import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
@@ -413,7 +414,13 @@ export function LandingPage() {
 
           <div className="mt-6 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-soft dark:border-slate-800 dark:bg-[#0D1424]">
             <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-              <div className="max-w-2xl">
+              <div className="flex items-start gap-4 max-w-2xl">
+                <RoadmapSubjectIllustration
+                  category={mlRoadmap.category}
+                  title={mlRoadmap.title}
+                  className="hidden sm:flex"
+                />
+                <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="blue">{mlRoadmap.category}</Badge>
                   <Badge variant="slate">
@@ -429,6 +436,7 @@ export function LandingPage() {
                 <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                   {mlRoadmap.description}
                 </p>
+                </div>
               </div>
 
               <div className="flex shrink-0 flex-wrap items-center gap-3">

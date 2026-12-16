@@ -10,6 +10,7 @@ import {
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { RoadmapCard, type RoadmapListItem } from '../components/roadmaps/RoadmapCard';
+import { RoadmapSubjectIllustration } from '../components/roadmaps/RoadmapSubjectIllustration';
 import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
@@ -260,7 +261,13 @@ export function ExploreRoadmapsPage() {
                 key={rm.id}
                 className="flex flex-col justify-between gap-4 p-5 transition hover:bg-slate-50/70 md:flex-row md:items-center"
               >
-                <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex min-w-0 flex-1 items-center gap-4">
+                  <RoadmapSubjectIllustration
+                    category={rm.category}
+                    title={rm.title}
+                    className="hidden h-16 w-20 sm:flex"
+                  />
+                  <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="blue">{rm.category}</Badge>
                     <Badge variant="slate">
@@ -278,6 +285,7 @@ export function ExploreRoadmapsPage() {
                     {rm.title}
                   </Link>
                   <p className="text-xs text-slate-600 line-clamp-1">{rm.description}</p>
+                  </div>
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">

@@ -3,6 +3,7 @@ import { ArrowLeft, GitFork, Lock, Moon, Sun } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ZunoLogo } from '../components/layout/ZunoLogo';
 import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
+import { RoadmapSubjectIllustration } from '../components/roadmaps/RoadmapSubjectIllustration';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
@@ -109,7 +110,13 @@ export function PublicRoadmapChartPage() {
         ) : (
           <div className="space-y-6">
             <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-soft dark:border-slate-800 dark:bg-[#0D1424] sm:flex-row sm:items-center">
-              <div>
+              <div className="flex items-start gap-4">
+                <RoadmapSubjectIllustration
+                  category={query.data.category}
+                  title={query.data.title}
+                  className="hidden sm:flex"
+                />
+                <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="blue">{query.data.category}</Badge>
                   <Badge variant="slate">
@@ -125,6 +132,7 @@ export function PublicRoadmapChartPage() {
                 <p className="mt-1 max-w-3xl text-sm text-slate-600 dark:text-slate-300">
                   {query.data.description}
                 </p>
+                </div>
               </div>
               {!user && (
                 <Link to="/register" className="shrink-0">
