@@ -1,9 +1,21 @@
 import type { RoadmapProgressSummary } from '@zuno/shared';
-import { ArrowRight, Clock, Edit3, Globe, Lock, Trash2 } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  Clock,
+  Flame,
+  Globe,
+  Lock,
+  Settings2,
+  Sparkles,
+  Trash2,
+  Trophy,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   DIFFICULTY_LABELS,
   STATUS_LABELS,
+  cn,
   formatMinutes,
   formatRelativeDate,
 } from '../../lib/utils';
@@ -11,6 +23,7 @@ import { Badge, statusBadgeVariant } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Card, CardContent } from '../ui/card';
 import { Progress } from '../ui/progress';
+import { RoadmapSubjectIllustration } from './RoadmapSubjectIllustration';
 
 export interface RoadmapSectionPreview {
   id: string;
@@ -29,6 +42,7 @@ export interface RoadmapListItem {
   description: string;
   category: string;
   difficulty: string;
+  dailyStudyMinutes?: number | null;
   visibility: string;
   status: string;
   lastActivityAt: string;
@@ -57,109 +71,209 @@ export function RoadmapCard({
   cloning?: boolean;
 }) {
   const phases = (roadmap.sectionPreviews || []).slice(0, 4);
+  const {
+    totalTopics,
+    completedTopics,
+    inProgressTopics,
+    percentage,
+    totalEstimatedMinutes,
+    totalActualMinutes,
+  } = roadmap.progress;
+
+  // Gamified XP & Level metrics derived from real roadmap progress
+  const totalXp = Math.max(1000, totalTopics * 200);
+  const earnedXp = Math.round((percentage / 100) * totalXp);
+  const level =
+    percentage >= 75 ? 4 : percentage >= 40 ? 3 : completedTopics > 0 || inProgressTopics > 0 ? 2 : 1;
+  const remainingMinutes = Math.max(0, totalEstimatedMinutes - totalActualMinutes);
+  const dailyGoal = roadmap.dailyStudyMinutes || 45;
+  const hasStarted = completedTopics > 0 || inProgressTopics > 0;
+
+  // Determine which milestone phase is currently active vs completed vs locked
+  const phaseStates = phases.map((sec) => {
+    const done = sec.topics.length > 0 && sec.topics.every((t) => t.status === 'COMPLETED');
+    const active =
+      !done && sec.topics.some((t) => t.status === 'COMPLETED' || t.status === 'IN_PROGRESS');
+    return { done, active };
+  });
+  const firstIncompleteIdx = phaseStates.findIndex((p) => !p.done);
 
   return (
-    <Card className="flex flex-col justify-between border-[#E4E4E7] bg-[#FAFAFA] transition-[border-color,box-shadow] duration-200 hover:border-[#18181B]/40 hover:bg-white hover:shadow-elevated dark:border-slate-800 dark:bg-[#0F172A] dark:hover:border-blue-500/40">
-      <CardContent className="p-6">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#059669] dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
-              {roadmap.category}
-            </span>
-            <Badge variant={statusBadgeVariant(roadmap.status)}>
-              {STATUS_LABELS[roadmap.status] || roadmap.status}
-            </Badge>
-            <Badge variant="slate">
-              {DIFFICULTY_LABELS[roadmap.difficulty] || roadmap.difficulty}
-            </Badge>
-          </div>
-          <span
-            className="text-zinc-400 dark:text-slate-400"
-            title={roadmap.visibility === 'PUBLIC' ? 'Public roadmap' : 'Private roadmap'}
-          >
-            {roadmap.visibility === 'PUBLIC' ? (
-              <Globe className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-            ) : (
-              <Lock className="h-4 w-4" />
-            )}
-          </span>
-        </div>
+    <Card className="group/card relative flex flex-col justify-between overflow-hidden border-[#E4E4E7] bg-white shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-elevated dark:border-slate-800 dark:bg-[#0F172A] dark:hover:border-blue-500/40">
+      {/* Subtle top accent bar */}
+      <div className="h-1 w-full bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 opacity-85" />
 
-        <Link to={`/roadmaps/${roadmap.id}`} className="mt-3.5 block group">
-          <h3 className="text-xl font-bold tracking-tight text-[#09090B] transition-colors group-hover:text-blue-600 dark:text-slate-100 dark:group-hover:text-blue-400 line-clamp-2">
-            {roadmap.title}
-          </h3>
-        </Link>
-
-        <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-zinc-600 dark:text-slate-300 min-h-[2.75rem]">
-          {roadmap.description || 'Structured learning roadmap ready for your next study session.'}
-        </p>
-
-        {/* Horizontal Phase Timeline Preview */}
-        <div className="mt-4 rounded-xl border border-[#E4E4E7] bg-white p-3.5 dark:border-slate-800 dark:bg-[#0B111E]">
-          {phases.length > 0 ? (
-            <div className="relative">
-              <div className="pointer-events-none absolute left-3 right-3 top-3 hidden h-px bg-[#E4E4E7] dark:bg-slate-700 sm:block" />
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                {phases.map((sec, idx) => (
-                  <div key={sec.id} className="relative flex flex-col gap-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="relative z-10 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#E4E4E7] bg-[#F4F4F5] font-mono text-[10px] font-bold text-[#18181B] dark:border-slate-700 dark:bg-slate-900 dark:text-emerald-400">
-                        0{idx + 1}
-                      </span>
-                      <span className="truncate text-[10px] font-medium text-zinc-500 dark:text-slate-400">
-                        {sec.topics.length} topics
-                      </span>
-                    </div>
-                    <p className="truncate text-xs font-semibold text-[#09090B] dark:text-slate-200">
-                      {sec.title}
-                    </p>
-                  </div>
-                ))}
-              </div>
+      <CardContent className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+        <div>
+          {/* Top Header: Gamified Badges (left) + XP & Subject Illustration (right) */}
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#059669] dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                {roadmap.category}
+              </span>
+              <Badge variant={statusBadgeVariant(roadmap.status)}>
+                {STATUS_LABELS[roadmap.status] || roadmap.status}
+              </Badge>
+              {roadmap.status === 'ACTIVE' && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300">
+                  <Flame className="h-3 w-3 text-orange-500" />
+                  Active Streak
+                </span>
+              )}
+              <span className="inline-flex items-center rounded-full border border-violet-200 bg-violet-50 px-2.5 py-0.5 text-[11px] font-semibold text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-300">
+                Lvl {level} • {DIFFICULTY_LABELS[roadmap.difficulty] || roadmap.difficulty}
+              </span>
             </div>
-          ) : (
-            <p className="text-xs text-zinc-500 dark:text-slate-400">
-              {roadmap.progress.totalTopics} topics structured in this roadmap
-            </p>
-          )}
-        </div>
 
-        <div className="mt-4 space-y-2">
-          <div className="flex items-center justify-between text-xs font-medium">
-            <span className="tabular-nums text-slate-600 dark:text-slate-300">
-              {roadmap.progress.completedTopics} / {roadmap.progress.totalTopics} topics completed
-            </span>
-            <span className="font-bold tabular-nums text-navy-900 dark:text-white">{roadmap.progress.percentage}%</span>
+            <div className="flex shrink-0 items-start gap-2">
+              <div className="flex flex-col items-end gap-1">
+                <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300">
+                  <Sparkles className="h-3 w-3" />+{totalXp.toLocaleString()} XP
+                </span>
+                <span
+                  className="text-zinc-400 dark:text-slate-400"
+                  title={roadmap.visibility === 'PUBLIC' ? 'Public roadmap' : 'Private roadmap'}
+                >
+                  {roadmap.visibility === 'PUBLIC' ? (
+                    <Globe className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+                  ) : (
+                    <Lock className="h-3.5 w-3.5" />
+                  )}
+                </span>
+              </div>
+              <RoadmapSubjectIllustration category={roadmap.category} title={roadmap.title} />
+            </div>
           </div>
-          <Progress value={roadmap.progress.percentage} />
+
+          {/* Title & Description */}
+          <Link to={`/roadmaps/${roadmap.id}`} className="mt-3.5 block group">
+            <h3 className="text-lg font-extrabold tracking-tight text-[#09090B] transition-colors group-hover:text-blue-600 dark:text-slate-100 dark:group-hover:text-blue-400 line-clamp-2 sm:text-xl">
+              {roadmap.title}
+            </h3>
+          </Link>
+
+          <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-zinc-600 dark:text-slate-300 min-h-[2.6rem]">
+            {roadmap.description || 'Structured learning roadmap ready for your next study session.'}
+          </p>
+
+          {/* Gamified Milestone Timeline */}
+          <div className="mt-4 rounded-2xl border border-[#E4E4E7] bg-[#FAFAFA] p-3.5 dark:border-slate-800 dark:bg-[#0B111E]">
+            {phases.length > 0 ? (
+              <div className="relative">
+                <div className="pointer-events-none absolute left-4 right-4 top-3.5 hidden h-0.5 bg-slate-200 dark:bg-slate-700 sm:block" />
+                <div
+                  className={cn(
+                    'grid gap-2.5',
+                    phases.length === 1
+                      ? 'grid-cols-1'
+                      : phases.length === 2
+                        ? 'grid-cols-2'
+                        : phases.length === 3
+                          ? 'grid-cols-3'
+                          : 'grid-cols-2 sm:grid-cols-4',
+                  )}
+                >
+                  {phases.map((sec, idx) => {
+                    const state = phaseStates[idx];
+                    const isCompleted = state.done;
+                    const isCurrent =
+                      state.active || (!isCompleted && idx === firstIncompleteIdx);
+                    const isLocked = !isCompleted && !isCurrent;
+
+                    return (
+                      <div key={sec.id} className="relative flex flex-col gap-1.5">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={cn(
+                              'relative z-10 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-mono text-[10px] font-bold shadow-2xs transition-colors',
+                              isCompleted
+                                ? 'border-emerald-500 bg-emerald-500 text-white'
+                                : isCurrent
+                                  ? 'border-blue-600 bg-blue-600 text-white ring-2 ring-blue-500/20'
+                                  : 'border-slate-200 bg-white text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400',
+                            )}
+                          >
+                            {isCompleted ? (
+                              <Check className="h-3.5 w-3.5" />
+                            ) : (
+                              `0${idx + 1}`
+                            )}
+                          </span>
+                          {isLocked && (
+                            <Lock
+                              className="h-3 w-3 shrink-0 text-slate-400 dark:text-slate-500"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span className="truncate text-[10px] font-medium text-zinc-500 dark:text-slate-400">
+                            {sec.topics.length}t
+                          </span>
+                        </div>
+                        <p className="truncate text-xs font-semibold text-[#09090B] dark:text-slate-200">
+                          {sec.title}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-zinc-500 dark:text-slate-400">
+                {totalTopics} topics structured in this roadmap
+              </p>
+            )}
+          </div>
+
+          {/* Progress & XP Sub-section */}
+          <div className="mt-4 space-y-2.5 rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-slate-800/80 dark:bg-slate-900/50">
+            <div className="flex items-center justify-between text-xs font-semibold">
+              <span className="inline-flex items-center gap-1.5 tabular-nums text-slate-700 dark:text-slate-200">
+                <Trophy className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
+                {completedTopics} / {totalTopics} topics completed
+              </span>
+              <span className="font-bold tabular-nums text-blue-600 dark:text-blue-400">
+                {percentage}%
+              </span>
+            </div>
+
+            <Progress value={percentage} />
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              <span className="tabular-nums text-violet-700 dark:text-violet-300 font-semibold">
+                {earnedXp.toLocaleString()} / {totalXp.toLocaleString()} XP
+              </span>
+              <span className="tabular-nums">Daily Goal: {dailyGoal}m</span>
+            </div>
+          </div>
+
+          {/* Time Metrics Row */}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span className="flex items-center gap-1">
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              Active {formatRelativeDate(roadmap.lastActivityAt)}
+            </span>
+            <span className="tabular-nums">
+              {formatMinutes(totalActualMinutes)} / {formatMinutes(totalEstimatedMinutes)} total
+              {remainingMinutes > 0 ? ` · ${formatMinutes(remainingMinutes)} left` : ''}
+            </span>
+          </div>
         </div>
 
-        <div className="mt-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-          <span className="flex items-center gap-1">
-            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-            Active {formatRelativeDate(roadmap.lastActivityAt)}
-          </span>
-          <span className="tabular-nums">
-            {formatMinutes(roadmap.progress.totalActualMinutes)} /{' '}
-            {formatMinutes(roadmap.progress.totalEstimatedMinutes)}
-          </span>
-        </div>
-
+        {/* Bottom Interactive Action Row */}
         <div className="mt-5 flex items-center gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
           <Link to={`/roadmaps/${roadmap.id}`} className="flex-1">
-            <Button variant="primary" size="sm" className="w-full">
-              {isOwner ? 'Open Roadmap' : 'Explore Map'}
+            <Button
+              variant="primary"
+              size="sm"
+              className="w-full rounded-xl bg-blue-600 font-semibold text-white shadow-sm hover:bg-blue-700"
+            >
+              {!isOwner ? 'Explore Map' : hasStarted ? 'Resume Learning' : 'Start Learning'}
               <ArrowRight className="h-3.5 w-3.5" />
             </Button>
           </Link>
 
           {!isOwner && onPreview && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onPreview(roadmap)}
-            >
+            <Button variant="outline" size="sm" onClick={() => onPreview(roadmap)}>
               Preview
             </Button>
           )}
@@ -169,8 +283,9 @@ export function RoadmapCard({
               size="icon"
               aria-label={`Edit ${roadmap.title}`}
               onClick={() => onEdit(roadmap)}
+              className="rounded-xl"
             >
-              <Edit3 className="h-4 w-4" />
+              <Settings2 className="h-4 w-4" />
             </Button>
           )}
           {isOwner && onDelete && (
@@ -179,7 +294,7 @@ export function RoadmapCard({
               size="icon"
               aria-label={`Delete ${roadmap.title}`}
               onClick={() => onDelete(roadmap)}
-              className="text-red-600 hover:border-red-200 hover:bg-red-50"
+              className="rounded-xl text-red-600 hover:border-red-200 hover:bg-red-50 dark:text-red-400"
             >
               <Trash2 className="h-4 w-4" />
             </Button>
