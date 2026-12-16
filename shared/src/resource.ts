@@ -17,8 +17,20 @@ export const createResourceSchema = z.object({
   url: z
     .string()
     .trim()
-    .url('Enter a valid URL (including https://)')
     .max(1000)
+    .refine(
+      (val) => {
+        if (!val) return true;
+        if (val.startsWith('/resources/')) return true;
+        try {
+          const parsed = new URL(val);
+          return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+        } catch {
+          return false;
+        }
+      },
+      { message: 'Enter a valid URL (including https://) or /resources/ path' },
+    )
     .optional()
     .nullable()
     .or(z.literal('')),

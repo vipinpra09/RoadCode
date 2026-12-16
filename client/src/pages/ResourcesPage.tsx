@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   BookMarked,
   Copy,
+  Download,
   Edit3,
   ExternalLink,
   Globe,
@@ -84,7 +85,9 @@ export function ResourcesPage() {
     mutationFn: () => {
       const rawUrl = url.trim();
       const normalizedUrl =
-        rawUrl && !/^https?:\/\//i.test(rawUrl) ? `https://${rawUrl}` : rawUrl;
+        rawUrl && !/^https?:\/\//i.test(rawUrl) && !rawUrl.startsWith('/resources/')
+          ? `https://${rawUrl}`
+          : rawUrl;
       const body = {
         title: title.trim(),
         url: normalizedUrl || null,
@@ -350,7 +353,12 @@ export function ResourcesPage() {
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => {
             const safeUrl =
-              item.url && /^https?:\/\//i.test(item.url) ? item.url : null;
+              item.url && (/^https?:\/\//i.test(item.url) || item.url.startsWith('/resources/'))
+                ? item.url
+                : null;
+            const isLocalFile = Boolean(safeUrl && safeUrl.startsWith('/resources/'));
+            const isXlsx = Boolean(safeUrl && /\.xlsx$/i.test(safeUrl));
+            const isMdDoc = Boolean(safeUrl && /\.md$/i.test(safeUrl));
             return (
               <Card
                 key={item.id}
@@ -414,12 +422,27 @@ export function ResourcesPage() {
                     {safeUrl ? (
                       <a
                         href={safeUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        {...(isLocalFile
+                          ? { download: safeUrl.split('/').pop() || true }
+                          : { target: '_blank', rel: 'noopener noreferrer' })}
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
                       >
-                        Open Link
-                        <ExternalLink className="h-3.5 w-3.5" />
+                        {isXlsx ? (
+                          <>
+                            <Download className="h-3.5 w-3.5" />
+                            Download .xlsx
+                          </>
+                        ) : isMdDoc ? (
+                          <>
+                            <Download className="h-3.5 w-3.5" />
+                            Download Docs
+                          </>
+                        ) : (
+                          <>
+                            Open Link
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </>
+                        )}
                       </a>
                     ) : (
                       <span className="text-xs text-stone-400 dark:text-slate-500">

@@ -495,5 +495,20 @@ describe('Roadmaps, Topics, Progress Calculation & User Isolation', () => {
     expect(goodClone.body.data.title).toBe('React Official Docs');
     expect(goodClone.body.data.visibility).toBe('PRIVATE');
     expect(goodClone.body.data.id).not.toBe(publicId);
+
+    // Curated DSA .xlsx & .md docs are exposed on /resources/public and can be cloned
+    const curatedItem = guestPublic.body.data.find(
+      (r: { title: string }) => r.title === 'Striver A2Z DSA Sheet (.xlsx)',
+    );
+    expect(curatedItem).toBeTruthy();
+    expect(curatedItem.url).toBe('/resources/dsa/striver-a2z-dsa-sheet.xlsx');
+
+    const cloneCurated = await request(app)
+      .post(`/api/v1/resources/${curatedItem.id}/clone`)
+      .set('Cookie', bob.cookies)
+      .set('X-CSRF-Token', bob.csrf);
+    expect(cloneCurated.status).toBe(201);
+    expect(cloneCurated.body.data.url).toBe('/resources/dsa/striver-a2z-dsa-sheet.xlsx');
+    expect(cloneCurated.body.data.visibility).toBe('PRIVATE');
   });
 });

@@ -2,6 +2,7 @@ import type { CreateResourceInput, UpdateResourceInput } from '@zuno/shared';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import { AppError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+import { CURATED_PUBLIC_RESOURCES } from './curated-resources.js';
 
 export async function listResources(
   userId: string,
@@ -47,12 +48,29 @@ export async function listResources(
     },
   });
 
-  return rows.map((r) => ({
+  const mapped = rows.map((r) => ({
     ...r,
     notes: r.userId === userId ? r.notes : '',
     ownerUsername: r.user?.username ?? 'Learner',
     isOwner: r.userId === userId,
   }));
+
+  if (scope === 'public' && !opts.roadmapId && !opts.topicId) {
+    const q = opts.search?.trim().toLowerCase();
+    const curated = CURATED_PUBLIC_RESOURCES.filter((item) => {
+      if (opts.type && opts.type !== 'ALL' && item.type !== opts.type) return false;
+      if (q) {
+        return (
+          item.title.toLowerCase().includes(q) ||
+          item.description.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+    return [...mapped, ...curated];
+  }
+
+  return mapped;
 }
 
 export async function createResource(userId: string, input: CreateResourceInput) {
@@ -165,9 +183,12 @@ export async function deleteResource(resourceId: string, userId: string): Promis
 }
 
 export async function clonePublicResource(resourceId: string, userId: string) {
-  const source = await prisma.resource.findUnique({
-    where: { id: resourceId },
-  });
+  const curated = CURATED_PUBLIC_RESOURCES.find((r) => r.id === resourceId);
+  const source =
+    curated ??
+    (await prisma.resource.findUnique({
+      where: { id: resourceId },
+    }));
   if (!source) throw new NotFoundError('Resource not found');
   if (source.visibility !== 'PUBLIC' && source.userId !== userId) {
     throw new ForbiddenError('Cannot clone a private resource');
