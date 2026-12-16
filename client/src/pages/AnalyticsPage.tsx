@@ -38,6 +38,7 @@ import { formatMinutes } from '../lib/utils';
 
 export function AnalyticsPage() {
   const [range, setRange] = useState<AnalyticsRange>('30d');
+  const [radarMode, setRadarMode] = useState<'auto' | 'categories' | 'dimensions'>('auto');
   const timeZone =
     typeof Intl !== 'undefined'
       ? Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
@@ -51,6 +52,7 @@ export function AnalyticsPage() {
         overallPercentage: number;
         totalTopics: number;
         completedTopics: number;
+        inProgressTopics?: number;
         totalLearningHours: number;
         totalSessions: number;
         currentStreakDays: number;
@@ -100,6 +102,7 @@ export function AnalyticsPage() {
           progress: {
             percentage: number;
             completedTopics: number;
+            inProgressTopics?: number;
             totalTopics: number;
             totalActualMinutes: number;
           };
@@ -133,23 +136,118 @@ export function AnalyticsPage() {
     }));
   }, [activity?.daily]);
 
-  // Skill Mastery Radar data grouped by roadmap category
-  const radarData = useMemo(() => {
-    const byCat = new Map<string, { completed: number; total: number }>();
+  // Skill Mastery Radar data: Category Domains + 6 Real Learning Dimensions
+  const categoryRadarData = useMemo(() => {
+    const minutesByCat = new Map<string, number>();
+    for (const c of studyTimeQuery.data?.byCategory || []) {
+      minutesByCat.set(c.category, (minutesByCat.get(c.category) || 0) + c.minutes);
+    }
+
+    const byCat = new Map<
+      string,
+      { completed: number; inProgress: number; total: number; minutes: number }
+    >();
     for (const rm of roadmaps) {
-      const curr = byCat.get(rm.category) || { completed: 0, total: 0 };
+      const curr = byCat.get(rm.category) || {
+        completed: 0,
+        inProgress: 0,
+        total: 0,
+        minutes: minutesByCat.get(rm.category) || 0,
+      };
       curr.completed += rm.progress.completedTopics;
+      curr.inProgress += rm.progress.inProgressTopics ?? 0;
       curr.total += rm.progress.totalTopics;
+      curr.minutes = Math.max(curr.minutes, rm.progress.totalActualMinutes || 0);
       byCat.set(rm.category, curr);
     }
+
     return Array.from(byCat.entries())
       .slice(0, 6)
-      .map(([category, stats]) => ({
-        subject: category.length > 16 ? `${category.slice(0, 14)}…` : category,
-        fullCategory: category,
-        mastery: stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0,
-      }));
-  }, [roadmaps]);
+      .map(([category, stats]) => {
+        const completionPct =
+          stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0;
+        const shortName = category.length > 14 ? `${category.slice(0, 12)}…` : category;
+        return {
+          subject: `${shortName} (${completionPct}%)`,
+          fullLabel: category,
+          mastery: completionPct,
+          detail: `${stats.completed}/${stats.total} topics · ${formatMinutes(stats.minutes)} logged`,
+        };
+      });
+  }, [roadmaps, studyTimeQuery.data?.byCategory]);
+
+  const dimensionRadarData = useMemo(() => {
+    const totalTopics = overview?.totalTopics ?? 0;
+    const completed = overview?.completedTopics ?? 0;
+    const inProgress = overview?.inProgressTopics ?? 0;
+    const completionScore = overview?.overallPercentage ?? 0;
+    const consistencyScore = activity?.consistencyPercentage ?? 0;
+    const quizScore = overview?.quizAveragePercentage ?? 0;
+    const momentumScore =
+      totalTopics > 0
+        ? Math.min(100, Math.round(((completed + inProgress * 0.5) / totalTopics) * 100))
+        : 0;
+    const avgDailyMins = overview?.productivity?.avgDailyMinutesLast7d ?? 0;
+    const paceScore = Math.min(100, Math.round((avgDailyMins / 60) * 100));
+    const streakDays = overview?.currentStreakDays ?? 0;
+    const streakScore = Math.min(100, Math.round((streakDays / 7) * 100));
+
+    return [
+      {
+        subject: `Completion (${completionScore}%)`,
+        fullLabel: 'Topic Completion',
+        mastery: completionScore,
+        detail: `${completed}/${totalTopics} topics completed`,
+      },
+      {
+        subject: `Consistency (${consistencyScore}%)`,
+        fullLabel: 'Study Consistency',
+        mastery: consistencyScore,
+        detail: `${activity?.activeDays ?? 0}/${activity?.totalDays ?? 0} active days`,
+      },
+      {
+        subject: `Quizzes (${quizScore}%)`,
+        fullLabel: 'Quiz Mastery',
+        mastery: quizScore,
+        detail:
+          overview?.quizAveragePercentage !== null &&
+          overview?.quizAveragePercentage !== undefined
+            ? `${overview.quizAveragePercentage}% average score`
+            : 'No quizzes taken yet',
+      },
+      {
+        subject: `Momentum (${momentumScore}%)`,
+        fullLabel: 'Active Momentum',
+        mastery: momentumScore,
+        detail: `${inProgress} topics currently in progress`,
+      },
+      {
+        subject: `Pace (${paceScore}%)`,
+        fullLabel: '7-Day Daily Pace',
+        mastery: paceScore,
+        detail: `${formatMinutes(avgDailyMins)}/day vs 60m target`,
+      },
+      {
+        subject: `Streak (${streakScore}%)`,
+        fullLabel: 'Streak Strength',
+        mastery: streakScore,
+        detail: `${streakDays}-day streak (best: ${overview?.longestStreakDays ?? 0}d)`,
+      },
+    ];
+  }, [overview, activity]);
+
+  const canShowCategories = categoryRadarData.length >= 3;
+  const activeRadarView: 'categories' | 'dimensions' =
+    radarMode === 'auto'
+      ? canShowCategories && categoryRadarData.some((c) => c.mastery > 0)
+        ? 'categories'
+        : 'dimensions'
+      : radarMode === 'categories' && canShowCategories
+        ? 'categories'
+        : 'dimensions';
+
+  const activeRadarData =
+    activeRadarView === 'categories' ? categoryRadarData : dimensionRadarData;
 
   // Mini 14-day streak grid
   const miniStreakCells = useMemo(() => {
@@ -393,40 +491,83 @@ export function AnalyticsPage() {
         </Card>
 
         <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
-          <CardHeader>
-            <CardTitle>Skill Mastery Radar Chart</CardTitle>
-            <CardDescription>Completion % across your roadmap categories</CardDescription>
+          <CardHeader className="pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <CardTitle>Skill Mastery Radar Chart</CardTitle>
+                <CardDescription>
+                  {activeRadarView === 'categories'
+                    ? 'Completion % across your roadmap domains'
+                    : 'Real-time telemetry across 6 learning dimensions'}
+                </CardDescription>
+              </div>
+              {canShowCategories && (
+                <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-semibold dark:border-slate-700 dark:bg-slate-900">
+                  <button
+                    type="button"
+                    onClick={() => setRadarMode('categories')}
+                    className={`rounded-md px-2 py-1 transition ${
+                      activeRadarView === 'categories'
+                        ? 'bg-white text-navy-900 shadow-2xs dark:bg-slate-800 dark:text-white'
+                        : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    Domains
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRadarMode('dimensions')}
+                    className={`rounded-md px-2 py-1 transition ${
+                      activeRadarView === 'dimensions'
+                        ? 'bg-white text-navy-900 shadow-2xs dark:bg-slate-800 dark:text-white'
+                        : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    Skills
+                  </button>
+                </div>
+              )}
+            </div>
           </CardHeader>
           <CardContent className="h-72">
-            {roadmapsQuery.isLoading ? (
+            {roadmapsQuery.isLoading || overviewQuery.isLoading ? (
               <Skeleton className="h-full w-full" />
-            ) : radarData.length < 3 ? (
-              <div className="flex h-full flex-col items-center justify-center text-center">
-                <Target className="h-8 w-8 text-blue-500/70" />
-                <p className="mt-2 text-sm font-semibold text-navy-900 dark:text-white">
-                  {radarData.length === 0
-                    ? 'No roadmaps tracked yet'
-                    : `${radarData.map((r) => `${r.fullCategory}: ${r.mastery}%`).join(' · ')}`}
-                </p>
-                <p className="mt-1 max-w-xs text-xs text-slate-500 dark:text-slate-400">
-                  Add roadmaps across 3+ categories to visualize your multi-domain mastery radar.
-                </p>
-              </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarData}>
+                <RadarChart cx="50%" cy="50%" outerRadius="66%" data={activeRadarData}>
                   <PolarGrid stroke="#CBD5E1" />
-                  <PolarAngleAxis dataKey="subject" tick={{ fontSize: 11, fill: '#475569' }} />
+                  <PolarAngleAxis
+                    dataKey="subject"
+                    tick={{ fontSize: 10.5, fill: '#475569', fontWeight: 600 }}
+                  />
                   <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
                   <Radar
-                    name="Mastery %"
+                    name="Mastery"
                     dataKey="mastery"
                     stroke="#2563EB"
                     fill="#3B82F6"
                     fillOpacity={0.28}
                     strokeWidth={2}
+                    dot={{ r: 3.5, fill: '#2563EB', strokeWidth: 0 }}
                   />
-                  <Tooltip />
+                  <Tooltip
+                    content={({ active, payload }) => {
+                      if (!active || !payload?.length) return null;
+                      const item = payload[0].payload as {
+                        fullLabel: string;
+                        mastery: number;
+                        detail: string;
+                      };
+                      return (
+                        <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs shadow-elevated dark:border-slate-700 dark:bg-slate-900">
+                          <p className="font-bold text-navy-900 dark:text-white">
+                            {item.fullLabel}: {item.mastery}%
+                          </p>
+                          <p className="mt-0.5 text-slate-500 dark:text-slate-400">{item.detail}</p>
+                        </div>
+                      );
+                    }}
+                  />
                 </RadarChart>
               </ResponsiveContainer>
             )}
