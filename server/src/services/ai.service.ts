@@ -94,6 +94,15 @@ function makeCacheKey(
     .digest('hex');
 }
 
+const QUOTA_WINDOW_MS = 60 * 60 * 1000; // 1 hour
+
+function isWithinQuotaWindow(resetAt: Date | string | null | undefined, now: Date): boolean {
+  if (!resetAt) return false;
+  const resetMs = new Date(resetAt).getTime();
+  if (Number.isNaN(resetMs)) return false;
+  return now.getTime() - resetMs < QUOTA_WINDOW_MS;
+}
+
 async function consumeAiQuota(userId: string): Promise<{ remaining: number; limit: number }> {
   const now = new Date();
   const prefs = await prisma.userPreferences.upsert({
@@ -106,17 +115,12 @@ async function consumeAiQuota(userId: string): Promise<{ remaining: number; limi
     update: {},
   });
 
-  const resetDate = new Date(prefs.aiRequestsResetAt);
-  const sameUtcDay =
-    resetDate.getUTCFullYear() === now.getUTCFullYear() &&
-    resetDate.getUTCMonth() === now.getUTCMonth() &&
-    resetDate.getUTCDate() === now.getUTCDate();
-
-  const currentCount = sameUtcDay ? prefs.aiRequestsToday : 0;
+  const withinWindow = isWithinQuotaWindow(prefs.aiRequestsResetAt, now);
+  const currentCount = withinWindow ? prefs.aiRequestsToday : 0;
 
   if (currentCount >= env.aiDailyRequestLimit) {
     throw new AppError(
-      `Daily Zuno AI limit (${env.aiDailyRequestLimit} requests) reached. Please try again tomorrow.`,
+      `Hourly Zuno AI limit (${env.aiDailyRequestLimit} requests per hour) reached. Please try again later.`,
       429,
       'AI_DAILY_LIMIT_REACHED',
     );
@@ -126,7 +130,7 @@ async function consumeAiQuota(userId: string): Promise<{ remaining: number; limi
     where: { userId },
     data: {
       aiRequestsToday: currentCount + 1,
-      ...(sameUtcDay ? {} : { aiRequestsResetAt: now }),
+      ...(withinWindow ? {} : { aiRequestsResetAt: now }),
     },
   });
 
@@ -291,19 +295,23 @@ export async function getAiStatus(userId: string) {
   const now = new Date();
   const prefs = await prisma.userPreferences.findUnique({
     where: { userId },
-    select: { aiRequestsToday: true, aiRequestsResetAt: true, tinyfishRequestsUsed: true },
+    select: {
+      aiRequestsToday: true,
+      aiRequestsResetAt: true,
+      tinyfishRequestsUsed: true,
+      tinyfishRequestsResetAt: true,
+    },
   });
 
   let usedToday = 0;
   let tinyfishUsed = 0;
   if (prefs) {
-    const resetDate = new Date(prefs.aiRequestsResetAt);
-    const sameUtcDay =
-      resetDate.getUTCFullYear() === now.getUTCFullYear() &&
-      resetDate.getUTCMonth() === now.getUTCMonth() &&
-      resetDate.getUTCDate() === now.getUTCDate();
-    usedToday = sameUtcDay ? prefs.aiRequestsToday : 0;
-    tinyfishUsed = prefs.tinyfishRequestsUsed ?? 0;
+    usedToday = isWithinQuotaWindow(prefs.aiRequestsResetAt, now)
+      ? prefs.aiRequestsToday
+      : 0;
+    tinyfishUsed = isWithinQuotaWindow(prefs.tinyfishRequestsResetAt, now)
+      ? (prefs.tinyfishRequestsUsed ?? 0)
+      : 0;
   }
 
   return {
@@ -316,6 +324,7 @@ export async function getAiStatus(userId: string) {
     dailyLimit: env.aiDailyRequestLimit,
     usedToday,
     remainingToday: Math.max(0, env.aiDailyRequestLimit - usedToday),
+    windowMinutes: 60,
     maxOutputTokens: env.aiMaxOutputTokens,
     tinyfish: {
       configured: Boolean(env.tinyfishApiKey && env.tinyfishApiKey.trim()),
@@ -323,6 +332,7 @@ export async function getAiStatus(userId: string) {
       limit: env.tinyfishUserLimit,
       used: tinyfishUsed,
       remaining: Math.max(0, env.tinyfishUserLimit - tinyfishUsed),
+      windowMinutes: 60,
     },
   };
 }
@@ -1184,16 +1194,20 @@ export async function findResourcesWithAi(
   }
 
   if (env.tinyfishApiKey) {
+    const now = new Date();
     const prefs = await prisma.userPreferences.upsert({
       where: { userId },
-      create: { userId, tinyfishRequestsUsed: 0 },
+      create: { userId, tinyfishRequestsUsed: 0, tinyfishRequestsResetAt: now },
       update: {},
-      select: { tinyfishRequestsUsed: true },
+      select: { tinyfishRequestsUsed: true, tinyfishRequestsResetAt: true },
     });
 
-    if (prefs.tinyfishRequestsUsed >= env.tinyfishUserLimit) {
+    const withinWindow = isWithinQuotaWindow(prefs.tinyfishRequestsResetAt, now);
+    const currentTinyfishUsed = withinWindow ? prefs.tinyfishRequestsUsed : 0;
+
+    if (currentTinyfishUsed >= env.tinyfishUserLimit) {
       throw new AppError(
-        `TinyFish Resource Finder limit (${env.tinyfishUserLimit} uses per user) reached.`,
+        `Hourly TinyFish Resource Finder limit (${env.tinyfishUserLimit} searches per hour) reached. Please try again later.`,
         429,
         'TINYFISH_LIMIT_REACHED',
       );
@@ -1203,13 +1217,16 @@ export async function findResourcesWithAi(
     if (tinyFishResult) {
       await prisma.userPreferences.update({
         where: { userId },
-        data: { tinyfishRequestsUsed: { increment: 1 } },
+        data: {
+          tinyfishRequestsUsed: currentTinyfishUsed + 1,
+          ...(withinWindow ? {} : { tinyfishRequestsResetAt: now }),
+        },
       });
       setCached(cacheKey, tinyFishResult);
       return {
         result: tinyFishResult,
         cached: false,
-        tinyfishRemaining: Math.max(0, env.tinyfishUserLimit - (prefs.tinyfishRequestsUsed + 1)),
+        tinyfishRemaining: Math.max(0, env.tinyfishUserLimit - (currentTinyfishUsed + 1)),
       };
     }
   }

@@ -657,7 +657,7 @@ export function AiWorkspacePage() {
                             : 'green'
                       }
                     >
-                      {tfRemaining} / {tfLimit} searches left
+                      {tfRemaining} / {tfLimit} left / hr
                     </Badge>
                   </div>
 
@@ -682,7 +682,7 @@ export function AiWorkspacePage() {
                       />
                     </div>
                     <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                      {tfUsed} of {tfLimit} TinyFish searches used • Separate from daily Gemini limit
+                      {tfUsed} of {tfLimit} used this hour • Resets every 1 hour
                     </p>
                   </div>
                 </>
@@ -701,7 +701,7 @@ export function AiWorkspacePage() {
                             : 'violet'
                       }
                     >
-                      {remainingToday} / {dailyLimit} left today
+                      {remainingToday} / {dailyLimit} left / hr
                     </Badge>
                   </div>
 
