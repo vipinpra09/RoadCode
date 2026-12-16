@@ -3,18 +3,24 @@ import type { ResourceType } from '@zuno/shared';
 import {
   AlertTriangle,
   BookMarked,
+  BookOpen,
+  CheckCircle2,
+  Code2,
   Copy,
   Download,
   Edit3,
   ExternalLink,
+  FileText,
   Globe,
+  GraduationCap,
   Lock,
+  PlaySquare,
   Plus,
   Search,
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { RoadmapListItem } from '../components/roadmaps/RoadmapCard';
 import { Badge } from '../components/ui/badge';
@@ -23,11 +29,12 @@ import { Card, CardContent } from '../components/ui/card';
 import { ConfirmDialog, Dialog } from '../components/ui/dialog';
 import { EmptyState } from '../components/ui/empty-state';
 import { Input, Label, Select, Textarea } from '../components/ui/input';
+import { Progress } from '../components/ui/progress';
 import { Skeleton } from '../components/ui/skeleton';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
-import { RESOURCE_TYPE_LABELS } from '../lib/utils';
+import { RESOURCE_TYPE_LABELS, cn } from '../lib/utils';
 
 interface ResourceItem {
   id: string;
@@ -44,6 +51,53 @@ interface ResourceItem {
   isOwner?: boolean;
   roadmap?: { id: string; title: string } | null;
   topic?: { id: string; title: string } | null;
+}
+
+function TypeBadgeAndIcon({ type }: { type: ResourceType }) {
+  switch (type) {
+    case 'DOCUMENTATION':
+      return {
+        badge: 'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300',
+        icon: <FileText className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />,
+      };
+    case 'ARTICLE':
+      return {
+        badge: 'border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-500/30 dark:bg-teal-500/15 dark:text-teal-300',
+        icon: <Globe className="h-4 w-4 text-slate-600 dark:text-slate-300" />,
+      };
+    case 'YOUTUBE':
+      return {
+        badge: 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/15 dark:text-red-300',
+        icon: <PlaySquare className="h-4 w-4 text-red-600 dark:text-red-400" />,
+      };
+    case 'BOOK':
+      return {
+        badge: 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300',
+        icon: <BookOpen className="h-4 w-4 text-blue-600 dark:text-blue-400" />,
+      };
+    case 'GITHUB':
+      return {
+        badge: 'border-slate-300 bg-slate-100 text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200',
+        icon: <Code2 className="h-4 w-4 text-slate-800 dark:text-slate-200" />,
+      };
+    case 'COURSE':
+      return {
+        badge: 'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-300',
+        icon: <GraduationCap className="h-4 w-4 text-violet-600 dark:text-violet-400" />,
+      };
+    default:
+      return {
+        badge: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300',
+        icon: <BookMarked className="h-4 w-4 text-amber-600 dark:text-amber-400" />,
+      };
+  }
+}
+
+function ordinalSlot(n: number): string {
+  if (n === 1) return '1st';
+  if (n === 2) return '2nd';
+  if (n === 3) return '3rd';
+  return `${n}th`;
 }
 
 export function ResourcesPage() {
@@ -74,6 +128,12 @@ export function ResourcesPage() {
       if (scope === 'mine' && roadmapFilter !== 'ALL') params.set('roadmapId', roadmapFilter);
       return apiRequest<ResourceItem[]>(`/resources?${params.toString()}`);
     },
+  });
+
+  // Unfiltered count of user's own resources for the 5-slot meter
+  const myCountQuery = useQuery({
+    queryKey: ['resources', 'mine', '', 'ALL', 'ALL'],
+    queryFn: () => apiRequest<ResourceItem[]>('/resources?scope=mine'),
   });
 
   const roadmapsQuery = useQuery({
@@ -187,48 +247,79 @@ export function ResourcesPage() {
   };
 
   const items = resourcesQuery.data || [];
+  const savedCount = myCountQuery.data?.length ?? (scope === 'mine' && !search && typeFilter === 'ALL' ? items.length : 0);
+  const slotPct = Math.min(100, Math.round((savedCount / 5) * 100));
+  const slotsRemaining = Math.max(0, 5 - savedCount);
   const hasActiveFilters =
-    Boolean(search.trim()) || typeFilter !== 'ALL' || roadmapFilter !== 'ALL';
+    Boolean(search.trim()) || typeFilter !== 'ALL' || (scope === 'mine' && roadmapFilter !== 'ALL');
+
+  const typeCounts = useMemo(() => {
+    const source = scope === 'mine' ? myCountQuery.data || items : items;
+    const map = new Map<string, number>();
+    for (const r of source) {
+      map.set(r.type, (map.get(r.type) || 0) + 1);
+    }
+    return map;
+  }, [scope, myCountQuery.data, items]);
+
+  const quickFilterPills: Array<{ key: string; label: string }> = [
+    { key: 'ALL', label: 'All' },
+    { key: 'DOCUMENTATION', label: 'Documentation' },
+    { key: 'ARTICLE', label: 'Articles' },
+    { key: 'YOUTUBE', label: 'Videos' },
+    { key: 'BOOK', label: 'Books' },
+    { key: 'GITHUB', label: 'Repositories' },
+    { key: 'COURSE', label: 'Courses' },
+    { key: 'OTHER', label: 'Sheets & Other' },
+  ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div className="space-y-5">
+      {/* Header Bar */}
+      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-2xl font-bold text-[#09090B] dark:text-white">Resource Library</h2>
-            {scope === 'mine' && !hasActiveFilters && !resourcesQuery.isLoading && (
-              <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-600 dark:bg-slate-800 dark:text-slate-300">
-                {items.length} / 5 saved
+            <div className="flex items-center gap-2.5 rounded-full border border-slate-200 bg-white px-3 py-1 shadow-2xs dark:border-slate-800 dark:bg-[#0F172A]">
+              <span className="text-xs font-semibold text-navy-900 dark:text-slate-100">
+                {savedCount} of 5 slots used
               </span>
-            )}
+              <div className="w-16">
+                <Progress value={slotPct} />
+              </div>
+              <span className="text-xs font-bold text-blue-600 dark:text-blue-400">{slotPct}%</span>
+            </div>
           </div>
-          <p className="text-sm text-zinc-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-zinc-600 dark:text-slate-400">
             {scope === 'mine'
               ? 'Save up to 5 documentation links, courses, videos, repositories, and personal study notes.'
-              : 'Browse community-shared learning resources and save copies to your personal library.'}
+              : 'Browse community-shared learning resources, .xlsx DSA sheets, and markdown docs.'}
           </p>
         </div>
+
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-1 dark:border-slate-800 dark:bg-[#0F172A]">
             <button
               type="button"
               onClick={() => setScope('mine')}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={cn(
+                'rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors',
                 scope === 'mine'
                   ? 'bg-white text-[#09090B] shadow-xs dark:bg-slate-800 dark:text-white'
-                  : 'text-zinc-600 hover:text-[#09090B] dark:text-slate-400 dark:hover:text-white'
-              }`}
+                  : 'text-zinc-600 hover:text-[#09090B] dark:text-slate-400 dark:hover:text-white',
+              )}
             >
-              My Library
+              My Library ({savedCount})
             </button>
             <button
               type="button"
               onClick={() => setScope('public')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors',
                 scope === 'public'
                   ? 'bg-white text-[#09090B] shadow-xs dark:bg-slate-800 dark:text-white'
-                  : 'text-zinc-600 hover:text-[#09090B] dark:text-slate-400 dark:hover:text-white'
-              }`}
+                  : 'text-zinc-600 hover:text-[#09090B] dark:text-slate-400 dark:hover:text-white',
+              )}
             >
               <Globe className="h-3.5 w-3.5" />
               Public Community
@@ -237,7 +328,7 @@ export function ResourcesPage() {
           <Link to="/ai?tab=resources">
             <Button variant="outline">
               <Sparkles className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-              Find via TinyFish
+              Find via TinyFish AI
             </Button>
           </Link>
           <Button variant="gradient" onClick={openCreate}>
@@ -247,50 +338,78 @@ export function ResourcesPage() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-[#E4E4E7] bg-[#FAFAFA] p-4 shadow-2xs dark:border-slate-800 dark:bg-[#0F172A] sm:flex-row">
-        <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-3 h-4 w-4 text-zinc-400" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search saved resources..."
-            className="pl-10"
-          />
-        </div>
-        <Select
-          value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value)}
-          className="sm:w-48"
-          aria-label="Filter by resource type"
-        >
-          <option value="ALL">All Types</option>
-          {Object.entries(RESOURCE_TYPE_LABELS).map(([k, label]) => (
-            <option key={k} value={k}>
-              {label}
-            </option>
-          ))}
-        </Select>
-        {scope === 'mine' && (
+      {/* Search & Category Pill Filter Card */}
+      <div className="space-y-3 rounded-2xl border border-[#E4E4E7] bg-white p-4 shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="relative flex-1">
+            <Search className="absolute left-3.5 top-3 h-4 w-4 text-zinc-400" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={
+                scope === 'mine' ? 'Search saved resources...' : 'Search public community resources...'
+              }
+              className="pl-10"
+            />
+          </div>
           <Select
-            value={roadmapFilter}
-            onChange={(e) => setRoadmapFilter(e.target.value)}
-            className="sm:w-52"
-            aria-label="Filter by roadmap"
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value)}
+            className="sm:w-48"
+            aria-label="Filter by resource type"
           >
-            <option value="ALL">All Roadmaps</option>
-            {(roadmapsQuery.data?.items || []).map((rm) => (
-              <option key={rm.id} value={rm.id}>
-                {rm.title}
+            <option value="ALL">All Types</option>
+            {Object.entries(RESOURCE_TYPE_LABELS).map(([k, label]) => (
+              <option key={k} value={k}>
+                {label}
               </option>
             ))}
           </Select>
-        )}
+          {scope === 'mine' && (
+            <Select
+              value={roadmapFilter}
+              onChange={(e) => setRoadmapFilter(e.target.value)}
+              className="sm:w-52"
+              aria-label="Filter by roadmap"
+            >
+              <option value="ALL">All Roadmaps</option>
+              {(roadmapsQuery.data?.items || []).map((rm) => (
+                <option key={rm.id} value={rm.id}>
+                  {rm.title}
+                </option>
+              ))}
+            </Select>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {quickFilterPills.map((pill) => {
+            const count = pill.key === 'ALL' ? null : typeCounts.get(pill.key) || 0;
+            const active = typeFilter === pill.key;
+            return (
+              <button
+                key={pill.key}
+                type="button"
+                onClick={() => setTypeFilter(pill.key)}
+                className={cn(
+                  'rounded-full border px-3 py-1 text-xs font-semibold transition',
+                  active
+                    ? 'border-blue-300 bg-blue-50 text-blue-700 dark:border-blue-500/40 dark:bg-blue-500/20 dark:text-blue-300'
+                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
+                )}
+              >
+                {pill.label}
+                {count !== null && count > 0 ? ` (${count})` : ''}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {resourcesQuery.isLoading ? (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-44 w-full" />
+            <Skeleton key={i} className="h-52 w-full" />
           ))}
         </div>
       ) : resourcesQuery.isError ? (
@@ -359,16 +478,26 @@ export function ResourcesPage() {
             const isLocalFile = Boolean(safeUrl && safeUrl.startsWith('/resources/'));
             const isXlsx = Boolean(safeUrl && /\.xlsx$/i.test(safeUrl));
             const isMdDoc = Boolean(safeUrl && /\.md$/i.test(safeUrl));
+            const typeVisual = TypeBadgeAndIcon({ type: item.type });
+            const isVerifiedNote = item.notes.toLowerCase().startsWith('verified live resource');
+
             return (
               <Card
                 key={item.id}
-                className="flex flex-col border-[#E4E4E7] bg-[#FAFAFA] transition-colors hover:bg-white dark:border-slate-800 dark:bg-[#0F172A]"
+                className="flex flex-col border-[#E4E4E7] bg-white shadow-soft transition-all hover:border-blue-300 hover:shadow-elevated dark:border-slate-800 dark:bg-[#0F172A]"
               >
                 <CardContent className="flex flex-1 flex-col justify-between gap-4 p-5">
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge variant="blue">{RESOURCE_TYPE_LABELS[item.type] || item.type}</Badge>
+                        <span
+                          className={cn(
+                            'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
+                            typeVisual.badge,
+                          )}
+                        >
+                          {RESOURCE_TYPE_LABELS[item.type] || item.type}
+                        </span>
                         {item.visibility === 'PUBLIC' ? (
                           <Badge variant="green" className="inline-flex items-center gap-1">
                             <Globe className="h-3 w-3" />
@@ -380,8 +509,12 @@ export function ResourcesPage() {
                             Private
                           </Badge>
                         )}
+                        {!item.verified && <Badge variant="amber">Unverified AI</Badge>}
                       </div>
-                      {!item.verified && <Badge variant="amber">Unverified AI</Badge>}
+
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-50 dark:bg-slate-800">
+                        {typeVisual.icon}
+                      </div>
                     </div>
 
                     <div>
@@ -410,15 +543,25 @@ export function ResourcesPage() {
                     )}
 
                     {item.notes && (
-                      <div className="rounded-lg border border-[#E4E4E7] bg-white p-2.5 dark:border-slate-800 dark:bg-slate-800/80">
-                        <p className="text-xs leading-relaxed text-zinc-600 dark:text-slate-300 line-clamp-3 whitespace-pre-wrap">
-                          {item.notes}
-                        </p>
+                      <div
+                        className={cn(
+                          'flex items-start gap-2 rounded-xl border p-2.5 text-xs leading-relaxed',
+                          isVerifiedNote
+                            ? 'border-emerald-200 bg-emerald-50/70 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200'
+                            : 'border-violet-200/70 bg-violet-50/50 text-slate-700 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-slate-200',
+                        )}
+                      >
+                        {isVerifiedNote ? (
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                        ) : (
+                          <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-600 dark:text-violet-400" />
+                        )}
+                        <p className="line-clamp-3 whitespace-pre-wrap">{item.notes}</p>
                       </div>
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between border-t border-[#E4E4E7] pt-3 dark:border-slate-800">
+                  <div className="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
                     {safeUrl ? (
                       <a
                         href={safeUrl}
@@ -437,6 +580,11 @@ export function ResourcesPage() {
                             <Download className="h-3.5 w-3.5" />
                             Download Docs
                           </>
+                        ) : item.type === 'YOUTUBE' ? (
+                          <>
+                            Watch on YouTube
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </>
                         ) : (
                           <>
                             Open Link
@@ -454,21 +602,22 @@ export function ResourcesPage() {
                       {scope === 'mine' || item.isOwner ? (
                         <>
                           <Button
-                            variant="ghost"
+                            variant="outline"
                             size="icon"
                             onClick={() => openEdit(item)}
                             aria-label={`Edit ${item.title}`}
+                            className="h-8 w-8 rounded-lg"
                           >
-                            <Edit3 className="h-4 w-4" />
+                            <Edit3 className="h-3.5 w-3.5" />
                           </Button>
                           <Button
-                            variant="ghost"
+                            variant="outline"
                             size="icon"
                             onClick={() => setDeleteTarget(item)}
                             aria-label={`Delete ${item.title}`}
-                            className="text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+                            className="h-8 w-8 rounded-lg text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </>
                       ) : (
@@ -480,6 +629,7 @@ export function ResourcesPage() {
                             setCloningId(item.id);
                             cloneMutation.mutate(item.id);
                           }}
+                          className="rounded-lg"
                         >
                           <Copy className="h-3.5 w-3.5" />
                           Save Copy
@@ -491,6 +641,26 @@ export function ResourcesPage() {
               </Card>
             );
           })}
+
+          {/* Dashed Empty Slot Card in My Library */}
+          {scope === 'mine' && !hasActiveFilters && slotsRemaining > 0 && (
+            <button
+              type="button"
+              onClick={openCreate}
+              className="flex min-h-[210px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50 p-6 text-center transition hover:border-blue-400 hover:bg-blue-50/30 dark:border-slate-800 dark:bg-slate-900/30 dark:hover:border-blue-500/50"
+            >
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-blue-600 shadow-2xs dark:bg-slate-800 dark:text-blue-400">
+                <Plus className="h-5 w-5" />
+              </div>
+              <p className="mt-3 text-sm font-bold text-navy-900 dark:text-white">
+                Add {ordinalSlot(savedCount + 1)} Resource ({slotsRemaining}{' '}
+                {slotsRemaining === 1 ? 'slot' : 'slots'} remaining)
+              </p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                Paste a URL, repository, or course link here
+              </p>
+            </button>
+          )}
         </div>
       )}
 
