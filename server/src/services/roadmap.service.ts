@@ -42,7 +42,11 @@ export async function listRoadmaps(
     where.category = opts.category;
   }
   if (opts.status && opts.status !== 'ALL') {
-    where.status = opts.status;
+    if (['ACTIVE', 'COMPLETED', 'PAUSED', 'ARCHIVED'].includes(opts.status)) {
+      where.status = opts.status;
+    } else {
+      throw new AppError(`Invalid roadmap status filter: ${opts.status}`, 400, 'INVALID_STATUS');
+    }
   }
   if (opts.search?.trim()) {
     where.OR = [

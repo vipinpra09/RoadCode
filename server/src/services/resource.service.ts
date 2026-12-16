@@ -9,7 +9,13 @@ export async function listResources(
 ) {
   const where: Record<string, unknown> = { userId };
 
-  if (opts.type && opts.type !== 'ALL') where.type = opts.type;
+  if (opts.type && opts.type !== 'ALL') {
+    if (['DOCUMENTATION', 'YOUTUBE', 'COURSE', 'ARTICLE', 'GITHUB', 'BOOK', 'OTHER'].includes(opts.type)) {
+      where.type = opts.type;
+    } else {
+      throw new AppError(`Invalid resource type filter: ${opts.type}`, 400, 'INVALID_RESOURCE_TYPE');
+    }
+  }
   if (opts.roadmapId) where.roadmapId = opts.roadmapId;
   if (opts.topicId) where.topicId = opts.topicId;
 

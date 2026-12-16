@@ -136,22 +136,6 @@ privacyRouter.post(
   },
 );
 
-privacyRouter.post(
-  '/parental-consent',
-  validateBody(parentalConsentRequestSchema),
-  async (req: AuthenticatedRequest, res, next) => {
-    try {
-      const result = await issueParentalConsentToken(
-        req.user!.id,
-        req.body.minorUsername,
-      );
-      res.status(201).json({ success: true, data: result });
-    } catch (err) {
-      next(err);
-    }
-  },
-);
-
 privacyRouter.delete(
   '/account',
   authRateLimiter,

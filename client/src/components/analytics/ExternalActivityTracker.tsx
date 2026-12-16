@@ -376,6 +376,14 @@ export function ExternalActivityTracker({
       toast({ variant: 'success', title: 'Profile disconnected' });
       queryClient.invalidateQueries({ queryKey: ['integrations', 'activity'] });
     },
+    onError: (err) => {
+      setDeletingId(null);
+      toast({
+        variant: 'error',
+        title: 'Could not disconnect profile',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
   });
 
   const profiles = profilesQuery.data || [];

@@ -192,4 +192,38 @@ describe('Authentication & Session Security', () => {
       .set('Origin', 'https://attacker-app.vercel.app');
     expect(evilCors.headers['access-control-allow-origin']).toBeUndefined();
   });
+
+  it('requires valid currentPassword when changing username', async () => {
+    const regRes = await request(app).post('/api/v1/auth/register').send({
+      username: 'RenameUser',
+      password: 'StrongPass123!',
+      confirmPassword: 'StrongPass123!',
+      consentAccepted: true,
+      isAdultConfirmed: true,
+    });
+    expect(regRes.status).toBe(201);
+    const cookies = regRes.headers['set-cookie'] as unknown as string[];
+    const csrfToken = regRes.body.data.csrfToken;
+
+    const wrongPwRes = await request(app)
+      .put('/api/v1/users/username')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrfToken)
+      .send({
+        username: 'RenamedUser',
+        currentPassword: 'WrongPassword123!',
+      });
+    expect(wrongPwRes.status).toBe(401);
+
+    const rightPwRes = await request(app)
+      .put('/api/v1/users/username')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrfToken)
+      .send({
+        username: 'RenamedUser',
+        currentPassword: 'StrongPass123!',
+      });
+    expect(rightPwRes.status).toBe(200);
+    expect(rightPwRes.body.data.user.username).toBe('RenamedUser');
+  });
 });

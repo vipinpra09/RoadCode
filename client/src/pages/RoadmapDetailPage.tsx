@@ -95,6 +95,13 @@ export function RoadmapDetailPage() {
       queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
       queryClient.invalidateQueries({ queryKey: ['analytics'] });
     },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not update topic status',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
   });
 
   const updateTopicMutation = useMutation({
@@ -112,6 +119,13 @@ export function RoadmapDetailPage() {
     onSuccess: () => {
       toast({ variant: 'success', title: 'Topic updated' });
       queryClient.invalidateQueries({ queryKey: ['roadmap', id] });
+    },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not update topic',
+        description: err instanceof Error ? err.message : undefined,
+      });
     },
   });
 

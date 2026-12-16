@@ -12,7 +12,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '../../lib/utils';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
@@ -272,6 +272,17 @@ export function VisualGraphBuilder({
     setPortDragFromId(null);
     setPointerPos(null);
   };
+
+  useEffect(() => {
+    if (!dragging && !portDragFromId) return;
+    const onWindowPointerUp = () => {
+      setDragging(null);
+      setPortDragFromId(null);
+      setPointerPos(null);
+    };
+    window.addEventListener('pointerup', onWindowPointerUp);
+    return () => window.removeEventListener('pointerup', onWindowPointerUp);
+  }, [dragging, portDragFromId]);
 
   const handleNodeClick = (nodeId: string) => {
     setSelectedNodeId(nodeId);

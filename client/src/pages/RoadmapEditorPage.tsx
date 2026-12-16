@@ -296,6 +296,13 @@ export function RoadmapEditorPage() {
       setMetaModalOpen(false);
       invalidate();
     },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not update roadmap settings',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
   });
 
   const saveSectionMutation = useMutation({
@@ -327,6 +334,13 @@ export function RoadmapEditorPage() {
       setSectionModalOpen(false);
       invalidate();
     },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not save section',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
   });
 
   const deleteSectionMutation = useMutation({
@@ -337,6 +351,13 @@ export function RoadmapEditorPage() {
       setDeleteSectionTarget(null);
       invalidate();
     },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not delete section',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
   });
 
   const saveTopicMutation = useMutation({
@@ -345,15 +366,26 @@ export function RoadmapEditorPage() {
         .split('\n')
         .map((l) => l.trim())
         .filter(Boolean);
+      const usedSubtopicIds = new Set<string>();
       const subtopics: SubtopicItem[] = topSubtopicsText
         .split('\n')
         .map((l) => l.trim())
         .filter(Boolean)
-        .map((title, idx) => ({
-          id: editingTopic?.subtopics?.[idx]?.id || `st-${Date.now()}-${idx}`,
-          title,
-          completed: editingTopic?.subtopics?.[idx]?.completed || false,
-        }));
+        .map((title, idx) => {
+          const normalized = title.toLowerCase();
+          const matched = editingTopic?.subtopics?.find(
+            (st) => !usedSubtopicIds.has(st.id) && st.title.trim().toLowerCase() === normalized,
+          );
+          if (matched) {
+            usedSubtopicIds.add(matched.id);
+            return { id: matched.id, title, completed: matched.completed };
+          }
+          return {
+            id: `st-${Date.now()}-${idx}`,
+            title,
+            completed: false,
+          };
+        });
 
       const payload = {
         title: topTitle,
@@ -386,6 +418,13 @@ export function RoadmapEditorPage() {
       setTopicModalOpen(false);
       invalidate();
     },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not save topic',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
   });
 
   const deleteTopicMutation = useMutation({
@@ -396,6 +435,13 @@ export function RoadmapEditorPage() {
       setDeleteTopicTarget(null);
       invalidate();
     },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not delete topic',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
   });
 
   const reorderSectionsMutation = useMutation({
@@ -405,6 +451,13 @@ export function RoadmapEditorPage() {
         body: JSON.stringify({ roadmapId: id, sectionIds }),
       }),
     onSuccess: invalidate,
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not reorder sections',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
   });
 
   const reorderTopicsMutation = useMutation({
@@ -414,6 +467,13 @@ export function RoadmapEditorPage() {
         body: JSON.stringify({ roadmapId: id, items }),
       }),
     onSuccess: invalidate,
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not reorder topics',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
   });
 
   const roadmap = query.data;

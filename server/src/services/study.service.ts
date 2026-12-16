@@ -260,7 +260,13 @@ export async function completeStudySession(
 }
 
 export async function pauseStudySession(sessionId: string, userId: string) {
-  const existing = await prisma.studySession.findUnique({ where: { id: sessionId } });
+  const existing = await prisma.studySession.findUnique({
+    where: { id: sessionId },
+    include: {
+      roadmap: { select: { id: true, title: true } },
+      topic: { select: { id: true, title: true, status: true } },
+    },
+  });
   if (!existing) throw new NotFoundError('Study session not found');
   if (existing.userId !== userId) throw new ForbiddenError('Access denied');
   if (existing.completed) {
@@ -293,7 +299,13 @@ export async function pauseStudySession(sessionId: string, userId: string) {
 }
 
 export async function resumeStudySession(sessionId: string, userId: string) {
-  const existing = await prisma.studySession.findUnique({ where: { id: sessionId } });
+  const existing = await prisma.studySession.findUnique({
+    where: { id: sessionId },
+    include: {
+      roadmap: { select: { id: true, title: true } },
+      topic: { select: { id: true, title: true, status: true } },
+    },
+  });
   if (!existing) throw new NotFoundError('Study session not found');
   if (existing.userId !== userId) throw new ForbiddenError('Access denied');
   if (existing.completed) {

@@ -60,7 +60,7 @@ export async function updateUsername(userId: string, input: UpdateUsernameInput)
     select: { id: true, passwordHash: true, usernameLower: true },
   });
 
-  if (!user || !verifySecretArgon2id(input.currentPassword, user.passwordHash)) {
+  if (!user || !(await verifySecretArgon2id(input.currentPassword, user.passwordHash))) {
     throw new UnauthorizedError('Current password is incorrect');
   }
 

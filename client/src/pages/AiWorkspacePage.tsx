@@ -382,12 +382,26 @@ export function AiWorkspacePage() {
       queryClient.invalidateQueries({ queryKey: ['study-plans'] });
       navigate('/planner');
     },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not save study plan',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
   });
 
   // E. Quiz Tester State
   const [quizTopicTitle, setQuizTopicTitle] = useState('');
   const [quizTopicId, setQuizTopicId] = useState(searchParams.get('topicId') || '');
   const [quizRoadmapId, setQuizRoadmapId] = useState('');
+
+  useEffect(() => {
+    const urlTopicId = searchParams.get('topicId');
+    if (urlTopicId) {
+      setQuizTopicId(urlTopicId);
+    }
+  }, [searchParams]);
   const [quizDifficulty, setQuizDifficulty] = useState<Difficulty>('INTERMEDIATE');
   const [quizCount, setQuizCount] = useState(5);
   const [activeQuiz, setActiveQuiz] = useState<{
@@ -484,6 +498,13 @@ export function AiWorkspacePage() {
       queryClient.invalidateQueries({ queryKey: ['ai', 'quizzes'] });
       queryClient.invalidateQueries({ queryKey: ['analytics'] });
     },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not submit quiz',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
   });
 
   // F. Mentor Chat State
@@ -552,6 +573,13 @@ export function AiWorkspacePage() {
     onSuccess: (_d, convId) => {
       if (selectedConvId === convId) setSelectedConvId(undefined);
       queryClient.invalidateQueries({ queryKey: ['ai', 'conversations'] });
+    },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not delete conversation',
+        description: err instanceof Error ? err.message : undefined,
+      });
     },
   });
 
@@ -1325,16 +1353,34 @@ export function AiWorkspacePage() {
                   <Input
                     id="qz-title"
                     value={quizTopicTitle}
-                    onChange={(e) => setQuizTopicTitle(e.target.value)}
+                    onChange={(e) => {
+                      setQuizTopicTitle(e.target.value);
+                      if (quizTopicId) setQuizTopicId('');
+                    }}
                     placeholder="e.g. React Hooks & Reconciliation, SQL Indexes"
                   />
+                  {quizTopicId && (
+                    <div className="mt-1.5 flex items-center gap-2 text-xs text-blue-600 dark:text-blue-400">
+                      <span>Using selected roadmap topic</span>
+                      <button
+                        type="button"
+                        onClick={() => setQuizTopicId('')}
+                        className="underline hover:text-blue-800 dark:hover:text-blue-300"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  )}
                 </div>
                 <div>
                   <Label htmlFor="qz-rm">Or Roadmap Context</Label>
                   <Select
                     id="qz-rm"
                     value={quizRoadmapId}
-                    onChange={(e) => setQuizRoadmapId(e.target.value)}
+                    onChange={(e) => {
+                      setQuizRoadmapId(e.target.value);
+                      if (quizTopicId) setQuizTopicId('');
+                    }}
                   >
                     <option value="">None</option>
                     {roadmaps.map((rm) => (

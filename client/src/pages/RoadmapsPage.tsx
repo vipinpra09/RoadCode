@@ -19,16 +19,21 @@ export function RoadmapsPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('search') || '');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [createOpen, setCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<RoadmapListItem | null>(null);
 
   useEffect(() => {
+    const urlSearch = searchParams.get('search');
+    if (urlSearch !== null) {
+      setSearch(urlSearch);
+    }
     if (searchParams.get('new') === '1') {
       setCreateOpen(true);
-      searchParams.delete('new');
-      setSearchParams(searchParams, { replace: true });
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete('new');
+      setSearchParams(nextParams, { replace: true });
     }
   }, [searchParams, setSearchParams]);
 
@@ -71,6 +76,13 @@ export function RoadmapsPage() {
       setDeleteTarget(null);
       queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
       queryClient.invalidateQueries({ queryKey: ['analytics'] });
+    },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not delete roadmap',
+        description: err instanceof Error ? err.message : undefined,
+      });
     },
   });
 

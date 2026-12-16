@@ -172,6 +172,13 @@ export function DpdpRightsCenter() {
       queryClient.invalidateQueries({ queryKey: ['privacy', 'nominee'] });
       toast({ title: 'Nominee removed' });
     },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not remove nominee',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
   });
 
   const grievanceMutation = useMutation({

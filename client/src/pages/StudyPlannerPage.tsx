@@ -206,6 +206,13 @@ export function StudyPlannerPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['study-sessions', 'active'] });
     },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not update timer',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
   });
 
   const discardLiveMutation = useMutation({
@@ -219,6 +226,13 @@ export function StudyPlannerPage() {
       setElapsedSeconds(0);
       toast({ title: 'Active session discarded' });
       queryClient.invalidateQueries({ queryKey: ['study-sessions'] });
+    },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not discard session',
+        description: err instanceof Error ? err.message : undefined,
+      });
     },
   });
 
@@ -241,6 +255,14 @@ export function StudyPlannerPage() {
       queryClient.invalidateQueries({ queryKey: ['study-sessions'] });
       queryClient.invalidateQueries({ queryKey: ['analytics'] });
       queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
+      queryClient.invalidateQueries({ queryKey: ['roadmap'] });
+    },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not save study session',
+        description: err instanceof Error ? err.message : undefined,
+      });
     },
   });
 
@@ -262,6 +284,14 @@ export function StudyPlannerPage() {
       queryClient.invalidateQueries({ queryKey: ['study-sessions'] });
       queryClient.invalidateQueries({ queryKey: ['analytics'] });
       queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
+      queryClient.invalidateQueries({ queryKey: ['roadmap'] });
+    },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not log study session',
+        description: err instanceof Error ? err.message : undefined,
+      });
     },
   });
 
@@ -296,6 +326,13 @@ export function StudyPlannerPage() {
       setPlanItemTitle('');
       queryClient.invalidateQueries({ queryKey: ['study-plans'] });
     },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not create study plan',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
   });
 
   const updatePlanItemMutation = useMutation({
@@ -312,6 +349,13 @@ export function StudyPlannerPage() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['study-plans'] });
+    },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Could not update study plan item',
+        description: err instanceof Error ? err.message : undefined,
+      });
     },
   });
 
@@ -342,7 +386,7 @@ export function StudyPlannerPage() {
 
       {/* Live Study Timer + Quick Log */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <Card className={focusMode ? 'lg:col-span-3 ring-2 ring-blue-500/30' : 'lg:col-span-2'}>
           <CardHeader>
             <CardTitle>Study Session Tracker</CardTitle>
             <CardDescription>
@@ -531,6 +575,7 @@ export function StudyPlannerPage() {
         </Card>
 
         {/* Recent Sessions */}
+        {!focusMode && (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Recent Study Sessions</CardTitle>
@@ -566,9 +611,11 @@ export function StudyPlannerPage() {
             )}
           </CardContent>
         </Card>
+        )}
       </div>
 
       {/* Scheduled Study Plans */}
+      {!focusMode && (
       <Card>
         <CardHeader>
           <CardTitle>Scheduled Study Plans</CardTitle>
@@ -693,6 +740,7 @@ export function StudyPlannerPage() {
           )}
         </CardContent>
       </Card>
+      )}
 
       <Dialog
         open={planModalOpen}
