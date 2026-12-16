@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
   BarChart3,
@@ -7,10 +7,13 @@ import {
   CalendarClock,
   CheckCircle2,
   ChevronDown,
+  Clock,
   Layers,
   Lock,
+  Moon,
   ShieldCheck,
   Sparkles,
+  Sun,
   Target,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -21,6 +24,7 @@ import { RoadmapMiniDiagram } from '../components/roadmaps/RoadmapMiniDiagram';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { useAuth } from '../hooks/useAuth';
+import { useTheme } from '../hooks/useTheme';
 import { apiRequest } from '../lib/api';
 import { DIFFICULTY_LABELS, cn } from '../lib/utils';
 
@@ -45,6 +49,8 @@ const faqs = [
 
 export function LandingPage() {
   const { user } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
+  const shouldReduceMotion = useReducedMotion();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [selectedCategory, setSelectedCategory] = useState('ALL');
 
@@ -68,30 +74,50 @@ export function LandingPage() {
   );
 
   return (
-    <div className="min-h-screen bg-white text-navy-900">
+    <div className="min-h-screen bg-[#F7F9FC] text-navy-900 dark:bg-[#060A14] dark:text-slate-100">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-40 border-b border-slate-100 bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur-md dark:border-slate-800/80 dark:bg-[#0B101D]/90">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link to="/">
+          <Link to="/" className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-xl">
             <ZunoLogo />
           </Link>
 
-          <nav className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex">
-            <a href="#features" className="hover:text-navy-900">
+          <nav aria-label="Primary" className="hidden items-center gap-8 text-sm font-medium text-slate-600 dark:text-slate-300 md:flex">
+            <a href="#features" className="transition-colors hover:text-navy-900 dark:hover:text-white">
               Features
             </a>
-            <a href="#how-it-works" className="hover:text-navy-900">
+            <a href="#how-it-works" className="transition-colors hover:text-navy-900 dark:hover:text-white">
               How it works
             </a>
-            <a href="#zuno-ai" className="hover:text-navy-900">
+            <a href="#zuno-ai" className="transition-colors hover:text-navy-900 dark:hover:text-white">
               Zuno AI
             </a>
-            <a href="#faq" className="hover:text-navy-900">
+            <a href="#faq" className="transition-colors hover:text-navy-900 dark:hover:text-white">
               FAQ
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Switch to Day Mode' : 'Switch to Night Mode'}
+              title={isDark ? 'Switch to Day Mode' : 'Switch to Night Mode'}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-700/80 dark:bg-[#11192C] dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              {isDark ? (
+                <>
+                  <Sun className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                  <span className="hidden sm:inline">Day</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
+                  <span className="hidden sm:inline">Night</span>
+                </>
+              )}
+            </button>
+
             {user ? (
               <Link to="/dashboard">
                 <Button variant="gradient">Go to Dashboard</Button>
@@ -110,38 +136,37 @@ export function LandingPage() {
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-slate-100 bg-gradient-to-b from-slate-50/80 via-white to-white py-20 sm:py-28">
-        <div className="pointer-events-none absolute inset-x-0 -top-24 mx-auto h-72 max-w-3xl rounded-full bg-gradient-to-r from-blue-500/10 via-indigo-500/10 to-violet-500/10 blur-3xl" />
-        <div className="relative mx-auto max-w-5xl px-4 text-center sm:px-6">
+      {/* Hero Section: Asymmetric Split with Live Roadmap Canvas */}
+      <section className="relative overflow-hidden border-b border-slate-200/70 bg-white py-16 dark:border-slate-800/80 dark:bg-[#080D1A] sm:py-24">
+        <div className="pointer-events-none absolute inset-0 zuno-studio-grid opacity-70" />
+        <div className="pointer-events-none absolute -top-28 right-1/4 h-80 w-80 rounded-full bg-blue-500/10 blur-3xl dark:bg-blue-500/15" />
+        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
           <motion.div
-            initial={{ opacity: 0, y: 12 }}
+            className="lg:col-span-6"
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35 }}
           >
-            <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50/80 px-3.5 py-1 text-xs font-semibold text-blue-700">
-              <Sparkles className="h-3.5 w-3.5" />
-              Learn smarter. Build faster.
-            </span>
+            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50/90 px-3.5 py-1 text-xs font-semibold text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              Personal Learning Operating System
+            </div>
 
-            <h1 className="mt-6 font-display text-4xl font-extrabold tracking-tight text-navy-900 sm:text-6xl">
-              ZUNO
-              <span className="mt-2 block zuno-gradient-text">
-                Your journey. Your progress.
-              </span>
+            <h1 className="mt-5 font-display text-4xl font-extrabold tracking-tight text-navy-900 dark:text-white sm:text-5xl lg:text-[3.5rem] lg:leading-[1.08]">
+              Turn ambitious goals into{' '}
+              <span className="zuno-gradient-text">mapped mastery.</span>
             </h1>
 
-            <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-slate-600">
-              Turn your learning goals into structured roadmaps and measurable achievements
-              with the power of AI. Plan daily study sessions, track every topic, and
-              evaluate your mastery—without email or social sign-in friction.
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600 dark:text-slate-300 sm:text-lg">
+              Build structured learning roadmaps, run focused study sessions, and track real
+              progress with server-side Gemini AI—without email, OTP, or social sign-in friction.
             </p>
 
-            <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
+            <div className="mt-8 flex flex-wrap items-center gap-3.5">
               <Link to={user ? '/dashboard' : '/register'}>
                 <Button variant="gradient" size="lg" className="px-7">
-                  Get Started
-                  <ArrowRight className="h-4 w-4" />
+                  {user ? 'Open Workspace' : 'Start Learning Free'}
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </Link>
               <a href="#features">
@@ -151,19 +176,130 @@ export function LandingPage() {
               </a>
             </div>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-xs font-medium text-slate-500">
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-xs font-medium text-slate-500 dark:text-slate-400">
               <span className="flex items-center gap-1.5">
-                <Lock className="h-3.5 w-3.5 text-blue-600" />
+                <Lock className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                 Username + Password only
               </span>
               <span className="flex items-center gap-1.5">
-                <ShieldCheck className="h-3.5 w-3.5 text-violet-600" />
-                Argon2id &amp; isolated user workspaces
+                <ShieldCheck className="h-3.5 w-3.5 text-violet-600 dark:text-violet-400" aria-hidden="true" />
+                Argon2id &amp; isolated workspaces
               </span>
               <span className="flex items-center gap-1.5">
-                <Brain className="h-3.5 w-3.5 text-blue-600" />
-                Structured Gemini AI roadmaps
+                <Brain className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                Structured Gemini AI
               </span>
+            </div>
+          </motion.div>
+
+          {/* Right Column: Live Visual Roadmap Specimen */}
+          <motion.div
+            className="lg:col-span-6"
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.08 }}
+          >
+            <div className="rounded-3xl border border-slate-200/90 bg-white p-4 shadow-elevated dark:border-slate-800 dark:bg-[#0D1424] sm:p-5">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3.5 dark:border-slate-800">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-slate-200 dark:bg-slate-700" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-slate-200 dark:bg-slate-700" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-slate-200 dark:bg-slate-700" />
+                  </div>
+                  <span className="font-mono text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    systems-engineering.zuno
+                  </span>
+                </div>
+                <Badge variant="green" className="tabular-nums">
+                  68% Mastered
+                </Badge>
+              </div>
+
+              <div className="mt-4 rounded-2xl border border-slate-200/80 zuno-dot-canvas p-4 dark:border-slate-800">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {[
+                    {
+                      phase: 'P1',
+                      title: 'Foundations',
+                      topics: [
+                        { name: 'Memory & Pointers', status: 'COMPLETED' },
+                        { name: 'Processes & Threads', status: 'COMPLETED' },
+                      ],
+                    },
+                    {
+                      phase: 'P2',
+                      title: 'Concurrency',
+                      topics: [
+                        { name: 'Mutexes & Atomics', status: 'COMPLETED' },
+                        { name: 'Async Event Loops', status: 'IN_PROGRESS' },
+                      ],
+                    },
+                    {
+                      phase: 'P3',
+                      title: 'Distributed',
+                      topics: [
+                        { name: 'Raft Consensus', status: 'IN_PROGRESS' },
+                        { name: 'Replication Logs', status: 'NOT_STARTED' },
+                      ],
+                    },
+                  ].map((col) => (
+                    <div
+                      key={col.phase}
+                      className="rounded-xl border border-slate-200/90 bg-white/95 p-3 shadow-2xs dark:border-slate-700/80 dark:bg-[#0F172A]/95"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[10px] font-semibold text-blue-600 dark:text-blue-400">
+                          {col.phase}
+                        </span>
+                        <span className="truncate text-xs font-bold text-navy-900 dark:text-slate-100">
+                          {col.title}
+                        </span>
+                      </div>
+                      <div className="mt-2.5 space-y-1.5">
+                        {col.topics.map((t) => (
+                          <div
+                            key={t.name}
+                            className={cn(
+                              'flex items-center gap-2 rounded-lg border px-2 py-1.5 text-[11px] font-medium',
+                              t.status === 'COMPLETED' &&
+                                'border-emerald-200 bg-emerald-50/70 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-200',
+                              t.status === 'IN_PROGRESS' &&
+                                'border-blue-300 bg-blue-50/80 text-blue-900 dark:border-blue-500/40 dark:bg-blue-500/20 dark:text-blue-200',
+                              t.status === 'NOT_STARTED' &&
+                                'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300',
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                'h-1.5 w-1.5 shrink-0 rounded-full',
+                                t.status === 'COMPLETED' && 'bg-emerald-500',
+                                t.status === 'IN_PROGRESS' && 'bg-blue-600',
+                                t.status === 'NOT_STARTED' && 'bg-slate-400',
+                              )}
+                            />
+                            <span className="truncate">{t.name}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white/90 px-3.5 py-2.5 text-xs dark:border-slate-800 dark:bg-[#0F172A]/90">
+                  <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                    <Sparkles className="h-3.5 w-3.5 text-violet-600 dark:text-violet-400" aria-hidden="true" />
+                    <span>
+                      <strong className="font-semibold text-navy-900 dark:text-white">Next up:</strong>{' '}
+                      45m deep-work on Async Event Loops
+                    </span>
+                  </div>
+                  <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+                    <Clock className="h-3 w-3" aria-hidden="true" />
+                    14.5h logged
+                  </span>
+                </div>
+              </div>
             </div>
           </motion.div>
         </div>
@@ -172,10 +308,10 @@ export function LandingPage() {
       {/* Product Introduction & How ZUNO Works */}
       <section id="how-it-works" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-3xl font-bold text-navy-900 sm:text-4xl">
+          <h2 className="text-3xl font-bold text-navy-900 dark:text-white sm:text-4xl">
             How ZUNO turns ambition into execution
           </h2>
-          <p className="mt-3 text-slate-600">
+          <p className="mt-3 text-slate-600 dark:text-slate-300">
             A calm, high-clarity operating system built around how developers and self-learners
             actually master complex skills.
           </p>
@@ -184,32 +320,38 @@ export function LandingPage() {
         <div className="mt-14 grid gap-6 md:grid-cols-3">
           {[
             {
-              step: '01',
+              icon: Layers,
+              accent: 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400',
               title: 'Create or Generate a Roadmap',
               desc: 'Build a curriculum manually or prompt Zuno AI with your goal, current skill level, and daily hours. Review and edit every topic before saving.',
             },
             {
-              step: '02',
+              icon: CalendarClock,
+              accent: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400',
               title: 'Plan & Run Study Sessions',
               desc: 'Schedule topics into daily plans, log live or completed study sessions, keep technical notes, and save curated resources per topic.',
             },
             {
-              step: '03',
+              icon: Target,
+              accent: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
               title: 'Measure Mastery & Test Knowledge',
               desc: 'Watch completion percentages, streaks, and heatmaps update from real database records, and take Zuno AI quizzes to spot weak areas.',
             },
-          ].map((item) => (
-            <div
-              key={item.step}
-              className="rounded-2xl border border-slate-200 bg-white p-7 shadow-soft"
-            >
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 font-display text-sm font-bold text-blue-700">
-                {item.step}
-              </span>
-              <h3 className="mt-5 text-lg font-bold text-navy-900">{item.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">{item.desc}</p>
-            </div>
-          ))}
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className="rounded-2xl border border-slate-200/90 bg-white p-7 shadow-soft dark:border-slate-800 dark:bg-[#0D1424]"
+              >
+                <div className={cn('inline-flex h-10 w-10 items-center justify-center rounded-xl', item.accent)}>
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <h3 className="mt-5 text-lg font-bold text-navy-900 dark:text-slate-100">{item.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{item.desc}</p>
+              </div>
+            );
+          })}
         </div>
       </section>
 
@@ -415,8 +557,9 @@ export function LandingPage() {
               >
                 <button
                   type="button"
+                  aria-expanded={isOpen}
                   onClick={() => setOpenFaq(isOpen ? null : idx)}
-                  className="flex w-full items-center justify-between px-6 py-4 text-left text-sm font-semibold text-navy-900"
+                  className="flex w-full items-center justify-between px-6 py-4 text-left text-sm font-semibold text-navy-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-2xl dark:text-slate-100"
                 >
                   <span>{item.q}</span>
                   <ChevronDown
@@ -458,17 +601,17 @@ export function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 bg-slate-50 py-10">
+      <footer className="border-t border-slate-200 bg-slate-50 py-10 dark:border-slate-800 dark:bg-[#0B101D]">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6 lg:px-8">
           <ZunoLogo />
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             ZUNO — Your journey. Your progress. Learn smarter. Build faster.
           </p>
-          <div className="flex gap-5 text-xs font-medium text-slate-600">
-            <Link to="/login" className="hover:text-navy-900">
+          <div className="flex gap-5 text-xs font-medium text-slate-600 dark:text-slate-300">
+            <Link to="/login" className="hover:text-navy-900 dark:hover:text-white">
               Log in
             </Link>
-            <Link to="/register" className="hover:text-navy-900">
+            <Link to="/register" className="hover:text-navy-900 dark:hover:text-white">
               Register
             </Link>
           </div>

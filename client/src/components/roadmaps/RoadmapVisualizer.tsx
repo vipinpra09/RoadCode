@@ -386,8 +386,8 @@ export function RoadmapVisualizer({
 }) {
   const [viewMode, setViewMode] = useState<RoadmapViewMode>('graph');
   const [flowchartStyle, setFlowchartStyle] = useState<
-    'tree' | 'mindmap' | 'flow' | 'custom'
-  >(() => (roadmap.graphData?.nodes?.length ? 'custom' : 'tree'));
+    'roadmapsh' | 'tree' | 'mindmap' | 'flow' | 'custom'
+  >(() => (roadmap.graphData?.nodes?.length ? 'custom' : 'roadmapsh'));
   const [zoom, setZoom] = useState<number>(1);
   const [showCompleted, setShowCompleted] = useState<boolean>(true);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -415,7 +415,7 @@ export function RoadmapVisualizer({
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
   }, []);
 
-  const allTopics = roadmap.sections.flatMap((s) => s.topics);
+  const allTopics = (roadmap.sections || []).flatMap((s) => s.topics || []);
   const inspectedTopic = allTopics.find((t) => t.id === inspectedTopicId) || null;
   const totalEstimatedMinutes = allTopics.reduce((sum, t) => sum + (t.estimatedMinutes || 0), 0);
   const totalActualMinutes = allTopics.reduce((sum, t) => sum + (t.actualMinutes || 0), 0);
@@ -1075,6 +1075,251 @@ export function RoadmapVisualizer({
     };
   }, [phaseStatuses, showCompleted, roadmap.title, roadmap.progress]);
 
+  // -1) ROADMAP.SH FLOWCHART STRUCTURE (Central Milestone Spine + Left/Right Topics + Outer Subtopic Leaves)
+  const roadmapShGraph = useMemo(() => {
+    const W = 1160;
+    const CX = W / 2; // 580
+    const ROOT_W = 300;
+    const ROOT_H = 52;
+    const HUB_W = 248;
+    const HUB_H = 44;
+    const TOPIC_W = 216;
+    const TOPIC_H = 44;
+    const SUB_W = 168;
+    const SUB_H = 30;
+    const SUB_GAP = 8;
+
+    const LEFT_TOPIC_X = CX - 108 - TOPIC_W; // 256
+    const RIGHT_TOPIC_X = CX + 108; // 688
+    const LEFT_SUB_X = LEFT_TOPIC_X - 46 - SUB_W; // 42
+    const RIGHT_SUB_X = RIGHT_TOPIC_X + TOPIC_W + 46; // 950
+
+    interface RmSubNode {
+      id: string;
+      subtopicId: string;
+      title: string;
+      completed: boolean;
+      x: number;
+      y: number;
+    }
+
+    interface RmTopicNode {
+      topic: TopicDetail;
+      sIdx: number;
+      numIdx: number;
+      side: 'left' | 'right';
+      x: number;
+      y: number;
+      subs: RmSubNode[];
+    }
+
+    interface RmEdge {
+      id: string;
+      sourceId: string;
+      targetId: string;
+      d: string;
+      kind: 'spine' | 'branch' | 'sub';
+      status: TopicStatus;
+      sIdx: number;
+    }
+
+    const phases: Array<{
+      meta: (typeof phaseStatuses)[number];
+      sIdx: number;
+      hubY: number;
+      topics: RmTopicNode[];
+    }> = [];
+    const edges: RmEdge[] = [];
+
+    let cursorY = 118; // below root title node
+
+    phaseStatuses.forEach((meta, sIdx) => {
+      const hubY = cursorY;
+      const hubId = `rmhub-${meta.section.id}`;
+      const hubBottomY = hubY + HUB_H;
+
+      if (sIdx === 0) {
+        edges.push({
+          id: `rm-root-${meta.section.id}`,
+          sourceId: '__rmroot__',
+          targetId: hubId,
+          d: `M ${CX} ${24 + ROOT_H} L ${CX} ${hubY}`,
+          kind: 'spine',
+          status: meta.state === 'completed' ? 'COMPLETED' : 'IN_PROGRESS',
+          sIdx,
+        });
+      }
+
+      const visible = showCompleted
+        ? meta.section.topics
+        : meta.section.topics.filter((t) => t.status !== 'COMPLETED');
+
+      const leftTopics = visible.filter((_, i) => i % 2 === 0);
+      const rightTopics = visible.filter((_, i) => i % 2 === 1);
+
+      const measureBlockH = (t: TopicDetail) => {
+        const subCount = Math.min(4, t.subtopics?.length || 0);
+        if (subCount === 0) return TOPIC_H;
+        return Math.max(TOPIC_H, subCount * SUB_H + (subCount - 1) * SUB_GAP);
+      };
+
+      const placedTopics: RmTopicNode[] = [];
+
+      const placeColumn = (list: TopicDetail[], side: 'left' | 'right', startY: number) => {
+        let yCursor = startY;
+        list.forEach((topic) => {
+          const origIdx = meta.section.topics.findIndex((t) => t.id === topic.id);
+          const numIdx = (origIdx >= 0 ? origIdx : 0) + 1;
+          const blockH = measureBlockH(topic);
+          const topicX = side === 'left' ? LEFT_TOPIC_X : RIGHT_TOPIC_X;
+          const topicY = yCursor + blockH / 2 - TOPIC_H / 2;
+          const topicCy = topicY + TOPIC_H / 2;
+
+          // Dashed curved/orthogonal branch from central spine to topic node
+          const anchorX = side === 'left' ? topicX + TOPIC_W : topicX;
+          const ctrlDx = (anchorX - CX) * 0.55;
+          const spineAnchorY = Math.max(hubBottomY + 6, topicCy - 18);
+          edges.push({
+            id: `rm-branch-${topic.id}`,
+            sourceId: hubId,
+            targetId: topic.id,
+            d: `M ${CX} ${spineAnchorY} C ${CX + ctrlDx} ${spineAnchorY}, ${anchorX - ctrlDx * 0.45} ${topicCy}, ${anchorX} ${topicCy}`,
+            kind: 'branch',
+            status: topic.status,
+            sIdx,
+          });
+
+          // Outer subtopic leaves
+          const visSubs = (Array.isArray(topic.subtopics) ? topic.subtopics : []).slice(0, 4);
+          const subTotalH =
+            visSubs.length > 0
+              ? visSubs.length * SUB_H + (visSubs.length - 1) * SUB_GAP
+              : 0;
+          let subY = topicCy - subTotalH / 2;
+          const subs: RmSubNode[] = visSubs.map((st) => {
+            const subX = side === 'left' ? LEFT_SUB_X : RIGHT_SUB_X;
+            const sx = side === 'left' ? topicX : topicX + TOPIC_W;
+            const tx = side === 'left' ? subX + SUB_W : subX;
+            const ty = subY + SUB_H / 2;
+            const dx = (tx - sx) * 0.5;
+            edges.push({
+              id: `rm-sub-${topic.id}-${st.id}`,
+              sourceId: topic.id,
+              targetId: `rmsub-${st.id}`,
+              d: `M ${sx} ${topicCy} C ${sx + dx} ${topicCy}, ${tx - dx} ${ty}, ${tx} ${ty}`,
+              kind: 'sub',
+              status: st.completed ? 'COMPLETED' : 'NOT_STARTED',
+              sIdx,
+            });
+            const node: RmSubNode = {
+              id: `rmsub-${st.id}`,
+              subtopicId: st.id,
+              title: st.title,
+              completed: st.completed,
+              x: subX,
+              y: subY,
+            };
+            subY += SUB_H + SUB_GAP;
+            return node;
+          });
+
+          placedTopics.push({
+            topic,
+            sIdx,
+            numIdx,
+            side,
+            x: topicX,
+            y: topicY,
+            subs,
+          });
+
+          yCursor += blockH + 20;
+        });
+        return yCursor;
+      };
+
+      const startTopicsY = hubBottomY + 26;
+      const leftEndY = placeColumn(leftTopics, 'left', startTopicsY);
+      const rightEndY = placeColumn(rightTopics, 'right', startTopicsY + 14);
+      const sectionEndY = Math.max(hubBottomY + 34, leftEndY, rightEndY);
+
+      if (placedTopics.length > 0) {
+        const lastSpineY = Math.max(...placedTopics.map((t) => t.y + TOPIC_H / 2));
+        edges.push({
+          id: `rm-spine-in-${meta.section.id}`,
+          sourceId: hubId,
+          targetId: hubId,
+          d: `M ${CX} ${hubBottomY} L ${CX} ${lastSpineY}`,
+          kind: 'spine',
+          status:
+            meta.state === 'completed'
+              ? 'COMPLETED'
+              : meta.state === 'active'
+                ? 'IN_PROGRESS'
+                : 'NOT_STARTED',
+          sIdx,
+        });
+      }
+
+      phases.push({ meta, sIdx, hubY, topics: placedTopics });
+
+      const nextHubY = sectionEndY + 26;
+      if (sIdx < phaseStatuses.length - 1) {
+        const nextMeta = phaseStatuses[sIdx + 1];
+        const spineStart =
+          placedTopics.length > 0
+            ? Math.max(...placedTopics.map((t) => t.y + TOPIC_H / 2))
+            : hubBottomY;
+        edges.push({
+          id: `rm-spine-next-${meta.section.id}`,
+          sourceId: hubId,
+          targetId: `rmhub-${nextMeta.section.id}`,
+          d: `M ${CX} ${spineStart} L ${CX} ${nextHubY}`,
+          kind: 'spine',
+          status:
+            nextMeta.state === 'completed'
+              ? 'COMPLETED'
+              : nextMeta.state === 'active'
+                ? 'IN_PROGRESS'
+                : 'NOT_STARTED',
+          sIdx,
+        });
+      }
+
+      cursorY = nextHubY;
+    });
+
+    const maxBottom =
+      phases.length === 0
+        ? 420
+        : Math.max(
+            420,
+            ...phases.flatMap((p) => [
+              p.hubY + HUB_H + 56,
+              ...p.topics.flatMap((t) => [
+                t.y + TOPIC_H + 48,
+                ...t.subs.map((s) => s.y + SUB_H + 40),
+              ]),
+            ]),
+          );
+
+    return {
+      width: W,
+      height: maxBottom,
+      cx: CX,
+      rootW: ROOT_W,
+      rootH: ROOT_H,
+      hubW: HUB_W,
+      hubH: HUB_H,
+      topicW: TOPIC_W,
+      topicH: TOPIC_H,
+      subW: SUB_W,
+      subH: SUB_H,
+      phases,
+      edges,
+    };
+  }, [phaseStatuses, showCompleted]);
+
   // 0) OPTION 1 — TOP-DOWN ORTHOGONAL ROADMAP TREE (Default Studio Tree)
   const orthogonalTreeGraph = useMemo(() => {
     const W = 1000;
@@ -1257,11 +1502,13 @@ export function RoadmapVisualizer({
     const activeEdges =
       flowchartStyle === 'custom' && customGraph
         ? customGraph.edges.map((e) => ({ sourceId: e.source, targetId: e.target }))
-        : flowchartStyle === 'flow'
-          ? horizontalFlowGraph.edges
-          : flowchartStyle === 'mindmap'
-            ? mindMapGraph.edges
-            : orthogonalTreeGraph.edges;
+        : flowchartStyle === 'roadmapsh'
+          ? roadmapShGraph.edges
+          : flowchartStyle === 'flow'
+            ? horizontalFlowGraph.edges
+            : flowchartStyle === 'mindmap'
+              ? mindMapGraph.edges
+              : orthogonalTreeGraph.edges;
     activeEdges.forEach((e) => {
       if (e.sourceId === hoveredId) ids.add(e.targetId);
       if (e.targetId === hoveredId) ids.add(e.sourceId);
@@ -1271,6 +1518,7 @@ export function RoadmapVisualizer({
     hoveredId,
     flowchartStyle,
     customGraph,
+    roadmapShGraph.edges,
     horizontalFlowGraph.edges,
     mindMapGraph.edges,
     orthogonalTreeGraph.edges,
@@ -1314,6 +1562,21 @@ export function RoadmapVisualizer({
           {viewMode === 'graph' && (
             <>
               <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFlowchartStyle('roadmapsh');
+                    setZoom(0.95);
+                  }}
+                  className={cn(
+                    'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
+                    flowchartStyle === 'roadmapsh'
+                      ? 'bg-white text-navy-900 shadow-2xs dark:bg-[#0F172A] dark:text-white'
+                      : 'text-slate-500 hover:text-navy-900 dark:text-slate-400 dark:hover:text-white',
+                  )}
+                >
+                  Roadmap.sh
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -1524,7 +1787,7 @@ export function RoadmapVisualizer({
               'h-[72vh] min-h-[620px] w-full rounded-3xl border border-slate-200/90 p-4 sm:p-5 dark:border-slate-800/80 md:overflow-auto select-none fullscreen:h-screen fullscreen:min-h-0 fullscreen:rounded-none',
               flowchartStyle === 'flow'
                 ? 'bg-slate-50/90 dark:bg-[#161412]'
-                : flowchartStyle === 'tree'
+                : flowchartStyle === 'tree' || flowchartStyle === 'roadmapsh'
                   ? 'zuno-dot-canvas'
                   : 'bg-white dark:bg-[#090E1B]',
               isPanning ? 'cursor-grabbing' : 'md:cursor-grab',
@@ -1746,6 +2009,336 @@ export function RoadmapVisualizer({
                               onOpen={() => openInspector(topic)}
                               onToggleSubtopic={roadmap.isOwner ? onToggleSubtopic : undefined}
                             />
+                          ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : flowchartStyle === 'roadmapsh' ? (
+              /* ROADMAP.SH VISUAL FLOWCHART STRUCTURE (Generated for custom/AI roadmaps with exact roadmap.sh colors) */
+              <>
+                <div className="hidden md:block">
+                  <div
+                    className="mx-auto origin-top transition-transform duration-150"
+                    style={{
+                      width: `${roadmapShGraph.width * zoom}px`,
+                      height: `${roadmapShGraph.height * zoom}px`,
+                    }}
+                  >
+                    <div
+                      className="relative"
+                      style={{
+                        width: `${roadmapShGraph.width}px`,
+                        height: `${roadmapShGraph.height}px`,
+                        transform: `scale(${zoom})`,
+                        transformOrigin: 'top left',
+                      }}
+                    >
+                      <svg
+                        width={roadmapShGraph.width}
+                        height={roadmapShGraph.height}
+                        viewBox={`0 0 ${roadmapShGraph.width} ${roadmapShGraph.height}`}
+                        className="pointer-events-none absolute inset-0"
+                        aria-hidden="true"
+                      >
+                        {roadmapShGraph.edges.map((edge) => {
+                          const isIncident =
+                            hoveredId !== null &&
+                            (edge.sourceId === hoveredId || edge.targetId === hoveredId);
+                          const isDone = edge.status === 'COMPLETED';
+                          const isActive = edge.status === 'IN_PROGRESS';
+                          const phaseLineColors = ['#2563EB', '#0D9488', '#0284C7', '#7C3AED', '#EA580C'];
+                          const phaseColor = phaseLineColors[edge.sIdx % phaseLineColors.length];
+                          const stroke = isDone
+                            ? '#10B981'
+                            : isActive
+                              ? '#2563EB'
+                              : phaseColor;
+
+                          return (
+                            <path
+                              key={edge.id}
+                              d={edge.d}
+                              fill="none"
+                              stroke={stroke}
+                              strokeWidth={
+                                isIncident
+                                  ? 2.8
+                                  : edge.kind === 'spine'
+                                    ? 2.8
+                                    : edge.kind === 'branch'
+                                      ? 2.1
+                                      : 1.6
+                              }
+                              strokeLinecap="round"
+                              strokeDasharray={
+                                edge.kind === 'spine'
+                                  ? undefined
+                                  : edge.kind === 'branch'
+                                    ? '6 4'
+                                    : '3 3'
+                              }
+                              style={{
+                                opacity: hoveredId ? (isIncident ? 1 : 0.25) : 0.9,
+                                transition: 'opacity 180ms ease',
+                              }}
+                              className={
+                                isActive && edge.kind === 'branch' ? 'zuno-flow-pulse' : undefined
+                              }
+                            />
+                          );
+                        })}
+                      </svg>
+
+                      {/* Root Roadmap Title Box (roadmap.sh top milestone style) */}
+                      <div
+                        style={{
+                          left: `${roadmapShGraph.cx - roadmapShGraph.rootW / 2}px`,
+                          top: '24px',
+                          width: `${roadmapShGraph.rootW}px`,
+                          height: `${roadmapShGraph.rootH}px`,
+                        }}
+                        className="absolute flex items-center justify-between gap-2 rounded-[5px] border-2 border-[#000000] bg-[#FDFF88] px-4 text-[#000000] shadow-[2px_2px_0_0_#000000] dark:border-amber-300/80 dark:bg-[#FDE047] dark:text-[#0F172A]"
+                      >
+                        <span className="font-display text-sm font-extrabold truncate">
+                          {roadmap.title}
+                        </span>
+                        <span className="shrink-0 rounded-md border border-[#0F172A]/20 bg-white/80 px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-[#0F172A] dark:border-amber-400/40 dark:bg-[#0F172A]/80 dark:text-amber-200">
+                          {roadmap.progress.percentage}%
+                        </span>
+                      </div>
+
+                      {/* Phase Milestone Spine Boxes + Left/Right Topic Nodes + Outer Subtopic Leaves */}
+                      {roadmapShGraph.phases.map((phase) => {
+                        const hubId = `rmhub-${phase.meta.section.id}`;
+                        const isUpcoming = phase.meta.state === 'upcoming';
+                        const isPhaseDone = phase.meta.state === 'completed';
+                        const phaseColorSets = [
+                          {
+                            hub: 'border-[#0F172A] bg-[#FEF08A] text-[#0F172A] shadow-[2px_2px_0_0_#0F172A] dark:border-amber-300/80 dark:bg-amber-400/25 dark:text-amber-100',
+                            topic: 'bg-[#FEF08A] text-[#0F172A] hover:bg-[#FDE047] dark:border-amber-300/80 dark:bg-amber-400/20 dark:text-amber-100',
+                            sub: 'bg-[#FEF9C3] text-[#0F172A] hover:bg-[#FEF08A] dark:border-amber-200/70 dark:bg-amber-400/15 dark:text-amber-100',
+                          },
+                          {
+                            hub: 'border-[#0F172A] bg-[#99F6E4] text-[#0F172A] shadow-[2px_2px_0_0_#0F172A] dark:border-teal-300/80 dark:bg-teal-500/25 dark:text-teal-100',
+                            topic: 'bg-[#99F6E4] text-[#0F172A] hover:bg-[#5EEAD4] dark:border-teal-300/80 dark:bg-teal-500/20 dark:text-teal-100',
+                            sub: 'bg-[#CCFBF1] text-[#0F172A] hover:bg-[#99F6E4] dark:border-teal-200/70 dark:bg-teal-500/15 dark:text-teal-100',
+                          },
+                          {
+                            hub: 'border-[#0F172A] bg-[#BAE6FD] text-[#0F172A] shadow-[2px_2px_0_0_#0F172A] dark:border-sky-300/80 dark:bg-sky-500/25 dark:text-sky-100',
+                            topic: 'bg-[#BAE6FD] text-[#0F172A] hover:bg-[#7DD3FC] dark:border-sky-300/80 dark:bg-sky-500/20 dark:text-sky-100',
+                            sub: 'bg-[#E0F2FE] text-[#0F172A] hover:bg-[#BAE6FD] dark:border-sky-200/70 dark:bg-sky-500/15 dark:text-sky-100',
+                          },
+                          {
+                            hub: 'border-[#0F172A] bg-[#DDD6FE] text-[#0F172A] shadow-[2px_2px_0_0_#0F172A] dark:border-violet-300/80 dark:bg-violet-500/25 dark:text-violet-100',
+                            topic: 'bg-[#DDD6FE] text-[#0F172A] hover:bg-[#C4B5FD] dark:border-violet-300/80 dark:bg-violet-500/20 dark:text-violet-100',
+                            sub: 'bg-[#EDE9FE] text-[#0F172A] hover:bg-[#DDD6FE] dark:border-violet-200/70 dark:bg-violet-500/15 dark:text-violet-100',
+                          },
+                          {
+                            hub: 'border-[#0F172A] bg-[#FED7AA] text-[#0F172A] shadow-[2px_2px_0_0_#0F172A] dark:border-orange-300/80 dark:bg-orange-500/25 dark:text-orange-100',
+                            topic: 'bg-[#FED7AA] text-[#0F172A] hover:bg-[#FDBA74] dark:border-orange-300/80 dark:bg-orange-500/20 dark:text-orange-100',
+                            sub: 'bg-[#FFEDD5] text-[#0F172A] hover:bg-[#FED7AA] dark:border-orange-200/70 dark:bg-orange-500/15 dark:text-orange-100',
+                          },
+                        ];
+                        const pPalette = phaseColorSets[phase.sIdx % phaseColorSets.length];
+
+                        return (
+                          <div key={phase.meta.section.id}>
+                            {/* Central Phase Milestone Node */}
+                            <div
+                              onMouseEnter={() => setHoveredId(hubId)}
+                              onMouseLeave={() => setHoveredId(null)}
+                              style={{
+                                left: `${roadmapShGraph.cx - roadmapShGraph.hubW / 2}px`,
+                                top: `${phase.hubY}px`,
+                                width: `${roadmapShGraph.hubW}px`,
+                                height: `${roadmapShGraph.hubH}px`,
+                              }}
+                              className={cn(
+                                'absolute flex items-center justify-between gap-2 rounded-[5px] border-2 px-3.5 transition-opacity',
+                                isPhaseDone
+                                  ? 'border-emerald-600 bg-emerald-100 text-emerald-950 dark:border-emerald-400/80 dark:bg-emerald-500/20 dark:text-emerald-100'
+                                  : isUpcoming
+                                    ? 'border-[#0F172A] bg-white text-[#0F172A] dark:border-slate-600 dark:bg-[#11192C] dark:text-slate-200'
+                                    : pPalette.hub,
+                                hoveredId !== null && !connectedToHover.has(hubId) && 'opacity-35',
+                              )}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="shrink-0 rounded bg-[#0F172A]/10 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase dark:bg-white/10">
+                                  {phase.meta.section.phaseLabel || `P${phase.sIdx + 1}`}
+                                </span>
+                                <span className="truncate font-display text-xs font-bold">
+                                  {phase.meta.section.title}
+                                </span>
+                              </div>
+                              <span className="shrink-0 font-mono text-[11px] font-bold tabular-nums opacity-80">
+                                {phase.meta.done}/{phase.meta.total}
+                              </span>
+                            </div>
+
+                            {/* Branching Topic Nodes & Outer Subtopic Leaves */}
+                            {phase.topics.map((tp) => {
+                              const status = tp.topic.status;
+                              const isDone = status === 'COMPLETED';
+                              const isActive = status === 'IN_PROGRESS';
+                              const isHold = status === 'ON_HOLD';
+                              const dimmed =
+                                hoveredId !== null && !connectedToHover.has(tp.topic.id);
+
+                              const nextStatus: TopicStatus = isDone
+                                ? 'NOT_STARTED'
+                                : isActive
+                                  ? 'COMPLETED'
+                                  : 'IN_PROGRESS';
+
+                              return (
+                                <div key={tp.topic.id}>
+                                  {/* Topic Node Box */}
+                                  <div
+                                    role="button"
+                                    tabIndex={0}
+                                    onMouseEnter={() => setHoveredId(tp.topic.id)}
+                                    onMouseLeave={() => setHoveredId(null)}
+                                    onClick={() => openInspector(tp.topic)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        openInspector(tp.topic);
+                                      }
+                                    }}
+                                    style={{
+                                      left: `${tp.x}px`,
+                                      top: `${tp.y}px`,
+                                      width: `${roadmapShGraph.topicW}px`,
+                                      height: `${roadmapShGraph.topicH}px`,
+                                    }}
+                                    className={cn(
+                                      'group absolute flex cursor-pointer items-center justify-between gap-2 rounded-[5px] border-2 border-[#000000] px-3 transition-[transform,box-shadow,opacity] duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
+                                      dimmed && 'opacity-35',
+                                      tp.topic.id === companionTopic?.id &&
+                                        'ring-2 ring-[#874efe] ring-offset-2 dark:ring-offset-[#080D1A]',
+                                      isDone
+                                        ? 'border-emerald-600 bg-emerald-100 text-emerald-950 dark:border-emerald-500/80 dark:bg-emerald-500/20 dark:text-emerald-100'
+                                        : isActive
+                                          ? 'bg-[#DBEAFE] text-[#0F172A] ring-2 ring-[#2B78E4] dark:border-blue-400 dark:bg-blue-500/25 dark:text-blue-100'
+                                          : isHold
+                                            ? 'bg-[#FDE68A] text-[#0F172A] dark:border-amber-400/80 dark:bg-amber-500/20 dark:text-amber-100'
+                                            : pPalette.topic,
+                                    )}
+                                  >
+                                    <span
+                                      className={cn(
+                                        'truncate text-xs font-semibold',
+                                        isDone && 'line-through decoration-emerald-600/60',
+                                      )}
+                                    >
+                                      {tp.topic.title}
+                                    </span>
+
+                                    {roadmap.isOwner ? (
+                                      <button
+                                        type="button"
+                                        aria-label={`Cycle status for ${tp.topic.title}`}
+                                        title="Click to cycle status"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          onStatusChange(tp.topic.id, nextStatus);
+                                        }}
+                                        className={cn(
+                                          'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors',
+                                          isDone
+                                            ? 'border-emerald-600 bg-emerald-600 text-white'
+                                            : isActive
+                                              ? 'border-blue-600 bg-blue-600 text-white'
+                                              : isHold
+                                                ? 'border-amber-500 bg-amber-500 text-white'
+                                                : 'border-slate-300 bg-white text-transparent hover:border-blue-500 dark:border-slate-600 dark:bg-slate-800',
+                                        )}
+                                      >
+                                        <Check className="h-3 w-3" aria-hidden="true" />
+                                      </button>
+                                    ) : (
+                                      <StatusIcon status={status} />
+                                    )}
+                                  </div>
+
+                                  {/* Outer Subtopic Leaf Boxes */}
+                                  {tp.subs.map((st) => (
+                                    <button
+                                      key={st.id}
+                                      type="button"
+                                      onMouseEnter={() => setHoveredId(st.id)}
+                                      onMouseLeave={() => setHoveredId(null)}
+                                      onClick={() => {
+                                        if (roadmap.isOwner) {
+                                          onToggleSubtopic(tp.topic, st.subtopicId);
+                                        } else {
+                                          openInspector(tp.topic);
+                                        }
+                                      }}
+                                      style={{
+                                        left: `${st.x}px`,
+                                        top: `${st.y}px`,
+                                        width: `${roadmapShGraph.subW}px`,
+                                        height: `${roadmapShGraph.subH}px`,
+                                      }}
+                                      title={st.title}
+                                      className={cn(
+                                        'absolute flex items-center justify-between gap-1.5 rounded-[5px] border-2 border-[#000000] px-2.5 text-left text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
+                                        hoveredId !== null && !connectedToHover.has(st.id) && 'opacity-35',
+                                        st.completed
+                                          ? 'border-emerald-600 bg-emerald-100 text-emerald-950 dark:border-emerald-500/60 dark:bg-emerald-500/20 dark:text-emerald-200'
+                                          : pPalette.sub,
+                                      )}
+                                    >
+                                      <span className={cn('truncate', st.completed && 'line-through opacity-80')}>
+                                        {st.title}
+                                      </span>
+                                      <span
+                                        className={cn(
+                                          'h-2 w-2 shrink-0 rounded-full',
+                                          st.completed ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600',
+                                        )}
+                                      />
+                                    </button>
+                                  ))}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Mobile Roadmap.sh Spine */}
+                <div className="space-y-4 md:hidden">
+                  {phaseStatuses.map((phase, sIdx) => (
+                    <div key={phase.section.id} className="space-y-2">
+                      <div className="flex items-center justify-between rounded-lg border-2 border-[#0F172A] bg-[#FEF08A] px-3.5 py-2.5 text-[#0F172A] dark:border-blue-400/70 dark:bg-blue-500/20 dark:text-blue-100">
+                        <span className="font-display text-sm font-bold">
+                          {phase.section.phaseLabel || `P${sIdx + 1}`}: {phase.section.title}
+                        </span>
+                        <span className="font-mono text-xs font-bold tabular-nums">
+                          {phase.done}/{phase.total}
+                        </span>
+                      </div>
+                      <div className="ml-3 space-y-2 border-l-2 border-blue-500/70 pl-3">
+                        {phase.section.topics
+                          .filter((t) => showCompleted || t.status !== 'COMPLETED')
+                          .map((topic) => (
+                            <button
+                              key={topic.id}
+                              type="button"
+                              onClick={() => openInspector(topic)}
+                              className="flex w-full items-center justify-between gap-2 rounded-lg border-2 border-slate-300 bg-white px-3 py-2 text-left text-xs font-semibold text-navy-900 dark:border-slate-700 dark:bg-[#11192C] dark:text-slate-100"
+                            >
+                              <span className="truncate">{topic.title}</span>
+                              <StatusIcon status={topic.status} />
+                            </button>
                           ))}
                       </div>
                     </div>

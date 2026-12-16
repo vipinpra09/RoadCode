@@ -14,22 +14,44 @@
   }
 
   body {
-    @apply bg-[#F8FAFC] text-[#0B1530] font-sans transition-colors duration-200 dark:bg-[#070B14] dark:text-slate-100;
+    @apply bg-[#F7F9FC] text-[#0B1530] font-sans transition-colors duration-200 dark:bg-[#060A14] dark:text-slate-100;
+    -webkit-tap-highlight-color: rgba(37, 99, 235, 0.14);
   }
 
   h1, h2, h3, h4 {
     @apply font-display tracking-tight text-[#0B1530] dark:text-slate-100;
+    text-wrap: balance;
+    scroll-margin-top: 5rem;
+  }
+
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior: none;
+    }
   }
 }
 
 .zuno-gradient-text {
-  background: linear-gradient(135deg, #2563EB 0%, #6366F1 55%, #7C3AED 100%);
+  background: linear-gradient(135deg, #2563EB 0%, #4F46E5 55%, #7C3AED 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .zuno-gradient-bg {
-  background: linear-gradient(135deg, #2563EB 0%, #5B5DF6 55%, #7C3AED 100%);
+  background: linear-gradient(135deg, #2563EB 0%, #4F46E5 55%, #7C3AED 100%);
+}
+
+.zuno-studio-grid {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+html.dark .zuno-studio-grid {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
 }
 
 /* Zero-specificity Night Mode harmonization for secondary light utility surfaces */
@@ -240,6 +262,12 @@ html.dark .zuno-dot-canvas {
 .zuno-flow-pulse {
   stroke-dasharray: 8 6;
   animation: zunoFlowDash 1.3s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zuno-flow-pulse {
+    animation: none;
+  }
 }
 
 /* Subtle custom scrollbar */

@@ -89,7 +89,7 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-gradient-to-b from-slate-50 to-white px-4 py-12">
+    <div className="flex min-h-screen flex-col justify-center zuno-dot-canvas px-4 py-12">
       <div className="mx-auto w-full max-w-md">
         <div className="mb-8 flex justify-center">
           <Link to="/">
@@ -125,7 +125,8 @@ export function LoginPage() {
                 <Input
                   id="login-username"
                   autoComplete="username"
-                  placeholder="Your username"
+                  spellCheck={false}
+                  placeholder="Your username…"
                   {...register('username')}
                 />
                 {errors.username && (

@@ -15,12 +15,12 @@ export function Progress({
       aria-valuemin={0}
       aria-valuemax={100}
       className={cn(
-        'h-2 w-full overflow-hidden rounded-full bg-slate-100',
+        'h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800',
         className,
       )}
     >
       <div
-        className="h-full rounded-full zuno-gradient-bg transition-all duration-300"
+        className="h-full rounded-full zuno-gradient-bg transition-[width] duration-300"
         style={{ width: `${clamped}%` }}
       />
     </div>

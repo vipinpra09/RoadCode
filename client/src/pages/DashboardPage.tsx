@@ -189,30 +189,31 @@ export function DashboardPage() {
   return (
     <div className="space-y-8">
       {/* Welcome Banner */}
-      <div className="flex flex-col justify-between gap-5 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-soft sm:flex-row sm:items-center sm:p-8">
-        <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-blue-600">
+      <div className="relative overflow-hidden flex flex-col justify-between gap-5 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-soft dark:border-slate-800 dark:bg-[#0D1424] sm:flex-row sm:items-center sm:p-8">
+        <div className="pointer-events-none absolute inset-0 zuno-studio-grid opacity-50" />
+        <div className="relative">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50/80 px-2.5 py-0.5 text-xs font-semibold text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300">
             Personal Learning Workspace
           </span>
-          <h2 className="mt-1 font-display text-2xl font-extrabold text-navy-900 sm:text-3xl">
-            Welcome back, {user?.username}!
+          <h2 className="mt-2 font-display text-2xl font-extrabold text-navy-900 dark:text-white sm:text-3xl">
+            Welcome back, {user?.username}
           </h2>
-          <p className="mt-1.5 text-sm text-slate-600">
+          <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
             Keep building your future, one milestone at a time.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2.5">
+        <div className="relative flex flex-wrap gap-2.5">
           <Button variant="outline" onClick={() => navigate('/roadmaps?new=1')}>
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4" aria-hidden="true" />
             New Manual Roadmap
           </Button>
           <Button variant="outline" onClick={() => navigate('/roadmaps/builder')}>
-            <GitFork className="h-4 w-4 text-blue-600" />
+            <GitFork className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
             Visual Graph Builder
           </Button>
           <Button variant="gradient" onClick={() => navigate('/ai?tab=generate')}>
-            <Sparkles className="h-4 w-4" />
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
             Create a roadmap with AI
           </Button>
         </div>
@@ -239,7 +240,7 @@ export function DashboardPage() {
                         <Icon className="h-4 w-4" />
                       </div>
                     </div>
-                    <p className="mt-3 font-display text-2xl font-extrabold text-navy-900">
+                    <p className="mt-3 font-display text-2xl font-extrabold tabular-nums text-navy-900 dark:text-white">
                       {stat.value}
                     </p>
                   </CardContent>

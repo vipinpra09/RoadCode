@@ -58,7 +58,7 @@ export function RoadmapCard({
   cloning?: boolean;
 }) {
   return (
-    <Card className="flex flex-col justify-between transition-all hover:border-blue-300 hover:shadow-elevated">
+    <Card className="flex flex-col justify-between transition-[border-color,box-shadow] duration-200 hover:border-blue-300 hover:shadow-elevated dark:hover:border-blue-500/40">
       <CardContent className="p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -102,26 +102,26 @@ export function RoadmapCard({
 
         <div className="mt-4 space-y-2">
           <div className="flex items-center justify-between text-xs font-medium">
-            <span className="text-slate-600">
+            <span className="tabular-nums text-slate-600 dark:text-slate-300">
               {roadmap.progress.completedTopics} / {roadmap.progress.totalTopics} topics completed
             </span>
-            <span className="font-bold text-navy-900">{roadmap.progress.percentage}%</span>
+            <span className="font-bold tabular-nums text-navy-900 dark:text-white">{roadmap.progress.percentage}%</span>
           </div>
           <Progress value={roadmap.progress.percentage} />
         </div>
 
-        <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+        <div className="mt-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
           <span className="flex items-center gap-1">
-            <Clock className="h-3.5 w-3.5" />
+            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
             Active {formatRelativeDate(roadmap.lastActivityAt)}
           </span>
-          <span>
+          <span className="tabular-nums">
             {formatMinutes(roadmap.progress.totalActualMinutes)} /{' '}
             {formatMinutes(roadmap.progress.totalEstimatedMinutes)}
           </span>
         </div>
 
-        <div className="mt-5 flex items-center gap-2 border-t border-slate-100 pt-4">
+        <div className="mt-5 flex items-center gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
           <Link to={`/roadmaps/${roadmap.id}`} className="flex-1">
             <Button variant="primary" size="sm" className="w-full">
               {isOwner ? 'Open Roadmap' : 'Explore Map'}

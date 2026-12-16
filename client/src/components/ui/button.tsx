@@ -3,21 +3,21 @@ import * as React from 'react';
 import { cn } from '../../lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold touch-manipulation transition-[transform,opacity,background-color,border-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#060A14] disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
         primary:
-          'bg-blue-600 text-white shadow-sm hover:bg-blue-700 active:scale-[0.99]',
+          'bg-blue-600 text-white shadow-sm hover:bg-blue-700 active:scale-[0.98]',
         gradient:
-          'zuno-gradient-bg text-white shadow-soft hover:opacity-95 active:scale-[0.99]',
+          'zuno-gradient-bg text-white shadow-soft hover:opacity-95 hover:shadow-elevated active:scale-[0.98]',
         secondary:
           'bg-slate-100 text-navy-900 hover:bg-slate-200/80 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700',
         outline:
           'border border-slate-200 bg-white text-navy-900 hover:bg-slate-50 hover:border-slate-300 dark:border-slate-700/80 dark:bg-[#11192C] dark:text-slate-100 dark:hover:bg-slate-800 dark:hover:border-slate-600',
         ghost:
           'text-slate-600 hover:bg-slate-100 hover:text-navy-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white',
-        danger: 'bg-red-600 text-white hover:bg-red-700',
+        danger: 'bg-red-600 text-white hover:bg-red-700 active:scale-[0.98]',
       },
       size: {
         sm: 'h-8 px-3 text-xs rounded-lg',

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { PrismaClient } from '@prisma/client';
 import { hashSecretArgon2id } from '../src/utils/crypto.js';
 import { CS_PUBLIC_ROADMAPS } from './cs-roadmaps-data.js';
+import { ROADMAP_SH_OVERRIDES } from './roadmapsh-overrides.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
@@ -36,9 +37,13 @@ async function main() {
   }
 
   let createdCount = 0;
+  let updatedCount = 0;
   let skippedCount = 0;
 
   for (const rm of CS_PUBLIC_ROADMAPS) {
+    const override = ROADMAP_SH_OVERRIDES[rm.title];
+    const sectionsToSeed = override ? override.sections : rm.sections;
+
     const existing = await prisma.roadmap.findFirst({
       where: {
         userId: curator.id,
@@ -48,88 +53,158 @@ async function main() {
       select: { id: true },
     });
 
-    if (existing) {
+    if (existing && !override) {
       skippedCount += 1;
       continue;
     }
 
-    await prisma.$transaction(
-      async (tx) => {
-        const createdRoadmap = await tx.roadmap.create({
-          data: {
-            userId: curator!.id,
-            title: rm.title,
-            description: rm.description,
-            category: rm.category,
-            difficulty: rm.difficulty,
-            targetDurationDays: rm.targetDurationDays,
-            dailyStudyMinutes: rm.dailyStudyMinutes,
-            visibility: 'PUBLIC',
-            status: 'ACTIVE',
-          },
+    const roadmapId = existing?.id || crypto.randomUUID();
+    const sectionRows: Array<{
+      id: string;
+      roadmapId: string;
+      title: string;
+      phaseLabel: string;
+      description: string;
+      orderIndex: number;
+    }> = [];
+    const topicRows: Array<{
+      id: string;
+      sectionId: string;
+      roadmapId: string;
+      userId: string;
+      title: string;
+      description: string;
+      learningObjectives: string[];
+      subtopics: Array<{ id: string; title: string; completed: boolean }>;
+      prerequisites: string[];
+      difficulty: (typeof sectionsToSeed)[number]['topics'][number]['difficulty'];
+      priority: (typeof sectionsToSeed)[number]['topics'][number]['priority'];
+      estimatedMinutes: number;
+      status: 'NOT_STARTED';
+      orderIndex: number;
+    }> = [];
+    const resourceRows: Array<{
+      userId: string;
+      roadmapId: string;
+      topicId: string;
+      title: string;
+      url: string;
+      description: string;
+      type: NonNullable<(typeof sectionsToSeed)[number]['topics'][number]['resources']>[number]['type'];
+      verified: boolean;
+    }> = [];
+
+    for (let sIdx = 0; sIdx < sectionsToSeed.length; sIdx++) {
+      const sec = sectionsToSeed[sIdx];
+      const sectionId = crypto.randomUUID();
+      sectionRows.push({
+        id: sectionId,
+        roadmapId,
+        title: sec.title,
+        phaseLabel: sec.phaseLabel,
+        description: sec.description,
+        orderIndex: sIdx,
+      });
+
+      for (let tIdx = 0; tIdx < sec.topics.length; tIdx++) {
+        const top = sec.topics[tIdx];
+        const topicId = crypto.randomUUID();
+        topicRows.push({
+          id: topicId,
+          sectionId,
+          roadmapId,
+          userId: curator.id,
+          title: top.title,
+          description: top.description,
+          learningObjectives: top.learningObjectives,
+          subtopics: top.subtopics.map((title, stIdx) => ({
+            id: `cs-${sIdx}-${tIdx}-${stIdx}-${crypto.randomBytes(2).toString('hex')}`,
+            title,
+            completed: false,
+          })),
+          prerequisites: top.prerequisites,
+          difficulty: top.difficulty,
+          priority: top.priority,
+          estimatedMinutes: top.estimatedMinutes,
+          status: 'NOT_STARTED',
+          orderIndex: tIdx,
         });
 
-        for (let sIdx = 0; sIdx < rm.sections.length; sIdx++) {
-          const sec = rm.sections[sIdx];
-          const createdSection = await tx.section.create({
-            data: {
-              roadmapId: createdRoadmap.id,
-              title: sec.title,
-              phaseLabel: sec.phaseLabel,
-              description: sec.description,
-              orderIndex: sIdx,
-            },
-          });
-
-          for (let tIdx = 0; tIdx < sec.topics.length; tIdx++) {
-            const top = sec.topics[tIdx];
-            const createdTopic = await tx.topic.create({
-              data: {
-                sectionId: createdSection.id,
-                roadmapId: createdRoadmap.id,
-                userId: curator!.id,
-                title: top.title,
-                description: top.description,
-                learningObjectives: top.learningObjectives,
-                subtopics: top.subtopics.map((title, stIdx) => ({
-                  id: `cs-${sIdx}-${tIdx}-${stIdx}-${crypto.randomBytes(2).toString('hex')}`,
-                  title,
-                  completed: false,
-                })),
-                prerequisites: top.prerequisites,
-                difficulty: top.difficulty,
-                priority: top.priority,
-                estimatedMinutes: top.estimatedMinutes,
-                status: 'NOT_STARTED',
-                orderIndex: tIdx,
-              },
+        if (top.resources && top.resources.length > 0) {
+          for (const res of top.resources) {
+            resourceRows.push({
+              userId: curator.id,
+              roadmapId,
+              topicId,
+              title: res.title,
+              url: res.url,
+              description: res.description,
+              type: res.type,
+              verified: true,
             });
-
-            if (top.resources && top.resources.length > 0) {
-              await tx.resource.createMany({
-                data: top.resources.map((res) => ({
-                  userId: curator!.id,
-                  roadmapId: createdRoadmap.id,
-                  topicId: createdTopic.id,
-                  title: res.title,
-                  url: res.url,
-                  description: res.description,
-                  type: res.type,
-                  verified: true,
-                })),
-              });
-            }
           }
         }
+      }
+    }
+
+    await prisma.$transaction(
+      async (tx) => {
+        if (existing) {
+          await tx.resource.deleteMany({ where: { roadmapId } });
+          await tx.topic.deleteMany({ where: { roadmapId } });
+          await tx.section.deleteMany({ where: { roadmapId } });
+          await tx.roadmap.update({
+            where: { id: roadmapId },
+            data: { graphData: null as unknown as undefined },
+          });
+        } else {
+          await tx.roadmap.create({
+            data: {
+              id: roadmapId,
+              userId: curator!.id,
+              title: rm.title,
+              description: rm.description,
+              category: rm.category,
+              difficulty: rm.difficulty,
+              targetDurationDays: rm.targetDurationDays,
+              dailyStudyMinutes: rm.dailyStudyMinutes,
+              visibility: 'PUBLIC',
+              status: 'ACTIVE',
+            },
+          });
+        }
+
+        if (sectionRows.length > 0) {
+          await tx.section.createMany({ data: sectionRows });
+        }
+        if (topicRows.length > 0) {
+          await tx.topic.createMany({ data: topicRows });
+        }
+        if (resourceRows.length > 0) {
+          await tx.resource.createMany({ data: resourceRows });
+        }
       },
-      { timeout: 30000, maxWait: 10000 },
+      { timeout: 60000, maxWait: 15000 },
     );
 
-    createdCount += 1;
+    if (existing) {
+      updatedCount += 1;
+      console.log(`Updated from roadmap.sh: ${rm.title} (${topicRows.length} topics)`);
+    } else {
+      createdCount += 1;
+    }
   }
 
+  const removed = await prisma.roadmap.deleteMany({
+    where: {
+      userId: curator.id,
+      visibility: 'PUBLIC',
+      title: { endsWith: '(roadmap.sh)' },
+    },
+  });
+
   console.log(
-    `CS Public Roadmaps seed complete: ${createdCount} created, ${skippedCount} already existed (total catalog: ${CS_PUBLIC_ROADMAPS.length}).`,
+    `CS Public Roadmaps seed complete: ${createdCount} created, ${updatedCount} updated from roadmap.sh, ${skippedCount} unchanged, ${removed.count} extra rows removed (total catalog: ${CS_PUBLIC_ROADMAPS.length}).`,
   );
 }
 

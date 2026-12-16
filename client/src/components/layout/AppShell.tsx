@@ -176,10 +176,10 @@ export function AppShell() {
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
                   cn(
-                    'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all',
+                    'relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
                     isActive
-                      ? 'bg-blue-50 text-blue-700 font-semibold shadow-2xs dark:bg-slate-800/85 dark:text-white dark:ring-1 dark:ring-blue-500/30'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-navy-900 dark:text-slate-400 dark:hover:bg-slate-800/50 dark:hover:text-slate-100',
+                      ? 'bg-blue-50/90 text-blue-700 font-semibold shadow-2xs dark:bg-blue-500/15 dark:text-blue-200 dark:ring-1 dark:ring-blue-500/30'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-navy-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-100',
                     collapsed && !isMobile && 'justify-center px-2',
                   )
                 }
@@ -242,11 +242,18 @@ export function AppShell() {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC] dark:bg-[#070B14]">
+    <div className="flex min-h-screen bg-[#F7F9FC] dark:bg-[#060A14]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-blue-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-elevated"
+      >
+        Skip to main content
+      </a>
+
       {/* Desktop Sidebar */}
       <aside
         className={cn(
-          'hidden shrink-0 border-r border-slate-200/80 bg-white transition-all duration-200 dark:border-slate-800/80 dark:bg-[#0B101D] lg:block',
+          'hidden shrink-0 border-r border-slate-200/80 bg-white transition-[width] duration-200 dark:border-slate-800/80 dark:bg-[#0B101D] lg:block',
           collapsed ? 'w-[76px]' : 'w-64',
         )}
       >
@@ -262,7 +269,7 @@ export function AppShell() {
             className="fixed inset-0 bg-navy-950/50 backdrop-blur-xs"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 w-72 max-w-[85vw] border-r border-slate-200 bg-white shadow-elevated dark:border-slate-800 dark:bg-[#0B101D]">
+          <aside className="relative z-10 w-72 max-w-[85vw] overscroll-contain border-r border-slate-200 bg-white shadow-elevated dark:border-slate-800 dark:bg-[#0B101D]">
             <SidebarContent isMobile />
           </aside>
         </div>
@@ -296,15 +303,20 @@ export function AppShell() {
             className="hidden max-w-md flex-1 md:block"
           >
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" aria-hidden="true" />
               <input
                 ref={searchInputRef}
                 type="search"
+                name="quickSearch"
+                aria-label="Search roadmaps or topics"
                 value={quickSearch}
                 onChange={(e) => setQuickSearch(e.target.value)}
-                placeholder="Search roadmaps or topics... (Ctrl+K)"
-                className="h-9 w-full rounded-xl border border-slate-200/90 bg-slate-50/90 pl-9 pr-3 text-xs text-navy-900 placeholder:text-slate-400 transition focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700/80 dark:bg-[#11192C] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-[#0F172A]"
+                placeholder="Search roadmaps or topics…"
+                className="h-9 w-full rounded-xl border border-slate-200/90 bg-slate-50/90 pl-9 pr-16 text-xs text-navy-900 placeholder:text-slate-400 transition-colors focus:border-blue-500 focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/20 dark:border-slate-700/80 dark:bg-[#11192C] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-[#0F172A]"
               />
+              <kbd className="pointer-events-none absolute right-2.5 top-1.5 hidden rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 sm:inline-block">
+                Ctrl K
+              </kbd>
             </div>
           </form>
 
@@ -314,8 +326,8 @@ export function AppShell() {
                 title="Current study streak from completed sessions"
                 className="hidden xl:inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300"
               >
-                <Flame className="h-3.5 w-3.5" />
-                <span>{overviewQuery.data.currentStreakDays}-Day Streak</span>
+                <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="tabular-nums">{overviewQuery.data.currentStreakDays}-Day Streak</span>
               </div>
             )}
 
@@ -360,28 +372,31 @@ export function AppShell() {
         </header>
 
         <div className="flex flex-1">
-          <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
+          <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
             <Outlet />
           </main>
 
           {/* Optional Contextual AI Panel */}
           {aiDrawerOpen && (
-            <aside className="fixed inset-y-0 right-0 z-40 flex w-full max-w-sm flex-col border-l border-slate-200 bg-white shadow-elevated dark:border-slate-800 dark:bg-[#0B101D] xl:static xl:z-auto xl:h-[calc(100vh-4rem)] xl:sticky xl:top-16 xl:w-96 xl:shadow-none">
+            <aside
+              aria-label="Zuno AI Mentor"
+              className="fixed inset-y-0 right-0 z-40 flex w-full max-w-sm flex-col overscroll-contain border-l border-slate-200 bg-white shadow-elevated dark:border-slate-800 dark:bg-[#0B101D] xl:static xl:z-auto xl:h-[calc(100vh-4rem)] xl:sticky xl:top-16 xl:w-96 xl:shadow-none"
+            >
               <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5 dark:border-slate-800">
                 <div className="flex items-center gap-2">
                   <div className="flex h-8 w-8 items-center justify-center rounded-lg zuno-gradient-bg text-white">
-                    <Sparkles className="h-4 w-4" />
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-navy-900">Zuno AI Mentor</p>
-                    <p className="text-xs text-slate-500">Contextual assistant</p>
+                    <p className="text-sm font-bold text-navy-900 dark:text-slate-100">Zuno AI Mentor</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Contextual assistant</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
                   <Link
                     to="/ai"
                     onClick={() => setAiDrawerOpen(false)}
-                    className="rounded-lg px-2 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50"
+                    className="rounded-lg px-2 py-1 text-xs font-medium text-blue-600 transition-colors hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-500/15"
                   >
                     Full Workspace
                   </Link>
@@ -389,17 +404,17 @@ export function AppShell() {
                     type="button"
                     onClick={() => setAiDrawerOpen(false)}
                     aria-label="Close AI panel"
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+                    className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                   >
                     <X className="h-4 w-4" />
                   </button>
                 </div>
               </div>
 
-              <div className="flex-1 space-y-3 overflow-y-auto p-4">
+              <div aria-live="polite" className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
                 {quickMessages.length === 0 ? (
                   <div className="space-y-3">
-                    <p className="text-xs font-medium text-slate-500">
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       Ask Zuno AI anything about your roadmaps or next study steps:
                     </p>
                     {[
@@ -411,7 +426,7 @@ export function AppShell() {
                         key={suggestion}
                         type="button"
                         onClick={() => sendQuickAi(suggestion)}
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-left text-xs font-medium text-navy-900 transition hover:border-blue-300 hover:bg-blue-50/50"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-left text-xs font-medium text-navy-900 transition-colors hover:border-blue-300 hover:bg-blue-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-200 dark:hover:border-blue-500/40 dark:hover:bg-blue-500/10"
                       >
                         {suggestion}
                       </button>
@@ -425,7 +440,7 @@ export function AppShell() {
                         'rounded-2xl px-3.5 py-2.5 text-sm whitespace-pre-wrap',
                         msg.role === 'USER'
                           ? 'ml-8 bg-blue-600 text-white'
-                          : 'mr-4 border border-slate-200 bg-slate-50 text-navy-900',
+                          : 'mr-4 border border-slate-200 bg-slate-50 text-navy-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100',
                       )}
                     >
                       {msg.content}
@@ -433,8 +448,8 @@ export function AppShell() {
                   ))
                 )}
                 {quickLoading && (
-                  <div className="mr-8 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-500">
-                    Zuno AI is thinking...
+                  <div className="mr-8 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+                    Zuno AI is thinking…
                   </div>
                 )}
               </div>
@@ -444,15 +459,22 @@ export function AppShell() {
                   e.preventDefault();
                   sendQuickAi();
                 }}
-                className="flex gap-2 border-t border-slate-100 p-3"
+                className="flex gap-2 border-t border-slate-100 p-3 dark:border-slate-800"
               >
                 <Input
+                  name="quickAiPrompt"
+                  aria-label="Ask Zuno AI"
                   value={quickPrompt}
                   onChange={(e) => setQuickPrompt(e.target.value)}
-                  placeholder="Ask Zuno AI..."
+                  placeholder="Ask Zuno AI…"
                   disabled={quickLoading}
                 />
-                <Button type="submit" size="icon" disabled={quickLoading || !quickPrompt.trim()}>
+                <Button
+                  type="submit"
+                  size="icon"
+                  aria-label="Send message to Zuno AI"
+                  disabled={quickLoading || !quickPrompt.trim()}
+                >
                   <Send className="h-4 w-4" />
                 </Button>
               </form>

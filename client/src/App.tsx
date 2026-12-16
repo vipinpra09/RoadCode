@@ -40,9 +40,52 @@ function PublicAuthRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+class AppErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { error: Error | null }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { error: null };
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="flex min-h-screen flex-col items-center justify-center bg-[#F7F9FC] p-6 text-center dark:bg-[#060A14]">
+          <div className="max-w-md rounded-2xl border border-red-200 bg-white p-6 shadow-elevated dark:border-red-500/30 dark:bg-[#0F172A]">
+            <h2 className="font-display text-lg font-bold text-navy-900 dark:text-white">
+              Something went wrong rendering this page
+            </h2>
+            <p className="mt-2 rounded-lg bg-red-50 p-3 font-mono text-xs text-red-700 dark:bg-red-950/50 dark:text-red-300">
+              {this.state.error.message}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                this.setState({ error: null });
+                window.location.reload();
+              }}
+              className="mt-4 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+            >
+              Reload Page
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export function App() {
   return (
-    <Routes>
+    <AppErrorBoundary>
+      <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route
         path="/register"
@@ -84,6 +127,7 @@ export function App() {
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
+    </AppErrorBoundary>
   );
 }
 

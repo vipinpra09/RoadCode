@@ -53,32 +53,32 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             key={item.id}
             role="status"
             className={cn(
-              'flex items-start gap-3 rounded-xl border bg-white p-4 shadow-elevated transition-all',
-              item.variant === 'error' && 'border-red-200 bg-red-50/95',
-              item.variant === 'success' && 'border-emerald-200 bg-emerald-50/95',
-              item.variant === 'default' && 'border-slate-200',
+              'flex items-start gap-3 rounded-xl border bg-white p-4 shadow-elevated transition-[transform,opacity] duration-200 dark:bg-[#0F172A]',
+              item.variant === 'error' && 'border-red-200 bg-red-50/95 dark:border-red-500/30 dark:bg-red-950/60',
+              item.variant === 'success' && 'border-emerald-200 bg-emerald-50/95 dark:border-emerald-500/30 dark:bg-emerald-950/60',
+              item.variant === 'default' && 'border-slate-200 dark:border-slate-800',
             )}
           >
             {item.variant === 'success' && (
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
             )}
             {item.variant === 'error' && (
-              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600 dark:text-red-400" />
             )}
             {item.variant === 'default' && (
-              <Info className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
+              <Info className="mt-0.5 h-5 w-5 shrink-0 text-blue-600 dark:text-blue-400" />
             )}
             <div className="flex-1 text-sm">
-              <p className="font-semibold text-navy-900">{item.title}</p>
+              <p className="font-semibold text-navy-900 dark:text-slate-100">{item.title}</p>
               {item.description && (
-                <p className="mt-0.5 text-slate-600">{item.description}</p>
+                <p className="mt-0.5 text-slate-600 dark:text-slate-300">{item.description}</p>
               )}
             </div>
             <button
               type="button"
               onClick={() => dismiss(item.id)}
               aria-label="Dismiss notification"
-              className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              className="rounded-lg p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
             >
               <X className="h-4 w-4" />
             </button>
