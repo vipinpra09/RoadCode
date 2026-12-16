@@ -4,6 +4,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
+import { ensureRemediationSchema } from './db/prisma.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { globalRateLimiter } from './middleware/rateLimit.js';
 import { livenessHandler, readinessHandler } from './routes/health.routes.js';
@@ -95,6 +96,15 @@ export function createApp() {
   app.get('/health/live', livenessHandler);
   app.get('/health/ready', readinessHandler);
   app.get('/health', readinessHandler);
+
+  app.use('/api/v1', async (_req, _res, next) => {
+    try {
+      await ensureRemediationSchema();
+    } catch {
+      // Handled downstream if DB is unavailable
+    }
+    next();
+  });
 
   app.use('/api/v1', apiV1Router);
 
