@@ -291,10 +291,11 @@ export async function getAiStatus(userId: string) {
   const now = new Date();
   const prefs = await prisma.userPreferences.findUnique({
     where: { userId },
-    select: { aiRequestsToday: true, aiRequestsResetAt: true },
+    select: { aiRequestsToday: true, aiRequestsResetAt: true, tinyfishRequestsUsed: true },
   });
 
   let usedToday = 0;
+  let tinyfishUsed = 0;
   if (prefs) {
     const resetDate = new Date(prefs.aiRequestsResetAt);
     const sameUtcDay =
@@ -302,6 +303,7 @@ export async function getAiStatus(userId: string) {
       resetDate.getUTCMonth() === now.getUTCMonth() &&
       resetDate.getUTCDate() === now.getUTCDate();
     usedToday = sameUtcDay ? prefs.aiRequestsToday : 0;
+    tinyfishUsed = prefs.tinyfishRequestsUsed ?? 0;
   }
 
   return {
@@ -315,6 +317,13 @@ export async function getAiStatus(userId: string) {
     usedToday,
     remainingToday: Math.max(0, env.aiDailyRequestLimit - usedToday),
     maxOutputTokens: env.aiMaxOutputTokens,
+    tinyfish: {
+      configured: Boolean(env.tinyfishApiKey && env.tinyfishApiKey.trim()),
+      model: 'TinyFish Web Search',
+      limit: env.tinyfishUserLimit,
+      used: tinyfishUsed,
+      remaining: Math.max(0, env.tinyfishUserLimit - tinyfishUsed),
+    },
   };
 }
 
