@@ -153,9 +153,9 @@ export function ExploreRoadmapsPage() {
       </div>
 
       {/* Search + Category Pill Strip */}
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+      <div className="space-y-3 rounded-2xl border border-[#E6E0D6] bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-[#0F172A]">
         <div className="relative">
-          <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3.5 top-3 h-4 w-4 text-stone-400" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -198,7 +198,7 @@ export function ExploreRoadmapsPage() {
       </div>
 
       {query.isLoading ? (
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-6 lg:grid-cols-2">
           {Array.from({ length: 6 }).map((_, i) => (
             <Skeleton key={i} className="h-72 w-full" />
           ))}
@@ -210,7 +210,7 @@ export function ExploreRoadmapsPage() {
           description="Try clearing your search or selecting another Computer Science category."
         />
       ) : layout === 'grid' ? (
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-6 lg:grid-cols-2">
           {filteredItems.map((rm) => (
             <RoadmapCard
               key={rm.id}
@@ -230,10 +230,10 @@ export function ExploreRoadmapsPage() {
           {groupedByCategory.map(([cat, catItems]) => (
             <section key={cat} className="space-y-3">
               <div className="flex items-center gap-2">
-                <h3 className="font-display text-lg font-bold text-navy-900">{cat}</h3>
+                <h3 className="font-display text-lg font-bold text-[#1C1917] dark:text-slate-100">{cat}</h3>
                 <Badge variant="blue">{catItems.length}</Badge>
               </div>
-              <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-6 lg:grid-cols-2">
                 {catItems.map((rm) => (
                   <RoadmapCard
                     key={rm.id}

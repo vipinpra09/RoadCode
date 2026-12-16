@@ -178,8 +178,8 @@ export function AppShell() {
                   cn(
                     'relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
                     isActive
-                      ? 'bg-blue-50/90 text-blue-700 font-semibold shadow-2xs dark:bg-blue-500/15 dark:text-blue-200 dark:ring-1 dark:ring-blue-500/30'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-navy-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-100',
+                      ? 'bg-white text-[#1C1917] font-semibold shadow-2xs ring-1 ring-[#E6E0D6] dark:bg-blue-500/15 dark:text-blue-200 dark:ring-1 dark:ring-blue-500/30'
+                      : 'text-stone-600 hover:bg-[#EAE4DA]/60 hover:text-[#1C1917] dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-100',
                     collapsed && !isMobile && 'justify-center px-2',
                   )
                 }
@@ -193,10 +193,10 @@ export function AppShell() {
         </nav>
       </div>
 
-      <div className="border-t border-slate-100 p-3 dark:border-slate-800/80">
+      <div className="border-t border-[#E6E0D6] p-3 dark:border-slate-800/80">
         <div
           className={cn(
-            'flex items-center gap-3 rounded-xl bg-slate-50 p-2.5 dark:bg-slate-900/90',
+            'flex items-center gap-3 rounded-xl bg-[#EAE4DA]/75 p-2.5 dark:bg-slate-900/90',
             collapsed && !isMobile && 'justify-center p-2',
           )}
         >
@@ -242,7 +242,7 @@ export function AppShell() {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F7F9FC] dark:bg-[#060A14]">
+    <div className="flex min-h-screen bg-[#FAF8F5] dark:bg-[#060A14]">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-blue-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-elevated"
@@ -250,10 +250,10 @@ export function AppShell() {
         Skip to main content
       </a>
 
-      {/* Desktop Sidebar */}
+      {/* Desktop Sidebar (Warm Sand Editorial Rail) */}
       <aside
         className={cn(
-          'hidden shrink-0 border-r border-slate-200/80 bg-white transition-[width] duration-200 dark:border-slate-800/80 dark:bg-[#0B101D] lg:block',
+          'hidden shrink-0 border-r border-[#E6E0D6] bg-[#F2EFE9] transition-[width] duration-200 dark:border-slate-800/80 dark:bg-[#0B101D] lg:block',
           collapsed ? 'w-[76px]' : 'w-64',
         )}
       >
@@ -269,7 +269,7 @@ export function AppShell() {
             className="fixed inset-0 bg-navy-950/50 backdrop-blur-xs"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 w-72 max-w-[85vw] overscroll-contain border-r border-slate-200 bg-white shadow-elevated dark:border-slate-800 dark:bg-[#0B101D]">
+          <aside className="relative z-10 w-72 max-w-[85vw] overscroll-contain border-r border-[#E6E0D6] bg-[#F2EFE9] shadow-elevated dark:border-slate-800 dark:bg-[#0B101D]">
             <SidebarContent isMobile />
           </aside>
         </div>
@@ -277,7 +277,7 @@ export function AppShell() {
 
       {/* Main Content Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-md dark:border-slate-800/80 dark:bg-[#0B101D]/90 sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[#E6E0D6] bg-[#FAF8F5]/90 px-4 backdrop-blur-md dark:border-slate-800/80 dark:bg-[#0B101D]/90 sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"

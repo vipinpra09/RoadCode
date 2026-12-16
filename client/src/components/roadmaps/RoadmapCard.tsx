@@ -11,7 +11,6 @@ import { Badge, statusBadgeVariant } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Card, CardContent } from '../ui/card';
 import { Progress } from '../ui/progress';
-import { RoadmapMiniDiagram } from './RoadmapMiniDiagram';
 
 export interface RoadmapSectionPreview {
   id: string;
@@ -57,12 +56,16 @@ export function RoadmapCard({
   onPreview?: (roadmap: RoadmapListItem) => void;
   cloning?: boolean;
 }) {
+  const phases = (roadmap.sectionPreviews || []).slice(0, 4);
+
   return (
-    <Card className="flex flex-col justify-between transition-[border-color,box-shadow] duration-200 hover:border-blue-300 hover:shadow-elevated dark:hover:border-blue-500/40">
+    <Card className="flex flex-col justify-between border-[#E6E0D6] bg-white transition-[border-color,box-shadow] duration-200 hover:border-[#C2410C]/45 hover:shadow-elevated dark:border-slate-800 dark:bg-[#0F172A] dark:hover:border-blue-500/40">
       <CardContent className="p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant="blue">{roadmap.category}</Badge>
+            <span className="inline-flex items-center rounded-full border border-[#FED7AA] bg-[#FFF7ED] px-2.5 py-0.5 text-[11px] font-semibold text-[#C2410C] dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300">
+              {roadmap.category}
+            </span>
             <Badge variant={statusBadgeVariant(roadmap.status)}>
               {STATUS_LABELS[roadmap.status] || roadmap.status}
             </Badge>
@@ -71,33 +74,55 @@ export function RoadmapCard({
             </Badge>
           </div>
           <span
-            className="text-slate-400"
+            className="text-stone-400 dark:text-slate-400"
             title={roadmap.visibility === 'PUBLIC' ? 'Public roadmap' : 'Private roadmap'}
           >
             {roadmap.visibility === 'PUBLIC' ? (
-              <Globe className="h-4 w-4 text-blue-500" />
+              <Globe className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             ) : (
               <Lock className="h-4 w-4" />
             )}
           </span>
         </div>
 
-        <Link to={`/roadmaps/${roadmap.id}`} className="mt-3 block group">
-          <h3 className="text-lg font-bold text-navy-900 group-hover:text-blue-600 transition-colors line-clamp-2">
+        <Link to={`/roadmaps/${roadmap.id}`} className="mt-3.5 block group">
+          <h3 className="text-xl font-bold tracking-tight text-[#1C1917] transition-colors group-hover:text-[#C2410C] dark:text-slate-100 dark:group-hover:text-blue-400 line-clamp-2">
             {roadmap.title}
           </h3>
         </Link>
 
-        <p className="mt-1.5 line-clamp-2 text-sm text-slate-600 min-h-[2.5rem]">
+        <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-stone-600 dark:text-slate-300 min-h-[2.75rem]">
           {roadmap.description || 'Structured learning roadmap ready for your next study session.'}
         </p>
 
-        {/* Live Visual SVG Roadmap Mini-Diagram */}
-        <div className="mt-4">
-          <RoadmapMiniDiagram
-            sections={roadmap.sectionPreviews || []}
-            totalTopics={roadmap.progress.totalTopics}
-          />
+        {/* Horizontal Editorial Phase Timeline Preview */}
+        <div className="mt-4 rounded-xl border border-[#EAE4DA] bg-[#FAF8F5] p-3.5 dark:border-slate-800 dark:bg-[#0B111E]">
+          {phases.length > 0 ? (
+            <div className="relative">
+              <div className="pointer-events-none absolute left-3 right-3 top-3 hidden h-px bg-[#DFD8CC] dark:bg-slate-700 sm:block" />
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {phases.map((sec, idx) => (
+                  <div key={sec.id} className="relative flex flex-col gap-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="relative z-10 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#DFD8CC] bg-white font-mono text-[10px] font-bold text-[#C2410C] dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300">
+                        0{idx + 1}
+                      </span>
+                      <span className="truncate text-[10px] font-medium text-stone-500 dark:text-slate-400">
+                        {sec.topics.length} topics
+                      </span>
+                    </div>
+                    <p className="truncate text-xs font-semibold text-[#1C1917] dark:text-slate-200">
+                      {sec.title}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p className="text-xs text-stone-500 dark:text-slate-400">
+              {roadmap.progress.totalTopics} topics structured in this roadmap
+            </p>
+          )}
         </div>
 
         <div className="mt-4 space-y-2">
