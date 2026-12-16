@@ -9,7 +9,7 @@ export function ZunoLogo({
 }) {
   return (
     <div className={cn('flex items-center gap-2.5', className)}>
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E4E4E7] bg-white shadow-2xs">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border !border-[#E4E4E7] !bg-white shadow-2xs">
         <svg
           width="24"
           height="24"
