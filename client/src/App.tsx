@@ -10,6 +10,7 @@ import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
+import { PublicRoadmapChartPage } from './pages/PublicRoadmapChartPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ConsentBanner } from './components/privacy/ConsentBanner';
 import { ResourcesPage } from './pages/ResourcesPage';
@@ -90,6 +91,7 @@ export function App() {
       <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/privacy" element={<PrivacyPolicyPage />} />
+      <Route path="/roadmaps/public/:id" element={<PublicRoadmapChartPage />} />
       <Route
         path="/register"
         element={

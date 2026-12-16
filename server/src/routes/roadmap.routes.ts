@@ -40,6 +40,16 @@ roadmapRouter.get('/public', async (req, res, next) => {
   }
 });
 
+// Public unauthenticated single-roadmap detail for visual chart preview
+roadmapRouter.get('/public/:id', async (req, res, next) => {
+  try {
+    const roadmap = await getRoadmapById(paramUuid(req.params.id), '');
+    res.json({ success: true, data: roadmap });
+  } catch (err) {
+    next(err);
+  }
+});
+
 roadmapRouter.use(requireAuth, requireCsrf);
 
 roadmapRouter.get('/', async (req: AuthenticatedRequest, res, next) => {

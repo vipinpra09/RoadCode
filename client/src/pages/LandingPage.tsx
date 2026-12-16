@@ -8,25 +8,33 @@ import {
   CheckCircle2,
   ChevronDown,
   Clock,
+  Eye,
+  EyeOff,
+  GitFork,
   Layers,
   Lock,
+  Maximize2,
   Moon,
   ShieldCheck,
   Sparkles,
   Sun,
   Target,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ZunoLogo } from '../components/layout/ZunoLogo';
 import type { RoadmapListItem } from '../components/roadmaps/RoadmapCard';
 import { RoadmapMiniDiagram } from '../components/roadmaps/RoadmapMiniDiagram';
+import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
+import { Skeleton } from '../components/ui/skeleton';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
+import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
 import { DIFFICULTY_LABELS, cn } from '../lib/utils';
+import type { RoadmapFull } from './RoadmapDetailPage';
 
 const faqs = [
   {
@@ -50,28 +58,33 @@ const faqs = [
 export function LandingPage() {
   const { user } = useAuth();
   const { isDark, toggleTheme } = useTheme();
+  const { toast } = useToast();
   const shouldReduceMotion = useReducedMotion();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [selectedCategory, setSelectedCategory] = useState('ALL');
+  const [showMlChart, setShowMlChart] = useState(false);
 
-  const publicCatalogQuery = useQuery({
-    queryKey: ['public-roadmaps-landing'],
+  const mlCatalogQuery = useQuery({
+    queryKey: ['public-ml-roadmap-landing'],
     queryFn: () =>
-      apiRequest<{ items: RoadmapListItem[] }>('/roadmaps/public?limit=24'),
+      apiRequest<{ items: RoadmapListItem[] }>(
+        '/roadmaps/public?category=Machine%20Learning&limit=1',
+      ),
   });
 
-  const publicRoadmaps = publicCatalogQuery.data?.items || [];
-  const categories = useMemo(
-    () => Array.from(new Set(publicRoadmaps.map((r) => r.category))),
-    [publicRoadmaps],
-  );
-  const visibleRoadmaps = useMemo(
-    () =>
-      selectedCategory === 'ALL'
-        ? publicRoadmaps
-        : publicRoadmaps.filter((r) => r.category === selectedCategory),
-    [publicRoadmaps, selectedCategory],
-  );
+  const mlRoadmap = mlCatalogQuery.data?.items?.[0] || null;
+
+  const mlDetailQuery = useQuery({
+    queryKey: ['public-roadmap-detail', mlRoadmap?.id],
+    queryFn: () => apiRequest<RoadmapFull>(`/roadmaps/public/${mlRoadmap!.id}`),
+    enabled: Boolean(mlRoadmap?.id && showMlChart),
+  });
+
+  const promptGuestAuth = (actionLabel: string) => {
+    toast({
+      title: `Create a free account to ${actionLabel}`,
+      description: 'You are exploring the Machine Learning visual chart in guest preview mode.',
+    });
+  };
 
   return (
     <div className="min-h-screen bg-[#F7F9FC] text-navy-900 dark:bg-[#060A14] dark:text-slate-100">
@@ -355,99 +368,133 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* Public Computer Science Roadmaps Catalog */}
-      {publicRoadmaps.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
+      {/* Featured Machine Learning Roadmap & Interactive Visual Chart (No Login Required) */}
+      {mlRoadmap && (
+        <section id="ml-roadmap" className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-blue-600">
-                Curated Public Library
+              <span className="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                Featured Public Track
               </span>
-              <h2 className="mt-1 text-3xl font-bold text-navy-900">
-                Computer Science Roadmaps Ready to Clone
+              <h2 className="mt-1 text-3xl font-bold text-navy-900 dark:text-white">
+                Machine Learning Roadmap
               </h2>
-              <p className="mt-2 max-w-2xl text-sm text-slate-600">
-                Explore {publicRoadmaps.length} structured Computer Science tracks with
-                phases, topics, and curated resources—clone any into your workspace after
-                creating an account.
+              <p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-slate-300">
+                Preview the complete Machine Learning curriculum and open its interactive
+                visual chart right here—no account or login required.
               </p>
             </div>
-            <Link to={user ? '/explore' : '/register'}>
-              <Button variant="gradient">
-                {user ? 'Open Explore Workspace' : 'Start Learning Free'}
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
-          </div>
-
-          <div className="mt-6 flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onClick={() => setSelectedCategory('ALL')}
-              className={cn(
-                'rounded-full border px-3 py-1 text-xs font-semibold transition',
-                selectedCategory === 'ALL'
-                  ? 'border-blue-600 bg-blue-600 text-white'
-                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
-              )}
-            >
-              All ({publicRoadmaps.length})
-            </button>
-            {categories.map((cat) => (
-              <button
-                key={cat}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button
                 type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={cn(
-                  'rounded-full border px-3 py-1 text-xs font-semibold transition',
-                  selectedCategory === cat
-                    ? 'border-blue-600 bg-blue-600 text-white'
-                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
-                )}
+                variant={showMlChart ? 'secondary' : 'gradient'}
+                onClick={() => setShowMlChart((prev) => !prev)}
               >
-                {cat}
-              </button>
-            ))}
+                {showMlChart ? (
+                  <>
+                    <EyeOff className="h-4 w-4" />
+                    Hide Visual Chart
+                  </>
+                ) : (
+                  <>
+                    <Eye className="h-4 w-4" />
+                    Show Visual Chart
+                  </>
+                )}
+              </Button>
+              <Link to={`/roadmaps/public/${mlRoadmap.id}`}>
+                <Button variant="outline">
+                  <Maximize2 className="h-4 w-4" />
+                  Full Page Chart
+                </Button>
+              </Link>
+            </div>
           </div>
 
-          <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {visibleRoadmaps.map((rm) => (
-              <Link
-                key={rm.id}
-                to={user ? `/roadmaps/${rm.id}` : '/register'}
-                className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-soft transition hover:border-blue-300 hover:shadow-elevated"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <Badge variant="blue">{rm.category}</Badge>
-                    <Badge variant="slate">
-                      {DIFFICULTY_LABELS[rm.difficulty] || rm.difficulty}
-                    </Badge>
-                  </div>
-                  <h3 className="mt-3 font-display text-base font-bold text-navy-900 group-hover:text-blue-600">
-                    {rm.title}
-                  </h3>
-                  <p className="mt-1.5 line-clamp-2 text-xs text-slate-600">
-                    {rm.description}
+          <div className="mt-6 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-soft dark:border-slate-800 dark:bg-[#0D1424]">
+            <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+              <div className="max-w-2xl">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="blue">{mlRoadmap.category}</Badge>
+                  <Badge variant="slate">
+                    {DIFFICULTY_LABELS[mlRoadmap.difficulty] || mlRoadmap.difficulty}
+                  </Badge>
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    {mlRoadmap.sectionCount || 0} phases · {mlRoadmap.progress.totalTopics} topics
+                  </span>
+                </div>
+                <h3 className="mt-3 font-display text-2xl font-bold text-navy-900 dark:text-white">
+                  {mlRoadmap.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                  {mlRoadmap.description}
+                </p>
+              </div>
+
+              <div className="flex shrink-0 flex-wrap items-center gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setShowMlChart((prev) => !prev)}
+                >
+                  {showMlChart ? 'Collapse Visual Chart' : 'Preview Visual Chart Free'}
+                </Button>
+                <Link to={user ? `/roadmaps/${mlRoadmap.id}` : '/register'}>
+                  <Button variant="gradient">
+                    <GitFork className="h-4 w-4" />
+                    {user ? 'Open in Workspace' : 'Clone & Track Free'}
+                  </Button>
+                </Link>
+              </div>
+            </div>
+
+            <div className="mt-5">
+              <RoadmapMiniDiagram
+                sections={mlRoadmap.sectionPreviews || []}
+                totalTopics={mlRoadmap.progress.totalTopics}
+              />
+            </div>
+
+            {showMlChart && (
+              <div className="mt-6 border-t border-slate-200/80 pt-6 dark:border-slate-800">
+                {mlDetailQuery.isLoading ? (
+                  <Skeleton className="h-[460px] w-full rounded-2xl" />
+                ) : mlDetailQuery.data ? (
+                  <RoadmapVisualizer
+                    roadmap={mlDetailQuery.data}
+                    onStatusChange={() =>
+                      user
+                        ? toast({ title: 'Open this roadmap in your workspace to update progress' })
+                        : promptGuestAuth('track topic status')
+                    }
+                    onToggleSubtopic={() =>
+                      user
+                        ? toast({ title: 'Open this roadmap in your workspace to check off subtopics' })
+                        : promptGuestAuth('check off subtopics')
+                    }
+                    onSaveNotes={() =>
+                      user
+                        ? toast({ title: 'Open this roadmap in your workspace to save notes' })
+                        : promptGuestAuth('save study notes')
+                    }
+                    onStudyTopic={() =>
+                      user
+                        ? toast({ title: 'Open this roadmap in your workspace to log study sessions' })
+                        : promptGuestAuth('log study sessions')
+                    }
+                    onQuizTopic={() =>
+                      user
+                        ? toast({ title: 'Open this roadmap in your workspace to take AI quizzes' })
+                        : promptGuestAuth('take AI quizzes')
+                    }
+                  />
+                ) : (
+                  <p className="text-sm text-slate-500 dark:text-slate-400">
+                    Unable to load the visual chart right now. Please try again.
                   </p>
-                  <div className="mt-3">
-                    <RoadmapMiniDiagram
-                      sections={rm.sectionPreviews || []}
-                      totalTopics={rm.progress.totalTopics}
-                    />
-                  </div>
-                </div>
-                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-semibold text-blue-600">
-                  <span>
-                    {rm.sectionCount || 0} phases · {rm.progress.totalTopics} topics
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    {user ? 'Open Visual Map' : 'Clone Free'}
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
-                </div>
-              </Link>
-            ))}
+                )}
+              </div>
+            )}
           </div>
         </section>
       )}
