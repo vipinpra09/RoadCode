@@ -24,6 +24,7 @@ export const createResourceSchema = z.object({
     .or(z.literal('')),
   description: z.string().trim().max(2000).optional().default(''),
   type: ResourceTypeEnum.default('OTHER'),
+  visibility: z.enum(['PRIVATE', 'PUBLIC']).default('PRIVATE'),
   roadmapId: z.string().uuid().optional().nullable(),
   topicId: z.string().uuid().optional().nullable(),
   notes: z.string().max(5000).optional().default(''),

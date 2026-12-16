@@ -236,6 +236,7 @@ model Resource {
   url         String?      @db.VarChar(1000)
   description String       @default("")
   type        ResourceType @default(OTHER)
+  visibility  Visibility   @default(PRIVATE)
   notes       String       @default("")
   verified    Boolean      @default(true)
   createdAt   DateTime     @default(now())
@@ -248,6 +249,7 @@ model Resource {
   @@index([userId])
   @@index([roadmapId])
   @@index([topicId])
+  @@index([visibility, createdAt])
 }
 
 model StudySession {

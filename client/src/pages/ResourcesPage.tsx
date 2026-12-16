@@ -3,8 +3,11 @@ import type { ResourceType } from '@zuno/shared';
 import {
   AlertTriangle,
   BookMarked,
+  Copy,
   Edit3,
   ExternalLink,
+  Globe,
+  Lock,
   Plus,
   Search,
   Sparkles,
@@ -31,37 +34,43 @@ interface ResourceItem {
   url: string | null;
   description: string;
   type: ResourceType;
+  visibility: 'PRIVATE' | 'PUBLIC';
   roadmapId: string | null;
   topicId: string | null;
   notes: string;
   verified: boolean;
+  ownerUsername?: string;
+  isOwner?: boolean;
   roadmap?: { id: string; title: string } | null;
   topic?: { id: string; title: string } | null;
 }
 
 export function ResourcesPage() {
   const { toast } = useToast();
+  const [scope, setScope] = useState<'mine' | 'public'>('mine');
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('ALL');
   const [roadmapFilter, setRoadmapFilter] = useState('ALL');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ResourceItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ResourceItem | null>(null);
+  const [cloningId, setCloningId] = useState<string | null>(null);
 
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
   const [type, setType] = useState<ResourceType>('DOCUMENTATION');
+  const [visibility, setVisibility] = useState<'PRIVATE' | 'PUBLIC'>('PRIVATE');
   const [roadmapId, setRoadmapId] = useState('');
   const [description, setDescription] = useState('');
   const [notes, setNotes] = useState('');
 
   const resourcesQuery = useQuery({
-    queryKey: ['resources', search, typeFilter, roadmapFilter],
+    queryKey: ['resources', scope, search, typeFilter, scope === 'mine' ? roadmapFilter : 'ALL'],
     queryFn: () => {
-      const params = new URLSearchParams();
+      const params = new URLSearchParams({ scope });
       if (search.trim()) params.set('search', search.trim());
       if (typeFilter !== 'ALL') params.set('type', typeFilter);
-      if (roadmapFilter !== 'ALL') params.set('roadmapId', roadmapFilter);
+      if (scope === 'mine' && roadmapFilter !== 'ALL') params.set('roadmapId', roadmapFilter);
       return apiRequest<ResourceItem[]>(`/resources?${params.toString()}`);
     },
   });
@@ -80,6 +89,7 @@ export function ResourcesPage() {
         title: title.trim(),
         url: normalizedUrl || null,
         type,
+        visibility,
         roadmapId: roadmapId || null,
         description: description.trim(),
         notes,
@@ -127,11 +137,34 @@ export function ResourcesPage() {
       }),
   });
 
+  const cloneMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiRequest<ResourceItem>(`/resources/${id}/clone`, { method: 'POST' }),
+    onSuccess: () => {
+      setCloningId(null);
+      toast({
+        variant: 'success',
+        title: 'Resource saved to your library',
+        description: 'Added as a private copy in My Library.',
+      });
+      queryClient.invalidateQueries({ queryKey: ['resources'] });
+    },
+    onError: (err) => {
+      setCloningId(null);
+      toast({
+        variant: 'error',
+        title: 'Could not save resource',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
+  });
+
   const openCreate = () => {
     setEditing(null);
     setTitle('');
     setUrl('');
     setType('DOCUMENTATION');
+    setVisibility('PRIVATE');
     setRoadmapId('');
     setDescription('');
     setNotes('');
@@ -143,6 +176,7 @@ export function ResourcesPage() {
     setTitle(item.title);
     setUrl(item.url || '');
     setType(item.type);
+    setVisibility(item.visibility || 'PRIVATE');
     setRoadmapId(item.roadmapId || '');
     setDescription(item.description || '');
     setNotes(item.notes || '');
@@ -159,17 +193,44 @@ export function ResourcesPage() {
         <div>
           <div className="flex items-center gap-2.5">
             <h2 className="text-2xl font-bold text-[#09090B] dark:text-white">Resource Library</h2>
-            {!hasActiveFilters && !resourcesQuery.isLoading && (
+            {scope === 'mine' && !hasActiveFilters && !resourcesQuery.isLoading && (
               <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-600 dark:bg-slate-800 dark:text-slate-300">
                 {items.length} / 5 saved
               </span>
             )}
           </div>
           <p className="text-sm text-zinc-600 dark:text-slate-400">
-            Save up to 5 documentation links, courses, videos, repositories, and personal study notes.
+            {scope === 'mine'
+              ? 'Save up to 5 documentation links, courses, videos, repositories, and personal study notes.'
+              : 'Browse community-shared learning resources and save copies to your personal library.'}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-1 dark:border-slate-800 dark:bg-[#0F172A]">
+            <button
+              type="button"
+              onClick={() => setScope('mine')}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                scope === 'mine'
+                  ? 'bg-white text-[#09090B] shadow-xs dark:bg-slate-800 dark:text-white'
+                  : 'text-zinc-600 hover:text-[#09090B] dark:text-slate-400 dark:hover:text-white'
+              }`}
+            >
+              My Library
+            </button>
+            <button
+              type="button"
+              onClick={() => setScope('public')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                scope === 'public'
+                  ? 'bg-white text-[#09090B] shadow-xs dark:bg-slate-800 dark:text-white'
+                  : 'text-zinc-600 hover:text-[#09090B] dark:text-slate-400 dark:hover:text-white'
+              }`}
+            >
+              <Globe className="h-3.5 w-3.5" />
+              Public Community
+            </button>
+          </div>
           <Link to="/ai?tab=resources">
             <Button variant="outline">
               <Sparkles className="h-4 w-4 text-blue-600 dark:text-blue-400" />
@@ -206,19 +267,21 @@ export function ResourcesPage() {
             </option>
           ))}
         </Select>
-        <Select
-          value={roadmapFilter}
-          onChange={(e) => setRoadmapFilter(e.target.value)}
-          className="sm:w-52"
-          aria-label="Filter by roadmap"
-        >
-          <option value="ALL">All Roadmaps</option>
-          {(roadmapsQuery.data?.items || []).map((rm) => (
-            <option key={rm.id} value={rm.id}>
-              {rm.title}
-            </option>
-          ))}
-        </Select>
+        {scope === 'mine' && (
+          <Select
+            value={roadmapFilter}
+            onChange={(e) => setRoadmapFilter(e.target.value)}
+            className="sm:w-52"
+            aria-label="Filter by roadmap"
+          >
+            <option value="ALL">All Roadmaps</option>
+            {(roadmapsQuery.data?.items || []).map((rm) => (
+              <option key={rm.id} value={rm.id}>
+                {rm.title}
+              </option>
+            ))}
+          </Select>
+        )}
       </div>
 
       {resourcesQuery.isLoading ? (
@@ -260,6 +323,17 @@ export function ResourcesPage() {
               </Button>
             }
           />
+        ) : scope === 'public' ? (
+          <EmptyState
+            icon={Globe}
+            title="No public resources yet"
+            description="Share one of your resources publicly so other learners can discover and save it."
+            action={
+              <Button variant="gradient" onClick={openCreate}>
+                Share a Resource
+              </Button>
+            }
+          />
         ) : (
           <EmptyState
             icon={BookMarked}
@@ -285,7 +359,20 @@ export function ResourcesPage() {
                 <CardContent className="flex flex-1 flex-col justify-between gap-4 p-5">
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <Badge variant="blue">{RESOURCE_TYPE_LABELS[item.type] || item.type}</Badge>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge variant="blue">{RESOURCE_TYPE_LABELS[item.type] || item.type}</Badge>
+                        {item.visibility === 'PUBLIC' ? (
+                          <Badge variant="green" className="inline-flex items-center gap-1">
+                            <Globe className="h-3 w-3" />
+                            Public
+                          </Badge>
+                        ) : (
+                          <Badge variant="slate" className="inline-flex items-center gap-1">
+                            <Lock className="h-3 w-3" />
+                            Private
+                          </Badge>
+                        )}
+                      </div>
                       {!item.verified && <Badge variant="amber">Unverified AI</Badge>}
                     </div>
 
@@ -293,7 +380,12 @@ export function ResourcesPage() {
                       <h3 className="font-bold leading-snug text-[#09090B] dark:text-slate-100">
                         {item.title}
                       </h3>
-                      {item.roadmap && (
+                      {scope === 'public' && item.ownerUsername && (
+                        <p className="mt-0.5 text-xs text-zinc-500 dark:text-slate-400">
+                          Shared by @{item.ownerUsername}
+                        </p>
+                      )}
+                      {item.roadmap && (scope === 'mine' || item.isOwner) && (
                         <Link
                           to={`/roadmaps/${item.roadmap.id}`}
                           className="mt-0.5 inline-block text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
@@ -336,23 +428,40 @@ export function ResourcesPage() {
                     )}
 
                     <div className="flex gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => openEdit(item)}
-                        aria-label={`Edit ${item.title}`}
-                      >
-                        <Edit3 className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setDeleteTarget(item)}
-                        aria-label={`Delete ${item.title}`}
-                        className="text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      {scope === 'mine' || item.isOwner ? (
+                        <>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => openEdit(item)}
+                            aria-label={`Edit ${item.title}`}
+                          >
+                            <Edit3 className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setDeleteTarget(item)}
+                            aria-label={`Delete ${item.title}`}
+                            className="text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          loading={cloningId === item.id && cloneMutation.isPending}
+                          onClick={() => {
+                            setCloningId(item.id);
+                            cloneMutation.mutate(item.id);
+                          }}
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                          Save Copy
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </CardContent>
@@ -413,6 +522,17 @@ export function ResourcesPage() {
                 ))}
               </Select>
             </div>
+          </div>
+          <div>
+            <Label htmlFor="res-visibility">Visibility</Label>
+            <Select
+              id="res-visibility"
+              value={visibility}
+              onChange={(e) => setVisibility(e.target.value as 'PRIVATE' | 'PUBLIC')}
+            >
+              <option value="PRIVATE">Private — Only visible in your library</option>
+              <option value="PUBLIC">Public — Shared with the Zuno community</option>
+            </Select>
           </div>
           <div>
             <Label htmlFor="res-url">URL (optional)</Label>

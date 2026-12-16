@@ -428,4 +428,72 @@ describe('Roadmaps, Topics, Progress Calculation & User Isolation', () => {
       });
     expect(replacementRes.status).toBe(201);
   });
+
+  it('supports public resource sharing, visibility isolation, and cloning', async () => {
+    const alice = await registerUser('PublicResAlice');
+    const bob = await registerUser('PublicResBob');
+
+    const pubCreate = await request(app)
+      .post('/api/v1/resources')
+      .set('Cookie', alice.cookies)
+      .set('X-CSRF-Token', alice.csrf)
+      .send({
+        title: 'React Official Docs',
+        type: 'DOCUMENTATION',
+        url: 'https://react.dev',
+        description: 'Official React documentation',
+        notes: 'Alice private study note',
+        visibility: 'PUBLIC',
+      });
+    expect(pubCreate.status).toBe(201);
+    expect(pubCreate.body.data.visibility).toBe('PUBLIC');
+    const publicId = pubCreate.body.data.id;
+
+    const privCreate = await request(app)
+      .post('/api/v1/resources')
+      .set('Cookie', alice.cookies)
+      .set('X-CSRF-Token', alice.csrf)
+      .send({
+        title: 'Alice Secret Notes',
+        type: 'OTHER',
+        visibility: 'PRIVATE',
+      });
+    expect(privCreate.status).toBe(201);
+    const privateId = privCreate.body.data.id;
+
+    // Unauthenticated public endpoint exposes only PUBLIC resources without private notes
+    const guestPublic = await request(app).get('/api/v1/resources/public');
+    expect(guestPublic.status).toBe(200);
+    const guestTitles = guestPublic.body.data.map((r: { title: string }) => r.title);
+    expect(guestTitles).toContain('React Official Docs');
+    expect(guestTitles).not.toContain('Alice Secret Notes');
+    const guestPubItem = guestPublic.body.data.find((r: { id: string }) => r.id === publicId);
+    expect(guestPubItem.ownerUsername).toBe('PublicResAlice');
+    expect(guestPubItem.notes).toBe('');
+
+    // Authenticated scope=public for Bob
+    const bobPublic = await request(app)
+      .get('/api/v1/resources?scope=public')
+      .set('Cookie', bob.cookies);
+    expect(bobPublic.status).toBe(200);
+    expect(bobPublic.body.data.some((r: { id: string }) => r.id === publicId)).toBe(true);
+    expect(bobPublic.body.data.some((r: { id: string }) => r.id === privateId)).toBe(false);
+
+    // Bob cannot clone Alice's private resource
+    const badClone = await request(app)
+      .post(`/api/v1/resources/${privateId}/clone`)
+      .set('Cookie', bob.cookies)
+      .set('X-CSRF-Token', bob.csrf);
+    expect(badClone.status).toBe(403);
+
+    // Bob can clone Alice's public resource into his private library
+    const goodClone = await request(app)
+      .post(`/api/v1/resources/${publicId}/clone`)
+      .set('Cookie', bob.cookies)
+      .set('X-CSRF-Token', bob.csrf);
+    expect(goodClone.status).toBe(201);
+    expect(goodClone.body.data.title).toBe('React Official Docs');
+    expect(goodClone.body.data.visibility).toBe('PRIVATE');
+    expect(goodClone.body.data.id).not.toBe(publicId);
+  });
 });

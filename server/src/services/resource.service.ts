@@ -5,9 +5,17 @@ import { AppError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 
 export async function listResources(
   userId: string,
-  opts: { search?: string; type?: string; roadmapId?: string; topicId?: string },
+  opts: {
+    scope?: 'mine' | 'public';
+    search?: string;
+    type?: string;
+    roadmapId?: string;
+    topicId?: string;
+  },
 ) {
-  const where: Record<string, unknown> = { userId };
+  const scope = opts.scope === 'public' ? 'public' : 'mine';
+  const where: Record<string, unknown> =
+    scope === 'public' ? { visibility: 'PUBLIC' } : { userId };
 
   if (opts.type && opts.type !== 'ALL') {
     if (['DOCUMENTATION', 'YOUTUBE', 'COURSE', 'ARTICLE', 'GITHUB', 'BOOK', 'OTHER'].includes(opts.type)) {
@@ -23,18 +31,28 @@ export async function listResources(
     where.OR = [
       { title: { contains: opts.search.trim(), mode: 'insensitive' } },
       { description: { contains: opts.search.trim(), mode: 'insensitive' } },
-      { notes: { contains: opts.search.trim(), mode: 'insensitive' } },
+      ...(scope === 'mine'
+        ? [{ notes: { contains: opts.search.trim(), mode: 'insensitive' } }]
+        : []),
     ];
   }
 
-  return prisma.resource.findMany({
+  const rows = await prisma.resource.findMany({
     where,
     orderBy: { createdAt: 'desc' },
     include: {
+      user: { select: { id: true, username: true } },
       roadmap: { select: { id: true, title: true } },
       topic: { select: { id: true, title: true } },
     },
   });
+
+  return rows.map((r) => ({
+    ...r,
+    notes: r.userId === userId ? r.notes : '',
+    ownerUsername: r.user?.username ?? 'Learner',
+    isOwner: r.userId === userId,
+  }));
 }
 
 export async function createResource(userId: string, input: CreateResourceInput) {
@@ -74,6 +92,7 @@ export async function createResource(userId: string, input: CreateResourceInput)
       url: input.url ? input.url : null,
       description: input.description ?? '',
       type: input.type,
+      visibility: input.visibility ?? 'PRIVATE',
       notes: input.notes ?? '',
       verified: input.verified ?? true,
     },
@@ -121,6 +140,7 @@ export async function updateResource(
       ...(input.url !== undefined ? { url: input.url || null } : {}),
       ...(input.description !== undefined ? { description: input.description } : {}),
       ...(input.type !== undefined ? { type: input.type } : {}),
+      ...(input.visibility !== undefined ? { visibility: input.visibility } : {}),
       ...(input.roadmapId !== undefined ? { roadmapId: input.roadmapId } : {}),
       ...(input.topicId !== undefined ? { topicId: input.topicId } : {}),
       ...(input.notes !== undefined ? { notes: input.notes } : {}),
@@ -142,4 +162,42 @@ export async function deleteResource(resourceId: string, userId: string): Promis
   if (existing.userId !== userId) throw new ForbiddenError('Access denied');
 
   await prisma.resource.delete({ where: { id: resourceId } });
+}
+
+export async function clonePublicResource(resourceId: string, userId: string) {
+  const source = await prisma.resource.findUnique({
+    where: { id: resourceId },
+  });
+  if (!source) throw new NotFoundError('Resource not found');
+  if (source.visibility !== 'PUBLIC' && source.userId !== userId) {
+    throw new ForbiddenError('Cannot clone a private resource');
+  }
+
+  const existingCount = await prisma.resource.count({ where: { userId } });
+  if (existingCount >= env.maxResourcesPerUser) {
+    throw new AppError(
+      `Maximum limit of ${env.maxResourcesPerUser} resources reached`,
+      400,
+      'RESOURCE_LIMIT_REACHED',
+    );
+  }
+
+  return prisma.resource.create({
+    data: {
+      userId,
+      roadmapId: null,
+      topicId: null,
+      title: source.title,
+      url: source.url,
+      description: source.description,
+      type: source.type,
+      visibility: 'PRIVATE',
+      notes: '',
+      verified: source.verified,
+    },
+    include: {
+      roadmap: { select: { id: true, title: true } },
+      topic: { select: { id: true, title: true } },
+    },
+  });
 }

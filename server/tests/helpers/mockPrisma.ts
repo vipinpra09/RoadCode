@@ -207,6 +207,10 @@ export function createMockPrisma() {
     }
 
     if (model === 'resource') {
+      if (rels.user) {
+        const u = db.user.find((x) => x.id === row.userId);
+        base.user = u ? applySelect(u, rels.user.select) : null;
+      }
       if (rels.roadmap) {
         const rm = db.roadmap.find((r) => r.id === row.roadmapId);
         base.roadmap = rm ? applySelect(rm, rels.roadmap.select) : null;
