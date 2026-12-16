@@ -209,20 +209,20 @@ export function DashboardPage() {
             className="pointer-events-none absolute inset-0 overflow-hidden"
           >
             <div
-              className="grid h-full w-full grid-flow-col grid-rows-7 gap-1 p-2 opacity-75"
+              className="grid h-full w-full grid-flow-col grid-rows-7 gap-1 p-2 opacity-95"
               style={{ gridAutoColumns: 'minmax(8px, 1fr)' }}
             >
               {githubHeatmapDays.map((day, idx) => {
                 const levelClass =
                   day.level === 4
-                    ? 'bg-emerald-600/65 dark:bg-emerald-500/55'
+                    ? 'bg-emerald-600/90 dark:bg-emerald-500/85'
                     : day.level === 3
-                      ? 'bg-emerald-500/50 dark:bg-emerald-500/40'
+                      ? 'bg-emerald-500/80 dark:bg-emerald-500/70'
                       : day.level === 2
-                        ? 'bg-emerald-400/40 dark:bg-emerald-500/30'
+                        ? 'bg-emerald-400/70 dark:bg-emerald-500/55'
                         : day.level === 1
-                          ? 'bg-emerald-300/35 dark:bg-emerald-500/20'
-                          : 'bg-zinc-200/40 dark:bg-slate-800/50';
+                          ? 'bg-emerald-300/60 dark:bg-emerald-500/40'
+                          : 'bg-zinc-200/70 dark:bg-slate-800/75';
                 return (
                   <div
                     key={`${day.date}-${idx}`}
@@ -231,7 +231,7 @@ export function DashboardPage() {
                 );
               })}
             </div>
-            <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/80 to-white/55 dark:from-[#0D1424]/95 dark:via-[#0D1424]/80 dark:to-[#0D1424]/55" />
+            <div className="absolute inset-0 bg-gradient-to-r from-white/85 via-white/55 to-white/20 dark:from-[#0D1424]/85 dark:via-[#0D1424]/55 dark:to-[#0D1424]/20" />
           </div>
         ) : (
           <div className="pointer-events-none absolute inset-0 zuno-studio-grid opacity-50" />
