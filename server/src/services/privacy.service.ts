@@ -1,0 +1,269 @@
+import crypto from 'node:crypto';
+import {
+  CONSENT_PURPOSES,
+  DPDP_NOTICE_VERSION,
+  type ConsentPurpose,
+  type CreateGrievanceInput,
+  type EraseAccountInput,
+  type UpdateConsentInput,
+  type UpsertNomineeInput,
+} from '@zuno/shared';
+import { prisma } from '../db/prisma.js';
+import { verifySecretArgon2id } from '../utils/crypto.js';
+import { NotFoundError, UnauthorizedError } from '../utils/errors.js';
+
+export const GRIEVANCE_OFFICER = {
+  name: 'Vipin (Data Protection & Grievance Officer)',
+  email: 'privacy@zuno.app',
+  address: 'ZUNO Learning OS, Bengaluru, Karnataka, India',
+  acknowledgementSlaHours: 24,
+  resolutionSlaDays: 7,
+};
+
+export async function recordConsent(input: {
+  userId: string;
+  purpose: ConsentPurpose;
+  granted: boolean;
+  noticeVersion?: string;
+  mechanism?: string;
+  ipAddress?: string;
+  userAgent?: string;
+}) {
+  return prisma.consentRecord.create({
+    data: {
+      userId: input.userId,
+      purpose: input.purpose,
+      granted: input.granted,
+      noticeVersion: input.noticeVersion || DPDP_NOTICE_VERSION,
+      mechanism: input.mechanism || 'settings_toggle',
+      ipAddress: input.ipAddress?.slice(0, 100) ?? null,
+      userAgent: input.userAgent?.slice(0, 500) ?? null,
+    },
+  });
+}
+
+export async function getConsentSummary(userId: string) {
+  const history = await prisma.consentRecord.findMany({
+    where: { userId },
+    orderBy: { createdAt: 'desc' },
+    take: 50,
+  });
+
+  const current: Record<ConsentPurpose, { granted: boolean; updatedAt: string | null; noticeVersion: string }> = {
+    CORE_ACCOUNT: { granted: true, updatedAt: null, noticeVersion: DPDP_NOTICE_VERSION },
+    AI_PROCESSING: { granted: false, updatedAt: null, noticeVersion: DPDP_NOTICE_VERSION },
+    EXTERNAL_INTEGRATIONS: { granted: false, updatedAt: null, noticeVersion: DPDP_NOTICE_VERSION },
+  };
+
+  for (const purpose of CONSENT_PURPOSES) {
+    const latest = history.find((r) => r.purpose === purpose);
+    if (latest) {
+      current[purpose] = {
+        granted: latest.granted,
+        updatedAt: latest.createdAt instanceof Date ? latest.createdAt.toISOString() : String(latest.createdAt),
+        noticeVersion: latest.noticeVersion,
+      };
+    }
+  }
+
+  return {
+    noticeVersion: DPDP_NOTICE_VERSION,
+    current,
+    history,
+  };
+}
+
+export async function updateConsentPreference(
+  userId: string,
+  input: UpdateConsentInput,
+  meta: { ipAddress?: string; userAgent?: string },
+) {
+  await recordConsent({
+    userId,
+    purpose: input.purpose,
+    granted: input.granted,
+    noticeVersion: input.noticeVersion,
+    mechanism: input.mechanism,
+    ipAddress: meta.ipAddress,
+    userAgent: meta.userAgent,
+  });
+
+  return getConsentSummary(userId);
+}
+
+export async function exportUserData(userId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      username: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+
+  if (!user) {
+    throw new NotFoundError('User account not found');
+  }
+
+  const [
+    preferences,
+    roadmaps,
+    resources,
+    studySessions,
+    studyPlans,
+    quizzes,
+    quizAttempts,
+    conversations,
+    externalProfiles,
+    consentRecords,
+    dataNominee,
+    grievanceTickets,
+  ] = await Promise.all([
+    prisma.userPreferences.findUnique({ where: { userId } }),
+    prisma.roadmap.findMany({ where: { userId }, include: { sections: true, topics: true } }),
+    prisma.resource.findMany({ where: { userId } }),
+    prisma.studySession.findMany({ where: { userId } }),
+    prisma.studyPlan.findMany({ where: { userId }, include: { items: true } }),
+    prisma.quiz.findMany({ where: { userId }, include: { questions: true } }),
+    prisma.quizAttempt.findMany({ where: { userId } }),
+    prisma.chatConversation.findMany({ where: { userId }, include: { messages: true } }),
+    prisma.externalActivityProfile.findMany({ where: { userId } }),
+    prisma.consentRecord.findMany({ where: { userId }, orderBy: { createdAt: 'desc' } }),
+    prisma.dataNominee.findUnique({ where: { userId } }),
+    prisma.grievanceTicket.findMany({ where: { userId }, orderBy: { createdAt: 'desc' } }),
+  ]);
+
+  return {
+    exportedAt: new Date().toISOString(),
+    dpdpaSection: 'Section 11 — Right to Access Information about Personal Data',
+    noticeVersion: DPDP_NOTICE_VERSION,
+    dataFiduciary: GRIEVANCE_OFFICER,
+    processingSummary: {
+      purposes: [
+        {
+          purpose: 'CORE_ACCOUNT',
+          basis: 'Consent (Sec 6) & User-requested service (Sec 7)',
+          fields: ['username', 'passwordHash (excluded from export)', 'session ipAddress/userAgent'],
+        },
+        {
+          purpose: 'AI_PROCESSING',
+          basis: 'Explicit Consent (Sec 6)',
+          processor: 'Google Gemini API (cross-border transfer disclosed under Sec 16)',
+          fields: ['learningStyle', 'prompts', 'roadmap/topic context (Indian PII masked)'],
+        },
+        {
+          purpose: 'EXTERNAL_INTEGRATIONS',
+          basis: 'Explicit Consent (Sec 6)',
+          processor: 'GitHub & LeetCode Public Profile APIs',
+          fields: ['public username', 'profileUrl', 'contribution stats'],
+        },
+      ],
+      retentionPolicy:
+        'Account and learning data are retained while your account is active and permanently erased immediately upon account deletion (DPDP Rule 8).',
+    },
+    personalData: {
+      account: user,
+      preferences,
+      roadmaps,
+      resources,
+      studySessions,
+      studyPlans,
+      quizzes,
+      quizAttempts,
+      conversations,
+      externalProfiles,
+      consentRecords,
+      dataNominee,
+      grievanceTickets,
+    },
+  };
+}
+
+export async function getNominee(userId: string) {
+  return prisma.dataNominee.findUnique({
+    where: { userId },
+  });
+}
+
+export async function upsertNominee(userId: string, input: UpsertNomineeInput) {
+  return prisma.dataNominee.upsert({
+    where: { userId },
+    create: {
+      userId,
+      nomineeName: input.nomineeName,
+      relationship: input.relationship,
+      contactInfo: input.contactInfo,
+      notes: input.notes ?? '',
+    },
+    update: {
+      nomineeName: input.nomineeName,
+      relationship: input.relationship,
+      contactInfo: input.contactInfo,
+      notes: input.notes ?? '',
+    },
+  });
+}
+
+export async function deleteNominee(userId: string) {
+  const existing = await prisma.dataNominee.findUnique({ where: { userId } });
+  if (!existing) return { deleted: false };
+  await prisma.dataNominee.delete({ where: { userId } });
+  return { deleted: true };
+}
+
+export async function listGrievances(userId: string) {
+  const tickets = await prisma.grievanceTicket.findMany({
+    where: { userId },
+    orderBy: { createdAt: 'desc' },
+  });
+  return {
+    officer: GRIEVANCE_OFFICER,
+    tickets,
+  };
+}
+
+export async function createGrievance(userId: string, input: CreateGrievanceInput) {
+  const referenceCode = `DPDP-GRV-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+  const now = new Date();
+  const resolutionDueAt = new Date(now.getTime() + GRIEVANCE_OFFICER.resolutionSlaDays * 24 * 60 * 60 * 1000);
+
+  const ticket = await prisma.grievanceTicket.create({
+    data: {
+      userId,
+      referenceCode,
+      category: input.category,
+      subject: input.subject,
+      description: input.description,
+      status: 'ACKNOWLEDGED',
+      acknowledgedAt: now,
+      resolutionDueAt,
+    },
+  });
+
+  return {
+    ticket,
+    officer: GRIEVANCE_OFFICER,
+    acknowledgementMessage: `Grievance ${referenceCode} acknowledged. Expected resolution by ${resolutionDueAt.toISOString().slice(0, 10)}.`,
+  };
+}
+
+export async function eraseUserAccount(userId: string, input: EraseAccountInput) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, passwordHash: true, username: true },
+  });
+
+  if (!user || !verifySecretArgon2id(input.currentPassword, user.passwordHash)) {
+    throw new UnauthorizedError('Current password is incorrect');
+  }
+
+  await prisma.user.delete({
+    where: { id: userId },
+  });
+
+  return {
+    erased: true,
+    erasedAt: new Date().toISOString(),
+  };
+}

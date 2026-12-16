@@ -10,6 +10,7 @@ import { useTheme } from '../hooks/useTheme';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
+import { DpdpRightsCenter } from '../components/privacy/DpdpRightsCenter';
 
 export function SettingsPage() {
   const { user, setUser } = useAuth();
@@ -372,6 +373,8 @@ export function SettingsPage() {
           </form>
         </CardContent>
       </Card>
+
+      <DpdpRightsCenter />
     </div>
   );
 }

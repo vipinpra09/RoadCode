@@ -177,6 +177,10 @@ export function LoginPage() {
               <Link to="/register" className="font-semibold text-blue-600 hover:underline">
                 Create an account
               </Link>
+              {' · '}
+              <Link to="/privacy" className="font-semibold text-slate-600 hover:underline dark:text-slate-300">
+                Privacy Notice
+              </Link>
             </p>
           </CardContent>
         </Card>

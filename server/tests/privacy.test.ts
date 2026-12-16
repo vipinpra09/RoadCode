@@ -1,0 +1,156 @@
+import request from 'supertest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { maskIndianPii } from '../src/utils/piiMasker.js';
+import { createMockPrisma } from './helpers/mockPrisma.js';
+
+const mockPrisma = createMockPrisma();
+vi.mock('../src/db/prisma.js', () => ({ prisma: mockPrisma }));
+
+let app: ReturnType<(typeof import('../src/app.js'))['createApp']>;
+
+beforeAll(async () => {
+  process.env.NODE_ENV = 'test';
+  const mod = await import('../src/app.js');
+  app = mod.createApp();
+});
+
+beforeEach(() => {
+  mockPrisma.reset();
+});
+
+async function registerWithConsent(username = 'dpdp_user') {
+  const res = await request(app).post('/api/v1/auth/register').send({
+    username,
+    password: 'StrongPass123!',
+    confirmPassword: 'StrongPass123!',
+    consentAccepted: true,
+    aiConsent: false,
+    isAdultConfirmed: true,
+  });
+
+  const cookies = res.headers['set-cookie'] as unknown as string[];
+  const csrfToken = res.body.data.csrfToken as string;
+  return { cookies, csrfToken, userId: res.body.data.user.id as string };
+}
+
+describe('DPDP Act 2023 Compliance & Rights', () => {
+  it('records immutable consent on registration and allows one-click grant/withdraw', async () => {
+    const { cookies, csrfToken } = await registerWithConsent();
+
+    const initial = await request(app)
+      .get('/api/v1/privacy/consent')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrfToken);
+
+    expect(initial.status).toBe(200);
+    expect(initial.body.data.current.CORE_ACCOUNT.granted).toBe(true);
+    expect(initial.body.data.current.AI_PROCESSING.granted).toBe(false);
+    expect(initial.body.data.history.length).toBe(2);
+
+    const granted = await request(app)
+      .put('/api/v1/privacy/consent')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ purpose: 'AI_PROCESSING', granted: true });
+
+    expect(granted.status).toBe(200);
+    expect(granted.body.data.current.AI_PROCESSING.granted).toBe(true);
+    expect(granted.body.data.history.length).toBe(3);
+
+    const withdrawn = await request(app)
+      .put('/api/v1/privacy/consent')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ purpose: 'AI_PROCESSING', granted: false });
+
+    expect(withdrawn.status).toBe(200);
+    expect(withdrawn.body.data.current.AI_PROCESSING.granted).toBe(false);
+    expect(withdrawn.body.data.history.length).toBe(4);
+  });
+
+  it('exports structured personal data under Section 11 without exposing passwordHash', async () => {
+    const { cookies, csrfToken } = await registerWithConsent('export_user');
+
+    const res = await request(app)
+      .get('/api/v1/privacy/export')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrfToken);
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.dpdpaSection).toContain('Section 11');
+    expect(res.body.data.personalData.account.username).toBe('export_user');
+    expect(res.body.data.personalData.account.passwordHash).toBeUndefined();
+    expect(Array.isArray(res.body.data.personalData.consentRecords)).toBe(true);
+  });
+
+  it('supports Section 14 nominee management and Section 13 grievance submission', async () => {
+    const { cookies, csrfToken } = await registerWithConsent('rights_user');
+
+    const nomRes = await request(app)
+      .put('/api/v1/privacy/nominee')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrfToken)
+      .send({
+        nomineeName: 'Aarav Sharma',
+        relationship: 'Sibling',
+        contactInfo: 'aarav@example.com',
+      });
+
+    expect(nomRes.status).toBe(200);
+    expect(nomRes.body.data.nominee.nomineeName).toBe('Aarav Sharma');
+
+    const grvRes = await request(app)
+      .post('/api/v1/privacy/grievances')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrfToken)
+      .send({
+        category: 'ACCESS',
+        subject: 'Question about AI prompt retention',
+        description: 'Please confirm how long chat conversations are retained.',
+      });
+
+    expect(grvRes.status).toBe(201);
+    expect(grvRes.body.data.ticket.referenceCode).toMatch(/^DPDP-GRV-/);
+    expect(grvRes.body.data.ticket.status).toBe('ACKNOWLEDGED');
+  });
+
+  it('erases user account and cascades deletion under Section 12', async () => {
+    const { cookies, csrfToken } = await registerWithConsent('erase_user');
+
+    const badPass = await request(app)
+      .delete('/api/v1/privacy/account')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ currentPassword: 'WrongPassword1!', confirmationText: 'DELETE' });
+
+    expect(badPass.status).toBe(401);
+
+    const ok = await request(app)
+      .delete('/api/v1/privacy/account')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ currentPassword: 'StrongPass123!', confirmationText: 'DELETE' });
+
+    expect(ok.status).toBe(200);
+    expect(ok.body.data.erased).toBe(true);
+
+    const me = await request(app).get('/api/v1/auth/me').set('Cookie', cookies);
+    expect(me.status).toBe(401);
+  });
+
+  it('masks Indian PII (Aadhaar, PAN, UPI, phone, email, IFSC) before outbound AI calls', () => {
+    const raw =
+      'My Aadhaar is 2345 6789 0123, PAN ABCDE1234F, UPI user@okicici, phone +91 9876543210, email test@example.com, IFSC HDFC0001234';
+    const result = maskIndianPii(raw);
+
+    expect(result.maskedText).not.toContain('2345 6789 0123');
+    expect(result.maskedText).not.toContain('ABCDE1234F');
+    expect(result.maskedText).not.toContain('user@okicici');
+    expect(result.maskedText).not.toContain('9876543210');
+    expect(result.maskedText).not.toContain('test@example.com');
+    expect(result.maskedText).not.toContain('HDFC0001234');
+    expect(result.redactedTypes).toEqual(
+      expect.arrayContaining(['AADHAAR', 'PAN', 'IFSC', 'EMAIL', 'PHONE_IN']),
+    );
+  });
+});

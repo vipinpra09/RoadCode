@@ -1,4 +1,4 @@
-import type { AuthUser } from '@zuno/shared';
+import { DPDP_NOTICE_VERSION, type AuthUser } from '@zuno/shared';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import {
@@ -38,6 +38,8 @@ export async function registerUser(input: {
   password: string;
   userAgent?: string;
   ipAddress?: string;
+  consentAccepted?: boolean;
+  aiConsent?: boolean;
 }) {
   const username = input.username.trim();
   const usernameLower = username.toLowerCase();
@@ -97,6 +99,34 @@ export async function registerUser(input: {
         expiresAt,
       },
     });
+
+    if (input.consentAccepted !== undefined) {
+      await tx.consentRecord.create({
+        data: {
+          userId: user.id,
+          noticeVersion: DPDP_NOTICE_VERSION,
+          purpose: 'CORE_ACCOUNT',
+          granted: Boolean(input.consentAccepted),
+          mechanism: 'unchecked_checkbox_submit',
+          userAgent: input.userAgent?.slice(0, 500),
+          ipAddress: input.ipAddress?.slice(0, 100),
+        },
+      });
+    }
+
+    if (input.aiConsent !== undefined) {
+      await tx.consentRecord.create({
+        data: {
+          userId: user.id,
+          noticeVersion: DPDP_NOTICE_VERSION,
+          purpose: 'AI_PROCESSING',
+          granted: Boolean(input.aiConsent),
+          mechanism: 'unchecked_checkbox_submit',
+          userAgent: input.userAgent?.slice(0, 500),
+          ipAddress: input.ipAddress?.slice(0, 100),
+        },
+      });
+    }
 
     return user;
   });

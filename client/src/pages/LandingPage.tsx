@@ -608,6 +608,9 @@ export function LandingPage() {
             ZUNO — Your journey. Your progress. Learn smarter. Build faster.
           </p>
           <div className="flex gap-5 text-xs font-medium text-slate-600 dark:text-slate-300">
+            <Link to="/privacy" className="hover:text-navy-900 dark:hover:text-white">
+              Privacy Notice (DPDP)
+            </Link>
             <Link to="/login" className="hover:text-navy-900 dark:hover:text-white">
               Log in
             </Link>

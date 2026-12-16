@@ -9,7 +9,9 @@ import { ExploreRoadmapsPage } from './pages/ExploreRoadmapsPage';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { ConsentBanner } from './components/privacy/ConsentBanner';
 import { ResourcesPage } from './pages/ResourcesPage';
 import { RoadmapDetailPage } from './pages/RoadmapDetailPage';
 import { RoadmapEditorPage } from './pages/RoadmapEditorPage';
@@ -87,6 +89,7 @@ export function App() {
     <AppErrorBoundary>
       <Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/privacy" element={<PrivacyPolicyPage />} />
       <Route
         path="/register"
         element={
@@ -127,6 +130,7 @@ export function App() {
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
+    <ConsentBanner />
     </AppErrorBoundary>
   );
 }

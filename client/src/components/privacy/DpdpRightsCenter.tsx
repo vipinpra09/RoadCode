@@ -1,0 +1,575 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import {
+  GRIEVANCE_CATEGORIES,
+  type ConsentPurpose,
+  type GrievanceCategory,
+} from '@zuno/shared';
+import {
+  Download,
+  FileWarning,
+  ShieldCheck,
+  Trash2,
+  UserPlus,
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
+import { useToast } from '../../hooks/useToast';
+import { apiRequest, setCsrfToken } from '../../lib/api';
+import { queryClient } from '../../lib/queryClient';
+import { Button } from '../ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
+import { Input, Label, Select } from '../ui/input';
+
+interface ConsentSummaryResponse {
+  noticeVersion: string;
+  current: Record<
+    ConsentPurpose,
+    { granted: boolean; updatedAt: string | null; noticeVersion: string }
+  >;
+  history: Array<{
+    id: string;
+    purpose: string;
+    granted: boolean;
+    mechanism: string;
+    noticeVersion: string;
+    createdAt: string;
+  }>;
+}
+
+interface NomineeResponse {
+  nominee: {
+    id: string;
+    nomineeName: string;
+    relationship: string;
+    contactInfo: string;
+    notes: string;
+    updatedAt: string;
+  } | null;
+}
+
+interface GrievanceListResponse {
+  officer: {
+    name: string;
+    email: string;
+    address: string;
+    acknowledgementSlaHours: number;
+    resolutionSlaDays: number;
+  };
+  tickets: Array<{
+    id: string;
+    referenceCode: string;
+    category: string;
+    subject: string;
+    status: string;
+    resolutionDueAt: string;
+    createdAt: string;
+  }>;
+}
+
+export function DpdpRightsCenter() {
+  const { user, setUser } = useAuth();
+  const { toast } = useToast();
+  const navigate = useNavigate();
+
+  const [nomineeName, setNomineeName] = useState('');
+  const [relationship, setRelationship] = useState('');
+  const [contactInfo, setContactInfo] = useState('');
+  const [nomineeNotes, setNomineeNotes] = useState('');
+
+  const [grievanceCategory, setGrievanceCategory] = useState<GrievanceCategory>('CONSENT');
+  const [grievanceSubject, setGrievanceSubject] = useState('');
+  const [grievanceDescription, setGrievanceDescription] = useState('');
+
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [exporting, setExporting] = useState(false);
+
+  const consentQuery = useQuery({
+    queryKey: ['privacy', 'consent'],
+    queryFn: () => apiRequest<ConsentSummaryResponse>('/privacy/consent'),
+  });
+
+  const nomineeQuery = useQuery({
+    queryKey: ['privacy', 'nominee'],
+    queryFn: () => apiRequest<NomineeResponse>('/privacy/nominee'),
+  });
+
+  const grievanceQuery = useQuery({
+    queryKey: ['privacy', 'grievances'],
+    queryFn: () => apiRequest<GrievanceListResponse>('/privacy/grievances'),
+  });
+
+  useEffect(() => {
+    const n = nomineeQuery.data?.nominee;
+    if (n) {
+      setNomineeName(n.nomineeName);
+      setRelationship(n.relationship);
+      setContactInfo(n.contactInfo);
+      setNomineeNotes(n.notes || '');
+    }
+  }, [nomineeQuery.data]);
+
+  const consentMutation = useMutation({
+    mutationFn: (vars: { purpose: ConsentPurpose; granted: boolean }) =>
+      apiRequest<ConsentSummaryResponse>('/privacy/consent', {
+        method: 'PUT',
+        body: JSON.stringify({
+          purpose: vars.purpose,
+          granted: vars.granted,
+          mechanism: 'settings_toggle',
+        }),
+      }),
+    onSuccess: (_data, vars) => {
+      queryClient.invalidateQueries({ queryKey: ['privacy', 'consent'] });
+      toast({
+        variant: 'success',
+        title: vars.granted ? 'Consent granted' : 'Consent withdrawn',
+        description: `Preference for ${vars.purpose} has been recorded.`,
+      });
+    },
+    onError: (err) =>
+      toast({
+        variant: 'error',
+        title: 'Could not update consent',
+        description: err instanceof Error ? err.message : undefined,
+      }),
+  });
+
+  const nomineeMutation = useMutation({
+    mutationFn: () =>
+      apiRequest('/privacy/nominee', {
+        method: 'PUT',
+        body: JSON.stringify({
+          nomineeName,
+          relationship,
+          contactInfo,
+          notes: nomineeNotes,
+        }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['privacy', 'nominee'] });
+      toast({ variant: 'success', title: 'Nominee saved (DPDP Section 14)' });
+    },
+    onError: (err) =>
+      toast({
+        variant: 'error',
+        title: 'Could not save nominee',
+        description: err instanceof Error ? err.message : undefined,
+      }),
+  });
+
+  const removeNomineeMutation = useMutation({
+    mutationFn: () =>
+      apiRequest('/privacy/nominee', {
+        method: 'DELETE',
+      }),
+    onSuccess: () => {
+      setNomineeName('');
+      setRelationship('');
+      setContactInfo('');
+      setNomineeNotes('');
+      queryClient.invalidateQueries({ queryKey: ['privacy', 'nominee'] });
+      toast({ title: 'Nominee removed' });
+    },
+  });
+
+  const grievanceMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<{ acknowledgementMessage: string }>('/privacy/grievances', {
+        method: 'POST',
+        body: JSON.stringify({
+          category: grievanceCategory,
+          subject: grievanceSubject,
+          description: grievanceDescription,
+        }),
+      }),
+    onSuccess: (res) => {
+      setGrievanceSubject('');
+      setGrievanceDescription('');
+      queryClient.invalidateQueries({ queryKey: ['privacy', 'grievances'] });
+      toast({
+        variant: 'success',
+        title: 'Grievance submitted',
+        description: res.acknowledgementMessage,
+      });
+    },
+    onError: (err) =>
+      toast({
+        variant: 'error',
+        title: 'Could not submit grievance',
+        description: err instanceof Error ? err.message : undefined,
+      }),
+  });
+
+  const eraseMutation = useMutation({
+    mutationFn: () =>
+      apiRequest('/privacy/account', {
+        method: 'DELETE',
+        body: JSON.stringify({
+          currentPassword: deletePassword,
+          confirmationText: deleteConfirmText,
+        }),
+      }),
+    onSuccess: () => {
+      setCsrfToken(null);
+      queryClient.clear();
+      setUser(null);
+      toast({
+        title: 'Account & data erased',
+        description: 'All your personal data has been permanently deleted.',
+      });
+      navigate('/');
+    },
+    onError: (err) =>
+      toast({
+        variant: 'error',
+        title: 'Account erasure failed',
+        description: err instanceof Error ? err.message : undefined,
+      }),
+  });
+
+  const handleExportData = async () => {
+    setExporting(true);
+    try {
+      const data = await apiRequest<Record<string, unknown>>('/privacy/export');
+      const blob = new Blob([JSON.stringify(data, null, 2)], {
+        type: 'application/json;charset=utf-8',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `zuno-dpdp-data-export-${user?.username || 'user'}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast({
+        variant: 'success',
+        title: 'Personal data exported',
+        description: 'Downloaded your Section 11 DPDP data summary.',
+      });
+    } catch (err) {
+      toast({
+        variant: 'error',
+        title: 'Export failed',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const aiGranted = consentQuery.data?.current.AI_PROCESSING?.granted ?? false;
+  const extGranted = consentQuery.data?.current.EXTERNAL_INTEGRATIONS?.granted ?? false;
+  const officer = grievanceQuery.data?.officer;
+
+  return (
+    <div id="dpdp-rights" className="space-y-6 pt-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="text-xl font-bold text-navy-900 dark:text-slate-100">
+            Privacy &amp; DPDP Act 2023 Rights Center
+          </h3>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Manage your consents, download your data, nominate a representative, or file a grievance.
+          </p>
+        </div>
+        <Link to="/privacy">
+          <Button variant="outline" size="sm">
+            <ShieldCheck className="h-4 w-4 text-blue-600" />
+            Privacy Notice (EN / हिन्दी)
+          </Button>
+        </Link>
+      </div>
+
+      {/* 1. Consent Preferences & Access Export */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-5 w-5 text-blue-600" />
+            <CardTitle>Consent Management &amp; Data Access (Sec 6 &amp; Sec 11)</CardTitle>
+          </div>
+          <CardDescription>
+            Withdrawing optional consent is as easy as granting it. Every change is logged immutably.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex flex-col gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700/80 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold">Zuno AI Processing (Google Gemini)</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Allows sending roadmap/study prompts to Gemini with Indian PII automatically masked.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant={aiGranted ? 'outline' : 'gradient'}
+              size="sm"
+              loading={consentMutation.isPending}
+              onClick={() =>
+                consentMutation.mutate({ purpose: 'AI_PROCESSING', granted: !aiGranted })
+              }
+            >
+              {aiGranted ? 'Withdraw AI Consent' : 'Grant AI Consent'}
+            </Button>
+          </div>
+
+          <div className="flex flex-col gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700/80 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold">External Activity Sync (GitHub / LeetCode)</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Allows fetching public coding heatmaps from your connected GitHub or LeetCode handle.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant={extGranted ? 'outline' : 'gradient'}
+              size="sm"
+              loading={consentMutation.isPending}
+              onClick={() =>
+                consentMutation.mutate({
+                  purpose: 'EXTERNAL_INTEGRATIONS',
+                  granted: !extGranted,
+                })
+              }
+            >
+              {extGranted ? 'Withdraw Sync Consent' : 'Grant Sync Consent'}
+            </Button>
+          </div>
+
+          <div className="flex flex-col gap-3 rounded-xl border border-blue-200/80 bg-blue-50/50 p-4 dark:border-blue-500/30 dark:bg-blue-500/10 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold">Right to Access Information (Section 11)</p>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                Download a complete JSON archive of your account, roadmaps, sessions, and consent history.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              loading={exporting}
+              onClick={handleExportData}
+            >
+              <Download className="h-4 w-4" />
+              Download My Data
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 2. Right to Nominate (Sec 14) */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <UserPlus className="h-5 w-5 text-violet-600" />
+            <CardTitle>Nominate a Representative (Section 14)</CardTitle>
+          </div>
+          <CardDescription>
+            Designate an individual to exercise your DPDP rights in the event of death or incapacity.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              nomineeMutation.mutate();
+            }}
+            className="grid gap-4 sm:grid-cols-2"
+          >
+            <div>
+              <Label htmlFor="nom-name">Nominee Full Name</Label>
+              <Input
+                id="nom-name"
+                required
+                value={nomineeName}
+                onChange={(e) => setNomineeName(e.target.value)}
+                placeholder="e.g. Aarav Sharma"
+              />
+            </div>
+            <div>
+              <Label htmlFor="nom-rel">Relationship</Label>
+              <Input
+                id="nom-rel"
+                required
+                value={relationship}
+                onChange={(e) => setRelationship(e.target.value)}
+                placeholder="e.g. Spouse, Parent, Sibling"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <Label htmlFor="nom-contact">Contact Reference (Email / Phone / Address)</Label>
+              <Input
+                id="nom-contact"
+                required
+                value={contactInfo}
+                onChange={(e) => setContactInfo(e.target.value)}
+                placeholder="How our Grievance Officer can verify & contact your nominee"
+              />
+            </div>
+            <div className="sm:col-span-2 flex flex-wrap justify-end gap-2">
+              {nomineeQuery.data?.nominee && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => removeNomineeMutation.mutate()}
+                  loading={removeNomineeMutation.isPending}
+                >
+                  Remove Nominee
+                </Button>
+              )}
+              <Button type="submit" variant="primary" loading={nomineeMutation.isPending}>
+                Save Nominee
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      {/* 3. Grievance Redressal (Sec 13 & Rule 9) */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <FileWarning className="h-5 w-5 text-amber-600" />
+            <CardTitle>Grievance Redressal (Section 13 &amp; Rule 9)</CardTitle>
+          </div>
+          <CardDescription>
+            {officer
+              ? `Grievance Officer: ${officer.name} (${officer.email}) • Ack within ${officer.acknowledgementSlaHours}h, resolution within ${officer.resolutionSlaDays} days.`
+              : 'Submit a privacy or data protection grievance directly to our Grievance Officer.'}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              grievanceMutation.mutate();
+            }}
+            className="space-y-4"
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="grv-cat">Category</Label>
+                <Select
+                  id="grv-cat"
+                  value={grievanceCategory}
+                  onChange={(e) => setGrievanceCategory(e.target.value as GrievanceCategory)}
+                >
+                  {GRIEVANCE_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat.replace('_', ' ')}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="grv-subj">Subject</Label>
+                <Input
+                  id="grv-subj"
+                  required
+                  value={grievanceSubject}
+                  onChange={(e) => setGrievanceSubject(e.target.value)}
+                  placeholder="Brief summary of your request or concern"
+                />
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="grv-desc">Details</Label>
+              <textarea
+                id="grv-desc"
+                required
+                rows={3}
+                value={grievanceDescription}
+                onChange={(e) => setGrievanceDescription(e.target.value)}
+                placeholder="Describe your grievance (at least 10 characters)..."
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-navy-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
+            </div>
+            <div className="flex justify-end">
+              <Button type="submit" variant="primary" loading={grievanceMutation.isPending}>
+                Submit Grievance
+              </Button>
+            </div>
+          </form>
+
+          {grievanceQuery.data && grievanceQuery.data.tickets.length > 0 && (
+            <div className="space-y-2 border-t border-slate-200 pt-4 dark:border-slate-700">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Your Grievance Tickets
+              </p>
+              {grievanceQuery.data.tickets.map((t) => (
+                <div
+                  key={t.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs dark:border-slate-700"
+                >
+                  <div>
+                    <span className="font-mono font-semibold text-blue-600">{t.referenceCode}</span>
+                    <span className="mx-2 text-slate-400">•</span>
+                    <span className="font-medium">{t.subject}</span>
+                  </div>
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                    {t.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* 4. Right to Erasure / Delete Account (Sec 12) */}
+      <Card className="border-red-200 dark:border-red-500/30">
+        <CardHeader>
+          <div className="flex items-center gap-2 text-red-600 dark:text-red-400">
+            <Trash2 className="h-5 w-5" />
+            <CardTitle>Right to Erasure — Delete Account (Section 12)</CardTitle>
+          </div>
+          <CardDescription>
+            Permanently erases your account, roadmaps, study logs, AI conversations, and consent records. This action cannot be undone.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              eraseMutation.mutate();
+            }}
+            className="grid gap-4 sm:grid-cols-2"
+          >
+            <div>
+              <Label htmlFor="del-pass">Current Password</Label>
+              <Input
+                id="del-pass"
+                type="password"
+                required
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+              />
+            </div>
+            <div>
+              <Label htmlFor="del-confirm">Type DELETE to confirm</Label>
+              <Input
+                id="del-confirm"
+                required
+                placeholder="DELETE"
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+              />
+            </div>
+            <div className="sm:col-span-2 flex justify-end">
+              <Button
+                type="submit"
+                variant="outline"
+                className="border-red-300 text-red-600 hover:bg-red-50 dark:border-red-500/40 dark:text-red-400 dark:hover:bg-red-950/40"
+                loading={eraseMutation.isPending}
+                disabled={deleteConfirmText !== 'DELETE' || !deletePassword}
+              >
+                <Trash2 className="h-4 w-4" />
+                Permanently Erase My Data
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

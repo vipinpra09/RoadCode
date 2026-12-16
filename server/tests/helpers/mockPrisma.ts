@@ -105,6 +105,9 @@ export function createMockPrisma() {
     chatConversation: [],
     chatMessage: [],
     externalActivityProfile: [],
+    consentRecord: [],
+    dataNominee: [],
+    grievanceTicket: [],
   };
 
   function hydrate(model: string, row: AnyRecord, include?: AnyRecord, select?: AnyRecord): AnyRecord {
@@ -403,6 +406,28 @@ export function createMockPrisma() {
         }
         if (model === 'chatConversation') {
           db.chatMessage = db.chatMessage.filter((m) => m.conversationId !== removed.id);
+        }
+        if (model === 'user') {
+          const uid = removed.id;
+          for (const table of [
+            'session',
+            'recoveryCode',
+            'userPreferences',
+            'roadmap',
+            'topic',
+            'resource',
+            'studySession',
+            'studyPlan',
+            'quiz',
+            'quizAttempt',
+            'chatConversation',
+            'externalActivityProfile',
+            'consentRecord',
+            'dataNominee',
+            'grievanceTicket',
+          ]) {
+            db[table] = db[table].filter((r) => r.userId !== uid);
+          }
         }
         return clone(removed);
       },

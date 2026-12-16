@@ -87,6 +87,9 @@ model User {
   quizAttempts  QuizAttempt[]
   conversations    ChatConversation[]
   externalProfiles ExternalActivityProfile[]
+  consentRecords   ConsentRecord[]
+  dataNominee      DataNominee?
+  grievanceTickets GrievanceTicket[]
 
   @@index([createdAt])
 }
@@ -401,4 +404,52 @@ model ExternalActivityProfile {
 
   @@unique([userId, platform])
   @@index([userId])
+}
+
+model ConsentRecord {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @db.Uuid
+  noticeVersion String   @db.VarChar(32)
+  purpose       String   @db.VarChar(60)
+  granted       Boolean
+  mechanism     String   @db.VarChar(80)
+  ipAddress     String?  @db.VarChar(100)
+  userAgent     String?  @db.VarChar(500)
+  createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, createdAt])
+}
+
+model DataNominee {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @unique @db.Uuid
+  nomineeName  String   @db.VarChar(120)
+  relationship String   @db.VarChar(60)
+  contactInfo  String   @db.VarChar(200)
+  notes        String   @default("")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model GrievanceTicket {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @db.Uuid
+  referenceCode   String    @unique @db.VarChar(40)
+  category        String    @db.VarChar(60)
+  subject         String    @db.VarChar(160)
+  description     String
+  status          String    @default("ACKNOWLEDGED") @db.VarChar(32)
+  acknowledgedAt  DateTime  @default(now())
+  resolutionDueAt DateTime
+  resolvedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }

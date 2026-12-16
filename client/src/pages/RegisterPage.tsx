@@ -41,8 +41,14 @@ export function RegisterPage() {
       username: '',
       password: '',
       confirmPassword: '',
+      consentAccepted: false,
+      aiConsent: false,
+      isAdultConfirmed: false,
     },
   });
+
+  const consentAccepted = watch('consentAccepted');
+  const isAdultConfirmed = watch('isAdultConfirmed');
 
   const passwordVal = watch('password') || '';
   const checks = [
@@ -54,6 +60,14 @@ export function RegisterPage() {
 
   const onSubmit = async (values: RegisterInput) => {
     setServerError(null);
+    if (!values.isAdultConfirmed) {
+      setServerError('Please confirm you are 18+ (or have verifiable parental consent under DPDP Section 9).');
+      return;
+    }
+    if (!values.consentAccepted) {
+      setServerError('Please review the Privacy Notice and check the consent box to create your account.');
+      return;
+    }
     try {
       const data = await apiRequest<{
         user: AuthUser;
@@ -243,11 +257,62 @@ export function RegisterPage() {
                   )}
                 </div>
 
+                {/* DPDP Section 5 Just-in-Time Notice & Section 6/9 Unchecked Affirmative Consents */}
+                <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300">
+                  <p className="font-semibold text-navy-900 dark:text-slate-100">
+                    Privacy Notice (DPDP Act 2023 — Section 5)
+                  </p>
+                  <p className="leading-relaxed">
+                    We collect only your <strong>username</strong>, hashed password, and learning
+                    progress to operate your workspace. You can export or erase all data anytime in
+                    Settings.{' '}
+                    <Link to="/privacy" target="_blank" className="font-semibold text-blue-600 underline">
+                      Read full English / हिन्दी Privacy Notice
+                    </Link>
+                    .
+                  </p>
+
+                  <label className="flex cursor-pointer items-start gap-2 pt-1">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+                      {...register('isAdultConfirmed')}
+                    />
+                    <span>
+                      I confirm I am 18 years or older (Section 9 DPDP Act).
+                    </span>
+                  </label>
+
+                  <label className="flex cursor-pointer items-start gap-2">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+                      {...register('consentAccepted')}
+                    />
+                    <span>
+                      I consent to ZUNO processing my username and learning data for my account.
+                    </span>
+                  </label>
+
+                  <label className="flex cursor-pointer items-start gap-2">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+                      {...register('aiConsent')}
+                    />
+                    <span>
+                      <strong>Optional:</strong> I consent to sending my AI prompts to Google Gemini
+                      (with Indian PII automatically masked). You can toggle this anytime in Settings.
+                    </span>
+                  </label>
+                </div>
+
                 <Button
                   type="submit"
                   variant="gradient"
                   className="w-full"
                   loading={isSubmitting}
+                  disabled={!consentAccepted || !isAdultConfirmed}
                 >
                   <Lock className="h-4 w-4" />
                   Create Account

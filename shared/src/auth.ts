@@ -21,6 +21,9 @@ export const registerSchema = z
     username: usernameSchema,
     password: passwordSchema,
     confirmPassword: z.string(),
+    consentAccepted: z.boolean().optional(),
+    aiConsent: z.boolean().optional(),
+    isAdultConfirmed: z.boolean().optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Passwords do not match',

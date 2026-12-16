@@ -19,6 +19,7 @@ import {
   ServiceUnavailableError,
 } from '../utils/errors.js';
 import { calculateRoadmapProgress } from '../utils/progress.js';
+import { maskIndianPii } from '../utils/piiMasker.js';
 import {
   getAnalyticsActivity,
   getAnalyticsOverview,
@@ -166,6 +167,11 @@ export async function callGemini(opts: {
     activeModel,
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
+  const { maskedText: safeUserPrompt, redactedTypes } = maskIndianPii(opts.userPrompt);
+  if (redactedTypes.length > 0 && env.nodeEnv !== 'test') {
+    logger.info({ redactedTypes }, 'dpdp_pii_masked_before_ai_call');
+  }
+
   const body = {
     systemInstruction: {
       parts: [{ text: opts.systemInstruction }],
@@ -173,7 +179,7 @@ export async function callGemini(opts: {
     contents: [
       {
         role: 'user',
-        parts: [{ text: opts.userPrompt }],
+        parts: [{ text: safeUserPrompt }],
       },
     ],
     generationConfig: {

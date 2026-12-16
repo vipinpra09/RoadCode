@@ -74,6 +74,8 @@ authRouter.post(
         password: req.body.password,
         userAgent: req.get('user-agent'),
         ipAddress: req.ip,
+        consentAccepted: req.body.consentAccepted,
+        aiConsent: req.body.aiConsent,
       });
 
       setAuthCookies(res, result.rawToken, result.csrfToken, result.expiresAt);
