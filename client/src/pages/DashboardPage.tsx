@@ -26,7 +26,10 @@ import {
   YAxis,
 } from 'recharts';
 import { RoadmapCard, type RoadmapListItem } from '../components/roadmaps/RoadmapCard';
-import { ExternalActivityTracker } from '../components/analytics/ExternalActivityTracker';
+import {
+  ExternalActivityTracker,
+  type ExternalActivityProfileDto,
+} from '../components/analytics/ExternalActivityTracker';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { ConfirmDialog } from '../components/ui/dialog';
@@ -121,6 +124,16 @@ export function DashboardPage() {
     queryFn: () => apiRequest<StudyTimeResponse>('/analytics/study-time?range=90d'),
   });
 
+  const externalProfilesQuery = useQuery({
+    queryKey: ['integrations', 'activity'],
+    queryFn: () => apiRequest<ExternalActivityProfileDto[]>('/integrations/activity'),
+  });
+
+  const githubProfile = (externalProfilesQuery.data || []).find(
+    (p) => p.platform === 'GITHUB' && Array.isArray(p.heatmap) && p.heatmap.length > 0,
+  );
+  const githubHeatmapDays = githubProfile ? githubProfile.heatmap.slice(-364) : [];
+
   const deleteMutation = useMutation({
     mutationFn: (id: string) => apiRequest(`/roadmaps/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
@@ -189,8 +202,40 @@ export function DashboardPage() {
   return (
     <div className="space-y-8">
       {/* Welcome Banner */}
-      <div className="relative overflow-hidden flex flex-col justify-between gap-5 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-soft dark:border-slate-800 dark:bg-[#0D1424] sm:flex-row sm:items-center sm:p-8">
-        <div className="pointer-events-none absolute inset-0 zuno-studio-grid opacity-50" />
+      <div className="relative overflow-hidden flex flex-col justify-between gap-5 rounded-3xl border border-[#E4E4E7] bg-white p-6 shadow-soft dark:border-slate-800 dark:bg-[#0D1424] sm:flex-row sm:items-center sm:p-8">
+        {githubHeatmapDays.length > 0 ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden"
+          >
+            <div
+              className="grid h-full w-full grid-flow-col grid-rows-7 gap-1 p-2 opacity-75"
+              style={{ gridAutoColumns: 'minmax(8px, 1fr)' }}
+            >
+              {githubHeatmapDays.map((day, idx) => {
+                const levelClass =
+                  day.level === 4
+                    ? 'bg-emerald-600/65 dark:bg-emerald-500/55'
+                    : day.level === 3
+                      ? 'bg-emerald-500/50 dark:bg-emerald-500/40'
+                      : day.level === 2
+                        ? 'bg-emerald-400/40 dark:bg-emerald-500/30'
+                        : day.level === 1
+                          ? 'bg-emerald-300/35 dark:bg-emerald-500/20'
+                          : 'bg-zinc-200/40 dark:bg-slate-800/50';
+                return (
+                  <div
+                    key={`${day.date}-${idx}`}
+                    className={`rounded-[2px] ${levelClass}`}
+                  />
+                );
+              })}
+            </div>
+            <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/80 to-white/55 dark:from-[#0D1424]/95 dark:via-[#0D1424]/80 dark:to-[#0D1424]/55" />
+          </div>
+        ) : (
+          <div className="pointer-events-none absolute inset-0 zuno-studio-grid opacity-50" />
+        )}
         <div className="relative">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50/80 px-2.5 py-0.5 text-xs font-semibold text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300">
             Personal Learning Workspace
