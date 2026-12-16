@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { PrismaClient } from '@prisma/client';
 import { hashSecretArgon2id } from '../src/utils/crypto.js';
 import { CS_PUBLIC_ROADMAPS } from './cs-roadmaps-data.js';
-import { ROADMAP_SH_OVERRIDES } from './roadmapsh-overrides.js';
+import { CURATED_ROADMAP_OVERRIDES } from './curated-overrides.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
@@ -41,7 +41,7 @@ async function main() {
   let skippedCount = 0;
 
   for (const rm of CS_PUBLIC_ROADMAPS) {
-    const override = ROADMAP_SH_OVERRIDES[rm.title];
+    const override = CURATED_ROADMAP_OVERRIDES[rm.title];
     const sectionsToSeed = override ? override.sections : rm.sections;
 
     const existing = await prisma.roadmap.findFirst({
@@ -189,7 +189,7 @@ async function main() {
 
     if (existing) {
       updatedCount += 1;
-      console.log(`Updated from roadmap.sh: ${rm.title} (${topicRows.length} topics)`);
+      console.log(`Updated curated roadmap: ${rm.title} (${topicRows.length} topics)`);
     } else {
       createdCount += 1;
     }
@@ -199,12 +199,12 @@ async function main() {
     where: {
       userId: curator.id,
       visibility: 'PUBLIC',
-      title: { endsWith: '(roadmap.sh)' },
+      title: { endsWith: '(zuno-legacy)' },
     },
   });
 
   console.log(
-    `CS Public Roadmaps seed complete: ${createdCount} created, ${updatedCount} updated from roadmap.sh, ${skippedCount} unchanged, ${removed.count} extra rows removed (total catalog: ${CS_PUBLIC_ROADMAPS.length}).`,
+    `CS Public Roadmaps seed complete: ${createdCount} created, ${updatedCount} updated, ${skippedCount} unchanged, ${removed.count} extra rows removed (total catalog: ${CS_PUBLIC_ROADMAPS.length}).`,
   );
 }
 

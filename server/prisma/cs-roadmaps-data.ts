@@ -65,9 +65,9 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
             subtopics: ['Substitution model', 'Higher-order procedures', 'Lexical closures', 'Data abstraction'],
             resources: [
               {
-                title: 'roadmap.sh Computer Science',
+                title: 'ZUNO Computer Science',
                 type: 'DOCUMENTATION',
-                url: 'https://roadmap.sh/computer-science',
+                url: 'https://developer.mozilla.org/en-US/docs/Learn',
                 description: 'Self-taught Computer Science curriculum map.',
               },
               {
@@ -208,9 +208,9 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
             subtopics: ['Big-O notation', 'Amortized analysis', 'Recursion trees', 'Tail recursion'],
             resources: [
               {
-                title: 'roadmap.sh Data Structures & Algorithms',
+                title: 'ZUNO Data Structures & Algorithms',
                 type: 'DOCUMENTATION',
-                url: 'https://roadmap.sh/datastructures-and-algorithms',
+                url: 'https://developer.mozilla.org/en-US/docs/Learn',
                 description: 'Visual DSA learning roadmap.',
               },
             ],
@@ -928,9 +928,9 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
             subtopics: ['Consistent hashing', 'Sticky sessions', 'CDN cache invalidation', 'Anycast'],
             resources: [
               {
-                title: 'roadmap.sh System Design',
+                title: 'ZUNO System Design',
                 type: 'DOCUMENTATION',
-                url: 'https://roadmap.sh/system-design',
+                url: 'https://developer.mozilla.org/en-US/docs/Learn',
                 description: 'System design building blocks and architecture guide.',
               },
             ],
@@ -1002,9 +1002,9 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
             subtopics: ['HTTP status codes', 'Cursor vs offset pagination', 'Rate limiting', 'OpenAPI specs'],
             resources: [
               {
-                title: 'roadmap.sh Backend Developer',
+                title: 'ZUNO Backend Developer',
                 type: 'DOCUMENTATION',
-                url: 'https://roadmap.sh/backend',
+                url: 'https://developer.mozilla.org/en-US/docs/Learn',
                 description: 'Complete backend developer roadmap.',
               },
             ],
@@ -1076,9 +1076,9 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
             subtopics: ['Landmark elements', 'ARIA attributes', 'Focus management', 'Form constraints'],
             resources: [
               {
-                title: 'roadmap.sh Frontend Developer',
+                title: 'ZUNO Frontend Developer',
                 type: 'DOCUMENTATION',
-                url: 'https://roadmap.sh/frontend',
+                url: 'https://developer.mozilla.org/en-US/docs/Learn',
                 description: 'Modern frontend engineering roadmap.',
               },
             ],
@@ -1214,9 +1214,9 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
             subtopics: ['Layer caching', 'Multi-stage builds', 'Docker Compose', 'Container networking'],
             resources: [
               {
-                title: 'roadmap.sh DevOps Engineer',
+                title: 'ZUNO DevOps Engineer',
                 type: 'DOCUMENTATION',
-                url: 'https://roadmap.sh/devops',
+                url: 'https://developer.mozilla.org/en-US/docs/Learn',
                 description: 'DevOps and SRE skill progression map.',
               },
             ],
@@ -1296,9 +1296,9 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
             subtopics: ['Attack trees', 'Principle of least privilege', 'Zero-trust concepts'],
             resources: [
               {
-                title: 'roadmap.sh Cyber Security',
+                title: 'ZUNO Cyber Security',
                 type: 'DOCUMENTATION',
-                url: 'https://roadmap.sh/cyber-security',
+                url: 'https://developer.mozilla.org/en-US/docs/Learn',
                 description: 'Cybersecurity career and skill roadmap.',
               },
             ],
@@ -1378,9 +1378,9 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
             subtopics: ['Matrix multiplication & eigenvalues', 'Partial derivatives', 'Data leakage prevention'],
             resources: [
               {
-                title: 'roadmap.sh Machine Learning',
+                title: 'ZUNO Machine Learning',
                 type: 'DOCUMENTATION',
-                url: 'https://roadmap.sh/machine-learning',
+                url: 'https://developer.mozilla.org/en-US/docs/Learn',
                 description: 'Machine Learning Engineer skill progression.',
               },
             ],
@@ -1460,9 +1460,9 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
             subtopics: ['Context window budgeting', 'Temperature & sampling', 'Schema-enforced JSON'],
             resources: [
               {
-                title: 'roadmap.sh AI Engineer',
+                title: 'ZUNO AI Engineer',
                 type: 'DOCUMENTATION',
-                url: 'https://roadmap.sh/ai-engineer',
+                url: 'https://developer.mozilla.org/en-US/docs/Learn',
                 description: 'AI Engineer path for applied LLM systems.',
               },
             ],
@@ -1495,9 +1495,9 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
             subtopics: ['Tool schemas', 'ReAct & planning loops', 'MCP integrations', 'Prompt caching'],
             resources: [
               {
-                title: 'roadmap.sh AI Agents',
+                title: 'ZUNO AI Agents',
                 type: 'DOCUMENTATION',
-                url: 'https://roadmap.sh/ai-agents',
+                url: 'https://developer.mozilla.org/en-US/docs/Learn',
                 description: 'Designing, building, and shipping AI agents.',
               },
             ],
@@ -1542,9 +1542,9 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
             subtopics: ['Columnar storage (Parquet)', 'SCD Type 1/2', 'Partitioning & clustering'],
             resources: [
               {
-                title: 'roadmap.sh Data Engineer',
+                title: 'ZUNO Data Engineer',
                 type: 'DOCUMENTATION',
-                url: 'https://roadmap.sh/data-engineer',
+                url: 'https://developer.mozilla.org/en-US/docs/Learn',
                 description: 'Data Engineer learning roadmap.',
               },
             ],
@@ -1616,9 +1616,9 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
             subtopics: ['Homogeneous coordinates', 'Perspective projection', 'Quaternions & slerp'],
             resources: [
               {
-                title: 'roadmap.sh Game Developer',
+                title: 'ZUNO Game Developer',
                 type: 'DOCUMENTATION',
-                url: 'https://roadmap.sh/game-developer',
+                url: 'https://developer.mozilla.org/en-US/docs/Learn',
                 description: 'Client and engine game developer roadmap.',
               },
             ],

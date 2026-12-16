@@ -386,8 +386,8 @@ export function RoadmapVisualizer({
 }) {
   const [viewMode, setViewMode] = useState<RoadmapViewMode>('graph');
   const [flowchartStyle, setFlowchartStyle] = useState<
-    'roadmapsh' | 'tree' | 'mindmap' | 'flow' | 'custom'
-  >(() => (roadmap.graphData?.nodes?.length ? 'custom' : 'roadmapsh'));
+    'zuno-flow' | 'tree' | 'mindmap' | 'flow' | 'custom'
+  >(() => (roadmap.graphData?.nodes?.length ? 'custom' : 'zuno-flow'));
   const [zoom, setZoom] = useState<number>(1);
   const [showCompleted, setShowCompleted] = useState<boolean>(true);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -1075,8 +1075,8 @@ export function RoadmapVisualizer({
     };
   }, [phaseStatuses, showCompleted, roadmap.title, roadmap.progress]);
 
-  // -1) ROADMAP.SH FLOWCHART STRUCTURE (Central Milestone Spine + Left/Right Topics + Outer Subtopic Leaves)
-  const roadmapShGraph = useMemo(() => {
+  // -1) ZUNO CLASSIC FLOWCHART STRUCTURE
+  const zunoFlowGraph = useMemo(() => {
     const W = 1160;
     const CX = W / 2; // 580
     const ROOT_W = 300;
@@ -1502,8 +1502,8 @@ export function RoadmapVisualizer({
     const activeEdges =
       flowchartStyle === 'custom' && customGraph
         ? customGraph.edges.map((e) => ({ sourceId: e.source, targetId: e.target }))
-        : flowchartStyle === 'roadmapsh'
-          ? roadmapShGraph.edges
+        : flowchartStyle === 'zuno-flow'
+          ? zunoFlowGraph.edges
           : flowchartStyle === 'flow'
             ? horizontalFlowGraph.edges
             : flowchartStyle === 'mindmap'
@@ -1518,7 +1518,7 @@ export function RoadmapVisualizer({
     hoveredId,
     flowchartStyle,
     customGraph,
-    roadmapShGraph.edges,
+    zunoFlowGraph.edges,
     horizontalFlowGraph.edges,
     mindMapGraph.edges,
     orthogonalTreeGraph.edges,
@@ -1565,18 +1565,16 @@ export function RoadmapVisualizer({
                 <button
                   type="button"
                   onClick={() => {
-                    setFlowchartStyle('roadmapsh');
+                    setFlowchartStyle('zuno-flow');
                     setZoom(0.95);
                   }}
                   className={cn(
                     'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
-                    flowchartStyle === 'roadmapsh'
+                    flowchartStyle === 'zuno-flow'
                       ? 'bg-white text-navy-900 shadow-2xs dark:bg-[#0F172A] dark:text-white'
                       : 'text-slate-500 hover:text-navy-900 dark:text-slate-400 dark:hover:text-white',
                   )}
-                >
-                  Roadmap.sh
-                </button>
+                >Zuno Flow</button>
                 <button
                   type="button"
                   onClick={() => {
@@ -1787,7 +1785,7 @@ export function RoadmapVisualizer({
               'h-[72vh] min-h-[620px] w-full rounded-3xl border border-slate-200/90 p-4 sm:p-5 dark:border-slate-800/80 md:overflow-auto select-none fullscreen:h-screen fullscreen:min-h-0 fullscreen:rounded-none',
               flowchartStyle === 'flow'
                 ? 'bg-slate-50/90 dark:bg-[#161412]'
-                : flowchartStyle === 'tree' || flowchartStyle === 'roadmapsh'
+                : flowchartStyle === 'tree' || flowchartStyle === 'zuno-flow'
                   ? 'zuno-dot-canvas'
                   : 'bg-white dark:bg-[#090E1B]',
               isPanning ? 'cursor-grabbing' : 'md:cursor-grab',
@@ -2015,34 +2013,34 @@ export function RoadmapVisualizer({
                   ))}
                 </div>
               </>
-            ) : flowchartStyle === 'roadmapsh' ? (
-              /* ROADMAP.SH VISUAL FLOWCHART STRUCTURE (Generated for custom/AI roadmaps with exact roadmap.sh colors) */
+            ) : flowchartStyle === 'zuno-flow' ? (
+              /* ZUNO CLASSIC VISUAL FLOWCHART STRUCTURE*/
               <>
                 <div className="hidden md:block">
                   <div
                     className="mx-auto origin-top transition-transform duration-150"
                     style={{
-                      width: `${roadmapShGraph.width * zoom}px`,
-                      height: `${roadmapShGraph.height * zoom}px`,
+                      width: `${zunoFlowGraph.width * zoom}px`,
+                      height: `${zunoFlowGraph.height * zoom}px`,
                     }}
                   >
                     <div
                       className="relative"
                       style={{
-                        width: `${roadmapShGraph.width}px`,
-                        height: `${roadmapShGraph.height}px`,
+                        width: `${zunoFlowGraph.width}px`,
+                        height: `${zunoFlowGraph.height}px`,
                         transform: `scale(${zoom})`,
                         transformOrigin: 'top left',
                       }}
                     >
                       <svg
-                        width={roadmapShGraph.width}
-                        height={roadmapShGraph.height}
-                        viewBox={`0 0 ${roadmapShGraph.width} ${roadmapShGraph.height}`}
+                        width={zunoFlowGraph.width}
+                        height={zunoFlowGraph.height}
+                        viewBox={`0 0 ${zunoFlowGraph.width} ${zunoFlowGraph.height}`}
                         className="pointer-events-none absolute inset-0"
                         aria-hidden="true"
                       >
-                        {roadmapShGraph.edges.map((edge) => {
+                        {zunoFlowGraph.edges.map((edge) => {
                           const isIncident =
                             hoveredId !== null &&
                             (edge.sourceId === hoveredId || edge.targetId === hoveredId);
@@ -2091,13 +2089,13 @@ export function RoadmapVisualizer({
                         })}
                       </svg>
 
-                      {/* Root Roadmap Title Box (roadmap.sh top milestone style) */}
+                      {/* Root Roadmap Title Box */}
                       <div
                         style={{
-                          left: `${roadmapShGraph.cx - roadmapShGraph.rootW / 2}px`,
+                          left: `${zunoFlowGraph.cx - zunoFlowGraph.rootW / 2}px`,
                           top: '24px',
-                          width: `${roadmapShGraph.rootW}px`,
-                          height: `${roadmapShGraph.rootH}px`,
+                          width: `${zunoFlowGraph.rootW}px`,
+                          height: `${zunoFlowGraph.rootH}px`,
                         }}
                         className="absolute flex items-center justify-between gap-2 rounded-[5px] border-2 border-[#000000] bg-[#FDFF88] px-4 text-[#000000] shadow-[2px_2px_0_0_#000000] dark:border-amber-300/80 dark:bg-[#FDE047] dark:text-[#0F172A]"
                       >
@@ -2110,7 +2108,7 @@ export function RoadmapVisualizer({
                       </div>
 
                       {/* Phase Milestone Spine Boxes + Left/Right Topic Nodes + Outer Subtopic Leaves */}
-                      {roadmapShGraph.phases.map((phase) => {
+                      {zunoFlowGraph.phases.map((phase) => {
                         const hubId = `rmhub-${phase.meta.section.id}`;
                         const isUpcoming = phase.meta.state === 'upcoming';
                         const isPhaseDone = phase.meta.state === 'completed';
@@ -2150,10 +2148,10 @@ export function RoadmapVisualizer({
                               onMouseEnter={() => setHoveredId(hubId)}
                               onMouseLeave={() => setHoveredId(null)}
                               style={{
-                                left: `${roadmapShGraph.cx - roadmapShGraph.hubW / 2}px`,
+                                left: `${zunoFlowGraph.cx - zunoFlowGraph.hubW / 2}px`,
                                 top: `${phase.hubY}px`,
-                                width: `${roadmapShGraph.hubW}px`,
-                                height: `${roadmapShGraph.hubH}px`,
+                                width: `${zunoFlowGraph.hubW}px`,
+                                height: `${zunoFlowGraph.hubH}px`,
                               }}
                               className={cn(
                                 'absolute flex items-center justify-between gap-2 rounded-[5px] border-2 px-3.5 transition-opacity',
@@ -2211,8 +2209,8 @@ export function RoadmapVisualizer({
                                     style={{
                                       left: `${tp.x}px`,
                                       top: `${tp.y}px`,
-                                      width: `${roadmapShGraph.topicW}px`,
-                                      height: `${roadmapShGraph.topicH}px`,
+                                      width: `${zunoFlowGraph.topicW}px`,
+                                      height: `${zunoFlowGraph.topicH}px`,
                                     }}
                                     className={cn(
                                       'group absolute flex cursor-pointer items-center justify-between gap-2 rounded-[5px] border-2 border-[#000000] px-3 transition-[transform,box-shadow,opacity] duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
@@ -2281,8 +2279,8 @@ export function RoadmapVisualizer({
                                       style={{
                                         left: `${st.x}px`,
                                         top: `${st.y}px`,
-                                        width: `${roadmapShGraph.subW}px`,
-                                        height: `${roadmapShGraph.subH}px`,
+                                        width: `${zunoFlowGraph.subW}px`,
+                                        height: `${zunoFlowGraph.subH}px`,
                                       }}
                                       title={st.title}
                                       className={cn(
@@ -2314,7 +2312,7 @@ export function RoadmapVisualizer({
                   </div>
                 </div>
 
-                {/* Mobile Roadmap.sh Spine */}
+                {/* Mobile Zuno Flow Spine */}
                 <div className="space-y-4 md:hidden">
                   {phaseStatuses.map((phase, sIdx) => (
                     <div key={phase.section.id} className="space-y-2">
