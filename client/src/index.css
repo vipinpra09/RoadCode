@@ -14,12 +14,12 @@
   }
 
   body {
-    @apply bg-[#FAF8F5] text-[#1C1917] font-sans transition-colors duration-200 dark:bg-[#060A14] dark:text-slate-100;
-    -webkit-tap-highlight-color: rgba(194, 65, 12, 0.14);
+    @apply bg-white text-[#09090B] font-sans transition-colors duration-200 dark:bg-[#060A14] dark:text-slate-100;
+    -webkit-tap-highlight-color: rgba(37, 99, 235, 0.14);
   }
 
   h1, h2, h3, h4 {
-    @apply font-display tracking-tight text-[#1C1917] dark:text-slate-100;
+    @apply font-display tracking-tight text-[#09090B] dark:text-slate-100;
     text-wrap: balance;
     scroll-margin-top: 5rem;
   }

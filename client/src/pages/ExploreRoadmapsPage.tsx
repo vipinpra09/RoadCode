@@ -153,9 +153,9 @@ export function ExploreRoadmapsPage() {
       </div>
 
       {/* Search + Category Pill Strip */}
-      <div className="space-y-3 rounded-2xl border border-[#E6E0D6] bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-[#0F172A]">
+      <div className="space-y-3 rounded-2xl border border-[#E4E4E7] bg-[#FAFAFA] p-4 shadow-2xs dark:border-slate-800 dark:bg-[#0F172A]">
         <div className="relative">
-          <Search className="absolute left-3.5 top-3 h-4 w-4 text-stone-400" />
+          <Search className="absolute left-3.5 top-3 h-4 w-4 text-zinc-400" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -230,7 +230,7 @@ export function ExploreRoadmapsPage() {
           {groupedByCategory.map(([cat, catItems]) => (
             <section key={cat} className="space-y-3">
               <div className="flex items-center gap-2">
-                <h3 className="font-display text-lg font-bold text-[#1C1917] dark:text-slate-100">{cat}</h3>
+                <h3 className="font-display text-lg font-bold text-[#09090B] dark:text-slate-100">{cat}</h3>
                 <Badge variant="blue">{catItems.length}</Badge>
               </div>
               <div className="grid gap-6 lg:grid-cols-2">

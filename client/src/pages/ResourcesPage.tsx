@@ -157,8 +157,8 @@ export function ResourcesPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-2xl font-bold text-[#1C1917] dark:text-white">Resource Library</h2>
-          <p className="text-sm text-stone-600 dark:text-slate-400">
+          <h2 className="text-2xl font-bold text-[#09090B] dark:text-white">Resource Library</h2>
+          <p className="text-sm text-zinc-600 dark:text-slate-400">
             Save documentation, courses, videos, repositories, and personal study notes.
           </p>
         </div>
@@ -176,9 +176,9 @@ export function ResourcesPage() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-[#E6E0D6] bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-[#0F172A] sm:flex-row">
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#E4E4E7] bg-[#FAFAFA] p-4 shadow-2xs dark:border-slate-800 dark:bg-[#0F172A] sm:flex-row">
         <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-3 h-4 w-4 text-stone-400" />
+          <Search className="absolute left-3.5 top-3 h-4 w-4 text-zinc-400" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -273,7 +273,7 @@ export function ResourcesPage() {
             return (
               <Card
                 key={item.id}
-                className="flex flex-col border-[#E6E0D6] bg-white dark:border-slate-800 dark:bg-[#0F172A]"
+                className="flex flex-col border-[#E4E4E7] bg-[#FAFAFA] transition-colors hover:bg-white dark:border-slate-800 dark:bg-[#0F172A]"
               >
                 <CardContent className="flex flex-1 flex-col justify-between gap-4 p-5">
                   <div className="space-y-3">
@@ -283,7 +283,7 @@ export function ResourcesPage() {
                     </div>
 
                     <div>
-                      <h3 className="font-bold leading-snug text-[#1C1917] dark:text-slate-100">
+                      <h3 className="font-bold leading-snug text-[#09090B] dark:text-slate-100">
                         {item.title}
                       </h3>
                       {item.roadmap && (
@@ -297,21 +297,21 @@ export function ResourcesPage() {
                     </div>
 
                     {item.description && (
-                      <p className="text-xs leading-relaxed text-stone-600 dark:text-slate-300 line-clamp-3 whitespace-pre-wrap">
+                      <p className="text-xs leading-relaxed text-zinc-600 dark:text-slate-300 line-clamp-3 whitespace-pre-wrap">
                         {item.description}
                       </p>
                     )}
 
                     {item.notes && (
-                      <div className="rounded-lg border border-[#EAE4DA] bg-[#FAF8F5] p-2.5 dark:border-slate-800 dark:bg-slate-800/80">
-                        <p className="text-xs leading-relaxed text-stone-600 dark:text-slate-300 line-clamp-3 whitespace-pre-wrap">
+                      <div className="rounded-lg border border-[#E4E4E7] bg-white p-2.5 dark:border-slate-800 dark:bg-slate-800/80">
+                        <p className="text-xs leading-relaxed text-zinc-600 dark:text-slate-300 line-clamp-3 whitespace-pre-wrap">
                           {item.notes}
                         </p>
                       </div>
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between border-t border-[#EAE4DA] pt-3 dark:border-slate-800">
+                  <div className="flex items-center justify-between border-t border-[#E4E4E7] pt-3 dark:border-slate-800">
                     {safeUrl ? (
                       <a
                         href={safeUrl}
