@@ -1,25 +1,40 @@
 import { useQuery } from '@tanstack/react-query';
 import type { AnalyticsRange } from '@zuno/shared';
-import { Flame, Target, TrendingUp } from 'lucide-react';
-import { useState } from 'react';
-import { ExternalActivityTracker } from '../components/analytics/ExternalActivityTracker';
 import {
-  Area,
-  AreaChart,
+  CheckCircle2,
+  Clock,
+  Download,
+  Flame,
+  HelpCircle,
+  Lightbulb,
+  Rocket,
+  Sparkles,
+  Target,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
   Bar,
   BarChart,
   CartesianGrid,
+  PolarAngleAxis,
+  PolarGrid,
+  PolarRadiusAxis,
+  Radar,
+  RadarChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
+import { ExternalActivityTracker } from '../components/analytics/ExternalActivityTracker';
 import { Badge } from '../components/ui/badge';
+import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
-import { Progress } from '../components/ui/progress';
+import { Select } from '../components/ui/input';
 import { Skeleton } from '../components/ui/skeleton';
 import { apiRequest } from '../lib/api';
-import { cn, formatMinutes } from '../lib/utils';
+import { formatMinutes } from '../lib/utils';
 
 export function AnalyticsPage() {
   const [range, setRange] = useState<AnalyticsRange>('30d');
@@ -37,6 +52,7 @@ export function AnalyticsPage() {
         totalTopics: number;
         completedTopics: number;
         totalLearningHours: number;
+        totalSessions: number;
         currentStreakDays: number;
         longestStreakDays: number;
         quizAveragePercentage: number | null;
@@ -98,136 +114,276 @@ export function AnalyticsPage() {
         totalMinutes: number;
         weekly: Array<{ week: string; hours: number; minutes: number }>;
         monthly: Array<{ month: string; hours: number; minutes: number }>;
+        byCategory?: Array<{ category: string; minutes: number; hours: number }>;
         byTopic?: Array<{ topicId: string | null; title: string; minutes: number; hours: number }>;
       }>(`/analytics/study-time?range=${range}&tz=${tzParam}`),
   });
 
   const overview = overviewQuery.data;
   const activity = activityQuery.data;
+  const roadmaps = roadmapsQuery.data || [];
+
+  // Daily chart data (last 14 days of the selected window for crisp bars)
+  const dailyChartData = useMemo(() => {
+    const days = activity?.daily || [];
+    return days.slice(-14).map((d) => ({
+      label: d.date.slice(5),
+      hours: Number((d.studyMinutes / 60).toFixed(2)),
+      topics: d.topicsCompleted,
+    }));
+  }, [activity?.daily]);
+
+  // Skill Mastery Radar data grouped by roadmap category
+  const radarData = useMemo(() => {
+    const byCat = new Map<string, { completed: number; total: number }>();
+    for (const rm of roadmaps) {
+      const curr = byCat.get(rm.category) || { completed: 0, total: 0 };
+      curr.completed += rm.progress.completedTopics;
+      curr.total += rm.progress.totalTopics;
+      byCat.set(rm.category, curr);
+    }
+    return Array.from(byCat.entries())
+      .slice(0, 6)
+      .map(([category, stats]) => ({
+        subject: category.length > 16 ? `${category.slice(0, 14)}…` : category,
+        fullCategory: category,
+        mastery: stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0,
+      }));
+  }, [roadmaps]);
+
+  // Mini 14-day streak grid
+  const miniStreakCells = useMemo(() => {
+    const cells = activity?.heatmap || [];
+    return cells.slice(-14);
+  }, [activity?.heatmap]);
+
+  const topTopic = studyTimeQuery.data?.byTopic?.[0];
+  const overallPct = overview?.overallPercentage ?? 0;
+  const ringCircumference = 2 * Math.PI * 16;
+  const ringDashOffset = ringCircumference * (1 - overallPct / 100);
 
   const heatmapColors = [
-    'bg-slate-100',
-    'bg-blue-200',
-    'bg-blue-400',
-    'bg-blue-600',
-    'bg-violet-600',
+    'bg-slate-100 dark:bg-slate-800',
+    'bg-blue-200 dark:bg-blue-900/70',
+    'bg-blue-400 dark:bg-blue-700',
+    'bg-blue-600 dark:bg-blue-500',
+    'bg-violet-600 dark:bg-violet-500',
   ];
+
+  const handleExportSummary = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      range,
+      timeZone,
+      overview,
+      roadmaps,
+      studyTime: studyTimeQuery.data,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `zuno-analytics-${range}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="space-y-6">
+      {/* Header Bar */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-2xl font-bold text-navy-900">Progress Analytics</h2>
-          <p className="text-sm text-slate-500">
-            Real learning telemetry calculated from your topics, sessions, and quizzes.
+          <h2 className="text-2xl font-bold tracking-tight text-navy-900 dark:text-white">
+            Progress Analytics &amp; Insights
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Track your learning journey, streak consistency, and topic mastery across all roadmaps
           </p>
         </div>
 
-        <div className="flex rounded-xl border border-slate-200 bg-white p-1">
-          {(['7d', '30d', '90d', 'all'] as AnalyticsRange[]).map((r) => (
-            <button
-              key={r}
-              type="button"
-              onClick={() => setRange(r)}
-              className={cn(
-                'rounded-lg px-3 py-1.5 text-xs font-semibold transition',
-                range === r
-                  ? 'bg-blue-600 text-white'
-                  : 'text-slate-600 hover:text-navy-900',
-              )}
-            >
-              {r === 'all' ? 'All time' : `Last ${r.replace('d', ' days')}`}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300">
+            <Flame className="h-3.5 w-3.5 text-orange-500" />
+            <span>{overview?.currentStreakDays ?? 0}-Day Streak</span>
+          </div>
+
+          <Select
+            value={range}
+            onChange={(e) => setRange(e.target.value as AnalyticsRange)}
+            aria-label="Analytics date range"
+            className="h-9 w-40 rounded-xl text-xs font-semibold"
+          >
+            <option value="7d">Last 7 Days</option>
+            <option value="30d">Last 30 Days</option>
+            <option value="90d">Last 90 Days</option>
+            <option value="all">All Time</option>
+          </Select>
+
+          <Button variant="outline" size="sm" onClick={handleExportSummary} className="rounded-xl">
+            <Download className="h-3.5 w-3.5" />
+            Export
+          </Button>
         </div>
       </div>
 
-      {/* Top Metrics */}
+      {/* Top 4 KPI Summary Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
+        {/* Card 1: Total Study Time + Sparkline */}
+        <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
           <CardContent className="p-5">
-            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-              <span>Overall Progress</span>
-              <Target className="h-4 w-4 text-blue-600" />
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <span>Total Study Time</span>
+              <Clock className="h-4 w-4 text-indigo-500" />
             </div>
-            <p className="mt-2 font-display text-3xl font-extrabold text-navy-900">
-              {overview?.overallPercentage ?? 0}%
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              {overview?.completedTopics ?? 0} of {overview?.totalTopics ?? 0} topics
-            </p>
+            <div className="mt-2 flex items-end justify-between gap-2">
+              <div>
+                <p className="font-display text-2xl font-extrabold text-navy-900 dark:text-white">
+                  {formatMinutes(studyTimeQuery.data?.totalMinutes ?? 0)}
+                </p>
+                <p className="mt-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  {overview?.totalLearningHours ?? 0}h all-time logged
+                </p>
+              </div>
+              <svg viewBox="0 0 80 32" className="h-8 w-20 shrink-0" fill="none" aria-hidden="true">
+                <path
+                  d="M2 26 C 14 24, 18 14, 30 18 C 42 22, 48 8, 60 12 C 68 15, 72 6, 78 5"
+                  stroke="#4F46E5"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
+                <circle cx="78" cy="5" r="3" fill="#2563EB" />
+              </svg>
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
+        {/* Card 2: Topics Completed + Ring */}
+        <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
           <CardContent className="p-5">
-            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-              <span>Study Consistency</span>
-              <TrendingUp className="h-4 w-4 text-emerald-600" />
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <span>Topics Completed</span>
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
             </div>
-            <p className="mt-2 font-display text-3xl font-extrabold text-navy-900">
-              {activity?.consistencyPercentage ?? 0}%
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              {activity?.activeDays ?? 0} active days in window
-            </p>
+            <div className="mt-2 flex items-end justify-between gap-2">
+              <div>
+                <p className="font-display text-2xl font-extrabold text-navy-900 dark:text-white">
+                  {overview?.completedTopics ?? 0} / {overview?.totalTopics ?? 0}
+                </p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  {overallPct}% total progress
+                </p>
+              </div>
+              <svg viewBox="0 0 40 40" className="h-10 w-10 shrink-0 -rotate-90" aria-hidden="true">
+                <circle
+                  cx="20"
+                  cy="20"
+                  r="16"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                  fill="none"
+                  className="text-slate-200 dark:text-slate-700"
+                />
+                <circle
+                  cx="20"
+                  cy="20"
+                  r="16"
+                  stroke="#4F46E5"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                  fill="none"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={ringDashOffset}
+                />
+              </svg>
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
+        {/* Card 3: Study Streak + Mini Grid */}
+        <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
           <CardContent className="p-5">
-            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-              <span>Learning Streak</span>
-              <Flame className="h-4 w-4 text-orange-600" />
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <span>Study Streak</span>
+              <Flame className="h-4 w-4 text-orange-500" />
             </div>
-            <p className="mt-2 font-display text-3xl font-extrabold text-navy-900">
-              {overview?.currentStreakDays ?? 0} days
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              Longest: {overview?.longestStreakDays ?? 0} days
-            </p>
+            <div className="mt-2 flex items-end justify-between gap-2">
+              <div>
+                <p className="font-display text-2xl font-extrabold text-navy-900 dark:text-white">
+                  {overview?.currentStreakDays ?? 0} Days
+                </p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  Best: {overview?.longestStreakDays ?? 0} days · {activity?.consistencyPercentage ?? 0}%
+                </p>
+              </div>
+              <div className="grid grid-cols-7 gap-1 shrink-0" aria-hidden="true">
+                {Array.from({ length: 14 }).map((_, idx) => {
+                  const cell = miniStreakCells[idx];
+                  const lvl = cell?.level ?? 0;
+                  return (
+                    <span
+                      key={idx}
+                      className={`h-2.5 w-2.5 rounded-[3px] ${heatmapColors[lvl] || heatmapColors[0]}`}
+                    />
+                  );
+                })}
+              </div>
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
+        {/* Card 4: Quiz Average Score */}
+        <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
           <CardContent className="p-5">
-            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-              <span>Study Time in Range</span>
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <span>Quiz Average Score</span>
+              <HelpCircle className="h-4 w-4 text-amber-500" />
             </div>
-            <p className="mt-2 font-display text-3xl font-extrabold text-navy-900">
-              {formatMinutes(studyTimeQuery.data?.totalMinutes ?? 0)}
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              {overview?.quizAveragePercentage !== null &&
-              overview?.quizAveragePercentage !== undefined
-                ? `Avg Quiz: ${overview.quizAveragePercentage}%`
-                : `Total all-time: ${overview?.totalLearningHours ?? 0}h`}
-            </p>
+            <div className="mt-2 flex items-end justify-between gap-2">
+              <div>
+                <p className="font-display text-2xl font-extrabold text-navy-900 dark:text-white">
+                  {overview?.quizAveragePercentage !== null &&
+                  overview?.quizAveragePercentage !== undefined
+                    ? `${overview.quizAveragePercentage}%`
+                    : '—'}
+                </p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  {overview?.totalSessions ?? 0} study sessions logged
+                </p>
+              </div>
+              <Link to="/ai?tab=quiz">
+                <span className="inline-flex items-center rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300">
+                  Practice Quiz
+                </span>
+              </Link>
+            </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Charts */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
+      {/* Main Charts Row: Daily Study Hours (2/3) + Skill Mastery Radar Chart (1/3) */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2 border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
           <CardHeader>
-            <CardTitle>Weekly Study Hours</CardTitle>
-            <CardDescription>Hours logged per week</CardDescription>
+            <CardTitle>Learning Time &amp; Consistency (Daily Study Hours)</CardTitle>
+            <CardDescription>
+              Hours studied and topics completed over the most recent 14 days in window
+            </CardDescription>
           </CardHeader>
           <CardContent className="h-72">
-            {studyTimeQuery.isLoading ? (
+            {activityQuery.isLoading ? (
               <Skeleton className="h-full w-full" />
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={studyTimeQuery.data?.weekly || []}>
+                <BarChart data={dailyChartData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                  <XAxis dataKey="week" tick={{ fontSize: 11, fill: '#64748B' }} />
+                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#64748B' }} />
                   <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
                   <Tooltip />
+                  <Bar dataKey="hours" name="Study Hours" fill="#2563EB" radius={[6, 6, 0, 0]} />
                   <Bar
-                    dataKey="hours"
-                    name="Study Hours"
-                    fill="#2563EB"
+                    dataKey="topics"
+                    name="Topics Completed"
+                    fill="#7C3AED"
                     radius={[6, 6, 0, 0]}
                   />
                 </BarChart>
@@ -236,50 +392,151 @@ export function AnalyticsPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
           <CardHeader>
-            <CardTitle>Topic Completion Trend</CardTitle>
-            <CardDescription>Topics completed per day</CardDescription>
+            <CardTitle>Skill Mastery Radar Chart</CardTitle>
+            <CardDescription>Completion % across your roadmap categories</CardDescription>
           </CardHeader>
           <CardContent className="h-72">
-            {activityQuery.isLoading ? (
+            {roadmapsQuery.isLoading ? (
               <Skeleton className="h-full w-full" />
+            ) : radarData.length < 3 ? (
+              <div className="flex h-full flex-col items-center justify-center text-center">
+                <Target className="h-8 w-8 text-blue-500/70" />
+                <p className="mt-2 text-sm font-semibold text-navy-900 dark:text-white">
+                  {radarData.length === 0
+                    ? 'No roadmaps tracked yet'
+                    : `${radarData.map((r) => `${r.fullCategory}: ${r.mastery}%`).join(' · ')}`}
+                </p>
+                <p className="mt-1 max-w-xs text-xs text-slate-500 dark:text-slate-400">
+                  Add roadmaps across 3+ categories to visualize your multi-domain mastery radar.
+                </p>
+              </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart
-                  data={(activity?.daily || []).map((d) => ({
-                    date: d.date.slice(5),
-                    completed: d.topicsCompleted,
-                    minutes: d.studyMinutes,
-                  }))}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#64748B' }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} />
-                  <Tooltip />
-                  <Area
-                    type="monotone"
-                    dataKey="completed"
-                    name="Completed Topics"
-                    stroke="#7C3AED"
-                    fill="#EDE9FE"
+                <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarData}>
+                  <PolarGrid stroke="#CBD5E1" />
+                  <PolarAngleAxis dataKey="subject" tick={{ fontSize: 11, fill: '#475569' }} />
+                  <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
+                  <Radar
+                    name="Mastery %"
+                    dataKey="mastery"
+                    stroke="#2563EB"
+                    fill="#3B82F6"
+                    fillOpacity={0.28}
                     strokeWidth={2}
                   />
-                </AreaChart>
+                  <Tooltip />
+                </RadarChart>
               </ResponsiveContainer>
             )}
           </CardContent>
         </Card>
       </div>
 
-      {/* Activity Heatmap */}
-      <Card>
+      {/* Bottom Insights Row: Roadmap Milestones Tracker + AI Performance Insights */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+          <CardHeader>
+            <CardTitle>Roadmap Milestones Tracker</CardTitle>
+            <CardDescription>Progress and logged study time across your roadmaps</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {roadmaps.length === 0 ? (
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                No roadmaps yet. Create or clone a roadmap to track milestones.
+              </p>
+            ) : (
+              roadmaps.map((rm) => (
+                <div key={rm.id} className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <span className="truncate font-semibold text-navy-900 dark:text-white">
+                      {rm.title}
+                    </span>
+                    <span className="shrink-0 font-bold tabular-nums text-slate-700 dark:text-slate-200">
+                      {rm.progress.percentage}%
+                    </span>
+                  </div>
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-blue-600 via-indigo-500 to-violet-600 transition-all duration-300"
+                      style={{ width: `${Math.min(100, Math.max(0, rm.progress.percentage))}%` }}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                    <span>{rm.category}</span>
+                    <span>
+                      {rm.progress.completedTopics}/{rm.progress.totalTopics} topics ·{' '}
+                      {formatMinutes(rm.progress.totalActualMinutes)} logged
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
+            <div>
+              <CardTitle>AI Performance Insights</CardTitle>
+              <CardDescription>Real-time pace &amp; focus recommendations</CardDescription>
+            </div>
+            <Link to="/ai?tab=analysis">
+              <Button variant="outline" size="sm" className="rounded-xl">
+                <Sparkles className="h-3.5 w-3.5 text-blue-600" />
+                Deep Analysis
+              </Button>
+            </Link>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex items-start gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-sm dark:border-slate-800 dark:bg-slate-900/60">
+              <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+              <p className="text-slate-700 dark:text-slate-200">
+                {overview?.goalPrediction?.remainingEstimatedMinutes === 0
+                  ? 'All active roadmap topics are completed! Consider exploring a new track or generating an advanced quiz.'
+                  : overview?.goalPrediction?.estimatedDaysToGoal !== null &&
+                      overview?.goalPrediction?.estimatedDaysToGoal !== undefined
+                    ? `At your 7-day pace (${formatMinutes(overview.productivity?.avgDailyMinutesLast7d ?? 0)}/day), you are ~${overview.goalPrediction.estimatedDaysToGoal} days from completing all remaining topics (${formatMinutes(overview.goalPrediction.remainingEstimatedMinutes)} left).`
+                    : `${formatMinutes(overview?.goalPrediction?.remainingEstimatedMinutes ?? 0)} of roadmap work remaining — log a study session to unlock goal completion projections.`}
+              </p>
+            </div>
+
+            <div className="flex items-start gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-sm dark:border-slate-800 dark:bg-slate-900/60">
+              <Rocket className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+              <p className="text-slate-700 dark:text-slate-200">
+                {topTopic
+                  ? `Top focus area: "${topTopic.title}" with ${formatMinutes(topTopic.minutes)} studied in this window (avg session: ${formatMinutes(overview?.productivity?.avgSessionMinutes ?? 0)}).`
+                  : `Average session length: ${formatMinutes(overview?.productivity?.avgSessionMinutes ?? 0)}. Start a timed session in Study Planner to track topic-level focus.`}
+              </p>
+            </div>
+
+            <div className="flex items-start gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-sm dark:border-slate-800 dark:bg-slate-900/60">
+              <Target className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+              <p className="text-slate-700 dark:text-slate-200">
+                Consistency score is{' '}
+                <strong className="font-semibold text-navy-900 dark:text-white">
+                  {activity?.consistencyPercentage ?? 0}%
+                </strong>{' '}
+                ({activity?.activeDays ?? 0} active days in window).{' '}
+                {overview?.quizAveragePercentage !== null &&
+                overview?.quizAveragePercentage !== undefined
+                  ? `Quiz average is ${overview.quizAveragePercentage}%.`
+                  : 'Run an AI Quiz to benchmark your conceptual retention.'}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Full Activity Heatmap */}
+      <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <CardTitle>Learning Activity Heatmap</CardTitle>
               <CardDescription>
-                Daily intensity combining study session minutes and topic completions
+                Daily intensity combining study session minutes and topic completions ({timeZone})
               </CardDescription>
             </div>
             <div className="flex items-center gap-1.5 text-xs text-slate-500">
@@ -312,96 +569,6 @@ export function AnalyticsPage() {
 
       {/* GitHub & LeetCode External Contribution Heatmaps */}
       <ExternalActivityTracker />
-
-      {/* Productivity & Time Spent Per Topic */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Productivity &amp; Goal Prediction</CardTitle>
-            <CardDescription>
-              Pace calculated in your local timezone ({timeZone})
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <p className="text-xs font-medium text-slate-500">Avg Session Length</p>
-              <p className="mt-1 font-display text-2xl font-bold text-navy-900">
-                {formatMinutes(overview?.productivity?.avgSessionMinutes ?? 0)}
-              </p>
-            </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <p className="text-xs font-medium text-slate-500">7-Day Daily Pace</p>
-              <p className="mt-1 font-display text-2xl font-bold text-navy-900">
-                {formatMinutes(overview?.productivity?.avgDailyMinutesLast7d ?? 0)}/day
-              </p>
-            </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:col-span-2">
-              <p className="text-xs font-medium text-slate-500">Estimated Goal Completion</p>
-              <p className="mt-1 text-sm font-semibold text-navy-900">
-                {overview?.goalPrediction?.remainingEstimatedMinutes === 0
-                  ? 'All active roadmap topics completed!'
-                  : overview?.goalPrediction?.estimatedDaysToGoal !== null &&
-                      overview?.goalPrediction?.estimatedDaysToGoal !== undefined
-                    ? `~${overview.goalPrediction.estimatedDaysToGoal} days remaining (${formatMinutes(overview.goalPrediction.remainingEstimatedMinutes)} left at your 7-day pace)`
-                    : `${formatMinutes(overview?.goalPrediction?.remainingEstimatedMinutes ?? 0)} remaining — log a session to project completion`}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Time Spent Per Topic</CardTitle>
-            <CardDescription>Top studied topics in selected range</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {(studyTimeQuery.data?.byTopic || []).length === 0 ? (
-              <p className="text-sm text-slate-500">
-                No topic-level study sessions recorded in this range yet.
-              </p>
-            ) : (
-              studyTimeQuery.data?.byTopic?.slice(0, 6).map((item, idx) => (
-                <div
-                  key={`${item.topicId || 'gen'}-${idx}`}
-                  className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 text-sm"
-                >
-                  <span className="truncate font-medium text-navy-900">{item.title}</span>
-                  <Badge variant="blue">{formatMinutes(item.minutes)}</Badge>
-                </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Roadmap-wise Progress */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Roadmap-Wise Progress</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {(roadmapsQuery.data || []).length === 0 ? (
-            <p className="text-sm text-slate-500">No roadmaps yet.</p>
-          ) : (
-            roadmapsQuery.data?.map((rm) => (
-              <div key={rm.id} className="space-y-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-navy-900">{rm.title}</span>
-                    <Badge variant="slate">{rm.category}</Badge>
-                  </div>
-                  <span className="text-xs font-semibold text-slate-600">
-                    {rm.progress.completedTopics}/{rm.progress.totalTopics} topics (
-                    {rm.progress.percentage}%) ·{' '}
-                    {formatMinutes(rm.progress.totalActualMinutes)} logged
-                  </span>
-                </div>
-                <Progress value={rm.progress.percentage} />
-              </div>
-            ))
-          )}
-        </CardContent>
-      </Card>
     </div>
   );
 }
