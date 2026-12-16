@@ -1,17 +1,21 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
+  ArrowUpRight,
   Calendar,
   CheckCircle2,
   Clock,
+  Eye,
+  Music,
   Pause,
   Play,
   Plus,
   RotateCcw,
   Square,
+  Timer,
   XCircle,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import type { RoadmapListItem } from '../components/roadmaps/RoadmapCard';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
@@ -21,7 +25,7 @@ import { Input, Label, Select, Textarea } from '../components/ui/input';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
-import { formatMinutes } from '../lib/utils';
+import { cn, formatMinutes } from '../lib/utils';
 import type { RoadmapFull } from './RoadmapDetailPage';
 
 interface StudySessionRecord {
@@ -72,6 +76,57 @@ export function StudyPlannerPage() {
   const [pomodoroMode, setPomodoroMode] = useState(false);
   const [pomodoroNotifiedCycle, setPomodoroNotifiedCycle] = useState(0);
   const [focusMode, setFocusMode] = useState(false);
+  const [trackerTab, setTrackerTab] = useState<'timer' | 'manual'>('timer');
+  const [ambientOn, setAmbientOn] = useState(false);
+  const audioCtxRef = useRef<{ ctx: AudioContext; gain: GainNode } | null>(null);
+
+  useEffect(() => {
+    if (!ambientOn) {
+      if (audioCtxRef.current) {
+        audioCtxRef.current.ctx.close().catch(() => {});
+        audioCtxRef.current = null;
+      }
+      return;
+    }
+    try {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const ctx = new AudioCtx();
+      const bufferSize = ctx.sampleRate * 2;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const output = buffer.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        output[i] = (lastOut + 0.02 * white) / 1.02;
+        lastOut = output[i];
+        output[i] *= 2.5;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      noise.loop = true;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 380;
+
+      const gain = ctx.createGain();
+      gain.gain.value = 0.08;
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      noise.start();
+      audioCtxRef.current = { ctx, gain };
+    } catch {
+      setAmbientOn(false);
+    }
+    return () => {
+      if (audioCtxRef.current) {
+        audioCtxRef.current.ctx.close().catch(() => {});
+        audioCtxRef.current = null;
+      }
+    };
+  }, [ambientOn]);
 
   // New study plan modal
   const [planModalOpen, setPlanModalOpen] = useState(false);
@@ -369,12 +424,33 @@ export function StudyPlannerPage() {
     elapsedSeconds % 60,
   ).padStart(2, '0')}`;
 
+  const todayKey = new Date().toLocaleDateString('en-CA');
+  const { todayMinutes, weeklyMinutes } = useMemo(() => {
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+    const sevenKey = sevenDaysAgo.toLocaleDateString('en-CA');
+    let today = 0;
+    let weekly = 0;
+    for (const s of sessionsQuery.data || []) {
+      if (!s.completed) continue;
+      const key = new Date(s.startedAt).toLocaleDateString('en-CA');
+      if (key === todayKey) today += s.durationMinutes || 0;
+      if (key >= sevenKey) weekly += s.durationMinutes || 0;
+    }
+    return { todayMinutes: today, weeklyMinutes: weekly };
+  }, [sessionsQuery.data, todayKey]);
+
+  const weeklyGoalMinutes = 1500; // 25h target
+  const weeklyPct = Math.min(100, Math.round((weeklyMinutes / weeklyGoalMinutes) * 100));
+  const ringCirc = 2 * Math.PI * 14;
+  const ringOffset = ringCirc * (1 - weeklyPct / 100);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-2xl font-bold text-navy-900">Study Planner &amp; Timer</h2>
-          <p className="text-sm text-slate-500">
+          <h2 className="text-2xl font-bold text-navy-900 dark:text-white">Study Planner &amp; Timer</h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             Run live study sessions, manage daily study plans, and handle missed items.
           </p>
         </div>
@@ -384,16 +460,50 @@ export function StudyPlannerPage() {
         </Button>
       </div>
 
-      {/* Live Study Timer + Quick Log */}
+      {/* Live Study Timer + Quick Summary & Recent Sessions */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className={focusMode ? 'lg:col-span-3 ring-2 ring-blue-500/30' : 'lg:col-span-2'}>
-          <CardHeader>
+        <Card
+          className={cn(
+            'border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]',
+            focusMode ? 'lg:col-span-3 ring-2 ring-blue-500/30' : 'lg:col-span-2',
+          )}
+        >
+          <CardHeader className="pb-2">
             <CardTitle>Study Session Tracker</CardTitle>
             <CardDescription>
               Start a live study timer or log completed study hours directly to a topic.
             </CardDescription>
+
+            {/* Tab Underline Switcher */}
+            <div className="mt-3 grid grid-cols-2 border-b border-slate-200 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => setTrackerTab('timer')}
+                className={cn(
+                  'border-b-2 pb-2.5 text-center text-sm font-semibold transition',
+                  trackerTab === 'timer'
+                    ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400'
+                    : 'border-transparent text-slate-500 hover:text-navy-900 dark:text-slate-400',
+                )}
+              >
+                Live Timer
+              </button>
+              <button
+                type="button"
+                onClick={() => setTrackerTab('manual')}
+                className={cn(
+                  'border-b-2 pb-2.5 text-center text-sm font-semibold transition',
+                  trackerTab === 'manual'
+                    ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400'
+                    : 'border-transparent text-slate-500 hover:text-navy-900 dark:text-slate-400',
+                )}
+              >
+                Log Past Session
+              </button>
+            </div>
           </CardHeader>
-          <CardContent className="space-y-4">
+
+          <CardContent className="space-y-5 pt-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label htmlFor="sp-rm">Roadmap</Label>
@@ -441,117 +551,138 @@ export function StudyPlannerPage() {
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-              <div>
+            {trackerTab === 'timer' ? (
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-slate-50/70 px-4 py-6 text-center dark:border-slate-800 dark:bg-slate-900/50">
                 <div className="flex items-center gap-2">
-                  <p className="text-xs font-medium text-slate-500">
-                    {pomodoroMode ? 'Pomodoro Timer (25m Focus)' : 'Live Timer'}
-                  </p>
+                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    {pomodoroMode ? 'Pomodoro Timer (25m Focus)' : 'Live Study Clock'}
+                  </span>
                   {activeSessionId && (
                     <Badge variant={timerPaused ? 'slate' : 'blue'}>
                       {timerPaused ? 'Paused' : 'Running'}
                     </Badge>
                   )}
                 </div>
-                <p className="font-mono text-3xl font-bold text-navy-900">
+
+                <p className="mt-2 font-mono text-5xl font-extrabold tracking-wider text-navy-900 dark:text-white">
                   {formattedClock}
                 </p>
+
                 {pomodoroMode && (
-                  <p className="mt-0.5 text-[11px] text-slate-500">
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     Next break reminder in{' '}
                     {formatMinutes(Math.max(1, 25 - (Math.floor(elapsedSeconds / 60) % 25)))}
                   </p>
                 )}
-              </div>
 
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={pomodoroMode ? 'primary' : 'outline'}
-                  onClick={() => setPomodoroMode((v) => !v)}
-                >
-                  Pomodoro {pomodoroMode ? 'On' : 'Off'}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={focusMode ? 'primary' : 'outline'}
-                  onClick={() => setFocusMode((v) => !v)}
-                >
-                  Focus Mode
-                </Button>
-                {!activeSessionId ? (
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
                   <Button
-                    variant="gradient"
-                    loading={startLiveMutation.isPending}
-                    disabled={startLiveMutation.isPending || activeSessionQuery.isLoading}
-                    onClick={() => startLiveMutation.mutate()}
+                    type="button"
+                    size="sm"
+                    variant={pomodoroMode ? 'primary' : 'outline'}
+                    onClick={() => setPomodoroMode((v) => !v)}
+                    className="rounded-xl"
                   >
-                    <Play className="h-4 w-4" />
-                    Start Live Session
+                    <Timer className="h-3.5 w-3.5" />
+                    Pomodoro: {pomodoroMode ? 'On' : 'Off'}
                   </Button>
-                ) : (
-                  <>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={focusMode ? 'primary' : 'outline'}
+                    onClick={() => setFocusMode((v) => !v)}
+                    className="rounded-xl"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    Focus Mode
+                  </Button>
+                  {!activeSessionId ? (
                     <Button
-                      variant="outline"
-                      loading={pauseResumeMutation.isPending}
-                      disabled={pauseResumeMutation.isPending}
-                      onClick={() =>
-                        pauseResumeMutation.mutate(timerPaused ? 'resume' : 'pause')
-                      }
+                      variant="gradient"
+                      loading={startLiveMutation.isPending}
+                      disabled={startLiveMutation.isPending || activeSessionQuery.isLoading}
+                      onClick={() => startLiveMutation.mutate()}
+                      className="rounded-xl"
                     >
-                      {timerPaused ? (
-                        <>
-                          <Play className="h-4 w-4" />
-                          Resume
-                        </>
-                      ) : (
-                        <>
-                          <Pause className="h-4 w-4" />
-                          Pause
-                        </>
-                      )}
+                      <Play className="h-4 w-4" />
+                      Start Live Session
                     </Button>
-                    <Button
-                      variant="primary"
-                      loading={finishLiveMutation.isPending}
-                      disabled={finishLiveMutation.isPending}
-                      onClick={() => finishLiveMutation.mutate(false)}
-                    >
-                      <Square className="h-4 w-4" />
-                      Finish &amp; Save
-                    </Button>
-                    {selectedTopicId && (
+                  ) : (
+                    <>
                       <Button
-                        variant="gradient"
+                        variant="outline"
+                        loading={pauseResumeMutation.isPending}
+                        disabled={pauseResumeMutation.isPending}
+                        onClick={() =>
+                          pauseResumeMutation.mutate(timerPaused ? 'resume' : 'pause')
+                        }
+                        className="rounded-xl"
+                      >
+                        {timerPaused ? (
+                          <>
+                            <Play className="h-4 w-4" />
+                            Resume
+                          </>
+                        ) : (
+                          <>
+                            <Pause className="h-4 w-4" />
+                            Pause
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        variant="primary"
                         loading={finishLiveMutation.isPending}
                         disabled={finishLiveMutation.isPending}
-                        onClick={() => finishLiveMutation.mutate(true)}
+                        onClick={() => finishLiveMutation.mutate(false)}
+                        className="rounded-xl"
                       >
-                        <CheckCircle2 className="h-4 w-4" />
-                        Finish &amp; Complete Topic
+                        <Square className="h-4 w-4" />
+                        Finish &amp; Save
                       </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      loading={discardLiveMutation.isPending}
-                      disabled={discardLiveMutation.isPending}
-                      onClick={() => discardLiveMutation.mutate()}
-                    >
-                      <XCircle className="h-4 w-4 text-slate-500" />
-                      Discard
-                    </Button>
-                  </>
-                )}
-              </div>
-            </div>
+                      {selectedTopicId && (
+                        <Button
+                          variant="gradient"
+                          loading={finishLiveMutation.isPending}
+                          disabled={finishLiveMutation.isPending}
+                          onClick={() => finishLiveMutation.mutate(true)}
+                          className="rounded-xl"
+                        >
+                          <CheckCircle2 className="h-4 w-4" />
+                          Finish &amp; Complete Topic
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        loading={discardLiveMutation.isPending}
+                        disabled={discardLiveMutation.isPending}
+                        onClick={() => discardLiveMutation.mutate()}
+                      >
+                        <XCircle className="h-4 w-4 text-slate-500" />
+                        Discard
+                      </Button>
+                    </>
+                  )}
+                </div>
 
-            {!activeSessionId && (
-              <div className="flex flex-wrap items-end gap-3 border-t border-slate-100 pt-4">
-                <div className="w-40">
-                  <Label htmlFor="sp-manual">Log Past Session (mins)</Label>
+                <div className="mt-3">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={ambientOn ? 'primary' : 'outline'}
+                    onClick={() => setAmbientOn((v) => !v)}
+                    className="rounded-xl text-xs"
+                  >
+                    <Music className="h-3.5 w-3.5" />
+                    Ambient Sounds ({ambientOn ? 'Soft Rain On' : 'Off'})
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-slate-900/50">
+                <div className="w-48">
+                  <Label htmlFor="sp-manual">Duration (minutes)</Label>
                   <Input
                     id="sp-manual"
                     type="number"
@@ -562,9 +693,10 @@ export function StudyPlannerPage() {
                   />
                 </div>
                 <Button
-                  variant="outline"
+                  variant="gradient"
                   loading={logManualMutation.isPending}
                   onClick={() => logManualMutation.mutate()}
+                  className="rounded-xl"
                 >
                   <Clock className="h-4 w-4" />
                   Log Completed Session
@@ -574,43 +706,124 @@ export function StudyPlannerPage() {
           </CardContent>
         </Card>
 
-        {/* Recent Sessions */}
+        {/* Right Column: Today/Weekly Summary + Recent Study Sessions */}
         {!focusMode && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Recent Study Sessions</CardTitle>
-            <CardDescription>Real logged study history</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2.5 max-h-[420px] overflow-y-auto">
-            {(sessionsQuery.data || []).length === 0 ? (
-              <p className="text-sm text-slate-500">
-                No study sessions recorded yet. Start your first timer or log a session!
-              </p>
-            ) : (
-              sessionsQuery.data?.map((s) => (
-                <div
-                  key={s.id}
-                  className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-xs"
-                >
-                  <div className="flex items-center justify-between font-semibold text-navy-900">
-                    <span className="truncate">
-                      {s.topic?.title || s.roadmap?.title || 'General Study'}
-                    </span>
-                    <Badge variant={s.completed ? 'green' : 'blue'}>
-                      {s.completed ? formatMinutes(s.durationMinutes) : 'Active'}
-                    </Badge>
+          <div className="space-y-5">
+            {/* Compact Today & Weekly Goal Card */}
+            <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+              <CardContent className="grid grid-cols-2 gap-3 p-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
+                    <CheckCircle2 className="h-4 w-4" />
                   </div>
-                  <p className="mt-1 text-slate-500">
-                    {new Date(s.startedAt).toLocaleString()}
-                  </p>
-                  {s.notes && (
-                    <p className="mt-1.5 text-slate-700 line-clamp-2">{s.notes}</p>
-                  )}
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      Total Today:
+                    </p>
+                    <p className="truncate font-display text-base font-bold text-navy-900 dark:text-white">
+                      {formatMinutes(todayMinutes)}
+                    </p>
+                  </div>
                 </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
+
+                <div className="flex items-center gap-2.5">
+                  <svg viewBox="0 0 36 36" className="h-9 w-9 shrink-0 -rotate-90" aria-hidden="true">
+                    <circle
+                      cx="18"
+                      cy="18"
+                      r="14"
+                      stroke="currentColor"
+                      strokeWidth="3.5"
+                      fill="none"
+                      className="text-slate-200 dark:text-slate-700"
+                    />
+                    <circle
+                      cx="18"
+                      cy="18"
+                      r="14"
+                      stroke="#4F46E5"
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                      fill="none"
+                      strokeDasharray={ringCirc}
+                      strokeDashoffset={ringOffset}
+                    />
+                  </svg>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      Weekly Goal:
+                    </p>
+                    <p className="truncate font-display text-sm font-bold text-navy-900 dark:text-white">
+                      {formatMinutes(weeklyMinutes)} / 25h
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Recent Study Sessions */}
+            <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="text-base">Recent Study Sessions</CardTitle>
+                    <CardDescription>Real logged study history</CardDescription>
+                  </div>
+                  <Link
+                    to="/analytics"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                  >
+                    View All
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </CardHeader>
+              <CardContent className="max-h-[380px] space-y-2.5 overflow-y-auto">
+                {(sessionsQuery.data || []).length === 0 ? (
+                  <p className="text-sm text-slate-500">
+                    No study sessions recorded yet. Start your first timer or log a session!
+                  </p>
+                ) : (
+                  sessionsQuery.data?.map((s) => (
+                    <div
+                      key={s.id}
+                      className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-xs dark:border-slate-800 dark:bg-slate-900/50"
+                    >
+                      <div className="flex items-center justify-between gap-2 font-semibold text-navy-900 dark:text-white">
+                        <span className="truncate">
+                          {s.topic?.title || s.roadmap?.title || 'General Study'}
+                        </span>
+                        <Badge variant={s.completed ? 'green' : 'blue'}>
+                          {s.completed ? formatMinutes(s.durationMinutes) : 'Active'}
+                        </Badge>
+                      </div>
+                      <p className="mt-1 text-slate-500 dark:text-slate-400">
+                        {new Date(s.startedAt).toLocaleString()}
+                      </p>
+                      {s.notes && (
+                        <p className="mt-1.5 text-slate-700 dark:text-slate-300 line-clamp-2">
+                          {s.notes}
+                        </p>
+                      )}
+                      {s.roadmap?.id && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedRoadmapId(s.roadmap!.id);
+                            setSelectedTopicId(s.topic?.id || '');
+                            toast({ title: `Loaded "${s.roadmap!.title}" into tracker` });
+                          }}
+                          className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                        >
+                          Quick reopen
+                        </button>
+                      )}
+                    </div>
+                  ))
+                )}
+              </CardContent>
+            </Card>
+          </div>
         )}
       </div>
 
