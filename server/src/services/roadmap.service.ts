@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import type {
   CreateRoadmapFromGraphInput,
   CreateRoadmapInput,
@@ -291,60 +292,110 @@ export async function clonePublicRoadmap(roadmapId: string, userId: string) {
 
   await assertRoadmapLimitNotReached(userId);
 
-  const cloned = await prisma.$transaction(async (tx) => {
-    const newRoadmap = await tx.roadmap.create({
-      data: {
-        userId,
-        title: `${source.title} (Copy)`,
-        description: source.description,
-        category: source.category,
-        difficulty: source.difficulty,
-        targetDurationDays: source.targetDurationDays,
-        dailyStudyMinutes: source.dailyStudyMinutes,
-        visibility: 'PRIVATE',
-        status: 'ACTIVE',
-      },
-    });
-
-    for (const sec of source.sections) {
-      const newSec = await tx.section.create({
+  const cloned = await prisma.$transaction(
+    async (tx) => {
+      const newRoadmap = await tx.roadmap.create({
         data: {
+          userId,
+          title: `${source.title} (Copy)`,
+          description: source.description,
+          category: source.category,
+          difficulty: source.difficulty,
+          targetDurationDays: source.targetDurationDays,
+          dailyStudyMinutes: source.dailyStudyMinutes,
+          visibility: 'PRIVATE',
+          status: 'ACTIVE',
+        },
+      });
+
+      const canBatch =
+        typeof tx.section.createMany === 'function' &&
+        typeof tx.topic.createMany === 'function';
+
+      if (canBatch) {
+        const sectionRows = source.sections.map((sec) => ({
+          id: crypto.randomUUID(),
           roadmapId: newRoadmap.id,
           title: sec.title,
           description: sec.description,
           phaseLabel: sec.phaseLabel,
           orderIndex: sec.orderIndex,
-        },
-      });
+        }));
 
-      for (const top of sec.topics) {
-        await tx.topic.create({
-          data: {
-            sectionId: newSec.id,
+        const topicRows = source.sections.flatMap((sec, sIdx) => {
+          const newSectionId = sectionRows[sIdx].id;
+          return sec.topics.map((top) => ({
+            id: crypto.randomUUID(),
+            sectionId: newSectionId,
             roadmapId: newRoadmap.id,
             userId,
             title: top.title,
             description: top.description,
-            learningObjectives: top.learningObjectives ?? [],
-            subtopics: Array.isArray(top.subtopics)
+            learningObjectives: (top.learningObjectives ?? []) as Prisma.InputJsonValue,
+            subtopics: (Array.isArray(top.subtopics)
               ? (top.subtopics as Array<{ id: string; title: string; completed: boolean }>).map(
                   (st) => ({ ...st, completed: false }),
                 )
-              : [],
-            prerequisites: top.prerequisites ?? [],
+              : []) as Prisma.InputJsonValue,
+            prerequisites: (top.prerequisites ?? []) as Prisma.InputJsonValue,
             difficulty: top.difficulty,
             priority: top.priority,
             estimatedMinutes: top.estimatedMinutes,
             actualMinutes: 0,
-            status: 'NOT_STARTED',
+            status: 'NOT_STARTED' as const,
             orderIndex: top.orderIndex,
-          },
+          }));
         });
-      }
-    }
 
-    return newRoadmap;
-  });
+        if (sectionRows.length > 0) {
+          await tx.section.createMany({ data: sectionRows });
+        }
+        if (topicRows.length > 0) {
+          await tx.topic.createMany({ data: topicRows });
+        }
+      } else {
+        for (const sec of source.sections) {
+          const newSec = await tx.section.create({
+            data: {
+              roadmapId: newRoadmap.id,
+              title: sec.title,
+              description: sec.description,
+              phaseLabel: sec.phaseLabel,
+              orderIndex: sec.orderIndex,
+            },
+          });
+
+          for (const top of sec.topics) {
+            await tx.topic.create({
+              data: {
+                sectionId: newSec.id,
+                roadmapId: newRoadmap.id,
+                userId,
+                title: top.title,
+                description: top.description,
+                learningObjectives: top.learningObjectives ?? [],
+                subtopics: Array.isArray(top.subtopics)
+                  ? (top.subtopics as Array<{ id: string; title: string; completed: boolean }>).map(
+                      (st) => ({ ...st, completed: false }),
+                    )
+                  : [],
+                prerequisites: top.prerequisites ?? [],
+                difficulty: top.difficulty,
+                priority: top.priority,
+                estimatedMinutes: top.estimatedMinutes,
+                actualMinutes: 0,
+                status: 'NOT_STARTED',
+                orderIndex: top.orderIndex,
+              },
+            });
+          }
+        }
+      }
+
+      return newRoadmap;
+    },
+    { timeout: 60000, maxWait: 15000 },
+  );
 
   return getRoadmapById(cloned.id, userId);
 }

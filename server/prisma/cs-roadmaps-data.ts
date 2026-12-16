@@ -1,4 +1,5 @@
 import type { Difficulty, Priority, ResourceType } from '@prisma/client';
+import { DSA_CURRICULUM_SECTIONS } from './dsa-curriculum-data.js';
 
 export interface SeedResource {
   title: string;
@@ -33,6 +34,8 @@ export interface SeedRoadmap {
   difficulty: Difficulty;
   targetDurationDays: number;
   dailyStudyMinutes: number;
+  legacyTitles?: string[];
+  syncExisting?: boolean;
   sections: SeedSection[];
 }
 
@@ -184,130 +187,16 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
   },
 
   {
-    title: 'Data Structures & Algorithms Mastery',
+    title: 'Data Structures & Algorithms — Complete Mastery Roadmap',
     description:
-      'Step-by-step roadmap to master algorithmic problem solving, core data structures, dynamic programming, and technical interview patterns.',
+      'A comprehensive, structured DSA learning journey covering programming fundamentals, algorithm analysis, essential data structures, advanced algorithms, problem-solving patterns, dynamic programming, LeetCode practice, and coding interview preparation. Designed to take learners from beginner level to advanced coding interview proficiency through conceptual learning and systematic practice.',
     category: 'Algorithms & Theory',
-    difficulty: 'INTERMEDIATE',
-    targetDurationDays: 90,
+    difficulty: 'BEGINNER',
+    targetDurationDays: 240,
     dailyStudyMinutes: 90,
-    sections: [
-      {
-        phaseLabel: 'Phase 1',
-        title: 'Linear Structures & Core Techniques',
-        description: 'Build speed and accuracy on arrays, strings, linked lists, stacks, and queues.',
-        topics: [
-          {
-            title: 'Asymptotic Analysis & Recursion',
-            description: 'Time/space tradeoffs, recurrence relations, and Master Theorem.',
-            difficulty: 'BEGINNER',
-            priority: 'CRITICAL',
-            estimatedMinutes: 120,
-            prerequisites: [],
-            learningObjectives: ['Analyze nested loops and recursive call trees accurately'],
-            subtopics: ['Big-O notation', 'Amortized analysis', 'Recursion trees', 'Tail recursion'],
-            resources: [
-              {
-                title: 'ZUNO Data Structures & Algorithms',
-                type: 'DOCUMENTATION',
-                url: 'https://developer.mozilla.org/en-US/docs/Learn',
-                description: 'Visual DSA learning roadmap.',
-              },
-            ],
-          },
-          {
-            title: 'Two Pointers, Sliding Window & Hashing',
-            description: 'Solve array, substring, and frequency-counting problems in linear time.',
-            difficulty: 'BEGINNER',
-            priority: 'CRITICAL',
-            estimatedMinutes: 180,
-            prerequisites: ['Asymptotic Analysis & Recursion'],
-            learningObjectives: ['Convert O(n^2) brute force scans into O(n) sliding windows'],
-            subtopics: ['Fixed & variable sliding window', 'Fast & slow pointers', 'Prefix sums', 'Hash map collisions'],
-          },
-          {
-            title: 'Stacks, Monotonic Queues & Linked Lists',
-            description: 'Master pointer manipulation, LRU caches, and monotonic stack patterns.',
-            difficulty: 'INTERMEDIATE',
-            priority: 'HIGH',
-            estimatedMinutes: 180,
-            prerequisites: ['Two Pointers, Sliding Window & Hashing'],
-            learningObjectives: ['Design an O(1) LRU Cache using doubly linked list + hash map'],
-            subtopics: ['Linked list reversal', 'Cycle detection', 'Monotonic stack', 'Deque sliding maximum'],
-          },
-        ],
-      },
-      {
-        phaseLabel: 'Phase 2',
-        title: 'Trees, Heaps & Graphs',
-        description: 'Hierarchical and relational problem solving across trees, tries, and weighted graphs.',
-        topics: [
-          {
-            title: 'Binary Trees, BSTs & Tries',
-            description: 'DFS traversals, BFS level-order, lowest common ancestor, and prefix trees.',
-            difficulty: 'INTERMEDIATE',
-            priority: 'CRITICAL',
-            estimatedMinutes: 240,
-            prerequisites: ['Stacks, Monotonic Queues & Linked Lists'],
-            learningObjectives: ['Solve tree recursion problems bottom-up and top-down'],
-            subtopics: ['Pre/In/Post-order traversal', 'BST validation', 'Balanced trees', 'Trie autocomplete'],
-          },
-          {
-            title: 'Heaps, Priority Queues & Two Heaps',
-            description: 'Top-K elements, merge K sorted lists, and streaming medians.',
-            difficulty: 'INTERMEDIATE',
-            priority: 'HIGH',
-            estimatedMinutes: 150,
-            prerequisites: ['Binary Trees, BSTs & Tries'],
-            learningObjectives: ['Analyze heapify O(n) vs repeated push O(n log n)'],
-            subtopics: ['Binary heap array layout', 'Top-K pattern', 'Two-heaps median', 'Interval scheduling'],
-          },
-          {
-            title: 'Graph Traversal, Topological Sort & Shortest Paths',
-            description: 'Adjacency representations, Union-Find, Kahn algorithm, Dijkstra, and Bellman-Ford.',
-            difficulty: 'ADVANCED',
-            priority: 'CRITICAL',
-            estimatedMinutes: 300,
-            prerequisites: ['Heaps, Priority Queues & Two Heaps'],
-            learningObjectives: [
-              'Detect cycles in directed and undirected graphs',
-              'Compute shortest paths with Dijkstra and MSTs with Kruskal',
-            ],
-            subtopics: ['BFS/DFS on grids', 'Disjoint Set Union (DSU)', 'Topological sort', 'Dijkstra & A*'],
-          },
-        ],
-      },
-      {
-        phaseLabel: 'Phase 3',
-        title: 'Backtracking, Greedy & Dynamic Programming',
-        description: 'Tackle optimization and combinatorial search problems systematically.',
-        topics: [
-          {
-            title: 'Backtracking & Branch-and-Bound',
-            description: 'Permutations, subsets, N-Queens, and pruning invalid search branches.',
-            difficulty: 'INTERMEDIATE',
-            priority: 'HIGH',
-            estimatedMinutes: 180,
-            prerequisites: ['Asymptotic Analysis & Recursion'],
-            learningObjectives: ['Model decision trees and prune search states cleanly'],
-            subtopics: ['Subsets & combinations', 'Constraint satisfaction', 'Word search', 'State restoration'],
-          },
-          {
-            title: '1D & 2D Dynamic Programming',
-            description: 'Memoization, bottom-up tabulation, knapsack, LCS, and state compression.',
-            difficulty: 'ADVANCED',
-            priority: 'CRITICAL',
-            estimatedMinutes: 360,
-            prerequisites: ['Backtracking & Branch-and-Bound'],
-            learningObjectives: [
-              'Identify optimal substructure and overlapping subproblems',
-              'Convert top-down memoization to space-optimized tabulation',
-            ],
-            subtopics: ['Fibonacci & House Robber', '0/1 & Unbounded Knapsack', 'LCS & Edit Distance', 'DP on intervals/trees'],
-          },
-        ],
-      },
-    ],
+    legacyTitles: ['Data Structures & Algorithms Mastery'],
+    syncExisting: true,
+    sections: DSA_CURRICULUM_SECTIONS,
   },
 
   {

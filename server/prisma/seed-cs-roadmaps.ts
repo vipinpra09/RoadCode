@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import dotenv from 'dotenv';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { hashSecretArgon2id } from '../src/utils/crypto.js';
 import { CS_PUBLIC_ROADMAPS } from './cs-roadmaps-data.js';
 import { CURATED_ROADMAP_OVERRIDES } from './curated-overrides.js';
@@ -24,7 +24,7 @@ async function main() {
       data: {
         username: curatorUsername,
         usernameLower: curatorUsername,
-        passwordHash: hashSecretArgon2id(randomPass),
+        passwordHash: await hashSecretArgon2id(randomPass),
         preferences: {
           create: {
             dailyGoalMinutes: 90,
@@ -43,17 +43,23 @@ async function main() {
   for (const rm of CS_PUBLIC_ROADMAPS) {
     const override = CURATED_ROADMAP_OVERRIDES[rm.title];
     const sectionsToSeed = override ? override.sections : rm.sections;
+    const candidateTitles = [rm.title, ...(rm.legacyTitles ?? [])];
 
     const existing = await prisma.roadmap.findFirst({
       where: {
         userId: curator.id,
-        title: rm.title,
+        title: { in: candidateTitles },
         visibility: 'PUBLIC',
       },
-      select: { id: true },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, title: true },
     });
 
-    if (existing && !override) {
+    const shouldSyncExisting = Boolean(
+      existing && (override || rm.syncExisting || existing.title !== rm.title),
+    );
+
+    if (existing && !shouldSyncExisting) {
       skippedCount += 1;
       continue;
     }
@@ -155,7 +161,16 @@ async function main() {
           await tx.section.deleteMany({ where: { roadmapId } });
           await tx.roadmap.update({
             where: { id: roadmapId },
-            data: { graphData: null as unknown as undefined },
+            data: {
+              title: rm.title,
+              description: rm.description,
+              category: rm.category,
+              difficulty: rm.difficulty,
+              targetDurationDays: rm.targetDurationDays,
+              dailyStudyMinutes: rm.dailyStudyMinutes,
+              status: 'ACTIVE',
+              graphData: Prisma.DbNull,
+            },
           });
         } else {
           await tx.roadmap.create({
