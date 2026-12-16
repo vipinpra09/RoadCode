@@ -15,7 +15,7 @@ import { NotFoundError, UnauthorizedError } from '../utils/errors.js';
 export const GRIEVANCE_OFFICER = {
   name: 'Vipin (Data Protection & Grievance Officer)',
   email: 'privacy@zuno.app',
-  address: 'ZUNO Learning OS, Bengaluru, Karnataka, India',
+  address: 'ZUNO — Your True Study Companion, Bengaluru, Karnataka, India',
   acknowledgementSlaHours: 24,
   resolutionSlaDays: 7,
 };

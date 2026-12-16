@@ -33,8 +33,8 @@ export function ZunoLogo({
           <span className="font-display text-lg font-extrabold tracking-tight text-[#09090B] dark:text-white">
             ZUNO
           </span>
-          <span className="text-[10px] font-semibold tracking-wider text-zinc-500 dark:text-slate-400">
-            LEARNING OS
+          <span className="text-[9px] font-semibold tracking-wide text-zinc-500 dark:text-slate-400 whitespace-nowrap">
+            Your True Study Companion
           </span>
         </div>
       )}

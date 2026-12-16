@@ -149,7 +149,7 @@ export function SettingsPage() {
             <CardTitle>Appearance Theme</CardTitle>
           </div>
           <CardDescription>
-            Switch between crisp Day Mode and the dark Learning OS Night Mode.
+            Switch between crisp Day Mode and the dark Your True Study Companion Night Mode.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -189,7 +189,7 @@ export function SettingsPage() {
               <div>
                 <p className="text-sm font-bold">Night Mode</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Deep slate Learning OS dark theme
+                  Deep slate Your True Study Companion dark theme
                 </p>
               </div>
             </button>

@@ -105,7 +105,7 @@ export function PrivacyPolicyPage() {
           </CardHeader>
           <CardContent className="space-y-2 text-sm text-slate-700 dark:text-slate-300">
             <p>
-              <strong>{lang === 'en' ? 'Data Fiduciary:' : 'डेटा न्यासी:'}</strong> ZUNO Learning OS
+              <strong>{lang === 'en' ? 'Data Fiduciary:' : 'डेटा न्यासी:'}</strong> ZUNO — Your True Study Companion
             </p>
             <p>
               <strong>{lang === 'en' ? 'Grievance Officer / DPO:' : 'शिकायत अधिकारी:'}</strong> Vipin —{' '}
