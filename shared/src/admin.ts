@@ -133,6 +133,12 @@ export const adminAiApplyRoadmapEditSchema = z.object({
   proposedRoadmap: generatedRoadmapSchema,
 });
 
+export const updateAdminRoadmapSchema = z.object({
+  roadmap: generatedRoadmapSchema,
+  visibility: z.enum(['PUBLIC', 'PRIVATE']).optional(),
+  isFeatured: z.boolean().optional(),
+});
+
 export const updateAdminPrivacyRequestSchema = z.object({
   status: z.enum(['ACKNOWLEDGED', 'IN_REVIEW', 'RESOLVED', 'CLOSED']),
   resolutionNotes: z.string().trim().max(2000).optional(),

@@ -593,4 +593,143 @@ describe('Admin Dashboard RBAC, Management, Moderation, Analytics & Audit Logs',
       envObj.geminiApiKey = prevKey;
     }
   });
+
+  it('allows admin to manually edit any public roadmap with phases and topics', async () => {
+    const admin = await registerRegularUser('admin_manual_edit');
+    await mockPrisma.user.update({ where: { id: admin.userId }, data: { role: 'ADMIN' } });
+    const learner = await registerRegularUser('learner_manual_edit');
+
+    const createRes = await request(app)
+      .post('/api/v1/admin/roadmaps')
+      .set('Cookie', admin.cookies)
+      .set('X-CSRF-Token', admin.csrf)
+      .send({
+        title: 'Original Public Roadmap',
+        description: 'Initial description',
+        category: 'Systems',
+        difficulty: 'BEGINNER',
+        visibility: 'PUBLIC',
+        isFeatured: false,
+        sections: [
+          {
+            title: 'Phase One',
+            phaseLabel: 'Phase 1',
+            topics: [{ title: 'Intro Topic', estimatedMinutes: 45 }],
+          },
+        ],
+      });
+    expect(createRes.status).toBe(201);
+    const roadmapId = createRes.body.data.id;
+
+    // Non-admin cannot manually edit via admin endpoint
+    const forbiddenRes = await request(app)
+      .put(`/api/v1/admin/roadmaps/${roadmapId}`)
+      .set('Cookie', learner.cookies)
+      .set('X-CSRF-Token', learner.csrf)
+      .send({
+        roadmap: {
+          title: 'Hacked Title',
+          description: '',
+          category: 'Systems',
+          difficulty: 'BEGINNER',
+          targetDurationDays: 30,
+          dailyStudyMinutes: 60,
+          sections: [
+            {
+              title: 'Phase One',
+              phaseLabel: 'Phase 1',
+              description: '',
+              topics: [
+                {
+                  title: 'Intro Topic',
+                  description: '',
+                  difficulty: 'BEGINNER',
+                  priority: 'MEDIUM',
+                  estimatedMinutes: 45,
+                  prerequisites: [],
+                  learningObjectives: [],
+                  subtopics: [],
+                  recommendedResources: [],
+                },
+              ],
+            },
+          ],
+        },
+      });
+    expect(forbiddenRes.status).toBe(403);
+
+    // Admin manually edits title, difficulty, visibility, featured, and phases/topics
+    const updateRes = await request(app)
+      .put(`/api/v1/admin/roadmaps/${roadmapId}`)
+      .set('Cookie', admin.cookies)
+      .set('X-CSRF-Token', admin.csrf)
+      .send({
+        visibility: 'PUBLIC',
+        isFeatured: true,
+        roadmap: {
+          title: 'Updated Public Roadmap',
+          description: 'Updated description',
+          category: 'Distributed Systems',
+          difficulty: 'INTERMEDIATE',
+          targetDurationDays: 90,
+          dailyStudyMinutes: 90,
+          sections: [
+            {
+              title: 'Phase One Updated',
+              phaseLabel: 'Phase 1',
+              description: '',
+              topics: [
+                {
+                  title: 'Intro Topic',
+                  description: 'Enriched topic description',
+                  difficulty: 'INTERMEDIATE',
+                  priority: 'HIGH',
+                  estimatedMinutes: 60,
+                  prerequisites: [],
+                  learningObjectives: ['Understand basics'],
+                  subtopics: ['Subtopic A'],
+                  recommendedResources: [],
+                },
+              ],
+            },
+            {
+              title: 'Phase Two',
+              phaseLabel: 'Phase 2',
+              description: '',
+              topics: [
+                {
+                  title: 'Consensus Algorithms',
+                  description: 'Raft and Paxos',
+                  difficulty: 'ADVANCED',
+                  priority: 'CRITICAL',
+                  estimatedMinutes: 120,
+                  prerequisites: ['Intro Topic'],
+                  learningObjectives: [],
+                  subtopics: [],
+                  recommendedResources: [],
+                },
+              ],
+            },
+          ],
+        },
+      });
+
+    expect(updateRes.status).toBe(200);
+    expect(updateRes.body.data.title).toBe('Updated Public Roadmap');
+    expect(updateRes.body.data.difficulty).toBe('INTERMEDIATE');
+    expect(updateRes.body.data.isFeatured).toBe(true);
+
+    const detailRes = await request(app)
+      .get(`/api/v1/admin/roadmaps/${roadmapId}`)
+      .set('Cookie', admin.cookies);
+    expect(detailRes.status).toBe(200);
+    expect(detailRes.body.data.sections).toHaveLength(2);
+    expect(detailRes.body.data.sections[1].topics[0].title).toBe('Consensus Algorithms');
+
+    const auditRes = await request(app)
+      .get('/api/v1/admin/audit-logs')
+      .set('Cookie', admin.cookies);
+    const actions = auditRes.body.data.items.map((i: { action: string }) => i.action);
+    expect(actions).toContain('ROADMAP_MANUALLY_EDITED');
+  });
 });

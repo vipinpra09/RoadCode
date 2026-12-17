@@ -6,6 +6,7 @@ import {
   Globe,
   Lock,
   Archive,
+  Pencil,
   Plus,
   Search,
   Sparkles,
@@ -112,6 +113,13 @@ export function AdminRoadmapsPage() {
     rationale: string[];
     proposedRoadmap: GeneratedRoadmap;
   } | null>(null);
+
+  // Edit Public Roadmap Manually state
+  const [manualEditTarget, setManualEditTarget] = useState<AdminRoadmapRow | null>(null);
+  const [manualEditDraft, setManualEditDraft] = useState<GeneratedRoadmap | null>(null);
+  const [manualEditVisibility, setManualEditVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC');
+  const [manualEditFeatured, setManualEditFeatured] = useState(false);
+  const [manualEditLoading, setManualEditLoading] = useState(false);
 
   const query = useQuery({
     queryKey: ['admin', 'roadmaps', search, visibility, moderationStatus, page],
@@ -284,6 +292,147 @@ export function AdminRoadmapsPage() {
     },
     onError: (err) =>
       toast({ variant: 'error', title: 'AI edit failed', description: err.message }),
+  });
+
+  const openManualEditor = async (rm: AdminRoadmapRow) => {
+    setManualEditTarget(rm);
+    setManualEditDraft(null);
+    setManualEditVisibility(rm.visibility);
+    setManualEditFeatured(rm.isFeatured);
+    setManualEditLoading(true);
+    try {
+      const detail = await apiRequest<{
+        id: string;
+        title: string;
+        description: string;
+        category: string;
+        difficulty: Difficulty;
+        targetDurationDays?: number | null;
+        dailyStudyMinutes?: number | null;
+        visibility: 'PUBLIC' | 'PRIVATE';
+        isFeatured: boolean;
+        sections: Array<{
+          title: string;
+          phaseLabel: string;
+          description: string;
+          topics: Array<{
+            title: string;
+            description: string;
+            difficulty: Difficulty;
+            priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+            estimatedMinutes: number;
+            prerequisites: string[];
+            learningObjectives: string[];
+            subtopics: Array<{ title?: string } | string>;
+          }>;
+        }>;
+      }>(`/admin/roadmaps/${rm.id}`);
+
+      setManualEditVisibility(detail.visibility);
+      setManualEditFeatured(detail.isFeatured);
+      setManualEditDraft({
+        title: detail.title,
+        description: detail.description || '',
+        category: detail.category,
+        difficulty: detail.difficulty,
+        targetDurationDays: detail.targetDurationDays ?? 60,
+        dailyStudyMinutes: detail.dailyStudyMinutes ?? 90,
+        sections:
+          detail.sections.length > 0
+            ? detail.sections.map((sec, sIdx) => ({
+                title: sec.title,
+                phaseLabel: sec.phaseLabel || `Phase ${sIdx + 1}`,
+                description: sec.description || '',
+                topics:
+                  sec.topics.length > 0
+                    ? sec.topics.map((top) => ({
+                        title: top.title,
+                        description: top.description || '',
+                        difficulty: top.difficulty || detail.difficulty,
+                        priority: top.priority || 'MEDIUM',
+                        estimatedMinutes: Math.max(10, top.estimatedMinutes || 60),
+                        prerequisites: Array.isArray(top.prerequisites) ? top.prerequisites : [],
+                        learningObjectives: Array.isArray(top.learningObjectives)
+                          ? top.learningObjectives
+                          : [],
+                        subtopics: Array.isArray(top.subtopics)
+                          ? top.subtopics
+                              .map((st) => (typeof st === 'string' ? st : st.title || ''))
+                              .filter(Boolean)
+                          : [],
+                        recommendedResources: [],
+                      }))
+                    : [
+                        {
+                          title: 'New Topic',
+                          description: '',
+                          difficulty: detail.difficulty,
+                          priority: 'MEDIUM' as const,
+                          estimatedMinutes: 60,
+                          prerequisites: [],
+                          learningObjectives: [],
+                          subtopics: [],
+                          recommendedResources: [],
+                        },
+                      ],
+              }))
+            : [
+                {
+                  title: 'Phase 1',
+                  phaseLabel: 'Phase 1',
+                  description: '',
+                  topics: [
+                    {
+                      title: 'New Topic',
+                      description: '',
+                      difficulty: detail.difficulty,
+                      priority: 'MEDIUM' as const,
+                      estimatedMinutes: 60,
+                      prerequisites: [],
+                      learningObjectives: [],
+                      subtopics: [],
+                      recommendedResources: [],
+                    },
+                  ],
+                },
+              ],
+      });
+    } catch (err) {
+      toast({
+        variant: 'error',
+        title: 'Failed to load roadmap',
+        description: err instanceof Error ? err.message : 'Unable to load roadmap details.',
+      });
+      setManualEditTarget(null);
+    } finally {
+      setManualEditLoading(false);
+    }
+  };
+
+  const manualEditMutation = useMutation({
+    mutationFn: () => {
+      if (!manualEditTarget || !manualEditDraft) {
+        throw new Error('No roadmap loaded to save');
+      }
+      return apiRequest(`/admin/roadmaps/${manualEditTarget.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          roadmap: manualEditDraft,
+          visibility: manualEditVisibility,
+          isFeatured: manualEditFeatured,
+        }),
+      });
+    },
+    onSuccess: () => {
+      toast({ variant: 'success', title: 'Public roadmap updated' });
+      setManualEditTarget(null);
+      setManualEditDraft(null);
+      queryClient.invalidateQueries({ queryKey: ['admin', 'roadmaps'] });
+      queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
+      queryClient.invalidateQueries({ queryKey: ['public-roadmaps'] });
+    },
+    onError: (err) =>
+      toast({ variant: 'error', title: 'Update failed', description: err.message }),
   });
 
   const aiApplyEditMutation = useMutation({
@@ -469,6 +618,14 @@ export function AdminRoadmapsPage() {
                             title="Inspect roadmap"
                           >
                             <Eye className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => void openManualEditor(rm)}
+                            title="Edit roadmap manually"
+                          >
+                            <Pencil className="h-3.5 w-3.5 text-slate-700 dark:text-slate-200" />
                           </Button>
                           <Button
                             size="sm"
@@ -982,6 +1139,83 @@ export function AdminRoadmapsPage() {
             />
           </div>
         )}
+      </Dialog>
+
+      <Dialog
+        open={Boolean(manualEditTarget)}
+        onClose={() => {
+          setManualEditTarget(null);
+          setManualEditDraft(null);
+        }}
+        title={manualEditTarget ? `Edit "${manualEditTarget.title}" Manually` : 'Edit Roadmap Manually'}
+        description="Directly edit the roadmap title, description, difficulty, phases, and topics."
+        maxWidth="max-w-4xl"
+      >
+        {manualEditLoading ? (
+          <div className="space-y-3 py-6">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-32 w-full" />
+            <Skeleton className="h-32 w-full" />
+          </div>
+        ) : manualEditDraft ? (
+          <div className="max-h-[75vh] space-y-4 overflow-y-auto pr-1">
+            <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 sm:grid-cols-3 dark:border-slate-800 dark:bg-slate-900/40">
+              <div>
+                <Label htmlFor="manual-edit-difficulty">Difficulty</Label>
+                <Select
+                  id="manual-edit-difficulty"
+                  value={manualEditDraft.difficulty}
+                  onChange={(e) =>
+                    setManualEditDraft({
+                      ...manualEditDraft,
+                      difficulty: e.target.value as Difficulty,
+                    })
+                  }
+                >
+                  <option value="BEGINNER">Beginner</option>
+                  <option value="INTERMEDIATE">Intermediate</option>
+                  <option value="ADVANCED">Advanced</option>
+                  <option value="EXPERT">Expert</option>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="manual-edit-visibility">Visibility</Label>
+                <Select
+                  id="manual-edit-visibility"
+                  value={manualEditVisibility}
+                  onChange={(e) =>
+                    setManualEditVisibility(e.target.value as 'PUBLIC' | 'PRIVATE')
+                  }
+                >
+                  <option value="PUBLIC">PUBLIC</option>
+                  <option value="PRIVATE">PRIVATE</option>
+                </Select>
+              </div>
+              <div className="flex items-end pb-2">
+                <label className="flex items-center gap-2 text-xs font-semibold text-navy-900 dark:text-slate-100">
+                  <input
+                    type="checkbox"
+                    checked={manualEditFeatured}
+                    onChange={(e) => setManualEditFeatured(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300"
+                  />
+                  Featured on public catalog
+                </label>
+              </div>
+            </div>
+            <RoadmapPreviewEditor
+              draft={manualEditDraft}
+              onChange={setManualEditDraft}
+              onSave={() => manualEditMutation.mutate()}
+              onCancel={() => {
+                setManualEditTarget(null);
+                setManualEditDraft(null);
+              }}
+              saving={manualEditMutation.isPending}
+              badgeLabel="Manual Editor — Unsaved Changes"
+            />
+          </div>
+        ) : null}
       </Dialog>
 
       <Dialog

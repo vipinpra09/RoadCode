@@ -6,6 +6,7 @@ import {
   createAdminRoadmapSchema,
   IMPORT_MAX_FILE_SIZE_BYTES,
   moderateRoadmapSchema,
+  updateAdminRoadmapSchema,
 } from '@zuno/shared';
 import { Router } from 'express';
 import multer from 'multer';
@@ -23,6 +24,7 @@ import {
   moderateAdminRoadmap,
   proposeAdminRoadmapEditWithAi,
   saveAdminAiRoadmap,
+  updateAdminRoadmap,
 } from '../../services/admin/roadmaps.service.js';
 
 export const adminRoadmapsRouter = Router();
@@ -156,6 +158,24 @@ adminRoadmapsRouter.get('/:id', async (req, res, next) => {
     next(err);
   }
 });
+
+adminRoadmapsRouter.put(
+  '/:id',
+  validateBody(updateAdminRoadmapSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const data = await updateAdminRoadmap(
+        paramUuid(req.params.id),
+        req.user!.id,
+        req.body,
+        req.ip,
+      );
+      res.json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 
 adminRoadmapsRouter.post(
   '/',

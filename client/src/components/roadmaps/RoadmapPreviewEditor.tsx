@@ -13,6 +13,7 @@ export function RoadmapPreviewEditor({
   onCancel,
   saving = false,
   regenerating = false,
+  badgeLabel = 'Editable Preview — Not Saved Yet',
 }: {
   draft: GeneratedRoadmap;
   onChange: (next: GeneratedRoadmap) => void;
@@ -21,6 +22,7 @@ export function RoadmapPreviewEditor({
   onCancel: () => void;
   saving?: boolean;
   regenerating?: boolean;
+  badgeLabel?: string;
 }) {
   const updateTopic = (
     sIdx: number,
@@ -72,13 +74,49 @@ export function RoadmapPreviewEditor({
     onChange({ ...draft, sections });
   };
 
+  const addSection = () => {
+    const nextNum = draft.sections.length + 1;
+    onChange({
+      ...draft,
+      sections: [
+        ...draft.sections,
+        {
+          title: `New Phase ${nextNum}`,
+          phaseLabel: `Phase ${nextNum}`,
+          description: '',
+          topics: [
+            {
+              title: 'New Topic',
+              description: 'Add topic description and objectives.',
+              difficulty: draft.difficulty,
+              priority: 'MEDIUM' as const,
+              estimatedMinutes: 60,
+              prerequisites: [],
+              learningObjectives: [],
+              subtopics: [],
+              recommendedResources: [],
+            },
+          ],
+        },
+      ],
+    });
+  };
+
+  const removeSection = (sIdx: number) => {
+    if (draft.sections.length <= 1) return;
+    onChange({
+      ...draft,
+      sections: draft.sections.filter((_, i) => i !== sIdx),
+    });
+  };
+
   return (
     <Card className="border-blue-200 shadow-elevated">
       <CardHeader className="border-b border-slate-100">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <Badge variant="violet" className="mb-2">
-              Editable Preview — Not Saved Yet
+              {badgeLabel}
             </Badge>
             <CardTitle>Review &amp; Customize Before Saving</CardTitle>
           </div>
@@ -168,10 +206,21 @@ export function RoadmapPreviewEditor({
                     className="bg-white font-semibold"
                   />
                 </div>
-                <Button variant="outline" size="sm" onClick={() => addTopic(sIdx)}>
-                  <Plus className="h-3.5 w-3.5" />
-                  Add Topic
-                </Button>
+                <div className="flex items-center gap-2">
+                  <Button variant="outline" size="sm" onClick={() => addTopic(sIdx)}>
+                    <Plus className="h-3.5 w-3.5" />
+                    Add Topic
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => removeSection(sIdx)}
+                    disabled={draft.sections.length <= 1}
+                    title="Remove phase"
+                  >
+                    <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                  </Button>
+                </div>
               </div>
 
               <div className="space-y-2.5">
@@ -237,6 +286,11 @@ export function RoadmapPreviewEditor({
             </div>
           ))}
         </div>
+
+        <Button type="button" variant="outline" size="sm" onClick={addSection}>
+          <Plus className="h-3.5 w-3.5" />
+          Add Phase
+        </Button>
       </CardContent>
     </Card>
   );

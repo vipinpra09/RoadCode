@@ -126,6 +126,10 @@ export async function getAdminRoadmapDetail(roadmapId: string) {
             select: {
               id: true,
               title: true,
+              description: true,
+              learningObjectives: true,
+              subtopics: true,
+              prerequisites: true,
               difficulty: true,
               priority: true,
               estimatedMinutes: true,
@@ -672,11 +676,16 @@ ${JSON.stringify(compactRoadmap)}`;
   };
 }
 
-export async function applyAdminRoadmapAiEdit(
+async function replaceAdminRoadmapContent(
   roadmapId: string,
   actorId: string,
-  proposedRoadmap: GeneratedRoadmap,
-  ipAddress?: string,
+  nextRoadmap: GeneratedRoadmap,
+  opts: {
+    auditAction: 'ROADMAP_AI_EDITED' | 'ROADMAP_MANUALLY_EDITED';
+    visibility?: 'PUBLIC' | 'PRIVATE';
+    isFeatured?: boolean;
+    ipAddress?: string;
+  },
 ) {
   const existing = await prisma.roadmap.findUnique({
     where: { id: roadmapId },
@@ -709,12 +718,14 @@ export async function applyAdminRoadmapAiEdit(
       const updated = await tx.roadmap.update({
         where: { id: roadmapId },
         data: {
-          title: proposedRoadmap.title,
-          description: proposedRoadmap.description ?? '',
-          category: proposedRoadmap.category,
-          difficulty: proposedRoadmap.difficulty,
-          targetDurationDays: proposedRoadmap.targetDurationDays,
-          dailyStudyMinutes: proposedRoadmap.dailyStudyMinutes,
+          title: nextRoadmap.title,
+          description: nextRoadmap.description ?? '',
+          category: nextRoadmap.category,
+          difficulty: nextRoadmap.difficulty,
+          targetDurationDays: nextRoadmap.targetDurationDays,
+          dailyStudyMinutes: nextRoadmap.dailyStudyMinutes,
+          ...(opts.visibility !== undefined ? { visibility: opts.visibility } : {}),
+          ...(opts.isFeatured !== undefined ? { isFeatured: opts.isFeatured } : {}),
           lastActivityAt: new Date(),
         },
         select: {
@@ -723,6 +734,7 @@ export async function applyAdminRoadmapAiEdit(
           category: true,
           difficulty: true,
           visibility: true,
+          isFeatured: true,
           moderationStatus: true,
           updatedAt: true,
         },
@@ -731,8 +743,8 @@ export async function applyAdminRoadmapAiEdit(
       const keptTopicIds = new Set<string>();
       const newSectionIds: string[] = [];
 
-      for (let sIdx = 0; sIdx < proposedRoadmap.sections.length; sIdx++) {
-        const section = proposedRoadmap.sections[sIdx];
+      for (let sIdx = 0; sIdx < nextRoadmap.sections.length; sIdx++) {
+        const section = nextRoadmap.sections[sIdx];
         const sectionId = crypto.randomUUID();
         newSectionIds.push(sectionId);
         await tx.section.create({
@@ -773,7 +785,7 @@ export async function applyAdminRoadmapAiEdit(
             learningObjectives: topic.learningObjectives ?? [],
             subtopics,
             prerequisites: topic.prerequisites ?? [],
-            difficulty: topic.difficulty ?? proposedRoadmap.difficulty,
+            difficulty: topic.difficulty ?? nextRoadmap.difficulty,
             priority: topic.priority ?? 'MEDIUM',
             estimatedMinutes: topic.estimatedMinutes ?? 60,
             orderIndex: tIdx,
@@ -817,15 +829,15 @@ export async function applyAdminRoadmapAiEdit(
       await recordAdminAuditLog(
         {
           actorId,
-          action: 'ROADMAP_AI_EDITED',
+          action: opts.auditAction,
           targetType: 'Roadmap',
           targetId: roadmapId,
           metadata: {
             previousTitle: existing.title,
             newTitle: updated.title,
-            sectionCount: proposedRoadmap.sections.length,
+            sectionCount: nextRoadmap.sections.length,
           },
-          ipAddress: ipAddress ?? null,
+          ipAddress: opts.ipAddress ?? null,
         },
         tx,
       );
@@ -834,4 +846,34 @@ export async function applyAdminRoadmapAiEdit(
     },
     { timeout: 30000, maxWait: 10000 },
   );
+}
+
+export async function applyAdminRoadmapAiEdit(
+  roadmapId: string,
+  actorId: string,
+  proposedRoadmap: GeneratedRoadmap,
+  ipAddress?: string,
+) {
+  return replaceAdminRoadmapContent(roadmapId, actorId, proposedRoadmap, {
+    auditAction: 'ROADMAP_AI_EDITED',
+    ipAddress,
+  });
+}
+
+export async function updateAdminRoadmap(
+  roadmapId: string,
+  actorId: string,
+  input: {
+    roadmap: GeneratedRoadmap;
+    visibility?: 'PUBLIC' | 'PRIVATE';
+    isFeatured?: boolean;
+  },
+  ipAddress?: string,
+) {
+  return replaceAdminRoadmapContent(roadmapId, actorId, input.roadmap, {
+    auditAction: 'ROADMAP_MANUALLY_EDITED',
+    visibility: input.visibility,
+    isFeatured: input.isFeatured,
+    ipAddress,
+  });
 }
