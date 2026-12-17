@@ -1,6 +1,4 @@
 import path from 'node:path';
-import mammoth from 'mammoth';
-import { PDFParse } from 'pdf-parse';
 import { AppError } from '../utils/errors.js';
 
 export type SupportedDocumentType = 'pdf' | 'docx';
@@ -170,6 +168,7 @@ export async function extractDocumentContent(
   const warnings: string[] = [];
 
   if (fileType === 'pdf') {
+    const { PDFParse } = await import('pdf-parse');
     const parser = new PDFParse({ data: buffer });
     let text = '';
     let pageCount = 1;
@@ -223,6 +222,7 @@ export async function extractDocumentContent(
   }
 
   // DOCX extraction via mammoth HTML -> structured text
+  const mammoth = await import('mammoth');
   let htmlResult: { value: string; messages: Array<{ type: string; message: string }> };
   try {
     htmlResult = await mammoth.convertToHtml({ buffer });

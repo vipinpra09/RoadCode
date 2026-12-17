@@ -13,10 +13,6 @@ import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { requireCsrf } from '../middleware/csrf.js';
 import { importRateLimiter } from '../middleware/rateLimit.js';
 import { validateBody } from '../middleware/validate.js';
-import {
-  confirmImportedRoadmap,
-  importRoadmapFromDocument,
-} from '../services/roadmapImport.service.js';
 import { AppError } from '../utils/errors.js';
 
 const TEMP_IMPORT_DIR = path.join(os.tmpdir(), 'zuno-roadmap-imports');
@@ -108,6 +104,7 @@ roadmapImportRouter.post(
           ? req.body.model.trim()
           : undefined;
 
+      const { importRoadmapFromDocument } = await import('../services/roadmapImport.service.js');
       const preview = await importRoadmapFromDocument({
         userId: req.user!.id,
         buffer,
@@ -129,6 +126,7 @@ roadmapImportRouter.post(
   validateBody(confirmImportedRoadmapSchema),
   async (req: AuthenticatedRequest, res, next) => {
     try {
+      const { confirmImportedRoadmap } = await import('../services/roadmapImport.service.js');
       const roadmap = await confirmImportedRoadmap(req.user!.id, req.body);
       res.status(201).json({ success: true, data: roadmap });
     } catch (err) {
