@@ -220,9 +220,6 @@ export function RoadmapCard({
                               aria-hidden="true"
                             />
                           )}
-                          <span className="truncate text-[10px] font-medium text-zinc-500 dark:text-slate-400">
-                            {sec.topics.length}t
-                          </span>
                         </div>
                         <p className="truncate text-xs font-semibold text-[#09090B] dark:text-slate-200">
                           {sec.title}
