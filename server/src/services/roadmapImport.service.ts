@@ -1,9 +1,11 @@
 import {
+  IMPORT_MONTHLY_LIMIT,
   importAiExtractionResponseSchema,
   type ImportRoadmapPreview,
   type ImportedRoadmapData,
 } from '@zuno/shared';
 import { logger } from '../config/logger.js';
+import { prisma } from '../db/prisma.js';
 import { AppError, ForbiddenError } from '../utils/errors.js';
 import { getPlatformSettings } from './admin/settings.service.js';
 import {
@@ -237,6 +239,39 @@ function normalizeImportAiPayload(raw: unknown, fallbackTitle: string) {
   };
 }
 
+export async function getMonthlyImportUsage(userId: string): Promise<{
+  used: number;
+  limit: number | null;
+  remaining: number | null;
+  unlimited: boolean;
+}> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true },
+  });
+  if (user?.role === 'ADMIN') {
+    return { used: 0, limit: null, remaining: null, unlimited: true };
+  }
+
+  const now = new Date();
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const used = await prisma.aIUsageLog.count({
+    where: {
+      userId,
+      feature: 'roadmap_import',
+      success: true,
+      createdAt: { gte: monthStart },
+    },
+  });
+
+  return {
+    used,
+    limit: IMPORT_MONTHLY_LIMIT,
+    remaining: Math.max(0, IMPORT_MONTHLY_LIMIT - used),
+    unlimited: false,
+  };
+}
+
 export async function importRoadmapFromDocument(opts: {
   userId: string;
   buffer: Buffer;
@@ -252,6 +287,15 @@ export async function importRoadmapFromDocument(opts: {
   }
 
   await assertAiConsentGranted(opts.userId);
+
+  const monthlyUsage = await getMonthlyImportUsage(opts.userId);
+  if (!monthlyUsage.unlimited && monthlyUsage.used >= IMPORT_MONTHLY_LIMIT) {
+    throw new AppError(
+      `Monthly Import Roadmap limit (${IMPORT_MONTHLY_LIMIT} imports per month) reached. Please try again next month.`,
+      429,
+      'IMPORT_MONTHLY_LIMIT_REACHED',
+    );
+  }
 
   // Extract & validate document locally BEFORE consuming AI quota
   const extracted = await extractDocumentContent(opts.buffer, opts.originalFilename);
@@ -273,7 +317,7 @@ export async function importRoadmapFromDocument(opts: {
       temperature: 0.1,
       model: opts.model,
       userId: opts.userId,
-      feature: 'roadmap_import',
+      feature: i === 0 ? 'roadmap_import' : 'roadmap_import_chunk',
     });
 
     let parsedJson: unknown;

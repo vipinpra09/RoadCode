@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   IMPORT_MAX_FILE_SIZE_BYTES,
+  IMPORT_MONTHLY_LIMIT,
   type Difficulty,
   type ImportRoadmapPreview,
   type ImportedRoadmapData,
@@ -74,6 +75,22 @@ export function ImportRoadmapPage() {
       }>('/ai/status'),
   });
 
+  const importStatusQuery = useQuery({
+    queryKey: ['roadmaps', 'import', 'status'],
+    queryFn: () =>
+      apiRequest<{
+        used: number;
+        limit: number | null;
+        remaining: number | null;
+        unlimited: boolean;
+      }>('/roadmaps/import/status'),
+  });
+
+  const monthlyLimitReached =
+    importStatusQuery.data !== undefined &&
+    !importStatusQuery.data.unlimited &&
+    (importStatusQuery.data.remaining ?? 0) <= 0;
+
   useEffect(() => {
     if (aiStatusQuery.data?.model && !selectedModel) {
       setSelectedModel(aiStatusQuery.data.model);
@@ -140,6 +157,7 @@ export function ImportRoadmapPage() {
       setPreviewMeta(data.metadata);
       setWarnings(data.warnings || []);
       setDraft(data.roadmap);
+      queryClient.invalidateQueries({ queryKey: ['roadmaps', 'import', 'status'] });
       toast({
         variant: 'success',
         title: 'Roadmap extracted',
@@ -211,10 +229,19 @@ export function ImportRoadmapPage() {
       {!draft && (
         <Card className="border-indigo-500/35 dark:border-indigo-500/35">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-              Upload PDF or Word Document
-            </CardTitle>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2">
+                <FileUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                Upload PDF or Word Document
+              </CardTitle>
+              {importStatusQuery.data && (
+                <Badge variant={monthlyLimitReached ? 'red' : 'slate'}>
+                  {importStatusQuery.data.unlimited
+                    ? 'Unlimited imports (Admin)'
+                    : `${importStatusQuery.data.used} / ${importStatusQuery.data.limit ?? IMPORT_MONTHLY_LIMIT} imports used this month`}
+                </Badge>
+              )}
+            </div>
             <CardDescription>
               Supported formats: <strong>.pdf</strong> and <strong>.docx</strong> (up to 10 MB).
               Your file is processed securely in a temporary location and deleted immediately after
@@ -327,7 +354,7 @@ export function ImportRoadmapPage() {
                   <Button
                     type="button"
                     variant="gradient"
-                    disabled={extractMutation.isPending}
+                    disabled={extractMutation.isPending || monthlyLimitReached}
                     onClick={() => extractMutation.mutate(selectedFile)}
                   >
                     {extractMutation.isPending ? (
@@ -387,6 +414,22 @@ export function ImportRoadmapPage() {
                       </div>
                     );
                   })}
+                </div>
+              </div>
+            )}
+
+            {monthlyLimitReached && (
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200"
+              >
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <div>
+                  <p className="font-semibold">Monthly import limit reached</p>
+                  <p className="mt-0.5 text-xs leading-relaxed">
+                    You have used all {importStatusQuery.data?.limit ?? IMPORT_MONTHLY_LIMIT}{' '}
+                    roadmap imports for this month. Your quota resets at the start of next month.
+                  </p>
                 </div>
               </div>
             )}

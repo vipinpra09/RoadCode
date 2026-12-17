@@ -297,4 +297,72 @@ describe('Document Extractor & Import Roadmap Pipeline', () => {
     const leftover = await fs.readdir(tmpDir).catch(() => []);
     expect(leftover.length).toBe(0);
   });
+
+  it('enforces the 5-per-month roadmap import limit and reports monthly status', async () => {
+    const user = await registerUser('import_quota_user');
+    const validPdf = buildMinimalPdfBuffer([
+      'Systems Roadmap',
+      'Phase 1: Basics',
+      '- Processes and Threads',
+      '- Memory Management',
+    ]);
+
+    const aiPayload = {
+      roadmap: {
+        title: 'Systems Roadmap',
+        description: '',
+        category: 'Systems',
+        difficulty: 'BEGINNER',
+        targetDurationDays: 30,
+        dailyStudyMinutes: 60,
+        sections: [
+          {
+            title: 'Basics',
+            phaseLabel: 'Phase 1',
+            description: '',
+            topics: [{ title: 'Processes and Threads', subtopics: [] }],
+          },
+        ],
+      },
+      warnings: [],
+    };
+
+    globalThis.fetch = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({
+          candidates: [{ content: { parts: [{ text: JSON.stringify(aiPayload) }] } }],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }) as unknown as typeof fetch;
+
+    for (let i = 0; i < 5; i++) {
+      const res = await request(app)
+        .post('/api/v1/roadmaps/import/preview')
+        .set('Cookie', user.cookies)
+        .set('X-CSRF-Token', user.csrf)
+        .attach('file', validPdf, `roadmap-${i}.pdf`);
+      expect(res.status).toBe(200);
+    }
+
+    const statusRes = await request(app)
+      .get('/api/v1/roadmaps/import/status')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf);
+    expect(statusRes.status).toBe(200);
+    expect(statusRes.body.data).toEqual({
+      used: 5,
+      limit: 5,
+      remaining: 0,
+      unlimited: false,
+    });
+
+    const sixth = await request(app)
+      .post('/api/v1/roadmaps/import/preview')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .attach('file', validPdf, 'roadmap-6.pdf');
+    expect(sixth.status).toBe(429);
+    expect(sixth.body.error.code).toBe('IMPORT_MONTHLY_LIMIT_REACHED');
+  });
 });

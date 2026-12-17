@@ -85,6 +85,16 @@ export const roadmapImportRouter = Router();
 
 roadmapImportRouter.use(requireAuth, requireCsrf);
 
+roadmapImportRouter.get('/status', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const { getMonthlyImportUsage } = await import('../services/roadmapImport.service.js');
+    const data = await getMonthlyImportUsage(req.user!.id);
+    res.json({ success: true, data });
+  } catch (err) {
+    next(err);
+  }
+});
+
 roadmapImportRouter.post(
   '/preview',
   importRateLimiter,

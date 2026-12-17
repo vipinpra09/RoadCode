@@ -4,6 +4,7 @@ import { generatedTopicSchema, type GeneratedRoadmap } from './ai.js';
 
 export const IMPORT_MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 export const IMPORT_ALLOWED_EXTENSIONS = ['.pdf', '.docx'] as const;
+export const IMPORT_MONTHLY_LIMIT = 5;
 
 export const importedSectionSchema = z.object({
   title: z.string().min(1).max(140),
