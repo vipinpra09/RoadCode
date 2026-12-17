@@ -1,8 +1,9 @@
-import { moderateRoadmapSchema } from '@zuno/shared';
+import { createAdminRoadmapSchema, moderateRoadmapSchema } from '@zuno/shared';
 import { Router } from 'express';
 import type { AuthenticatedRequest } from '../../middleware/auth.js';
 import { paramUuid, validateBody } from '../../middleware/validate.js';
 import {
+  createAdminRoadmap,
   getAdminRoadmapDetail,
   listAdminRoadmaps,
   moderateAdminRoadmap,
@@ -35,6 +36,19 @@ adminRoadmapsRouter.get('/:id', async (req, res, next) => {
     next(err);
   }
 });
+
+adminRoadmapsRouter.post(
+  '/',
+  validateBody(createAdminRoadmapSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const data = await createAdminRoadmap(req.body, req.user!.id, req.ip);
+      res.status(201).json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 
 adminRoadmapsRouter.patch(
   '/:id/moderation',

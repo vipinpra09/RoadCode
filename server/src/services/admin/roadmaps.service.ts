@@ -224,3 +224,98 @@ export async function moderateAdminRoadmap(
 
   return updated;
 }
+
+export async function createAdminRoadmap(
+  input: {
+    title: string;
+    description?: string;
+    category: string;
+    difficulty?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'EXPERT';
+    dailyStudyMinutes?: number | null;
+    visibility?: 'PUBLIC' | 'PRIVATE';
+    isFeatured?: boolean;
+    sections?: Array<{
+      title: string;
+      phaseLabel?: string | null;
+      description?: string;
+      topics?: Array<{
+        title: string;
+        description?: string;
+        estimatedMinutes?: number;
+        difficulty?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'EXPERT';
+      }>;
+    }>;
+  },
+  actorId: string,
+  ipAddress?: string,
+) {
+  return prisma.$transaction(async (tx) => {
+    const roadmap = await tx.roadmap.create({
+      data: {
+        userId: actorId,
+        title: input.title,
+        description: input.description ?? '',
+        category: input.category,
+        difficulty: input.difficulty ?? 'BEGINNER',
+        dailyStudyMinutes: input.dailyStudyMinutes ?? 60,
+        visibility: input.visibility ?? 'PUBLIC',
+        status: 'ACTIVE',
+        isFeatured: input.isFeatured ?? false,
+        moderationStatus: 'APPROVED',
+        moderatedAt: new Date(),
+        moderatedById: actorId,
+      },
+    });
+
+    const sections = input.sections ?? [];
+    for (let sIdx = 0; sIdx < sections.length; sIdx++) {
+      const sec = sections[sIdx];
+      const createdSection = await tx.section.create({
+        data: {
+          roadmapId: roadmap.id,
+          title: sec.title,
+          phaseLabel: sec.phaseLabel?.trim() || `Phase ${sIdx + 1}`,
+          description: sec.description ?? '',
+          orderIndex: sIdx,
+        },
+      });
+
+      const topics = sec.topics ?? [];
+      for (let tIdx = 0; tIdx < topics.length; tIdx++) {
+        const t = topics[tIdx];
+        await tx.topic.create({
+          data: {
+            userId: actorId,
+            roadmapId: roadmap.id,
+            sectionId: createdSection.id,
+            title: t.title,
+            description: t.description ?? '',
+            estimatedMinutes: t.estimatedMinutes ?? 60,
+            difficulty: t.difficulty ?? input.difficulty ?? 'BEGINNER',
+            orderIndex: tIdx,
+          },
+        });
+      }
+    }
+
+    await recordAdminAuditLog(
+      {
+        actorId,
+        action: 'ROADMAP_CREATED',
+        targetType: 'Roadmap',
+        targetId: roadmap.id,
+        metadata: {
+          title: roadmap.title,
+          category: roadmap.category,
+          visibility: roadmap.visibility,
+          isFeatured: roadmap.isFeatured,
+          sectionCount: sections.length,
+        },
+        ipAddress: ipAddress ?? null,
+      },
+      tx,
+    );
+
+    return roadmap;
+  });
+}

@@ -193,3 +193,57 @@ export async function deleteAdminResource(
 
   return { deleted: true, id: resourceId };
 }
+
+export async function createAdminResource(
+  input: {
+    title: string;
+    url?: string | null;
+    description?: string;
+    type?: 'DOCUMENTATION' | 'YOUTUBE' | 'COURSE' | 'ARTICLE' | 'GITHUB' | 'BOOK' | 'OTHER';
+    visibility?: 'PUBLIC' | 'PRIVATE';
+    verified?: boolean;
+    roadmapId?: string | null;
+  },
+  actorId: string,
+  ipAddress?: string,
+) {
+  return prisma.$transaction(async (tx) => {
+    const created = await tx.resource.create({
+      data: {
+        userId: actorId,
+        title: input.title,
+        url: input.url?.trim() || null,
+        description: input.description ?? '',
+        type: input.type ?? 'OTHER',
+        visibility: input.visibility ?? 'PUBLIC',
+        verified: input.verified ?? true,
+        roadmapId: input.roadmapId ?? null,
+        moderationStatus: 'APPROVED',
+        moderatedAt: new Date(),
+        moderatedById: actorId,
+      },
+      include: {
+        user: { select: { id: true, username: true } },
+        roadmap: { select: { id: true, title: true } },
+      },
+    });
+
+    await recordAdminAuditLog(
+      {
+        actorId,
+        action: 'RESOURCE_CREATED',
+        targetType: 'Resource',
+        targetId: created.id,
+        metadata: {
+          title: created.title,
+          visibility: created.visibility,
+          type: created.type,
+        },
+        ipAddress: ipAddress ?? null,
+      },
+      tx,
+    );
+
+    return created;
+  });
+}

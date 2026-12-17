@@ -1,11 +1,12 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { CheckCircle2, ExternalLink, Globe, Lock, Search, Trash2, XCircle } from 'lucide-react';
+import { CheckCircle2, ExternalLink, Globe, Lock, Plus, Search, Trash2, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent } from '../../components/ui/card';
-import { Input, Select } from '../../components/ui/input';
+import { Dialog } from '../../components/ui/dialog';
+import { Input, Label, Select, Textarea } from '../../components/ui/input';
 import { Skeleton } from '../../components/ui/skeleton';
 import { useToast } from '../../hooks/useToast';
 import { apiRequest } from '../../lib/api';
@@ -31,6 +32,13 @@ export function AdminResourcesPage() {
   const [visibility, setVisibility] = useState('ALL');
   const [page, setPage] = useState(1);
   const [deleteTarget, setDeleteTarget] = useState<AdminResourceRow | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newUrl, setNewUrl] = useState('');
+  const [newType, setNewType] = useState('DOCUMENTATION');
+  const [newVisibility, setNewVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC');
+  const [newVerified, setNewVerified] = useState(true);
+  const [newDescription, setNewDescription] = useState('');
 
   const query = useQuery({
     queryKey: ['admin', 'resources', search, type, visibility, page],
@@ -69,6 +77,35 @@ export function AdminResourcesPage() {
     },
     onError: (err) =>
       toast({ variant: 'error', title: 'Delete failed', description: err.message }),
+  });
+
+  const createMutation = useMutation({
+    mutationFn: () =>
+      apiRequest('/admin/resources', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: newTitle.trim(),
+          url: newUrl.trim() || null,
+          type: newType,
+          visibility: newVisibility,
+          verified: newVerified,
+          description: newDescription.trim(),
+        }),
+      }),
+    onSuccess: () => {
+      toast({ variant: 'success', title: 'Public resource created' });
+      setCreateOpen(false);
+      setNewTitle('');
+      setNewUrl('');
+      setNewType('DOCUMENTATION');
+      setNewVisibility('PUBLIC');
+      setNewVerified(true);
+      setNewDescription('');
+      queryClient.invalidateQueries({ queryKey: ['admin', 'resources'] });
+      queryClient.invalidateQueries({ queryKey: ['resources'] });
+    },
+    onError: (err) =>
+      toast({ variant: 'error', title: 'Create failed', description: err.message }),
   });
 
   const items = query.data?.items || [];
@@ -118,6 +155,10 @@ export function AdminResourcesPage() {
           <option value="PUBLIC">PUBLIC</option>
           <option value="PRIVATE">PRIVATE</option>
         </Select>
+        <Button type="button" variant="gradient" onClick={() => setCreateOpen(true)}>
+          <Plus className="h-4 w-4" />
+          Add Public Resource
+        </Button>
       </div>
 
       <Card className="overflow-hidden border-slate-200 dark:border-slate-800">
@@ -292,6 +333,104 @@ export function AdminResourcesPage() {
           onConfirm={() => deleteMutation.mutate(deleteTarget.id)}
         />
       )}
+
+      <Dialog
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title="Add Public Resource"
+        description="Publish a curated, pre-approved resource directly to the public catalog."
+      >
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!newTitle.trim()) return;
+            createMutation.mutate();
+          }}
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor="admin-res-title">Title</Label>
+            <Input
+              id="admin-res-title"
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="e.g. Designing Data-Intensive Applications"
+              required
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="admin-res-url">URL (optional)</Label>
+            <Input
+              id="admin-res-url"
+              type="url"
+              value={newUrl}
+              onChange={(e) => setNewUrl(e.target.value)}
+              placeholder="https://..."
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-res-type">Type</Label>
+              <Select
+                id="admin-res-type"
+                value={newType}
+                onChange={(e) => setNewType(e.target.value)}
+              >
+                <option value="DOCUMENTATION">DOCUMENTATION</option>
+                <option value="ARTICLE">ARTICLE</option>
+                <option value="COURSE">COURSE</option>
+                <option value="YOUTUBE">YOUTUBE</option>
+                <option value="GITHUB">GITHUB</option>
+                <option value="BOOK">BOOK</option>
+                <option value="OTHER">OTHER</option>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-res-visibility">Visibility</Label>
+              <Select
+                id="admin-res-visibility"
+                value={newVisibility}
+                onChange={(e) => setNewVisibility(e.target.value as 'PUBLIC' | 'PRIVATE')}
+              >
+                <option value="PUBLIC">PUBLIC</option>
+                <option value="PRIVATE">PRIVATE</option>
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="admin-res-desc">Description</Label>
+            <Textarea
+              id="admin-res-desc"
+              rows={3}
+              value={newDescription}
+              onChange={(e) => setNewDescription(e.target.value)}
+              placeholder="Concise summary of what learners will get from this resource..."
+            />
+          </div>
+
+          <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={newVerified}
+              onChange={(e) => setNewVerified(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+            />
+            <span>Mark as verified resource</span>
+          </label>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="gradient" disabled={createMutation.isPending}>
+              {createMutation.isPending ? 'Publishing...' : 'Publish Resource'}
+            </Button>
+          </div>
+        </form>
+      </Dialog>
     </div>
   );
 }

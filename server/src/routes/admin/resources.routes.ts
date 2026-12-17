@@ -1,8 +1,13 @@
-import { moderateResourceSchema, updateAdminResourceSchema } from '@zuno/shared';
+import {
+  createAdminResourceSchema,
+  moderateResourceSchema,
+  updateAdminResourceSchema,
+} from '@zuno/shared';
 import { Router } from 'express';
 import type { AuthenticatedRequest } from '../../middleware/auth.js';
 import { paramUuid, validateBody } from '../../middleware/validate.js';
 import {
+  createAdminResource,
   deleteAdminResource,
   listAdminResources,
   moderateAdminResource,
@@ -28,6 +33,19 @@ adminResourcesRouter.get('/', async (req, res, next) => {
   }
 });
 
+adminResourcesRouter.post(
+  '/',
+  validateBody(createAdminResourceSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const data = await createAdminResource(req.body, req.user!.id, req.ip);
+      res.status(201).json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
 adminResourcesRouter.patch(
   '/:id',
   validateBody(updateAdminResourceSchema),
@@ -40,6 +58,19 @@ adminResourcesRouter.patch(
         req.ip,
       );
       res.json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+adminResourcesRouter.post(
+  '/',
+  validateBody(createAdminResourceSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const data = await createAdminResource(req.body, req.user!.id, req.ip);
+      res.status(201).json({ success: true, data });
     } catch (err) {
       next(err);
     }

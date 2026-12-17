@@ -284,4 +284,64 @@ describe('Admin Dashboard RBAC, Management, Moderation, Analytics & Audit Logs',
       });
     expect(blockedPublicRm.status).toBe(403);
   });
+
+  it('allows admin to create pre-approved public resources and public roadmaps with phases and topics', async () => {
+    const admin = await registerAndPromoteAdmin('admin_pub_test');
+    const learner = await registerRegularUser('learner_pub_test');
+
+    // Non-admin cannot create via admin endpoints
+    const forbiddenRes = await request(app)
+      .post('/api/v1/admin/resources')
+      .set('Cookie', learner.cookies)
+      .set('X-CSRF-Token', learner.csrf)
+      .send({ title: 'Unauthorized Resource' });
+    expect(forbiddenRes.status).toBe(403);
+
+    // Admin creates a public resource
+    const resCreate = await request(app)
+      .post('/api/v1/admin/resources')
+      .set('Cookie', admin.cookies)
+      .set('X-CSRF-Token', admin.csrf)
+      .send({
+        title: 'MIT Distributed Systems',
+        url: 'https://pdos.csail.mit.edu/6.824/',
+        type: 'COURSE',
+        visibility: 'PUBLIC',
+        verified: true,
+        description: 'Graduate distributed systems lectures.',
+      });
+    expect(resCreate.status).toBe(201);
+    expect(resCreate.body.data.visibility).toBe('PUBLIC');
+    expect(resCreate.body.data.moderationStatus).toBe('APPROVED');
+    expect(resCreate.body.data.verified).toBe(true);
+
+    // Admin creates a featured public roadmap with a phase and topics
+    const rmCreate = await request(app)
+      .post('/api/v1/admin/roadmaps')
+      .set('Cookie', admin.cookies)
+      .set('X-CSRF-Token', admin.csrf)
+      .send({
+        title: 'Admin Curated Cloud Track',
+        category: 'Cloud',
+        difficulty: 'INTERMEDIATE',
+        visibility: 'PUBLIC',
+        isFeatured: true,
+        sections: [
+          {
+            title: 'Core Infrastructure',
+            topics: [{ title: 'Containers' }, { title: 'Kubernetes' }],
+          },
+        ],
+      });
+    expect(rmCreate.status).toBe(201);
+    expect(rmCreate.body.data.visibility).toBe('PUBLIC');
+    expect(rmCreate.body.data.isFeatured).toBe(true);
+    expect(rmCreate.body.data.moderationStatus).toBe('APPROVED');
+
+    // Public catalog returns the featured roadmap first
+    const publicList = await request(app).get('/api/v1/roadmaps/public');
+    expect(publicList.status).toBe(200);
+    expect(publicList.body.data.items[0].id).toBe(rmCreate.body.data.id);
+    expect(publicList.body.data.items[0].isFeatured).toBe(true);
+  });
 });

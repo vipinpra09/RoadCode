@@ -1,12 +1,12 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { CheckCircle2, Eye, Globe, Lock, Search, Star, XCircle } from 'lucide-react';
+import { CheckCircle2, Eye, Globe, Lock, Plus, Search, Star, Trash2, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent } from '../../components/ui/card';
 import { Dialog } from '../../components/ui/dialog';
-import { Input, Select } from '../../components/ui/input';
+import { Input, Label, Select, Textarea } from '../../components/ui/input';
 import { Skeleton } from '../../components/ui/skeleton';
 import { useToast } from '../../hooks/useToast';
 import { apiRequest } from '../../lib/api';
@@ -38,6 +38,17 @@ export function AdminRoadmapsPage() {
   const [page, setPage] = useState(1);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [rejectTarget, setRejectTarget] = useState<AdminRoadmapRow | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newCategory, setNewCategory] = useState('Computer Science');
+  const [newDifficulty, setNewDifficulty] = useState<'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'EXPERT'>('INTERMEDIATE');
+  const [newDailyMinutes, setNewDailyMinutes] = useState(60);
+  const [newVisibility, setNewVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC');
+  const [newFeatured, setNewFeatured] = useState(true);
+  const [newDescription, setNewDescription] = useState('');
+  const [newSections, setNewSections] = useState<Array<{ title: string; topicsText: string }>>([
+    { title: 'Foundations', topicsText: '' },
+  ]);
 
   const query = useQuery({
     queryKey: ['admin', 'roadmaps', search, visibility, moderationStatus, page],
@@ -89,6 +100,52 @@ export function AdminRoadmapsPage() {
       toast({ variant: 'error', title: 'Moderation failed', description: err.message }),
   });
 
+  const createMutation = useMutation({
+    mutationFn: () => {
+      const sections = newSections
+        .map((sec, idx) => ({
+          title: sec.title.trim(),
+          phaseLabel: `Phase ${idx + 1}`,
+          topics: sec.topicsText
+            .split(/[\n,]/)
+            .map((t) => t.trim())
+            .filter(Boolean)
+            .map((title) => ({ title })),
+        }))
+        .filter((sec) => sec.title.length > 0);
+
+      return apiRequest('/admin/roadmaps', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: newTitle.trim(),
+          category: newCategory.trim(),
+          difficulty: newDifficulty,
+          dailyStudyMinutes: Number(newDailyMinutes) || 60,
+          visibility: newVisibility,
+          isFeatured: newFeatured,
+          description: newDescription.trim(),
+          sections,
+        }),
+      });
+    },
+    onSuccess: () => {
+      toast({ variant: 'success', title: 'Public roadmap created' });
+      setCreateOpen(false);
+      setNewTitle('');
+      setNewCategory('Computer Science');
+      setNewDifficulty('INTERMEDIATE');
+      setNewDailyMinutes(60);
+      setNewVisibility('PUBLIC');
+      setNewFeatured(true);
+      setNewDescription('');
+      setNewSections([{ title: 'Foundations', topicsText: '' }]);
+      queryClient.invalidateQueries({ queryKey: ['admin', 'roadmaps'] });
+      queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
+    },
+    onError: (err) =>
+      toast({ variant: 'error', title: 'Create failed', description: err.message }),
+  });
+
   const items = query.data?.items || [];
   const pagination = query.data?.pagination;
 
@@ -134,6 +191,10 @@ export function AdminRoadmapsPage() {
           <option value="REJECTED">REJECTED</option>
           <option value="REPORTED">REPORTED</option>
         </Select>
+        <Button type="button" variant="gradient" onClick={() => setCreateOpen(true)}>
+          <Plus className="h-4 w-4" />
+          Add Public Roadmap
+        </Button>
       </div>
 
       <Card className="overflow-hidden border-slate-200 dark:border-slate-800">
@@ -364,6 +425,184 @@ export function AdminRoadmapsPage() {
           }
         />
       )}
+
+      <Dialog
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title="Add Public Roadmap"
+        description="Publish a curated, pre-approved roadmap directly to the public catalog."
+        maxWidth="max-w-2xl"
+      >
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!newTitle.trim() || !newCategory.trim()) return;
+            createMutation.mutate();
+          }}
+        >
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-rm-title">Title</Label>
+              <Input
+                id="admin-rm-title"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="e.g. Distributed Systems Mastery"
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-rm-category">Category</Label>
+              <Input
+                id="admin-rm-category"
+                value={newCategory}
+                onChange={(e) => setNewCategory(e.target.value)}
+                placeholder="e.g. Systems Engineering"
+                required
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-rm-difficulty">Difficulty</Label>
+              <Select
+                id="admin-rm-difficulty"
+                value={newDifficulty}
+                onChange={(e) =>
+                  setNewDifficulty(
+                    e.target.value as 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'EXPERT',
+                  )
+                }
+              >
+                <option value="BEGINNER">BEGINNER</option>
+                <option value="INTERMEDIATE">INTERMEDIATE</option>
+                <option value="ADVANCED">ADVANCED</option>
+                <option value="EXPERT">EXPERT</option>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-rm-minutes">Daily Study (min)</Label>
+              <Input
+                id="admin-rm-minutes"
+                type="number"
+                min={10}
+                max={960}
+                value={newDailyMinutes}
+                onChange={(e) => setNewDailyMinutes(Number(e.target.value))}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-rm-visibility">Visibility</Label>
+              <Select
+                id="admin-rm-visibility"
+                value={newVisibility}
+                onChange={(e) => setNewVisibility(e.target.value as 'PUBLIC' | 'PRIVATE')}
+              >
+                <option value="PUBLIC">PUBLIC</option>
+                <option value="PRIVATE">PRIVATE</option>
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="admin-rm-desc">Description</Label>
+            <Textarea
+              id="admin-rm-desc"
+              rows={2}
+              value={newDescription}
+              onChange={(e) => setNewDescription(e.target.value)}
+              placeholder="What learners will master in this public roadmap..."
+            />
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label>Phases &amp; Topics (optional)</Label>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  setNewSections((prev) => [
+                    ...prev,
+                    { title: `Phase ${prev.length + 1}`, topicsText: '' },
+                  ])
+                }
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Phase
+              </Button>
+            </div>
+            <div className="max-h-56 space-y-2.5 overflow-y-auto pr-1">
+              {newSections.map((sec, idx) => (
+                <div
+                  key={idx}
+                  className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-800"
+                >
+                  <div className="flex items-center gap-2">
+                    <Input
+                      value={sec.title}
+                      onChange={(e) =>
+                        setNewSections((prev) =>
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, title: e.target.value } : item,
+                          ),
+                        )
+                      }
+                      placeholder={`Phase ${idx + 1} title`}
+                    />
+                    {newSections.length > 1 && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() =>
+                          setNewSections((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        title="Remove phase"
+                      >
+                        <Trash2 className="h-3.5 w-3.5 text-red-600" />
+                      </Button>
+                    )}
+                  </div>
+                  <Input
+                    value={sec.topicsText}
+                    onChange={(e) =>
+                      setNewSections((prev) =>
+                        prev.map((item, i) =>
+                          i === idx ? { ...item, topicsText: e.target.value } : item,
+                        ),
+                      )
+                    }
+                    placeholder="Comma-separated topics (e.g. Raft, Paxos, Vector Clocks)"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={newFeatured}
+              onChange={(e) => setNewFeatured(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+            />
+            <span>Feature this roadmap first for learners</span>
+          </label>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="gradient" disabled={createMutation.isPending}>
+              {createMutation.isPending ? 'Publishing...' : 'Publish Roadmap'}
+            </Button>
+          </div>
+        </form>
+      </Dialog>
     </div>
   );
 }

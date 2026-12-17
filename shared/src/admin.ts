@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { DifficultyEnum } from './roadmap.js';
+import { ResourceTypeEnum } from './resource.js';
 
 export const adminDateRangeSchema = z.enum(['7d', '30d', '90d', 'all']).default('30d');
 export type AdminDateRange = z.infer<typeof adminDateRangeSchema>;
@@ -49,6 +51,60 @@ export const updateAdminResourceSchema = z.object({
     .optional(),
   visibility: z.enum(['PUBLIC', 'PRIVATE']).optional(),
   verified: z.boolean().optional(),
+});
+
+export const createAdminResourceSchema = z.object({
+  title: z.string().trim().min(1, 'Title is required').max(200),
+  url: z
+    .string()
+    .trim()
+    .max(1000)
+    .refine(
+      (val) => {
+        if (!val) return true;
+        if (val.startsWith('/resources/')) return true;
+        try {
+          const parsed = new URL(val);
+          return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+        } catch {
+          return false;
+        }
+      },
+      { message: 'Enter a valid URL (including https://) or /resources/ path' },
+    )
+    .optional()
+    .nullable()
+    .or(z.literal('')),
+  description: z.string().trim().max(2000).optional().default(''),
+  type: ResourceTypeEnum.default('OTHER'),
+  visibility: z.enum(['PUBLIC', 'PRIVATE']).default('PUBLIC'),
+  verified: z.boolean().optional().default(true),
+  roadmapId: z.string().uuid().optional().nullable(),
+});
+
+export const adminRoadmapTopicInputSchema = z.object({
+  title: z.string().trim().min(1, 'Topic title is required').max(180),
+  description: z.string().trim().max(2000).optional().default(''),
+  estimatedMinutes: z.number().int().min(5).max(10000).optional().default(60),
+  difficulty: DifficultyEnum.optional().default('BEGINNER'),
+});
+
+export const adminRoadmapSectionInputSchema = z.object({
+  title: z.string().trim().min(1, 'Section title is required').max(140),
+  phaseLabel: z.string().trim().max(60).optional().nullable(),
+  description: z.string().trim().max(1000).optional().default(''),
+  topics: z.array(adminRoadmapTopicInputSchema).max(50).optional().default([]),
+});
+
+export const createAdminRoadmapSchema = z.object({
+  title: z.string().trim().min(2, 'Title must be at least 2 characters').max(140),
+  description: z.string().trim().max(2000).optional().default(''),
+  category: z.string().trim().min(1, 'Category is required').max(60),
+  difficulty: DifficultyEnum.default('BEGINNER'),
+  dailyStudyMinutes: z.number().int().min(10).max(960).optional().nullable(),
+  visibility: z.enum(['PUBLIC', 'PRIVATE']).default('PUBLIC'),
+  isFeatured: z.boolean().optional().default(false),
+  sections: z.array(adminRoadmapSectionInputSchema).max(30).optional().default([]),
 });
 
 export const updateAdminPrivacyRequestSchema = z.object({
