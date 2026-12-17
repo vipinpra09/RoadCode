@@ -344,4 +344,162 @@ describe('Admin Dashboard RBAC, Management, Moderation, Analytics & Audit Logs',
     expect(publicList.body.data.items[0].id).toBe(rmCreate.body.data.id);
     expect(publicList.body.data.items[0].isFeatured).toBe(true);
   });
+
+  it('allows admin to create a public roadmap by pasting text for AI and edit a public roadmap with AI', async () => {
+    const admin = await registerAndPromoteAdmin('admin_ai_rm');
+    const learner = await registerRegularUser('learner_ai_rm');
+    const { env: envObj } = await import('../src/config/env.js');
+    const originalFetch = globalThis.fetch;
+    const prevKey = envObj.geminiApiKey;
+
+    try {
+      envObj.geminiApiKey = 'test-gemini-key';
+
+      const generatedDraft = {
+        title: 'Backend Engineering Mastery',
+        description: 'Structured from pasted backend curriculum.',
+        category: 'Backend Engineering',
+        difficulty: 'INTERMEDIATE',
+        targetDurationDays: 45,
+        dailyStudyMinutes: 90,
+        sections: [
+          {
+            title: 'APIs & Databases',
+            phaseLabel: 'Phase 1',
+            description: 'Core HTTP and SQL foundations',
+            topics: [
+              {
+                title: 'REST API Design',
+                description: 'Status codes, pagination, and idempotency.',
+                difficulty: 'INTERMEDIATE',
+                priority: 'HIGH',
+                estimatedMinutes: 90,
+                prerequisites: ['HTTP Basics'],
+                learningObjectives: ['Design clean REST endpoints'],
+                subtopics: ['Resources', 'Versioning'],
+                recommendedResources: [],
+              },
+            ],
+          },
+        ],
+      };
+
+      globalThis.fetch = vi.fn().mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          candidates: [{ content: { parts: [{ text: JSON.stringify(generatedDraft) }] } }],
+        }),
+      }) as unknown as typeof fetch;
+
+      // Non-admin cannot use admin AI roadmap endpoints
+      const forbiddenGen = await request(app)
+        .post('/api/v1/admin/roadmaps/ai/generate')
+        .set('Cookie', learner.cookies)
+        .set('X-CSRF-Token', learner.csrf)
+        .send({ pastedRoadmap: 'Phase 1: REST API Design and SQL' });
+      expect(forbiddenGen.status).toBe(403);
+
+      // Admin generates a draft from pasted roadmap text
+      const genRes = await request(app)
+        .post('/api/v1/admin/roadmaps/ai/generate')
+        .set('Cookie', admin.cookies)
+        .set('X-CSRF-Token', admin.csrf)
+        .send({
+          pastedRoadmap: 'Phase 1: APIs & Databases\n- REST API Design\n- PostgreSQL Indexing',
+          title: 'Backend Engineering Mastery',
+        });
+      expect(genRes.status).toBe(200);
+      expect(genRes.body.data.draft.title).toBe('Backend Engineering Mastery');
+
+      // Admin saves the AI-generated roadmap as PUBLIC + APPROVED
+      const saveRes = await request(app)
+        .post('/api/v1/admin/roadmaps/ai/save')
+        .set('Cookie', admin.cookies)
+        .set('X-CSRF-Token', admin.csrf)
+        .send({ draft: genRes.body.data.draft, isFeatured: true });
+      expect(saveRes.status).toBe(201);
+      expect(saveRes.body.data.visibility).toBe('PUBLIC');
+      expect(saveRes.body.data.moderationStatus).toBe('APPROVED');
+      expect(saveRes.body.data.isFeatured).toBe(true);
+      const roadmapId = saveRes.body.data.id as string;
+
+      // Admin proposes an AI edit on the public roadmap
+      const editProposal = {
+        summary: 'Added Phase 2 on Caching & Queues',
+        rationale: ['Included Redis caching and message queues for scale.'],
+        proposedRoadmap: {
+          ...generatedDraft,
+          title: 'Backend Engineering Mastery (Updated)',
+          sections: [
+            ...generatedDraft.sections,
+            {
+              title: 'Scaling & Caching',
+              phaseLabel: 'Phase 2',
+              description: 'Caching and async jobs',
+              topics: [
+                {
+                  title: 'Redis Caching Patterns',
+                  description: 'Cache-aside and TTL invalidation.',
+                  difficulty: 'ADVANCED',
+                  priority: 'HIGH',
+                  estimatedMinutes: 75,
+                  prerequisites: ['REST API Design'],
+                  learningObjectives: ['Apply cache-aside safely'],
+                  subtopics: ['Cache-aside', 'Eviction'],
+                  recommendedResources: [],
+                },
+              ],
+            },
+          ],
+        },
+      };
+
+      globalThis.fetch = vi.fn().mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          candidates: [{ content: { parts: [{ text: JSON.stringify(editProposal) }] } }],
+        }),
+      }) as unknown as typeof fetch;
+
+      const proposeRes = await request(app)
+        .post(`/api/v1/admin/roadmaps/${roadmapId}/ai-edit`)
+        .set('Cookie', admin.cookies)
+        .set('X-CSRF-Token', admin.csrf)
+        .send({
+          instruction: 'Add a Phase 2 on Redis caching and queues',
+          preset: 'ADD_MISSING_TOPICS',
+        });
+      expect(proposeRes.status).toBe(200);
+      expect(proposeRes.body.data.proposal.summary).toContain('Caching');
+
+      // Admin applies the AI edit
+      const applyRes = await request(app)
+        .put(`/api/v1/admin/roadmaps/${roadmapId}/ai-edit`)
+        .set('Cookie', admin.cookies)
+        .set('X-CSRF-Token', admin.csrf)
+        .send({ proposedRoadmap: proposeRes.body.data.proposal.proposedRoadmap });
+      expect(applyRes.status).toBe(200);
+      expect(applyRes.body.data.title).toBe('Backend Engineering Mastery (Updated)');
+
+      // Inspect updated roadmap detail
+      const detailRes = await request(app)
+        .get(`/api/v1/admin/roadmaps/${roadmapId}`)
+        .set('Cookie', admin.cookies);
+      expect(detailRes.status).toBe(200);
+      expect(detailRes.body.data.sections).toHaveLength(2);
+      expect(detailRes.body.data.sections[1].topics[0].title).toBe('Redis Caching Patterns');
+
+      // Audit log recorded ROADMAP_AI_EDITED
+      const auditRes = await request(app)
+        .get('/api/v1/admin/audit-logs')
+        .set('Cookie', admin.cookies);
+      const actions = auditRes.body.data.items.map((i: { action: string }) => i.action);
+      expect(actions).toContain('ROADMAP_AI_EDITED');
+    } finally {
+      globalThis.fetch = originalFetch;
+      envObj.geminiApiKey = prevKey;
+    }
+  });
 });

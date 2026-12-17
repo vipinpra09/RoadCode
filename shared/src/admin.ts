@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { aiModelSchema, generatedRoadmapSchema } from './ai.js';
 import { DifficultyEnum } from './roadmap.js';
 import { ResourceTypeEnum, safeResourceUrlSchema } from './resource.js';
 
@@ -90,6 +91,46 @@ export const createAdminRoadmapSchema = z.object({
   visibility: z.enum(['PUBLIC', 'PRIVATE']).default('PUBLIC'),
   isFeatured: z.boolean().optional().default(false),
   sections: z.array(adminRoadmapSectionInputSchema).max(30).optional().default([]),
+});
+
+export const adminAiGenerateRoadmapSchema = z.object({
+  pastedRoadmap: z
+    .string()
+    .trim()
+    .min(10, 'Paste your roadmap or describe what to build (at least 10 characters)')
+    .max(30000),
+  title: z.string().trim().max(140).optional(),
+  category: z.string().trim().max(60).optional(),
+  difficulty: DifficultyEnum.optional(),
+  model: aiModelSchema,
+});
+
+export const adminAiSaveRoadmapSchema = z.object({
+  draft: generatedRoadmapSchema,
+  isFeatured: z.boolean().optional().default(false),
+});
+
+export const adminAiEditRoadmapSchema = z.object({
+  instruction: z
+    .string()
+    .trim()
+    .min(4, 'Describe how you would like to edit this roadmap')
+    .max(15000),
+  preset: z
+    .enum([
+      'ADD_MISSING_TOPICS',
+      'SIMPLIFY_BEGINNER',
+      'MAKE_INTERVIEW_READY',
+      'CONDENSE_30_DAYS',
+      'CUSTOM',
+    ])
+    .optional()
+    .default('CUSTOM'),
+  model: aiModelSchema,
+});
+
+export const adminAiApplyRoadmapEditSchema = z.object({
+  proposedRoadmap: generatedRoadmapSchema,
 });
 
 export const updateAdminPrivacyRequestSchema = z.object({

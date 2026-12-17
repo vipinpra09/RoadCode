@@ -1,12 +1,23 @@
-import { createAdminRoadmapSchema, moderateRoadmapSchema } from '@zuno/shared';
+import {
+  adminAiApplyRoadmapEditSchema,
+  adminAiEditRoadmapSchema,
+  adminAiGenerateRoadmapSchema,
+  adminAiSaveRoadmapSchema,
+  createAdminRoadmapSchema,
+  moderateRoadmapSchema,
+} from '@zuno/shared';
 import { Router } from 'express';
 import type { AuthenticatedRequest } from '../../middleware/auth.js';
 import { paramUuid, validateBody } from '../../middleware/validate.js';
 import {
+  applyAdminRoadmapAiEdit,
   createAdminRoadmap,
+  generateAdminRoadmapWithAi,
   getAdminRoadmapDetail,
   listAdminRoadmaps,
   moderateAdminRoadmap,
+  proposeAdminRoadmapEditWithAi,
+  saveAdminAiRoadmap,
 } from '../../services/admin/roadmaps.service.js';
 
 export const adminRoadmapsRouter = Router();
@@ -27,6 +38,67 @@ adminRoadmapsRouter.get('/', async (req, res, next) => {
     next(err);
   }
 });
+
+adminRoadmapsRouter.post(
+  '/ai/generate',
+  validateBody(adminAiGenerateRoadmapSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const data = await generateAdminRoadmapWithAi(req.user!.id, req.body);
+      res.json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+adminRoadmapsRouter.post(
+  '/ai/save',
+  validateBody(adminAiSaveRoadmapSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const data = await saveAdminAiRoadmap(req.user!.id, req.body, req.ip);
+      res.status(201).json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+adminRoadmapsRouter.post(
+  '/:id/ai-edit',
+  validateBody(adminAiEditRoadmapSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const data = await proposeAdminRoadmapEditWithAi(
+        paramUuid(req.params.id),
+        req.user!.id,
+        req.body,
+      );
+      res.json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+adminRoadmapsRouter.put(
+  '/:id/ai-edit',
+  validateBody(adminAiApplyRoadmapEditSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const data = await applyAdminRoadmapAiEdit(
+        paramUuid(req.params.id),
+        req.user!.id,
+        req.body.proposedRoadmap,
+        req.ip,
+      );
+      res.json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 
 adminRoadmapsRouter.get('/:id', async (req, res, next) => {
   try {

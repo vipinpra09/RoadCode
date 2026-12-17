@@ -1,7 +1,21 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { CheckCircle2, Eye, Globe, Lock, Plus, Search, Star, Trash2, XCircle } from 'lucide-react';
+import type { Difficulty, GeneratedRoadmap } from '@zuno/shared';
+import {
+  CheckCircle2,
+  Eye,
+  Globe,
+  Lock,
+  Plus,
+  Search,
+  Sparkles,
+  Star,
+  Trash2,
+  Wand2,
+  XCircle,
+} from 'lucide-react';
 import { useState } from 'react';
 import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
+import { RoadmapPreviewEditor } from '../../components/roadmaps/RoadmapPreviewEditor';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent } from '../../components/ui/card';
@@ -49,6 +63,31 @@ export function AdminRoadmapsPage() {
   const [newSections, setNewSections] = useState<Array<{ title: string; topicsText: string }>>([
     { title: 'Foundations', topicsText: '' },
   ]);
+
+  // Add Public Roadmap by AI state
+  const [aiCreateOpen, setAiCreateOpen] = useState(false);
+  const [aiPastedRoadmap, setAiPastedRoadmap] = useState('');
+  const [aiTitleHint, setAiTitleHint] = useState('');
+  const [aiCategoryHint, setAiCategoryHint] = useState('');
+  const [aiDifficultyHint, setAiDifficultyHint] = useState<Difficulty | ''>('');
+  const [aiCreateFeatured, setAiCreateFeatured] = useState(true);
+  const [aiCreateDraft, setAiCreateDraft] = useState<GeneratedRoadmap | null>(null);
+
+  // Edit Public Roadmap by AI state
+  const [aiEditTarget, setAiEditTarget] = useState<AdminRoadmapRow | null>(null);
+  const [aiEditPreset, setAiEditPreset] = useState<
+    | 'CUSTOM'
+    | 'ADD_MISSING_TOPICS'
+    | 'SIMPLIFY_BEGINNER'
+    | 'MAKE_INTERVIEW_READY'
+    | 'CONDENSE_30_DAYS'
+  >('CUSTOM');
+  const [aiEditInstruction, setAiEditInstruction] = useState('');
+  const [aiEditProposal, setAiEditProposal] = useState<{
+    summary: string;
+    rationale: string[];
+    proposedRoadmap: GeneratedRoadmap;
+  } | null>(null);
 
   const query = useQuery({
     queryKey: ['admin', 'roadmaps', search, visibility, moderationStatus, page],
@@ -146,6 +185,106 @@ export function AdminRoadmapsPage() {
       toast({ variant: 'error', title: 'Create failed', description: err.message }),
   });
 
+  const aiGenerateMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<{ draft: GeneratedRoadmap }>('/admin/roadmaps/ai/generate', {
+        method: 'POST',
+        body: JSON.stringify({
+          pastedRoadmap: aiPastedRoadmap.trim(),
+          title: aiTitleHint.trim() || undefined,
+          category: aiCategoryHint.trim() || undefined,
+          difficulty: aiDifficultyHint || undefined,
+        }),
+      }),
+    onSuccess: (data) => {
+      setAiCreateDraft(data.draft);
+      toast({
+        variant: 'success',
+        title: 'AI structured your roadmap',
+        description: 'Review and edit the phases below, then save to publish.',
+      });
+    },
+    onError: (err) =>
+      toast({ variant: 'error', title: 'AI generation failed', description: err.message }),
+  });
+
+  const aiSaveMutation = useMutation({
+    mutationFn: () =>
+      apiRequest('/admin/roadmaps/ai/save', {
+        method: 'POST',
+        body: JSON.stringify({
+          draft: aiCreateDraft,
+          isFeatured: aiCreateFeatured,
+        }),
+      }),
+    onSuccess: () => {
+      toast({ variant: 'success', title: 'Public AI roadmap published' });
+      setAiCreateOpen(false);
+      setAiPastedRoadmap('');
+      setAiTitleHint('');
+      setAiCategoryHint('');
+      setAiDifficultyHint('');
+      setAiCreateDraft(null);
+      queryClient.invalidateQueries({ queryKey: ['admin', 'roadmaps'] });
+      queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
+    },
+    onError: (err) =>
+      toast({ variant: 'error', title: 'Could not save roadmap', description: err.message }),
+  });
+
+  const aiProposeEditMutation = useMutation({
+    mutationFn: () => {
+      if (!aiEditTarget) throw new Error('No roadmap selected');
+      return apiRequest<{
+        proposal: {
+          summary: string;
+          rationale: string[];
+          proposedRoadmap: GeneratedRoadmap;
+        };
+      }>(`/admin/roadmaps/${aiEditTarget.id}/ai-edit`, {
+        method: 'POST',
+        body: JSON.stringify({
+          instruction: aiEditInstruction.trim(),
+          preset: aiEditPreset,
+        }),
+      });
+    },
+    onSuccess: (data) => {
+      setAiEditProposal(data.proposal);
+      toast({
+        variant: 'success',
+        title: 'AI edit proposal ready',
+        description: 'Review the changes below before applying.',
+      });
+    },
+    onError: (err) =>
+      toast({ variant: 'error', title: 'AI edit failed', description: err.message }),
+  });
+
+  const aiApplyEditMutation = useMutation({
+    mutationFn: () => {
+      if (!aiEditTarget || !aiEditProposal) throw new Error('No proposal to apply');
+      return apiRequest(`/admin/roadmaps/${aiEditTarget.id}/ai-edit`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          proposedRoadmap: aiEditProposal.proposedRoadmap,
+        }),
+      });
+    },
+    onSuccess: () => {
+      toast({ variant: 'success', title: 'Roadmap updated with AI' });
+      setAiEditTarget(null);
+      setAiEditInstruction('');
+      setAiEditPreset('CUSTOM');
+      setAiEditProposal(null);
+      queryClient.invalidateQueries({ queryKey: ['admin', 'roadmaps'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'roadmap-detail'] });
+      queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
+    },
+    onError: (err) =>
+      toast({ variant: 'error', title: 'Could not apply AI edits', description: err.message }),
+  });
+
   const items = query.data?.items || [];
   const pagination = query.data?.pagination;
 
@@ -191,10 +330,20 @@ export function AdminRoadmapsPage() {
           <option value="REJECTED">REJECTED</option>
           <option value="REPORTED">REPORTED</option>
         </Select>
-        <Button type="button" variant="gradient" onClick={() => setCreateOpen(true)}>
-          <Plus className="h-4 w-4" />
-          Add Public Roadmap
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setAiCreateOpen(true)}
+          >
+            <Sparkles className="h-4 w-4 text-blue-600" />
+            Add by AI
+          </Button>
+          <Button type="button" variant="gradient" onClick={() => setCreateOpen(true)}>
+            <Plus className="h-4 w-4" />
+            Add Public Roadmap
+          </Button>
+        </div>
       </div>
 
       <Card className="overflow-hidden border-slate-200 dark:border-slate-800">
@@ -264,6 +413,19 @@ export function AdminRoadmapsPage() {
                             title="Inspect roadmap"
                           >
                             <Eye className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setAiEditTarget(rm);
+                              setAiEditInstruction('');
+                              setAiEditPreset('CUSTOM');
+                              setAiEditProposal(null);
+                            }}
+                            title="Edit roadmap with AI"
+                          >
+                            <Wand2 className="h-3.5 w-3.5 text-blue-600" />
                           </Button>
                           <Button
                             size="sm"
@@ -606,6 +768,214 @@ export function AdminRoadmapsPage() {
             </Button>
           </div>
         </form>
+      </Dialog>
+
+      <Dialog
+        open={aiCreateOpen}
+        onClose={() => {
+          setAiCreateOpen(false);
+          setAiCreateDraft(null);
+        }}
+        title="Add Public Roadmap with AI"
+        maxWidth="max-w-4xl"
+      >
+        {!aiCreateDraft ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              aiGenerateMutation.mutate();
+            }}
+            className="space-y-4"
+          >
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Paste your roadmap outline, markdown, syllabus, or topic list below. AI will
+              structure it into phases and topics and publish it directly as a{' '}
+              <strong>Public Approved</strong> roadmap.
+            </p>
+            <div>
+              <Label htmlFor="ai-paste-roadmap">Paste Your Roadmap *</Label>
+              <Textarea
+                id="ai-paste-roadmap"
+                rows={8}
+                required
+                value={aiPastedRoadmap}
+                onChange={(e) => setAiPastedRoadmap(e.target.value)}
+                placeholder={`Paste your roadmap here (e.g.:\nPhase 1: Foundations\n- Big-O & Complexity\n- Arrays & Hashing\nPhase 2: Trees & Graphs\n- BFS/DFS, Dijkstra...)`}
+              />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <Label htmlFor="ai-rm-title">Title Hint (optional)</Label>
+                <Input
+                  id="ai-rm-title"
+                  value={aiTitleHint}
+                  onChange={(e) => setAiTitleHint(e.target.value)}
+                  placeholder="e.g. Complete Backend Track"
+                />
+              </div>
+              <div>
+                <Label htmlFor="ai-rm-cat">Category Hint (optional)</Label>
+                <Input
+                  id="ai-rm-cat"
+                  value={aiCategoryHint}
+                  onChange={(e) => setAiCategoryHint(e.target.value)}
+                  placeholder="e.g. Backend Engineering"
+                />
+              </div>
+              <div>
+                <Label htmlFor="ai-rm-diff">Difficulty (optional)</Label>
+                <Select
+                  id="ai-rm-diff"
+                  value={aiDifficultyHint}
+                  onChange={(e) => setAiDifficultyHint(e.target.value as Difficulty | '')}
+                >
+                  <option value="">Auto-detect</option>
+                  <option value="BEGINNER">Beginner</option>
+                  <option value="INTERMEDIATE">Intermediate</option>
+                  <option value="ADVANCED">Advanced</option>
+                  <option value="EXPERT">Expert</option>
+                </Select>
+              </div>
+            </div>
+            <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+              <input
+                type="checkbox"
+                checked={aiCreateFeatured}
+                onChange={(e) => setAiCreateFeatured(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+              />
+              <span>Feature this public roadmap first for learners</span>
+            </label>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setAiCreateOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="gradient"
+                loading={aiGenerateMutation.isPending}
+                disabled={aiPastedRoadmap.trim().length < 10}
+              >
+                <Sparkles className="h-4 w-4" />
+                Structure with AI
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <div className="max-h-[75vh] space-y-4 overflow-y-auto pr-1">
+            <RoadmapPreviewEditor
+              draft={aiCreateDraft}
+              onChange={setAiCreateDraft}
+              onSave={() => aiSaveMutation.mutate()}
+              onRegenerate={() => aiGenerateMutation.mutate()}
+              onCancel={() => setAiCreateDraft(null)}
+              saving={aiSaveMutation.isPending}
+              regenerating={aiGenerateMutation.isPending}
+            />
+          </div>
+        )}
+      </Dialog>
+
+      <Dialog
+        open={Boolean(aiEditTarget)}
+        onClose={() => {
+          setAiEditTarget(null);
+          setAiEditProposal(null);
+        }}
+        title={aiEditTarget ? `Edit "${aiEditTarget.title}" with AI` : 'Edit Roadmap with AI'}
+        maxWidth="max-w-4xl"
+      >
+        {aiEditTarget && !aiEditProposal ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              aiProposeEditMutation.mutate();
+            }}
+            className="space-y-4"
+          >
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+              <Badge variant={aiEditTarget.visibility === 'PUBLIC' ? 'blue' : 'slate'}>
+                {aiEditTarget.visibility}
+              </Badge>
+              <span>{aiEditTarget.phaseCount} phases</span>
+              <span>·</span>
+              <span>{aiEditTarget.topicCount} topics</span>
+            </div>
+            <div>
+              <Label htmlFor="ai-edit-preset">Edit Goal Preset</Label>
+              <Select
+                id="ai-edit-preset"
+                value={aiEditPreset}
+                onChange={(e) =>
+                  setAiEditPreset(e.target.value as typeof aiEditPreset)
+                }
+              >
+                <option value="CUSTOM">Custom Instruction / Paste New Topics</option>
+                <option value="ADD_MISSING_TOPICS">Add Missing Industry Topics</option>
+                <option value="SIMPLIFY_BEGINNER">Make More Beginner-Friendly</option>
+                <option value="MAKE_INTERVIEW_READY">Make Interview-Ready</option>
+                <option value="CONDENSE_30_DAYS">Condense for 30-Day Sprint</option>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="ai-edit-instruction">Instruction or Pasted Updates *</Label>
+              <Textarea
+                id="ai-edit-instruction"
+                rows={6}
+                required
+                value={aiEditInstruction}
+                onChange={(e) => setAiEditInstruction(e.target.value)}
+                placeholder="Describe what to change, or paste additional phases/topics to merge into this public roadmap..."
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setAiEditTarget(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="gradient"
+                loading={aiProposeEditMutation.isPending}
+                disabled={aiEditInstruction.trim().length < 4}
+              >
+                <Wand2 className="h-4 w-4" />
+                Generate AI Edit
+              </Button>
+            </div>
+          </form>
+        ) : aiEditTarget && aiEditProposal ? (
+          <div className="max-h-[75vh] space-y-4 overflow-y-auto pr-1">
+            <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 text-xs dark:border-blue-900/50 dark:bg-blue-950/30">
+              <p className="font-semibold text-navy-900 dark:text-white">
+                AI Summary: {aiEditProposal.summary}
+              </p>
+              {aiEditProposal.rationale.length > 0 && (
+                <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-slate-600 dark:text-slate-300">
+                  {aiEditProposal.rationale.map((item, idx) => (
+                    <li key={idx}>{item}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <RoadmapPreviewEditor
+              draft={aiEditProposal.proposedRoadmap}
+              onChange={(next) =>
+                setAiEditProposal((prev) =>
+                  prev ? { ...prev, proposedRoadmap: next } : prev,
+                )
+              }
+              onSave={() => aiApplyEditMutation.mutate()}
+              onRegenerate={() => aiProposeEditMutation.mutate()}
+              onCancel={() => setAiEditProposal(null)}
+              saving={aiApplyEditMutation.isPending}
+              regenerating={aiProposeEditMutation.isPending}
+            />
+          </div>
+        ) : null}
       </Dialog>
     </div>
   );

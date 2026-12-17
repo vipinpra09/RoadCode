@@ -1,6 +1,13 @@
 import type { Prisma } from '@prisma/client';
+import {
+  generatedRoadmapSchema,
+  improvedRoadmapResponseSchema,
+  type GeneratedRoadmap,
+} from '@zuno/shared';
+import crypto from 'node:crypto';
 import { prisma } from '../../db/prisma.js';
 import { NotFoundError } from '../../utils/errors.js';
+import { callGeminiStructured } from '../ai.service.js';
 import { recordAdminAuditLog } from './audit.service.js';
 
 export async function listAdminRoadmaps(opts: {
@@ -318,4 +325,329 @@ export async function createAdminRoadmap(
 
     return roadmap;
   });
+}
+
+async function createGeneratedSectionsAndTopics(
+  tx: Prisma.TransactionClient,
+  roadmapId: string,
+  userId: string,
+  sections: GeneratedRoadmap['sections'],
+  defaultDifficulty: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'EXPERT',
+) {
+  for (let sIdx = 0; sIdx < sections.length; sIdx++) {
+    const sec = sections[sIdx];
+    const createdSection = await tx.section.create({
+      data: {
+        roadmapId,
+        title: sec.title,
+        phaseLabel: sec.phaseLabel || `Phase ${sIdx + 1}`,
+        description: sec.description ?? '',
+        orderIndex: sIdx,
+      },
+    });
+
+    for (let tIdx = 0; tIdx < sec.topics.length; tIdx++) {
+      const top = sec.topics[tIdx];
+      await tx.topic.create({
+        data: {
+          userId,
+          roadmapId,
+          sectionId: createdSection.id,
+          title: top.title,
+          description: top.description ?? '',
+          learningObjectives: top.learningObjectives ?? [],
+          subtopics: (top.subtopics ?? []).map((st, idx) => ({
+            id: `st-${sIdx}-${tIdx}-${idx}-${crypto.randomBytes(3).toString('hex')}`,
+            title: st,
+            completed: false,
+          })),
+          prerequisites: top.prerequisites ?? [],
+          difficulty: top.difficulty ?? defaultDifficulty,
+          priority: top.priority ?? 'MEDIUM',
+          estimatedMinutes: top.estimatedMinutes ?? 60,
+          status: 'NOT_STARTED',
+          orderIndex: tIdx,
+        },
+      });
+    }
+  }
+}
+
+export async function generateAdminRoadmapWithAi(
+  actorId: string,
+  input: {
+    pastedRoadmap: string;
+    title?: string;
+    category?: string;
+    difficulty?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'EXPERT';
+    model?: string;
+  },
+) {
+  const systemInstruction = `You are Zuno AI, an expert curriculum architect for the ZUNO learning platform.
+An administrator is creating a curated PUBLIC roadmap by pasting their own roadmap outline, syllabus, markdown, or topic prompt.
+Return ONLY valid JSON matching this exact schema (no markdown fences, no commentary):
+{
+  "title": "string (2-140 chars)",
+  "description": "string (clear summary)",
+  "category": "string (e.g. Computer Science, Web Development, Data Science, Systems, AI/ML)",
+  "difficulty": "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXPERT",
+  "targetDurationDays": integer (1 to 1825),
+  "dailyStudyMinutes": integer (15 to 720),
+  "sections": [
+    {
+      "title": "string",
+      "phaseLabel": "string (e.g. Phase 1)",
+      "description": "string",
+      "topics": [
+        {
+          "title": "string",
+          "description": "string",
+          "difficulty": "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXPERT",
+          "priority": "LOW" | "MEDIUM" | "HIGH" | "CRITICAL",
+          "estimatedMinutes": integer (10 to 2400),
+          "prerequisites": ["string"],
+          "learningObjectives": ["string"],
+          "subtopics": ["string"],
+          "recommendedResources": []
+        }
+      ]
+    }
+  ]
+}
+Rules:
+- If the admin pasted a structured list, outline, or syllabus, faithfully preserve ALL of their phases, topics, and ordering while enriching descriptions, subtopics, prerequisites, learningObjectives, and realistic estimatedMinutes.
+- If the admin pasted a short topic/prompt, design a comprehensive 3-6 phase roadmap.
+- Never fabricate URLs; keep recommendedResources empty ([]) unless exact official URLs were provided.`;
+
+  const userPrompt = `Optional Title Hint: ${input.title || 'Infer from pasted content'}
+Optional Category Hint: ${input.category || 'Infer from pasted content'}
+Optional Difficulty Hint: ${input.difficulty || 'Infer from pasted content'}
+
+Pasted Roadmap / Curriculum Content:
+${input.pastedRoadmap}`;
+
+  const draft = await callGeminiStructured(generatedRoadmapSchema, {
+    systemInstruction,
+    userPrompt,
+    temperature: 0.3,
+    model: input.model,
+    userId: actorId,
+    feature: 'admin_ai_generate_roadmap',
+  });
+
+  return { draft };
+}
+
+export async function saveAdminAiRoadmap(
+  actorId: string,
+  input: { draft: GeneratedRoadmap; isFeatured?: boolean },
+  ipAddress?: string,
+) {
+  const { draft } = input;
+  return prisma.$transaction(
+    async (tx) => {
+      const roadmap = await tx.roadmap.create({
+        data: {
+          userId: actorId,
+          title: draft.title,
+          description: draft.description ?? '',
+          category: draft.category,
+          difficulty: draft.difficulty,
+          targetDurationDays: draft.targetDurationDays,
+          dailyStudyMinutes: draft.dailyStudyMinutes,
+          visibility: 'PUBLIC',
+          status: 'ACTIVE',
+          isFeatured: input.isFeatured ?? false,
+          moderationStatus: 'APPROVED',
+          moderatedAt: new Date(),
+          moderatedById: actorId,
+        },
+      });
+
+      await createGeneratedSectionsAndTopics(
+        tx,
+        roadmap.id,
+        actorId,
+        draft.sections,
+        draft.difficulty,
+      );
+
+      await recordAdminAuditLog(
+        {
+          actorId,
+          action: 'ROADMAP_CREATED',
+          targetType: 'Roadmap',
+          targetId: roadmap.id,
+          metadata: {
+            source: 'AI',
+            title: roadmap.title,
+            category: roadmap.category,
+            visibility: 'PUBLIC',
+            isFeatured: roadmap.isFeatured,
+            sectionCount: draft.sections.length,
+          },
+          ipAddress: ipAddress ?? null,
+        },
+        tx,
+      );
+
+      return roadmap;
+    },
+    { timeout: 30000, maxWait: 10000 },
+  );
+}
+
+export async function proposeAdminRoadmapEditWithAi(
+  roadmapId: string,
+  actorId: string,
+  input: { instruction: string; preset?: string; model?: string },
+) {
+  const roadmap = await prisma.roadmap.findUnique({
+    where: { id: roadmapId },
+    include: {
+      sections: {
+        orderBy: { orderIndex: 'asc' },
+        include: {
+          topics: { orderBy: { orderIndex: 'asc' } },
+        },
+      },
+    },
+  });
+
+  if (!roadmap) {
+    throw new NotFoundError('Roadmap not found');
+  }
+
+  const compactRoadmap = {
+    title: roadmap.title,
+    description: roadmap.description,
+    category: roadmap.category,
+    difficulty: roadmap.difficulty,
+    targetDurationDays: roadmap.targetDurationDays ?? 60,
+    dailyStudyMinutes: roadmap.dailyStudyMinutes ?? 90,
+    sections: roadmap.sections.map((s) => ({
+      title: s.title,
+      phaseLabel: s.phaseLabel || 'Phase',
+      description: s.description,
+      topics: s.topics.map((t) => ({
+        title: t.title,
+        description: t.description,
+        difficulty: t.difficulty,
+        priority: t.priority,
+        estimatedMinutes: t.estimatedMinutes,
+        prerequisites: t.prerequisites,
+        learningObjectives: t.learningObjectives,
+        subtopics: Array.isArray(t.subtopics)
+          ? (t.subtopics as Array<{ title?: string } | string>).map((st) =>
+              typeof st === 'string' ? st : st.title || '',
+            )
+          : [],
+      })),
+    })),
+  };
+
+  const systemInstruction = `You are Zuno AI, a learning roadmap editor assisting an administrator in updating a public roadmap.
+Given the existing roadmap JSON and an admin instruction (which may include pasted topics or structural changes), return ONLY valid JSON:
+{
+  "summary": "string (high-level summary of edits)",
+  "rationale": ["string (bullet points explaining changes)"],
+  "proposedRoadmap": { ...same exact schema as generatedRoadmapSchema... }
+}
+Never fabricate URLs; set recommendedResources to [] unless exact URLs were provided.`;
+
+  const userPrompt = `Edit Preset: ${input.preset || 'CUSTOM'}
+Admin Instruction: ${input.instruction}
+
+Current Roadmap JSON:
+${JSON.stringify(compactRoadmap)}`;
+
+  const proposal = await callGeminiStructured(improvedRoadmapResponseSchema, {
+    systemInstruction,
+    userPrompt,
+    temperature: 0.35,
+    model: input.model,
+    userId: actorId,
+    feature: 'admin_ai_edit_roadmap',
+  });
+
+  return {
+    roadmap: {
+      id: roadmap.id,
+      title: roadmap.title,
+      visibility: roadmap.visibility,
+      moderationStatus: roadmap.moderationStatus,
+    },
+    proposal,
+  };
+}
+
+export async function applyAdminRoadmapAiEdit(
+  roadmapId: string,
+  actorId: string,
+  proposedRoadmap: GeneratedRoadmap,
+  ipAddress?: string,
+) {
+  const existing = await prisma.roadmap.findUnique({
+    where: { id: roadmapId },
+    select: { id: true, title: true, userId: true },
+  });
+  if (!existing) {
+    throw new NotFoundError('Roadmap not found');
+  }
+
+  return prisma.$transaction(
+    async (tx) => {
+      const updated = await tx.roadmap.update({
+        where: { id: roadmapId },
+        data: {
+          title: proposedRoadmap.title,
+          description: proposedRoadmap.description ?? '',
+          category: proposedRoadmap.category,
+          difficulty: proposedRoadmap.difficulty,
+          targetDurationDays: proposedRoadmap.targetDurationDays,
+          dailyStudyMinutes: proposedRoadmap.dailyStudyMinutes,
+          lastActivityAt: new Date(),
+        },
+        select: {
+          id: true,
+          title: true,
+          category: true,
+          difficulty: true,
+          visibility: true,
+          moderationStatus: true,
+          updatedAt: true,
+        },
+      });
+
+      await tx.topic.deleteMany({ where: { roadmapId } });
+      await tx.section.deleteMany({ where: { roadmapId } });
+
+      await createGeneratedSectionsAndTopics(
+        tx,
+        roadmapId,
+        existing.userId,
+        proposedRoadmap.sections,
+        proposedRoadmap.difficulty,
+      );
+
+      await recordAdminAuditLog(
+        {
+          actorId,
+          action: 'ROADMAP_AI_EDITED',
+          targetType: 'Roadmap',
+          targetId: roadmapId,
+          metadata: {
+            previousTitle: existing.title,
+            newTitle: updated.title,
+            sectionCount: proposedRoadmap.sections.length,
+          },
+          ipAddress: ipAddress ?? null,
+        },
+        tx,
+      );
+
+      return updated;
+    },
+    { timeout: 30000, maxWait: 10000 },
+  );
 }
