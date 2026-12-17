@@ -1,4 +1,5 @@
 import type { CreateResourceInput, UpdateResourceInput } from '@zuno/shared';
+import { Prisma } from '@prisma/client';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import { AppError, ForbiddenError, NotFoundError } from '../utils/errors.js';
@@ -16,14 +17,21 @@ export async function listResources(
   },
 ) {
   const scope = opts.scope === 'public' ? 'public' : 'mine';
-  const where: Record<string, unknown> =
-    scope === 'public' ? { visibility: 'PUBLIC' } : { userId };
+  const where: Record<string, unknown> = scope === 'public' ? { visibility: 'PUBLIC' } : { userId };
 
   if (opts.type && opts.type !== 'ALL') {
-    if (['DOCUMENTATION', 'YOUTUBE', 'COURSE', 'ARTICLE', 'GITHUB', 'BOOK', 'OTHER'].includes(opts.type)) {
+    if (
+      ['DOCUMENTATION', 'YOUTUBE', 'COURSE', 'ARTICLE', 'GITHUB', 'BOOK', 'OTHER'].includes(
+        opts.type,
+      )
+    ) {
       where.type = opts.type;
     } else {
-      throw new AppError(`Invalid resource type filter: ${opts.type}`, 400, 'INVALID_RESOURCE_TYPE');
+      throw new AppError(
+        `Invalid resource type filter: ${opts.type}`,
+        400,
+        'INVALID_RESOURCE_TYPE',
+      );
     }
   }
   if (opts.roadmapId) where.roadmapId = opts.roadmapId;
@@ -61,10 +69,7 @@ export async function listResources(
     const curated = CURATED_PUBLIC_RESOURCES.filter((item) => {
       if (opts.type && opts.type !== 'ALL' && item.type !== opts.type) return false;
       if (q) {
-        return (
-          item.title.toLowerCase().includes(q) ||
-          item.description.toLowerCase().includes(q)
-        );
+        return item.title.toLowerCase().includes(q) || item.description.toLowerCase().includes(q);
       }
       return true;
     });
@@ -82,15 +87,6 @@ export async function createResource(userId: string, input: CreateResourceInput)
       'RESOURCE_SUBMISSIONS_DISABLED',
     );
   }
-  const existingCount = await prisma.resource.count({ where: { userId } });
-  if (existingCount >= env.maxResourcesPerUser) {
-    throw new AppError(
-      `Maximum limit of ${env.maxResourcesPerUser} resources reached`,
-      400,
-      'RESOURCE_LIMIT_REACHED',
-    );
-  }
-
   if (input.roadmapId) {
     const rm = await prisma.roadmap.findUnique({
       where: { id: input.roadmapId },
@@ -109,24 +105,38 @@ export async function createResource(userId: string, input: CreateResourceInput)
     if (topic.userId !== userId) throw new ForbiddenError('Access denied');
   }
 
-  return prisma.resource.create({
-    data: {
-      userId,
-      roadmapId: input.roadmapId ?? null,
-      topicId: input.topicId ?? null,
-      title: input.title,
-      url: input.url ? input.url : null,
-      description: input.description ?? '',
-      type: input.type,
-      visibility: input.visibility ?? 'PRIVATE',
-      notes: input.notes ?? '',
-      verified: input.verified ?? true,
+  return prisma.$transaction(
+    async (tx) => {
+      const existingCount = await tx.resource.count({ where: { userId } });
+      if (existingCount >= env.maxResourcesPerUser) {
+        throw new AppError(
+          `Maximum limit of ${env.maxResourcesPerUser} resources reached`,
+          400,
+          'RESOURCE_LIMIT_REACHED',
+        );
+      }
+
+      return tx.resource.create({
+        data: {
+          userId,
+          roadmapId: input.roadmapId ?? null,
+          topicId: input.topicId ?? null,
+          title: input.title,
+          url: input.url ? input.url : null,
+          description: input.description ?? '',
+          type: input.type,
+          visibility: input.visibility ?? 'PRIVATE',
+          notes: input.notes ?? '',
+          verified: input.verified ?? true,
+        },
+        include: {
+          roadmap: { select: { id: true, title: true } },
+          topic: { select: { id: true, title: true } },
+        },
+      });
     },
-    include: {
-      roadmap: { select: { id: true, title: true } },
-      topic: { select: { id: true, title: true } },
-    },
-  });
+    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+  );
 }
 
 export async function updateResource(
@@ -202,31 +212,36 @@ export async function clonePublicResource(resourceId: string, userId: string) {
     throw new ForbiddenError('Cannot clone a private resource');
   }
 
-  const existingCount = await prisma.resource.count({ where: { userId } });
-  if (existingCount >= env.maxResourcesPerUser) {
-    throw new AppError(
-      `Maximum limit of ${env.maxResourcesPerUser} resources reached`,
-      400,
-      'RESOURCE_LIMIT_REACHED',
-    );
-  }
+  return prisma.$transaction(
+    async (tx) => {
+      const existingCount = await tx.resource.count({ where: { userId } });
+      if (existingCount >= env.maxResourcesPerUser) {
+        throw new AppError(
+          `Maximum limit of ${env.maxResourcesPerUser} resources reached`,
+          400,
+          'RESOURCE_LIMIT_REACHED',
+        );
+      }
 
-  return prisma.resource.create({
-    data: {
-      userId,
-      roadmapId: null,
-      topicId: null,
-      title: source.title,
-      url: source.url,
-      description: source.description,
-      type: source.type,
-      visibility: 'PRIVATE',
-      notes: '',
-      verified: source.verified,
+      return tx.resource.create({
+        data: {
+          userId,
+          roadmapId: null,
+          topicId: null,
+          title: source.title,
+          url: source.url,
+          description: source.description,
+          type: source.type,
+          visibility: 'PRIVATE',
+          notes: '',
+          verified: source.verified,
+        },
+        include: {
+          roadmap: { select: { id: true, title: true } },
+          topic: { select: { id: true, title: true } },
+        },
+      });
     },
-    include: {
-      roadmap: { select: { id: true, title: true } },
-      topic: { select: { id: true, title: true } },
-    },
-  });
+    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+  );
 }

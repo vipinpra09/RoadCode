@@ -28,7 +28,6 @@ import {
   YAxis,
 } from 'recharts';
 import { ExternalActivityTracker } from '../components/analytics/ExternalActivityTracker';
-import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Select } from '../components/ui/input';
@@ -40,9 +39,7 @@ export function AnalyticsPage() {
   const [range, setRange] = useState<AnalyticsRange>('30d');
   const [radarMode, setRadarMode] = useState<'auto' | 'categories' | 'dimensions'>('auto');
   const timeZone =
-    typeof Intl !== 'undefined'
-      ? Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-      : 'UTC';
+    typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' : 'UTC';
   const tzParam = encodeURIComponent(timeZone);
 
   const overviewQuery = useQuery({
@@ -210,8 +207,7 @@ export function AnalyticsPage() {
         fullLabel: 'Quiz Mastery',
         mastery: quizScore,
         detail:
-          overview?.quizAveragePercentage !== null &&
-          overview?.quizAveragePercentage !== undefined
+          overview?.quizAveragePercentage !== null && overview?.quizAveragePercentage !== undefined
             ? `${overview.quizAveragePercentage}% average score`
             : 'No quizzes taken yet',
       },
@@ -246,8 +242,7 @@ export function AnalyticsPage() {
         ? 'categories'
         : 'dimensions';
 
-  const activeRadarData =
-    activeRadarView === 'categories' ? categoryRadarData : dimensionRadarData;
+  const activeRadarData = activeRadarView === 'categories' ? categoryRadarData : dimensionRadarData;
 
   // Mini 14-day streak grid
   const miniStreakCells = useMemo(() => {
@@ -437,7 +432,8 @@ export function AnalyticsPage() {
                   {overview?.currentStreakDays ?? 0} Days
                 </p>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Best: {overview?.longestStreakDays ?? 0} days · {activity?.consistencyPercentage ?? 0}%
+                  Best: {overview?.longestStreakDays ?? 0} days ·{' '}
+                  {activity?.consistencyPercentage ?? 0}%
                 </p>
               </div>
               <div className="grid grid-cols-7 gap-1 shrink-0" aria-hidden="true">
@@ -767,9 +763,7 @@ export function AnalyticsPage() {
                 <div
                   key={cell.date}
                   title={`${cell.date}: ${cell.studyMinutes} mins, ${cell.topicsCompleted} topics`}
-                  className={`h-4 w-4 rounded-sm ${
-                    heatmapColors[cell.level] || heatmapColors[0]
-                  }`}
+                  className={`h-4 w-4 rounded-sm ${heatmapColors[cell.level] || heatmapColors[0]}`}
                 />
               ))}
             </div>

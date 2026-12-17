@@ -21,14 +21,16 @@ beforeEach(() => {
 });
 
 async function registerAndPromoteAdmin(username: string) {
-  const reg = await request(app).post('/api/v1/auth/register').send({
-    name: `${username} Name`,
-    username,
-    password: 'StrongPass123!',
-    confirmPassword: 'StrongPass123!',
-    consentAccepted: true,
-    isAdultConfirmed: true,
-  });
+  const reg = await request(app)
+    .post('/api/v1/auth/register')
+    .send({
+      name: `${username} Name`,
+      username,
+      password: 'StrongPass123!',
+      confirmPassword: 'StrongPass123!',
+      consentAccepted: true,
+      isAdultConfirmed: true,
+    });
   const userId = reg.body.data.user.id as string;
   await mockPrisma.user.update({
     where: { id: userId },
@@ -42,14 +44,16 @@ async function registerAndPromoteAdmin(username: string) {
 }
 
 async function registerRegularUser(username: string) {
-  const reg = await request(app).post('/api/v1/auth/register').send({
-    name: `${username} Name`,
-    username,
-    password: 'StrongPass123!',
-    confirmPassword: 'StrongPass123!',
-    consentAccepted: true,
-    isAdultConfirmed: true,
-  });
+  const reg = await request(app)
+    .post('/api/v1/auth/register')
+    .send({
+      name: `${username} Name`,
+      username,
+      password: 'StrongPass123!',
+      confirmPassword: 'StrongPass123!',
+      consentAccepted: true,
+      isAdultConfirmed: true,
+    });
   return {
     userId: reg.body.data.user.id as string,
     cookies: reg.headers['set-cookie'] as unknown as string[],
@@ -283,6 +287,25 @@ describe('Admin Dashboard RBAC, Management, Moderation, Analytics & Audit Logs',
         visibility: 'PUBLIC',
       });
     expect(blockedPublicRm.status).toBe(403);
+
+    const maintenance = await request(app)
+      .patch('/api/v1/admin/settings')
+      .set('Cookie', admin.cookies)
+      .set('X-CSRF-Token', admin.csrf)
+      .send({ maintenanceMode: true });
+    expect(maintenance.status).toBe(200);
+
+    const unavailable = await request(app).get('/api/v1/roadmaps').set('Cookie', learner.cookies);
+    expect(unavailable.status).toBe(503);
+    expect(unavailable.body.error.code).toBe('MAINTENANCE_MODE');
+
+    const health = await request(app).get('/api/v1/health');
+    expect(health.status).toBe(200);
+
+    const adminStillWorks = await request(app)
+      .get('/api/v1/admin/dashboard')
+      .set('Cookie', admin.cookies);
+    expect(adminStillWorks.status).toBe(200);
   });
 
   it('allows admin to create pre-approved public resources and public roadmaps with phases and topics', async () => {
@@ -474,6 +497,28 @@ describe('Admin Dashboard RBAC, Management, Moderation, Analytics & Audit Logs',
       expect(proposeRes.status).toBe(200);
       expect(proposeRes.body.data.proposal.summary).toContain('Caching');
 
+      const beforeEdit = await request(app)
+        .get(`/api/v1/admin/roadmaps/${roadmapId}`)
+        .set('Cookie', admin.cookies);
+      const preservedTopicId = beforeEdit.body.data.sections[0].topics[0].id as string;
+      const currentTopic = await mockPrisma.topic.findUnique({
+        where: { id: preservedTopicId },
+      });
+      await mockPrisma.topic.update({
+        where: { id: preservedTopicId },
+        data: {
+          status: 'COMPLETED',
+          actualMinutes: 45,
+          notes: 'Keep my progress',
+          subtopics: currentTopic.subtopics.map(
+            (item: { title: string; completed: boolean }, index: number) => ({
+              ...item,
+              completed: index === 0,
+            }),
+          ),
+        },
+      });
+
       // Admin applies the AI edit
       const applyRes = await request(app)
         .put(`/api/v1/admin/roadmaps/${roadmapId}/ai-edit`)
@@ -482,6 +527,13 @@ describe('Admin Dashboard RBAC, Management, Moderation, Analytics & Audit Logs',
         .send({ proposedRoadmap: proposeRes.body.data.proposal.proposedRoadmap });
       expect(applyRes.status).toBe(200);
       expect(applyRes.body.data.title).toBe('Backend Engineering Mastery (Updated)');
+      const preservedTopic = await mockPrisma.topic.findUnique({
+        where: { id: preservedTopicId },
+      });
+      expect(preservedTopic.status).toBe('COMPLETED');
+      expect(preservedTopic.actualMinutes).toBe(45);
+      expect(preservedTopic.notes).toBe('Keep my progress');
+      expect(preservedTopic.subtopics[0].completed).toBe(true);
 
       // Inspect updated roadmap detail
       const detailRes = await request(app)
@@ -490,6 +542,17 @@ describe('Admin Dashboard RBAC, Management, Moderation, Analytics & Audit Logs',
       expect(detailRes.status).toBe(200);
       expect(detailRes.body.data.sections).toHaveLength(2);
       expect(detailRes.body.data.sections[1].topics[0].title).toBe('Redis Caching Patterns');
+
+      const archiveRes = await request(app)
+        .patch(`/api/v1/admin/roadmaps/${roadmapId}/moderation`)
+        .set('Cookie', admin.cookies)
+        .set('X-CSRF-Token', admin.csrf)
+        .send({ status: 'ARCHIVED' });
+      expect(archiveRes.status).toBe(200);
+      const publicRoadmaps = await request(app).get('/api/v1/roadmaps/public');
+      expect(
+        publicRoadmaps.body.data.items.some((item: { id: string }) => item.id === roadmapId),
+      ).toBe(false);
 
       // Audit log recorded ROADMAP_AI_EDITED
       const auditRes = await request(app)

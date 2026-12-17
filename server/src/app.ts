@@ -7,6 +7,7 @@ import { logger } from './config/logger.js';
 import { ensureRemediationSchema } from './db/prisma.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { globalRateLimiter } from './middleware/rateLimit.js';
+import { getPlatformSettings } from './services/admin/settings.service.js';
 import { livenessHandler, readinessHandler } from './routes/health.routes.js';
 import { adminRouter } from './routes/admin/index.js';
 import { apiV1Router } from './routes/index.js';
@@ -98,24 +99,50 @@ export function createApp() {
   app.get('/health/ready', readinessHandler);
   app.get('/health', readinessHandler);
 
-  app.use('/api/v1', async (_req, _res, next) => {
+  app.use('/api/v1', async (req, res, next) => {
     try {
       await ensureRemediationSchema();
     } catch {
-      // Handled downstream if DB is unavailable
+      // The health endpoints remain available when remediation setup cannot reach the database.
+    }
+
+    const isHealthRoute = req.path === '/health' || req.path.startsWith('/health/');
+    const isAdminRoute = req.path === '/admin' || req.path.startsWith('/admin/');
+    const isAuthSessionRoute = ['/auth/login', '/auth/logout', '/auth/me'].includes(req.path);
+    if (!isHealthRoute && !isAdminRoute && !isAuthSessionRoute) {
+      try {
+        const { settings } = await getPlatformSettings();
+        if (settings.maintenanceMode) {
+          res.status(503).json({
+            success: false,
+            error: {
+              code: 'MAINTENANCE_MODE',
+              message: 'ZUNO is temporarily unavailable while maintenance is in progress.',
+            },
+          });
+          return;
+        }
+      } catch (err) {
+        next(err);
+        return;
+      }
     }
     next();
   });
 
   app.use('/api/v1', apiV1Router);
-  app.use('/api/admin', async (_req, _res, next) => {
-    try {
-      await ensureRemediationSchema();
-    } catch {
-      // Handled downstream if DB is unavailable
-    }
-    next();
-  }, adminRouter);
+  app.use(
+    '/api/admin',
+    async (_req, _res, next) => {
+      try {
+        await ensureRemediationSchema();
+      } catch {
+        // Handled downstream if DB is unavailable
+      }
+      next();
+    },
+    adminRouter,
+  );
 
   app.use(notFoundHandler);
   app.use(errorHandler);

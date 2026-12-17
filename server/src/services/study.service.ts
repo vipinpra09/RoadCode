@@ -93,26 +93,19 @@ export async function listStudySessions(
   });
 }
 
-export async function createStudySession(
-  userId: string,
-  input: CreateStudySessionInput,
-) {
-  const { resolvedRoadmapId } = await assertOwnership(
-    userId,
-    input.roadmapId,
-    input.topicId,
-  );
+export async function createStudySession(userId: string, input: CreateStudySessionInput) {
+  const { resolvedRoadmapId } = await assertOwnership(userId, input.roadmapId, input.topicId);
 
   const startedAt = input.startedAt ? new Date(input.startedAt) : new Date();
   const isCompleted = input.completed ?? true;
-  const endedAt = isCompleted
-    ? input.endedAt
-      ? new Date(input.endedAt)
-      : new Date()
-    : null;
+  const endedAt = isCompleted ? (input.endedAt ? new Date(input.endedAt) : new Date()) : null;
 
   if (endedAt && endedAt.getTime() < startedAt.getTime()) {
-    throw new AppError('Session end time cannot be earlier than start time', 400, 'INVALID_DURATION');
+    throw new AppError(
+      'Session end time cannot be earlier than start time',
+      400,
+      'INVALID_DURATION',
+    );
   }
 
   if (input.durationMinutes !== undefined && input.durationMinutes < 0) {
@@ -163,9 +156,7 @@ export async function createStudySession(
         where: { id: input.topicId },
         data: {
           actualMinutes: { increment: computedDuration },
-          ...(session.topic?.status === 'NOT_STARTED'
-            ? { status: 'IN_PROGRESS', startedAt }
-            : {}),
+          ...(session.topic?.status === 'NOT_STARTED' ? { status: 'IN_PROGRESS', startedAt } : {}),
         },
       });
     }
@@ -204,7 +195,11 @@ export async function completeStudySession(
 
   const endedAt = input.endedAt ? new Date(input.endedAt) : new Date();
   if (endedAt.getTime() < existing.startedAt.getTime()) {
-    throw new AppError('Session end time cannot be earlier than start time', 400, 'INVALID_DURATION');
+    throw new AppError(
+      'Session end time cannot be earlier than start time',
+      400,
+      'INVALID_DURATION',
+    );
   }
 
   const serverElapsedSeconds = computeElapsedSeconds(existing, endedAt);
@@ -443,17 +438,19 @@ export async function createStudyPlan(userId: string, input: CreateStudyPlanInpu
   });
 }
 
-export async function updateStudyPlan(
-  planId: string,
-  userId: string,
-  input: UpdateStudyPlanInput,
-) {
+export async function updateStudyPlan(planId: string, userId: string, input: UpdateStudyPlanInput) {
   const existing = await prisma.studyPlan.findUnique({
     where: { id: planId },
     include: { items: true },
   });
   if (!existing) throw new NotFoundError('Study plan not found');
   if (existing.userId !== userId) throw new ForbiddenError('Access denied');
+
+  const startDate = input.startDate ? new Date(input.startDate) : existing.startDate;
+  const endDate = input.endDate ? new Date(input.endDate) : existing.endDate;
+  if (startDate > endDate) {
+    throw new AppError('End date must be on or after the start date', 400, 'INVALID_DATE_RANGE');
+  }
 
   if (input.items) {
     await assertStudyPlanTopicsOwned(userId, input.items, existing.roadmapId);
@@ -520,6 +517,8 @@ export async function updateStudyPlan(
       data: {
         ...(input.title !== undefined ? { title: input.title } : {}),
         ...(input.notes !== undefined ? { notes: input.notes } : {}),
+        ...(input.startDate !== undefined ? { startDate } : {}),
+        ...(input.endDate !== undefined ? { endDate } : {}),
       },
       include: {
         roadmap: { select: { id: true, title: true } },

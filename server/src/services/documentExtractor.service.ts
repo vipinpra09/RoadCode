@@ -168,8 +168,8 @@ export async function extractDocumentContent(
   const warnings: string[] = [];
 
   if (fileType === 'pdf') {
-    let text = '';
-    let pageCount = 1;
+    let text: string;
+    let pageCount: number;
     try {
       const { extractText } = await import('unpdf');
       const result = await extractText(new Uint8Array(buffer), { mergePages: true });
@@ -193,7 +193,10 @@ export async function extractDocumentContent(
 
     const normalized = normalizeExtractedText(text);
 
-    if (normalized.length === 0 || (pageCount > 0 && normalized.length < Math.max(30, pageCount * 15))) {
+    if (
+      normalized.length === 0 ||
+      (pageCount > 0 && normalized.length < Math.max(30, pageCount * 15))
+    ) {
       throw new AppError(
         'This PDF appears to be scanned or image-based without selectable text. Zuno cannot run OCR on scanned images yet—please convert it with OCR first or upload a text-based PDF/DOCX.',
         422,
@@ -278,7 +281,11 @@ export function chunkExtractedDocument(text: string, maxChars = CHUNK_CHAR_LIMIT
     const isMajorHeading = /^#{1,2}\s+/.test(line);
     const lineLen = line.length + 1;
 
-    if (currentLen + lineLen > maxChars && current.length > 0 && (isMajorHeading || currentLen > maxChars * 0.7)) {
+    if (
+      currentLen + lineLen > maxChars &&
+      current.length > 0 &&
+      (isMajorHeading || currentLen > maxChars * 0.7)
+    ) {
       chunks.push(current.join('\n').trim());
       current = [];
       currentLen = 0;

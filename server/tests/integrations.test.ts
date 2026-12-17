@@ -36,9 +36,19 @@ async function registerUser(username: string) {
   };
 }
 
+async function grantExternalIntegrationConsent(user: Awaited<ReturnType<typeof registerUser>>) {
+  const res = await request(app)
+    .put('/api/v1/privacy/consent')
+    .set('Cookie', user.cookies)
+    .set('X-CSRF-Token', user.csrf)
+    .send({ purpose: 'EXTERNAL_INTEGRATIONS', granted: true });
+  expect(res.status).toBe(200);
+}
+
 describe('GitHub & LeetCode Activity Heatmap Tracker', () => {
   it('auto-detects GitHub URLs, parses contribution calendar HTML, and saves heatmap', async () => {
     const user = await registerUser('GhTracker');
+    await grantExternalIntegrationConsent(user);
 
     const today = new Date().toISOString().slice(0, 10);
     const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
@@ -78,13 +88,11 @@ describe('GitHub & LeetCode Activity Heatmap Tracker', () => {
   it('auto-detects LeetCode URLs, parses GraphQL calendar & solved stats, and enforces isolation', async () => {
     const userA = await registerUser('LcUserA');
     const userB = await registerUser('LcUserB');
+    await grantExternalIntegrationConsent(userA);
 
     const todayEpoch = Math.floor(
-      Date.UTC(
-        new Date().getUTCFullYear(),
-        new Date().getUTCMonth(),
-        new Date().getUTCDate(),
-      ) / 1000,
+      Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()) /
+        1000,
     );
 
     globalThis.fetch = vi.fn().mockResolvedValue({
@@ -153,5 +161,21 @@ describe('GitHub & LeetCode Activity Heatmap Tracker', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('INVALID_PROFILE_URL');
+  });
+
+  it('requires explicit consent before fetching third-party profile data', async () => {
+    const user = await registerUser('NoIntegrationConsent');
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const res = await request(app)
+      .post('/api/v1/integrations/activity/connect')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ url: 'https://github.com/example-user' });
+
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('EXTERNAL_INTEGRATIONS_CONSENT_REQUIRED');
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

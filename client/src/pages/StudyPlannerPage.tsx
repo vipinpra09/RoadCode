@@ -62,14 +62,13 @@ export function StudyPlannerPage() {
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
 
-  const [selectedRoadmapId, setSelectedRoadmapId] = useState(
-    searchParams.get('roadmapId') || '',
-  );
-  const [selectedTopicId, setSelectedTopicId] = useState(
-    searchParams.get('topicId') || '',
-  );
+  const [selectedRoadmapId, setSelectedRoadmapId] = useState(searchParams.get('roadmapId') || '');
+  const [selectedTopicId, setSelectedTopicId] = useState(searchParams.get('topicId') || '');
   const [sessionNotes, setSessionNotes] = useState('');
   const [manualMinutes, setManualMinutes] = useState(45);
+  const [planDateEdits, setPlanDateEdits] = useState<
+    Record<string, { startDate: string; endDate: string }>
+  >({});
 
   // Live timer state synced with active backend StudySession
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -89,7 +88,9 @@ export function StudyPlannerPage() {
       return;
     }
     try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const ctx = new AudioCtx();
       const bufferSize = ctx.sampleRate * 2;
       const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
@@ -139,12 +140,13 @@ export function StudyPlannerPage() {
     queryKey: ['study-sessions', 'active'],
     queryFn: () =>
       apiRequest<
-        (StudySessionRecord & {
-          pausedAt: string | null;
-          pausedSeconds: number;
-          isPaused: boolean;
-          elapsedSeconds: number;
-        }) | null
+        | (StudySessionRecord & {
+            pausedAt: string | null;
+            pausedSeconds: number;
+            isPaused: boolean;
+            elapsedSeconds: number;
+          })
+        | null
       >('/study-sessions/active'),
     refetchOnWindowFocus: true,
   });
@@ -391,13 +393,7 @@ export function StudyPlannerPage() {
   });
 
   const updatePlanItemMutation = useMutation({
-    mutationFn: ({
-      planId,
-      payload,
-    }: {
-      planId: string;
-      payload: Record<string, unknown>;
-    }) =>
+    mutationFn: ({ planId, payload }: { planId: string; payload: Record<string, unknown> }) =>
       apiRequest(`/study-plans/${planId}`, {
         method: 'PUT',
         body: JSON.stringify(payload),
@@ -414,8 +410,41 @@ export function StudyPlannerPage() {
     },
   });
 
-  const topicsForRoadmap =
-    selectedRoadmapQuery.data?.sections.flatMap((s) => s.topics) || [];
+  const updatePlanDatesMutation = useMutation({
+    mutationFn: ({
+      planId,
+      startDate,
+      endDate,
+    }: {
+      planId: string;
+      startDate: string;
+      endDate: string;
+    }) =>
+      apiRequest(`/study-plans/${planId}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          startDate: new Date(`${startDate}T12:00:00`).toISOString(),
+          endDate: new Date(`${endDate}T12:00:00`).toISOString(),
+        }),
+      }),
+    onSuccess: (_data, variables) => {
+      setPlanDateEdits((current) => {
+        const next = { ...current };
+        delete next[variables.planId];
+        return next;
+      });
+      toast({ variant: 'success', title: 'Study plan dates updated' });
+      queryClient.invalidateQueries({ queryKey: ['study-plans'] });
+    },
+    onError: (err) =>
+      toast({
+        variant: 'error',
+        title: 'Could not update study plan dates',
+        description: err instanceof Error ? err.message : undefined,
+      }),
+  });
+
+  const topicsForRoadmap = selectedRoadmapQuery.data?.sections.flatMap((s) => s.topics) || [];
 
   const formattedClock = `${String(Math.floor(elapsedSeconds / 3600)).padStart(
     2,
@@ -449,7 +478,9 @@ export function StudyPlannerPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-2xl font-bold text-navy-900 dark:text-white">Study Planner &amp; Timer</h2>
+          <h2 className="text-2xl font-bold text-navy-900 dark:text-white">
+            Study Planner &amp; Timer
+          </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
             Run live study sessions, manage daily study plans, and handle missed items.
           </p>
@@ -613,9 +644,7 @@ export function StudyPlannerPage() {
                         variant="outline"
                         loading={pauseResumeMutation.isPending}
                         disabled={pauseResumeMutation.isPending}
-                        onClick={() =>
-                          pauseResumeMutation.mutate(timerPaused ? 'resume' : 'pause')
-                        }
+                        onClick={() => pauseResumeMutation.mutate(timerPaused ? 'resume' : 'pause')}
                         className="rounded-xl"
                       >
                         {timerPaused ? (
@@ -727,7 +756,11 @@ export function StudyPlannerPage() {
                 </div>
 
                 <div className="flex items-center gap-2.5">
-                  <svg viewBox="0 0 36 36" className="h-9 w-9 shrink-0 -rotate-90" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 36 36"
+                    className="h-9 w-9 shrink-0 -rotate-90"
+                    aria-hidden="true"
+                  >
                     <circle
                       cx="18"
                       cy="18"
@@ -829,130 +862,189 @@ export function StudyPlannerPage() {
 
       {/* Scheduled Study Plans */}
       {!focusMode && (
-      <Card>
-        <CardHeader>
-          <CardTitle>Scheduled Study Plans</CardTitle>
-          <CardDescription>
-            Track daily scheduled topics, mark missed sessions, or reschedule them to a
-            new date.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          {(plansQuery.data || []).length === 0 ? (
-            <p className="text-sm text-slate-500">
-              No study plans yet. Create one manually or ask Zuno AI Study Planner to
-              schedule your pending topics.
-            </p>
-          ) : (
-            plansQuery.data?.map((plan) => (
-              <div
-                key={plan.id}
-                className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4"
-              >
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h4 className="font-bold text-navy-900">{plan.title}</h4>
-                    <p className="text-xs text-slate-500">
-                      {new Date(plan.startDate).toLocaleDateString()} –{' '}
-                      {new Date(plan.endDate).toLocaleDateString()}
-                      {plan.roadmap && ` · ${plan.roadmap.title}`}
-                    </p>
+        <Card>
+          <CardHeader>
+            <CardTitle>Scheduled Study Plans</CardTitle>
+            <CardDescription>
+              Track daily scheduled topics, mark missed sessions, or reschedule them to a new date.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            {(plansQuery.data || []).length === 0 ? (
+              <p className="text-sm text-slate-500">
+                No study plans yet. Create one manually or ask Zuno AI Study Planner to schedule
+                your pending topics.
+              </p>
+            ) : (
+              plansQuery.data?.map((plan) => (
+                <div
+                  key={plan.id}
+                  className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4"
+                >
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 className="font-bold text-navy-900">{plan.title}</h4>
+                      <p className="text-xs text-slate-500">
+                        {new Date(plan.startDate).toLocaleDateString()} –{' '}
+                        {new Date(plan.endDate).toLocaleDateString()}
+                        {plan.roadmap && ` · ${plan.roadmap.title}`}
+                      </p>
+                    </div>
+                    <Badge variant="blue">
+                      {plan.items.filter((i) => i.completed).length} / {plan.items.length} done
+                    </Badge>
                   </div>
-                  <Badge variant="blue">
-                    {plan.items.filter((i) => i.completed).length} / {plan.items.length}{' '}
-                    done
-                  </Badge>
-                </div>
 
-                <div className="space-y-2">
-                  {plan.items.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 text-sm"
-                    >
-                      <div className="flex items-center gap-3">
-                        <input
-                          type="checkbox"
-                          checked={item.completed}
-                          onChange={() =>
-                            updatePlanItemMutation.mutate({
-                              planId: plan.id,
-                              payload: {
-                                toggleItemId: item.id,
-                                toggleCompleted: !item.completed,
-                              },
-                            })
-                          }
-                          className="h-4 w-4 rounded border-slate-300 text-blue-600"
-                        />
+                  {(() => {
+                    const dates = planDateEdits[plan.id] ?? {
+                      startDate: plan.startDate.slice(0, 10),
+                      endDate: plan.endDate.slice(0, 10),
+                    };
+                    const hasChanges =
+                      dates.startDate !== plan.startDate.slice(0, 10) ||
+                      dates.endDate !== plan.endDate.slice(0, 10);
+                    return (
+                      <div className="mb-3 flex flex-wrap items-end gap-2">
                         <div>
-                          <p
-                            className={`font-medium ${
-                              item.completed
-                                ? 'line-through text-slate-400'
-                                : 'text-navy-900'
-                            }`}
-                          >
-                            {item.title}
-                          </p>
-                          <p className="flex items-center gap-1.5 text-xs text-slate-500">
-                            <Calendar className="h-3 w-3" />
-                            {new Date(item.scheduledDate).toLocaleDateString()} ·{' '}
-                            {item.plannedMinutes} mins
-                            {item.missed && (
-                              <Badge variant="red" className="ml-1">
-                                Missed
-                              </Badge>
-                            )}
-                          </p>
+                          <Label htmlFor={`plan-start-${plan.id}`} className="text-xs">
+                            Start date
+                          </Label>
+                          <Input
+                            id={`plan-start-${plan.id}`}
+                            type="date"
+                            value={dates.startDate}
+                            onChange={(event) =>
+                              setPlanDateEdits((current) => ({
+                                ...current,
+                                [plan.id]: { ...dates, startDate: event.target.value },
+                              }))
+                            }
+                          />
                         </div>
-                      </div>
-
-                      <div className="flex items-center gap-1.5">
-                        {!item.completed && !item.missed && (
+                        <div>
+                          <Label htmlFor={`plan-end-${plan.id}`} className="text-xs">
+                            End date
+                          </Label>
+                          <Input
+                            id={`plan-end-${plan.id}`}
+                            type="date"
+                            value={dates.endDate}
+                            onChange={(event) =>
+                              setPlanDateEdits((current) => ({
+                                ...current,
+                                [plan.id]: { ...dates, endDate: event.target.value },
+                              }))
+                            }
+                          />
+                        </div>
+                        {hasChanges && (
                           <Button
-                            variant="ghost"
+                            type="button"
                             size="sm"
+                            variant="outline"
+                            loading={updatePlanDatesMutation.isPending}
                             onClick={() =>
-                              updatePlanItemMutation.mutate({
+                              updatePlanDatesMutation.mutate({
                                 planId: plan.id,
-                                payload: { markMissedItemId: item.id },
+                                startDate: dates.startDate,
+                                endDate: dates.endDate,
                               })
                             }
                           >
-                            <XCircle className="h-3.5 w-3.5 text-amber-600" />
-                            Mark Missed
-                          </Button>
-                        )}
-                        {item.missed && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              const tomorrow = new Date();
-                              tomorrow.setDate(tomorrow.getDate() + 1);
-                              updatePlanItemMutation.mutate({
-                                planId: plan.id,
-                                payload: {
-                                  rescheduleItemId: item.id,
-                                  newScheduledDate: tomorrow.toISOString(),
-                                },
-                              });
-                            }}
-                          >
-                            <RotateCcw className="h-3.5 w-3.5 text-blue-600" />
-                            Reschedule Tomorrow
+                            Save dates
                           </Button>
                         )}
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })()}
+
+                  <div className="space-y-2">
+                    {plan.items.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 text-sm"
+                      >
+                        <div className="flex items-center gap-3">
+                          <input
+                            type="checkbox"
+                            checked={item.completed}
+                            onChange={() =>
+                              updatePlanItemMutation.mutate({
+                                planId: plan.id,
+                                payload: {
+                                  toggleItemId: item.id,
+                                  toggleCompleted: !item.completed,
+                                },
+                              })
+                            }
+                            className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                          />
+                          <div>
+                            <p
+                              className={`font-medium ${
+                                item.completed ? 'line-through text-slate-400' : 'text-navy-900'
+                              }`}
+                            >
+                              {item.title}
+                            </p>
+                            <p className="flex items-center gap-1.5 text-xs text-slate-500">
+                              <Calendar className="h-3 w-3" />
+                              {new Date(item.scheduledDate).toLocaleDateString()} ·{' '}
+                              {item.plannedMinutes} mins
+                              {item.missed && (
+                                <Badge variant="red" className="ml-1">
+                                  Missed
+                                </Badge>
+                              )}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          {!item.completed && !item.missed && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() =>
+                                updatePlanItemMutation.mutate({
+                                  planId: plan.id,
+                                  payload: { markMissedItemId: item.id },
+                                })
+                              }
+                            >
+                              <XCircle className="h-3.5 w-3.5 text-amber-600" />
+                              Mark Missed
+                            </Button>
+                          )}
+                          {item.missed && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                const tomorrow = new Date();
+                                tomorrow.setDate(tomorrow.getDate() + 1);
+                                updatePlanItemMutation.mutate({
+                                  planId: plan.id,
+                                  payload: {
+                                    rescheduleItemId: item.id,
+                                    newScheduledDate: tomorrow.toISOString(),
+                                  },
+                                });
+                              }}
+                            >
+                              <RotateCcw className="h-3.5 w-3.5 text-blue-600" />
+                              Reschedule Tomorrow
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))
-          )}
-        </CardContent>
-      </Card>
+              ))
+            )}
+          </CardContent>
+        </Card>
       )}
 
       <Dialog
@@ -1010,11 +1102,7 @@ export function StudyPlannerPage() {
             </div>
           </div>
           <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setPlanModalOpen(false)}
-            >
+            <Button type="button" variant="outline" onClick={() => setPlanModalOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" variant="gradient" loading={createPlanMutation.isPending}>

@@ -1,9 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-  parseActivityProfileUrl,
-  type ExternalPlatform,
-  type HeatmapDay,
-} from '@zuno/shared';
+import { parseActivityProfileUrl, type ExternalPlatform, type HeatmapDay } from '@zuno/shared';
 import {
   Code2,
   ExternalLink,
@@ -11,6 +7,7 @@ import {
   GitBranch,
   Link2,
   RefreshCw,
+  ShieldCheck,
   Trash2,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -60,7 +57,8 @@ const MONTH_NAMES = [
 ];
 
 function buildCalendarWeeks(days: HeatmapDay[]) {
-  if (!days || days.length === 0) return { weeks: [] as Array<Array<HeatmapDay | null>>, monthLabels: [] as string[] };
+  if (!days || days.length === 0)
+    return { weeks: [] as Array<Array<HeatmapDay | null>>, monthLabels: [] as string[] };
 
   const firstDate = new Date(`${days[0].date}T00:00:00.000Z`);
   const leadingEmpty = firstDate.getUTCDay(); // 0=Sun .. 6=Sat
@@ -98,12 +96,14 @@ function PlatformHeatmapCard({
   onDelete,
   syncing,
   deleting,
+  canSync,
 }: {
   profile: ExternalActivityProfileDto;
   onSync: (id: string) => void;
   onDelete: (id: string) => void;
   syncing: boolean;
   deleting: boolean;
+  canSync: boolean;
 }) {
   const [hoveredDay, setHoveredDay] = useState<HeatmapDay | null>(null);
   const { weeks, monthLabels } = useMemo(
@@ -129,11 +129,7 @@ function PlatformHeatmapCard({
                   : 'bg-amber-50 text-amber-600 border border-amber-200',
               )}
             >
-              {isGithub ? (
-                <GitBranch className="h-5 w-5" />
-              ) : (
-                <Code2 className="h-5 w-5" />
-              )}
+              {isGithub ? <GitBranch className="h-5 w-5" /> : <Code2 className="h-5 w-5" />}
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -170,6 +166,7 @@ function PlatformHeatmapCard({
               variant="outline"
               size="sm"
               loading={syncing}
+              disabled={!canSync}
               onClick={() => onSync(profile.id)}
             >
               <RefreshCw className="h-3.5 w-3.5" />
@@ -202,9 +199,7 @@ function PlatformHeatmapCard({
           </div>
           <div className="rounded-xl bg-slate-50 px-3.5 py-2">
             <span className="text-[11px] font-medium text-slate-500">Active Days</span>
-            <p className="font-display text-lg font-bold text-navy-900">
-              {profile.activeDays}
-            </p>
+            <p className="font-display text-lg font-bold text-navy-900">{profile.activeDays}</p>
           </div>
           <div className="rounded-xl bg-slate-50 px-3.5 py-2">
             <span className="text-[11px] font-medium text-slate-500">Current Streak</span>
@@ -215,9 +210,7 @@ function PlatformHeatmapCard({
           </div>
           <div className="rounded-xl bg-slate-50 px-3.5 py-2">
             <span className="text-[11px] font-medium text-slate-500">Longest Streak</span>
-            <p className="font-display text-lg font-bold text-navy-900">
-              {profile.longestStreak}d
-            </p>
+            <p className="font-display text-lg font-bold text-navy-900">{profile.longestStreak}d</p>
           </div>
 
           {!isGithub && profile.stats?.totalSolved !== undefined && (
@@ -313,9 +306,7 @@ export function ExternalActivityTracker({
   const [urlInput, setUrlInput] = useState('');
   const [githubInput, setGithubInput] = useState('');
   const [leetcodeInput, setLeetcodeInput] = useState('');
-  const [connectingPlatform, setConnectingPlatform] = useState<ExternalPlatform | null>(
-    null,
-  );
+  const [connectingPlatform, setConnectingPlatform] = useState<ExternalPlatform | null>(null);
   const [syncingId, setSyncingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -324,6 +315,32 @@ export function ExternalActivityTracker({
   const profilesQuery = useQuery({
     queryKey: ['integrations', 'activity'],
     queryFn: () => apiRequest<ExternalActivityProfileDto[]>('/integrations/activity'),
+  });
+
+  const consentQuery = useQuery({
+    queryKey: ['privacy', 'consent'],
+    queryFn: () =>
+      apiRequest<{
+        current: { EXTERNAL_INTEGRATIONS: { granted: boolean } };
+      }>('/privacy/consent'),
+  });
+  const externalConsentGranted = consentQuery.data?.current.EXTERNAL_INTEGRATIONS.granted ?? false;
+  const consentMutation = useMutation({
+    mutationFn: () =>
+      apiRequest('/privacy/consent', {
+        method: 'PUT',
+        body: JSON.stringify({ purpose: 'EXTERNAL_INTEGRATIONS', granted: true }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['privacy', 'consent'] });
+      toast({
+        variant: 'success',
+        title: 'External integrations enabled',
+        description: 'You can now connect GitHub and LeetCode profiles.',
+      });
+    },
+    onError: (err) =>
+      toast({ variant: 'error', title: 'Could not save consent', description: err.message }),
   });
 
   const connectMutation = useMutation({
@@ -378,8 +395,7 @@ export function ExternalActivityTracker({
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) =>
-      apiRequest(`/integrations/activity/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: string) => apiRequest(`/integrations/activity/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       setDeletingId(null);
       toast({ variant: 'success', title: 'Profile disconnected' });
@@ -398,6 +414,31 @@ export function ExternalActivityTracker({
   const profiles = profilesQuery.data || [];
   const githubProfile = profiles.find((p) => p.platform === 'GITHUB');
   const leetcodeProfile = profiles.find((p) => p.platform === 'LEETCODE');
+  const consentNotice = !externalConsentGranted ? (
+    <Card>
+      <CardContent className="flex flex-col items-start justify-between gap-3 pt-5 sm:flex-row sm:items-center">
+        <div>
+          <p className="flex items-center gap-2 text-sm font-semibold text-navy-900 dark:text-white">
+            <ShieldCheck className="h-4 w-4 text-blue-600" />
+            Consent required for external integrations
+          </p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            ZUNO will request public profile data from GitHub or LeetCode to display your activity.
+            You can withdraw this consent in Settings at any time.
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          loading={consentMutation.isPending || consentQuery.isLoading}
+          disabled={consentQuery.isLoading}
+          onClick={() => consentMutation.mutate()}
+        >
+          Allow integrations
+        </Button>
+      </CardContent>
+    </Card>
+  ) : null;
 
   if (separateCards) {
     const platformConfigs: Array<{
@@ -437,6 +478,7 @@ export function ExternalActivityTracker({
 
     return (
       <div className="space-y-5">
+        {consentNotice}
         {platformConfigs.map((cfg) =>
           cfg.profile ? (
             <PlatformHeatmapCard
@@ -444,6 +486,7 @@ export function ExternalActivityTracker({
               profile={cfg.profile}
               syncing={syncingId === cfg.profile.id}
               deleting={deletingId === cfg.profile.id}
+              canSync={externalConsentGranted}
               onSync={(id) => {
                 setSyncingId(id);
                 syncMutation.mutate(id);
@@ -474,8 +517,8 @@ export function ExternalActivityTracker({
                   <div>
                     <CardTitle className="text-base">{cfg.title}</CardTitle>
                     <CardDescription>
-                      Paste your {cfg.platform === 'GITHUB' ? 'GitHub' : 'LeetCode'}{' '}
-                      profile URL to detect its contribution heatmap.
+                      Paste your {cfg.platform === 'GITHUB' ? 'GitHub' : 'LeetCode'} profile URL to
+                      detect its contribution heatmap.
                     </CardDescription>
                   </div>
                 </div>
@@ -502,10 +545,8 @@ export function ExternalActivityTracker({
                   <Button
                     type="submit"
                     variant="gradient"
-                    loading={
-                      connectMutation.isPending && connectingPlatform === cfg.platform
-                    }
-                    disabled={!cfg.value.trim()}
+                    loading={connectMutation.isPending && connectingPlatform === cfg.platform}
+                    disabled={!cfg.value.trim() || !externalConsentGranted}
                   >
                     Track {cfg.platform === 'GITHUB' ? 'GitHub' : 'LeetCode'} Heatmap
                   </Button>
@@ -520,14 +561,15 @@ export function ExternalActivityTracker({
 
   return (
     <div className="space-y-5">
+      {consentNotice}
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <CardTitle>GitHub &amp; LeetCode Activity Tracker</CardTitle>
               <CardDescription>
-                Paste your public GitHub or LeetCode profile URL—ZUNO automatically detects
-                the platform and imports your contribution heatmap.
+                Paste your public GitHub or LeetCode profile URL—ZUNO automatically detects the
+                platform and imports your contribution heatmap.
               </CardDescription>
             </div>
             {detected && (
@@ -560,7 +602,7 @@ export function ExternalActivityTracker({
               type="submit"
               variant="gradient"
               loading={connectMutation.isPending}
-              disabled={!urlInput.trim()}
+              disabled={!urlInput.trim() || !externalConsentGranted}
             >
               Detect &amp; Track Heatmap
             </Button>
@@ -578,6 +620,7 @@ export function ExternalActivityTracker({
               profile={profile}
               syncing={syncingId === profile.id}
               deleting={deletingId === profile.id}
+              canSync={externalConsentGranted}
               onSync={(id) => {
                 setSyncingId(id);
                 syncMutation.mutate(id);

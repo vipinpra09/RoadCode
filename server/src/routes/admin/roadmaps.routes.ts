@@ -4,11 +4,16 @@ import {
   adminAiGenerateRoadmapSchema,
   adminAiSaveRoadmapSchema,
   createAdminRoadmapSchema,
+  IMPORT_MAX_FILE_SIZE_BYTES,
   moderateRoadmapSchema,
 } from '@zuno/shared';
 import { Router } from 'express';
+import multer from 'multer';
 import type { AuthenticatedRequest } from '../../middleware/auth.js';
 import { paramUuid, validateBody } from '../../middleware/validate.js';
+import { importRateLimiter } from '../../middleware/rateLimit.js';
+import { extractDocumentContent } from '../../services/documentExtractor.service.js';
+import { AppError } from '../../utils/errors.js';
 import {
   applyAdminRoadmapAiEdit,
   createAdminRoadmap,
@@ -21,6 +26,49 @@ import {
 } from '../../services/admin/roadmaps.service.js';
 
 export const adminRoadmapsRouter = Router();
+const roadmapAiUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: IMPORT_MAX_FILE_SIZE_BYTES, files: 1 },
+  fileFilter: (_req, file, callback) => {
+    const extension = file.originalname.toLowerCase().split('.').pop();
+    if (extension !== 'pdf' && extension !== 'docx') {
+      callback(new AppError('Upload a PDF or DOCX file.', 400, 'UNSUPPORTED_FILE_TYPE'));
+      return;
+    }
+    callback(null, true);
+  },
+});
+
+adminRoadmapsRouter.post('/ai/extract', importRateLimiter, (req, res, next) => {
+  roadmapAiUpload.single('file')(req, res, async (err) => {
+    if (err) {
+      if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+        next(
+          new AppError(
+            `File is too large. Maximum allowed size is ${Math.round(
+              IMPORT_MAX_FILE_SIZE_BYTES / (1024 * 1024),
+            )} MB.`,
+            413,
+            'FILE_TOO_LARGE',
+          ),
+        );
+        return;
+      }
+      next(err);
+      return;
+    }
+    if (!req.file) {
+      next(new AppError('Select a PDF or DOCX file to extract.', 400, 'FILE_REQUIRED'));
+      return;
+    }
+    try {
+      const extracted = await extractDocumentContent(req.file.buffer, req.file.originalname);
+      res.json({ success: true, data: { text: extracted.normalizedText } });
+    } catch (extractError) {
+      next(extractError);
+    }
+  });
+});
 
 adminRoadmapsRouter.get('/', async (req, res, next) => {
   try {

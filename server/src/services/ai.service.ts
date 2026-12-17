@@ -84,12 +84,7 @@ function resolveModel(requestedModel?: string): string {
   return normalized;
 }
 
-function makeCacheKey(
-  userId: string,
-  operation: string,
-  model: string,
-  payload: unknown,
-): string {
+function makeCacheKey(userId: string, operation: string, model: string, payload: unknown): string {
   return crypto
     .createHash('sha256')
     .update(JSON.stringify({ userId, operation, model, payload }))
@@ -354,10 +349,7 @@ export async function callGemini(opts: {
   const apiKey = ensureGeminiConfigured();
   const primaryModel = resolveModel(opts.model);
   const allowed = env.geminiModels.length > 0 ? env.geminiModels : [env.geminiModel];
-  const fallbackChain = [
-    primaryModel,
-    ...allowed.filter((m) => m !== primaryModel),
-  ];
+  const fallbackChain = [primaryModel, ...allowed.filter((m) => m !== primaryModel)];
 
   const { maskedText: safeSystemInstruction, redactedTypes: sysRedacted } = maskIndianPii(
     opts.systemInstruction,
@@ -405,7 +397,14 @@ export async function callGemini(opts: {
           signal: AbortSignal.timeout(45000),
         });
       } catch (err) {
-        logger.warn({ model: activeModel, attempt, err: err instanceof Error ? err.message : 'network_error' }, 'Gemini network error');
+        logger.warn(
+          {
+            model: activeModel,
+            attempt,
+            err: err instanceof Error ? err.message : 'network_error',
+          },
+          'Gemini network error',
+        );
         lastError = new ServiceUnavailableError(
           'Unable to reach Gemini AI service right now. Please try again shortly.',
           'AI_PROVIDER_UNREACHABLE',
@@ -435,7 +434,10 @@ export async function callGemini(opts: {
         }
 
         if (response.status === 404) {
-          logger.warn({ activeModel }, 'Gemini model returned 404; trying next configured fallback model');
+          logger.warn(
+            { activeModel },
+            'Gemini model returned 404; trying next configured fallback model',
+          );
           lastError = new ServiceUnavailableError(
             `Gemini model ${activeModel} was unavailable (404).`,
             'AI_MODEL_UNAVAILABLE',
@@ -444,7 +446,10 @@ export async function callGemini(opts: {
         }
 
         const isTransient = response.status === 429 || response.status >= 500;
-        logger.warn({ status: response.status, model: activeModel, attempt }, 'Gemini API error response');
+        logger.warn(
+          { status: response.status, model: activeModel, attempt },
+          'Gemini API error response',
+        );
 
         if (response.status === 429) {
           lastError = new AppError(
@@ -513,10 +518,8 @@ export async function callGemini(opts: {
       });
 
       const inputTokens =
-        actualPromptTokens ??
-        Math.ceil((safeSystemInstruction.length + safeUserPrompt.length) / 4);
-      const outputTokens =
-        actualCompletionTokens ?? Math.ceil(text.length / 4);
+        actualPromptTokens ?? Math.ceil((safeSystemInstruction.length + safeUserPrompt.length) / 4);
+      const outputTokens = actualCompletionTokens ?? Math.ceil(text.length / 4);
       const estimatedCostUsd = Number(
         ((inputTokens * 0.075 + outputTokens * 0.3) / 1_000_000).toFixed(6),
       );
@@ -619,9 +622,7 @@ export async function getAiStatus(userId: string) {
   let usedToday = 0;
   let tinyfishUsed = 0;
   if (prefs) {
-    usedToday = isWithinQuotaWindow(prefs.aiRequestsResetAt, now)
-      ? prefs.aiRequestsToday
-      : 0;
+    usedToday = isWithinQuotaWindow(prefs.aiRequestsResetAt, now) ? prefs.aiRequestsToday : 0;
     tinyfishUsed = isWithinQuotaWindow(prefs.tinyfishRequestsResetAt, now)
       ? (prefs.tinyfishRequestsUsed ?? 0)
       : 0;
@@ -746,10 +747,7 @@ export async function saveGeneratedRoadmap(userId: string, draft: GeneratedRoadm
 
   return prisma.$transaction(async (tx) => {
     const existingResourceCount = await tx.resource.count({ where: { userId } });
-    let remainingResourceSlots = Math.max(
-      0,
-      env.maxResourcesPerUser - existingResourceCount,
-    );
+    let remainingResourceSlots = Math.max(0, env.maxResourcesPerUser - existingResourceCount);
 
     const roadmap = await tx.roadmap.create({
       data: {
@@ -1073,7 +1071,7 @@ export async function generateQuizWithAi(
   const model = resolveModel(input.model);
   let topicContext = input.topicTitle || '';
   let resolvedRoadmapId = input.roadmapId ?? null;
-  let resolvedTopicId = input.topicId ?? null;
+  const resolvedTopicId = input.topicId ?? null;
 
   if (input.topicId) {
     const topic = await prisma.topic.findUnique({
@@ -1196,14 +1194,11 @@ export async function submitQuizAttempt(
     const expected = q.correctAnswer.trim().toLowerCase();
     const actual = userAnswer.toLowerCase();
 
-    let isCorrect = false;
-    if (q.questionType === 'SHORT_ANSWER') {
-      isCorrect =
-        actual.length > 0 &&
-        (actual === expected || expected.includes(actual) || actual.includes(expected));
-    } else {
-      isCorrect = actual === expected;
-    }
+    const isCorrect =
+      q.questionType === 'SHORT_ANSWER'
+        ? actual.length > 0 &&
+          (actual === expected || expected.includes(actual) || actual.includes(expected))
+        : actual === expected;
 
     if (isCorrect) {
       score += 1;
@@ -1223,8 +1218,7 @@ export async function submitQuizAttempt(
   });
 
   const totalQuestions = quiz.questions.length;
-  const percentage =
-    totalQuestions === 0 ? 0 : Math.round((score / totalQuestions) * 100);
+  const percentage = totalQuestions === 0 ? 0 : Math.round((score / totalQuestions) * 100);
   const weakAreas = Array.from(weakAreaSet);
 
   const attempt = await prisma.quizAttempt.create({
@@ -1271,7 +1265,7 @@ export async function chatWithAi(
   }
 
   const targetRoadmapId = input.roadmapId ?? conversation?.roadmapId ?? null;
-  let roadmapContext = 'No specific roadmap selected.';
+  let roadmapContext: string;
 
   if (targetRoadmapId) {
     const rm = await prisma.roadmap.findUnique({
@@ -1301,10 +1295,7 @@ export async function chatWithAi(
     roadmapContext = `Active Roadmap: "${rm.title}" (${rm.category}, ${prog.percentage}% complete: ${prog.completedTopics}/${prog.totalTopics} topics completed).
 Sections & Topics:
 ${rm.sections
-  .map(
-    (s) =>
-      `- ${s.title}: ${s.topics.map((t) => `${t.title} [${t.status}]`).join(', ')}`,
-  )
+  .map((s) => `- ${s.title}: ${s.topics.map((t) => `${t.title} [${t.status}]`).join(', ')}`)
   .join('\n')}`;
   } else {
     const overview = await getAnalyticsOverview(userId);
@@ -1336,18 +1327,14 @@ ${rm.sections
     prefs
       ? `Learner Profile: preferred difficulty ${prefs.preferredDifficulty}, daily goal ${prefs.dailyGoalMinutes} mins/day, learning style "${prefs.learningStyle}".`
       : null,
-    recentWeakAreas.length > 0
-      ? `Recent Quiz Weak Areas: ${recentWeakAreas.join(', ')}.`
-      : null,
+    recentWeakAreas.length > 0 ? `Recent Quiz Weak Areas: ${recentWeakAreas.join(', ')}.` : null,
   ]
     .filter(Boolean)
     .join('\n');
 
   const quota = await consumeAiQuota(userId);
 
-  const historyText = conversation?.messages
-    .map((m) => `${m.role}: ${m.content}`)
-    .join('\n\n');
+  const historyText = conversation?.messages.map((m) => `${m.role}: ${m.content}`).join('\n\n');
 
   const systemInstruction = `You are Zuno AI, an intelligent, concise, supportive learning mentor inside the ZUNO platform.
 Help the learner understand concepts, decide what to study next, debug misconceptions, and stay consistent.
@@ -1472,13 +1459,7 @@ export async function deleteConversation(conversationId: string, userId: string)
 }
 
 type FoundResourceType =
-  | 'DOCUMENTATION'
-  | 'YOUTUBE'
-  | 'COURSE'
-  | 'ARTICLE'
-  | 'GITHUB'
-  | 'BOOK'
-  | 'OTHER';
+  'DOCUMENTATION' | 'YOUTUBE' | 'COURSE' | 'ARTICLE' | 'GITHUB' | 'BOOK' | 'OTHER';
 
 function inferResourceType(url: string, siteName?: string, title?: string): FoundResourceType {
   const target = `${url} ${siteName || ''} ${title || ''}`.toLowerCase();
@@ -1554,8 +1535,7 @@ async function searchTinyFishResources(
     const resources = rawResults.slice(0, 8).map((r) => {
       const url = r.url!.trim().slice(0, 1000);
       const rawTitle = r.title!.trim();
-      const title =
-        rawTitle.length > 200 ? `${rawTitle.slice(0, 197).trimEnd()}...` : rawTitle;
+      const title = rawTitle.length > 200 ? `${rawTitle.slice(0, 197).trimEnd()}...` : rawTitle;
       const type = inferResourceType(url, r.site_name, title);
       const rawDesc = r.snippet || `Live search result from ${r.site_name || url}`;
       return {
@@ -1564,10 +1544,11 @@ async function searchTinyFishResources(
         url,
         searchHint: (r.site_name ? `${r.site_name} — ${query}` : query).slice(0, 160),
         description: rawDesc.slice(0, 1800),
-        whyUseful: `Verified live resource from ${r.site_name || 'web search'} matching "${query}".`.slice(
-          0,
-          1000,
-        ),
+        whyUseful:
+          `Verified live resource from ${r.site_name || 'web search'} matching "${query}".`.slice(
+            0,
+            1000,
+          ),
         verified: true,
       };
     });

@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { createRoadmapSchema, type CreateRoadmapInput } from '@zuno/shared';
 import { useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
+import { z } from 'zod';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { Input, Label, Select, Textarea } from '../ui/input';
@@ -28,7 +29,11 @@ export function CreateRoadmapDialog({
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<CreateRoadmapInput>({
+  } = useForm<
+    z.input<typeof createRoadmapSchema>,
+    unknown,
+    z.output<typeof createRoadmapSchema>
+  >({
     resolver: zodResolver(createRoadmapSchema),
     defaultValues: {
       title: '',

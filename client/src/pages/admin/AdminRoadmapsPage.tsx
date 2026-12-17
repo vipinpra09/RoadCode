@@ -5,6 +5,7 @@ import {
   Eye,
   Globe,
   Lock,
+  Archive,
   Plus,
   Search,
   Sparkles,
@@ -13,7 +14,7 @@ import {
   Wand2,
   XCircle,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
 import { RoadmapPreviewEditor } from '../../components/roadmaps/RoadmapPreviewEditor';
 import { Badge } from '../../components/ui/badge';
@@ -55,7 +56,9 @@ export function AdminRoadmapsPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newCategory, setNewCategory] = useState('Computer Science');
-  const [newDifficulty, setNewDifficulty] = useState<'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'EXPERT'>('INTERMEDIATE');
+  const [newDifficulty, setNewDifficulty] = useState<
+    'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'EXPERT'
+  >('INTERMEDIATE');
   const [newDailyMinutes, setNewDailyMinutes] = useState(60);
   const [newVisibility, setNewVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC');
   const [newFeatured, setNewFeatured] = useState(true);
@@ -72,6 +75,27 @@ export function AdminRoadmapsPage() {
   const [aiDifficultyHint, setAiDifficultyHint] = useState<Difficulty | ''>('');
   const [aiCreateFeatured, setAiCreateFeatured] = useState(true);
   const [aiCreateDraft, setAiCreateDraft] = useState<GeneratedRoadmap | null>(null);
+  const [aiModel, setAiModel] = useState('');
+  const [fileExtracting, setFileExtracting] = useState(false);
+
+  const aiStatusQuery = useQuery({
+    queryKey: ['ai', 'status'],
+    queryFn: () =>
+      apiRequest<{
+        model: string;
+        availableModels: Array<{ id: string; label: string }>;
+      }>('/ai/status'),
+  });
+
+  useEffect(() => {
+    if (aiStatusQuery.data?.model) {
+      setAiModel((current) =>
+        aiStatusQuery.data?.availableModels.some((model) => model.id === current)
+          ? current
+          : aiStatusQuery.data!.model,
+      );
+    }
+  }, [aiStatusQuery.data]);
 
   // Edit Public Roadmap by AI state
   const [aiEditTarget, setAiEditTarget] = useState<AdminRoadmapRow | null>(null);
@@ -181,8 +205,7 @@ export function AdminRoadmapsPage() {
       queryClient.invalidateQueries({ queryKey: ['admin', 'roadmaps'] });
       queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
     },
-    onError: (err) =>
-      toast({ variant: 'error', title: 'Create failed', description: err.message }),
+    onError: (err) => toast({ variant: 'error', title: 'Create failed', description: err.message }),
   });
 
   const aiGenerateMutation = useMutation({
@@ -194,6 +217,7 @@ export function AdminRoadmapsPage() {
           title: aiTitleHint.trim() || undefined,
           category: aiCategoryHint.trim() || undefined,
           difficulty: aiDifficultyHint || undefined,
+          model: aiModel || undefined,
         }),
       }),
     onSuccess: (data) => {
@@ -246,6 +270,7 @@ export function AdminRoadmapsPage() {
         body: JSON.stringify({
           instruction: aiEditInstruction.trim(),
           preset: aiEditPreset,
+          model: aiModel || undefined,
         }),
       });
     },
@@ -287,6 +312,41 @@ export function AdminRoadmapsPage() {
 
   const items = query.data?.items || [];
   const pagination = query.data?.pagination;
+  const availableAiModels = aiStatusQuery.data?.availableModels ?? [];
+
+  const handleAiRoadmapFile = async (file?: File) => {
+    if (!file) return;
+    const extension = file.name.toLowerCase().split('.').pop();
+    try {
+      setFileExtracting(true);
+      if (extension === 'md' || extension === 'txt') {
+        setAiPastedRoadmap(await file.text());
+      } else if (extension === 'pdf' || extension === 'docx') {
+        const formData = new FormData();
+        formData.append('file', file);
+        const result = await apiRequest<{ text: string }>('/admin/roadmaps/ai/extract', {
+          method: 'POST',
+          body: formData,
+        });
+        setAiPastedRoadmap(result.text);
+      } else {
+        throw new Error('Choose a .md, .txt, .pdf, or .docx file.');
+      }
+      toast({
+        variant: 'success',
+        title: 'Roadmap text loaded',
+        description: 'Review the extracted text before generating the roadmap.',
+      });
+    } catch (err) {
+      toast({
+        variant: 'error',
+        title: 'Could not read roadmap file',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    } finally {
+      setFileExtracting(false);
+    }
+  };
 
   return (
     <div className="space-y-5">
@@ -331,11 +391,7 @@ export function AdminRoadmapsPage() {
           <option value="REPORTED">REPORTED</option>
         </Select>
         <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setAiCreateOpen(true)}
-          >
+          <Button type="button" variant="outline" onClick={() => setAiCreateOpen(true)}>
             <Sparkles className="h-4 w-4 text-blue-600" />
             Add by AI
           </Button>
@@ -426,6 +482,21 @@ export function AdminRoadmapsPage() {
                             title="Edit roadmap with AI"
                           >
                             <Wand2 className="h-3.5 w-3.5 text-blue-600" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              moderateMutation.mutate({
+                                id: rm.id,
+                                payload: {
+                                  status: rm.status === 'ARCHIVED' ? 'ACTIVE' : 'ARCHIVED',
+                                },
+                              })
+                            }
+                            title={rm.status === 'ARCHIVED' ? 'Restore roadmap' : 'Archive roadmap'}
+                          >
+                            <Archive className="h-3.5 w-3.5" />
                           </Button>
                           <Button
                             size="sm"
@@ -724,9 +795,7 @@ export function AdminRoadmapsPage() {
                         type="button"
                         size="sm"
                         variant="ghost"
-                        onClick={() =>
-                          setNewSections((prev) => prev.filter((_, i) => i !== idx))
-                        }
+                        onClick={() => setNewSections((prev) => prev.filter((_, i) => i !== idx))}
                         title="Remove phase"
                       >
                         <Trash2 className="h-3.5 w-3.5 text-red-600" />
@@ -788,20 +857,39 @@ export function AdminRoadmapsPage() {
             className="space-y-4"
           >
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Paste your roadmap outline, markdown, syllabus, or topic list below. AI will
-              structure it into phases and topics and publish it directly as a{' '}
+              Paste your roadmap outline, markdown, syllabus, or topic list below. AI will structure
+              it into phases and topics and publish it directly as a{' '}
               <strong>Public Approved</strong> roadmap.
             </p>
             <div>
               <Label htmlFor="ai-paste-roadmap">Paste Your Roadmap *</Label>
+              <Input
+                type="file"
+                accept=".md,.txt,.pdf,.docx,text/markdown,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                disabled={fileExtracting}
+                onChange={(event) => {
+                  void handleAiRoadmapFile(event.target.files?.[0]);
+                  event.target.value = '';
+                }}
+                aria-label="Upload roadmap file"
+                className="my-2"
+              />
+              <p className="mb-1 text-xs text-slate-500">
+                Optional upload: Markdown/text files are read locally; PDF and DOCX files are
+                extracted securely on the server (10 MB max).
+              </p>
               <Textarea
                 id="ai-paste-roadmap"
                 rows={8}
                 required
+                maxLength={30000}
                 value={aiPastedRoadmap}
                 onChange={(e) => setAiPastedRoadmap(e.target.value)}
                 placeholder={`Paste your roadmap here (e.g.:\nPhase 1: Foundations\n- Big-O & Complexity\n- Arrays & Hashing\nPhase 2: Trees & Graphs\n- BFS/DFS, Dijkstra...)`}
               />
+              <p className="mt-1 text-right text-xs text-slate-500">
+                {aiPastedRoadmap.length.toLocaleString()} / 30,000 characters
+              </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
@@ -813,6 +901,22 @@ export function AdminRoadmapsPage() {
                   placeholder="e.g. Complete Backend Track"
                 />
               </div>
+              {availableAiModels.length > 1 && (
+                <div>
+                  <Label htmlFor="ai-roadmap-model">AI Model</Label>
+                  <Select
+                    id="ai-roadmap-model"
+                    value={aiModel}
+                    onChange={(event) => setAiModel(event.target.value)}
+                  >
+                    {availableAiModels.map((model) => (
+                      <option key={model.id} value={model.id}>
+                        {model.label}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              )}
               <div>
                 <Label htmlFor="ai-rm-cat">Category Hint (optional)</Label>
                 <Input
@@ -854,7 +958,11 @@ export function AdminRoadmapsPage() {
                 type="submit"
                 variant="gradient"
                 loading={aiGenerateMutation.isPending}
-                disabled={aiPastedRoadmap.trim().length < 10}
+                disabled={
+                  fileExtracting ||
+                  aiPastedRoadmap.trim().length < 10 ||
+                  aiPastedRoadmap.length > 30000
+                }
               >
                 <Sparkles className="h-4 w-4" />
                 Structure with AI
@@ -906,9 +1014,7 @@ export function AdminRoadmapsPage() {
               <Select
                 id="ai-edit-preset"
                 value={aiEditPreset}
-                onChange={(e) =>
-                  setAiEditPreset(e.target.value as typeof aiEditPreset)
-                }
+                onChange={(e) => setAiEditPreset(e.target.value as typeof aiEditPreset)}
               >
                 <option value="CUSTOM">Custom Instruction / Paste New Topics</option>
                 <option value="ADD_MISSING_TOPICS">Add Missing Industry Topics</option>
@@ -928,12 +1034,24 @@ export function AdminRoadmapsPage() {
                 placeholder="Describe what to change, or paste additional phases/topics to merge into this public roadmap..."
               />
             </div>
+            {availableAiModels.length > 1 && (
+              <div>
+                <Label htmlFor="ai-roadmap-edit-model">AI Model</Label>
+                <Select
+                  id="ai-roadmap-edit-model"
+                  value={aiModel}
+                  onChange={(event) => setAiModel(event.target.value)}
+                >
+                  {availableAiModels.map((model) => (
+                    <option key={model.id} value={model.id}>
+                      {model.label}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            )}
             <div className="flex justify-end gap-2 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setAiEditTarget(null)}
-              >
+              <Button type="button" variant="outline" onClick={() => setAiEditTarget(null)}>
                 Cancel
               </Button>
               <Button
@@ -964,9 +1082,7 @@ export function AdminRoadmapsPage() {
             <RoadmapPreviewEditor
               draft={aiEditProposal.proposedRoadmap}
               onChange={(next) =>
-                setAiEditProposal((prev) =>
-                  prev ? { ...prev, proposedRoadmap: next } : prev,
-                )
+                setAiEditProposal((prev) => (prev ? { ...prev, proposedRoadmap: next } : prev))
               }
               onSave={() => aiApplyEditMutation.mutate()}
               onRegenerate={() => aiProposeEditMutation.mutate()}

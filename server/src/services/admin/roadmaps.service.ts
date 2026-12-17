@@ -275,33 +275,58 @@ export async function createAdminRoadmap(
     });
 
     const sections = input.sections ?? [];
-    for (let sIdx = 0; sIdx < sections.length; sIdx++) {
-      const sec = sections[sIdx];
-      const createdSection = await tx.section.create({
-        data: {
-          roadmapId: roadmap.id,
-          title: sec.title,
-          phaseLabel: sec.phaseLabel?.trim() || `Phase ${sIdx + 1}`,
-          description: sec.description ?? '',
-          orderIndex: sIdx,
-        },
-      });
+    const sectionRows = sections.map((sec, sIdx) => ({
+      id: crypto.randomUUID(),
+      roadmapId: roadmap.id,
+      title: sec.title,
+      phaseLabel: sec.phaseLabel?.trim() || `Phase ${sIdx + 1}`,
+      description: sec.description ?? '',
+      orderIndex: sIdx,
+    }));
+    const topicRows = sections.flatMap((sec, sIdx) =>
+      (sec.topics ?? []).map((topic, tIdx) => ({
+        id: crypto.randomUUID(),
+        userId: actorId,
+        roadmapId: roadmap.id,
+        sectionId: sectionRows[sIdx].id,
+        title: topic.title,
+        description: topic.description ?? '',
+        estimatedMinutes: topic.estimatedMinutes ?? 60,
+        difficulty: topic.difficulty ?? input.difficulty ?? 'BEGINNER',
+        orderIndex: tIdx,
+      })),
+    );
 
-      const topics = sec.topics ?? [];
-      for (let tIdx = 0; tIdx < topics.length; tIdx++) {
-        const t = topics[tIdx];
-        await tx.topic.create({
+    if (typeof tx.section.createMany === 'function' && typeof tx.topic.createMany === 'function') {
+      if (sectionRows.length > 0) await tx.section.createMany({ data: sectionRows });
+      if (topicRows.length > 0) await tx.topic.createMany({ data: topicRows });
+    } else {
+      for (let sIdx = 0; sIdx < sections.length; sIdx++) {
+        const sec = sections[sIdx];
+        const createdSection = await tx.section.create({
           data: {
-            userId: actorId,
             roadmapId: roadmap.id,
-            sectionId: createdSection.id,
-            title: t.title,
-            description: t.description ?? '',
-            estimatedMinutes: t.estimatedMinutes ?? 60,
-            difficulty: t.difficulty ?? input.difficulty ?? 'BEGINNER',
-            orderIndex: tIdx,
+            title: sec.title,
+            phaseLabel: sectionRows[sIdx].phaseLabel,
+            description: sec.description ?? '',
+            orderIndex: sIdx,
           },
         });
+        for (let tIdx = 0; tIdx < (sec.topics ?? []).length; tIdx++) {
+          const topic = sec.topics![tIdx];
+          await tx.topic.create({
+            data: {
+              userId: actorId,
+              roadmapId: roadmap.id,
+              sectionId: createdSection.id,
+              title: topic.title,
+              description: topic.description ?? '',
+              estimatedMinutes: topic.estimatedMinutes ?? 60,
+              difficulty: topic.difficulty ?? input.difficulty ?? 'BEGINNER',
+              orderIndex: tIdx,
+            },
+          });
+        }
       }
     }
 
@@ -334,6 +359,42 @@ async function createGeneratedSectionsAndTopics(
   sections: GeneratedRoadmap['sections'],
   defaultDifficulty: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'EXPERT',
 ) {
+  if (typeof tx.section.createMany === 'function' && typeof tx.topic.createMany === 'function') {
+    const sectionRows = sections.map((section, sIdx) => ({
+      id: crypto.randomUUID(),
+      roadmapId,
+      title: section.title,
+      phaseLabel: section.phaseLabel || `Phase ${sIdx + 1}`,
+      description: section.description ?? '',
+      orderIndex: sIdx,
+    }));
+    const topicRows = sections.flatMap((section, sIdx) =>
+      section.topics.map((topic, tIdx) => ({
+        id: crypto.randomUUID(),
+        userId,
+        roadmapId,
+        sectionId: sectionRows[sIdx].id,
+        title: topic.title,
+        description: topic.description ?? '',
+        learningObjectives: topic.learningObjectives ?? [],
+        subtopics: (topic.subtopics ?? []).map((st, idx) => ({
+          id: `st-${sIdx}-${tIdx}-${idx}-${crypto.randomBytes(3).toString('hex')}`,
+          title: st,
+          completed: false,
+        })),
+        prerequisites: topic.prerequisites ?? [],
+        difficulty: topic.difficulty ?? defaultDifficulty,
+        priority: topic.priority ?? 'MEDIUM',
+        estimatedMinutes: topic.estimatedMinutes ?? 60,
+        status: 'NOT_STARTED' as const,
+        orderIndex: tIdx,
+      })),
+    );
+    if (sectionRows.length > 0) await tx.section.createMany({ data: sectionRows });
+    if (topicRows.length > 0) await tx.topic.createMany({ data: topicRows });
+    return;
+  }
+
   for (let sIdx = 0; sIdx < sections.length; sIdx++) {
     const sec = sections[sIdx];
     const createdSection = await tx.section.create({
@@ -589,10 +650,28 @@ export async function applyAdminRoadmapAiEdit(
 ) {
   const existing = await prisma.roadmap.findUnique({
     where: { id: roadmapId },
-    select: { id: true, title: true, userId: true },
+    include: {
+      sections: {
+        orderBy: { orderIndex: 'asc' },
+        include: { topics: { orderBy: { orderIndex: 'asc' } } },
+      },
+    },
   });
   if (!existing) {
     throw new NotFoundError('Roadmap not found');
+  }
+
+  const normalize = (value: string) => value.trim().toLocaleLowerCase();
+  const topicQueues = new Map<string, (typeof existing.sections)[number]['topics']>();
+  const sectionTopicQueues = new Map<string, (typeof existing.sections)[number]['topics']>();
+  for (const section of existing.sections) {
+    const sectionKey = normalize(section.title);
+    for (const topic of section.topics) {
+      const topicKey = normalize(topic.title);
+      topicQueues.set(topicKey, [...(topicQueues.get(topicKey) ?? []), topic]);
+      const scopedKey = `${sectionKey}\u0000${topicKey}`;
+      sectionTopicQueues.set(scopedKey, [...(sectionTopicQueues.get(scopedKey) ?? []), topic]);
+    }
   }
 
   return prisma.$transaction(
@@ -619,16 +698,91 @@ export async function applyAdminRoadmapAiEdit(
         },
       });
 
-      await tx.topic.deleteMany({ where: { roadmapId } });
-      await tx.section.deleteMany({ where: { roadmapId } });
+      const keptTopicIds = new Set<string>();
+      const newSectionIds: string[] = [];
 
-      await createGeneratedSectionsAndTopics(
-        tx,
-        roadmapId,
-        existing.userId,
-        proposedRoadmap.sections,
-        proposedRoadmap.difficulty,
-      );
+      for (let sIdx = 0; sIdx < proposedRoadmap.sections.length; sIdx++) {
+        const section = proposedRoadmap.sections[sIdx];
+        const sectionId = crypto.randomUUID();
+        newSectionIds.push(sectionId);
+        await tx.section.create({
+          data: {
+            id: sectionId,
+            roadmapId,
+            title: section.title,
+            phaseLabel: section.phaseLabel || `Phase ${sIdx + 1}`,
+            description: section.description ?? '',
+            orderIndex: sIdx,
+          },
+        });
+
+        for (let tIdx = 0; tIdx < section.topics.length; tIdx++) {
+          const topic = section.topics[tIdx];
+          const topicKey = normalize(topic.title);
+          const scopedKey = `${normalize(section.title)}\u0000${topicKey}`;
+          const scopedQueue = sectionTopicQueues.get(scopedKey);
+          const fallbackQueue = topicQueues.get(topicKey);
+          const preserved =
+            scopedQueue?.shift() ??
+            fallbackQueue?.find((candidate) => !keptTopicIds.has(candidate.id));
+          const subtopicCompletion = new Map(
+            (Array.isArray(preserved?.subtopics)
+              ? (preserved.subtopics as Array<{ title?: string; completed?: boolean }>)
+              : []
+            ).map((item) => [normalize(item.title ?? ''), item.completed ?? false]),
+          );
+          const subtopics = (topic.subtopics ?? []).map((title, idx) => ({
+            id: `st-${sIdx}-${tIdx}-${idx}-${crypto.randomBytes(3).toString('hex')}`,
+            title,
+            completed: subtopicCompletion.get(normalize(title)) ?? false,
+          }));
+          const data = {
+            sectionId,
+            title: topic.title,
+            description: topic.description ?? '',
+            learningObjectives: topic.learningObjectives ?? [],
+            subtopics,
+            prerequisites: topic.prerequisites ?? [],
+            difficulty: topic.difficulty ?? proposedRoadmap.difficulty,
+            priority: topic.priority ?? 'MEDIUM',
+            estimatedMinutes: topic.estimatedMinutes ?? 60,
+            orderIndex: tIdx,
+          };
+
+          if (preserved) {
+            keptTopicIds.add(preserved.id);
+            await tx.topic.update({
+              where: { id: preserved.id },
+              data,
+            });
+          } else {
+            const created = await tx.topic.create({
+              data: {
+                ...data,
+                userId: existing.userId,
+                roadmapId,
+                status: 'NOT_STARTED',
+                actualMinutes: 0,
+              },
+            });
+            keptTopicIds.add(created.id);
+          }
+        }
+      }
+
+      const removedTopicIds = existing.sections
+        .flatMap((section) => section.topics)
+        .filter((topic) => !keptTopicIds.has(topic.id))
+        .map((topic) => topic.id);
+      const removedSectionIds = existing.sections
+        .map((section) => section.id)
+        .filter((id) => !newSectionIds.includes(id));
+      if (removedTopicIds.length > 0) {
+        await tx.topic.deleteMany({ where: { id: { in: removedTopicIds } } });
+      }
+      if (removedSectionIds.length > 0) {
+        await tx.section.deleteMany({ where: { id: { in: removedSectionIds } } });
+      }
 
       await recordAdminAuditLog(
         {

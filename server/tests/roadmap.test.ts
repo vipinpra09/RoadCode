@@ -266,17 +266,21 @@ describe('Roadmaps, Topics, Progress Calculation & User Isolation', () => {
 
     // Mark first topic COMPLETED + add notes, then update graph adding another topic
     const firstTopicId = roadmap.sections[0].topics[0].id;
-    await request(app)
+    const statusRes = await request(app)
       .patch(`/api/v1/topics/${firstTopicId}/status`)
       .set('Cookie', userA.cookies)
       .set('X-CSRF-Token', userA.csrf)
       .send({ status: 'COMPLETED' });
+    expect(statusRes.status).toBe(200);
+    expect(statusRes.body.data.status).toBe('COMPLETED');
 
-    await request(app)
+    const notesRes = await request(app)
       .put(`/api/v1/topics/${firstTopicId}`)
       .set('Cookie', userA.cookies)
       .set('X-CSRF-Token', userA.csrf)
       .send({ notes: 'Mastered vector clocks!' });
+    expect(notesRes.status).toBe(200);
+    expect(notesRes.body.data.notes).toBe('Mastered vector clocks!');
 
     // Non-owner cannot overwrite graph
     const intruderRes = await request(app)

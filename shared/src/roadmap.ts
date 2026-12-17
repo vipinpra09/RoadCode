@@ -31,7 +31,17 @@ export const createRoadmapSchema = z.object({
   status: RoadmapStatusEnum.default('ACTIVE'),
 });
 
-export const updateRoadmapSchema = createRoadmapSchema.partial();
+export const updateRoadmapSchema = z.object({
+  title: z.string().trim().min(2).max(140).optional(),
+  description: z.string().trim().max(2000).optional(),
+  category: z.string().trim().min(1).max(60).optional(),
+  difficulty: DifficultyEnum.optional(),
+  targetDurationDays: z.number().int().min(1).max(1825).optional().nullable(),
+  targetCompletionDate: z.string().datetime().optional().nullable(),
+  dailyStudyMinutes: z.number().int().min(10).max(960).optional().nullable(),
+  visibility: VisibilityEnum.optional(),
+  status: RoadmapStatusEnum.optional(),
+});
 
 export const graphNodeSchema = z.object({
   id: z.string().min(1).max(100),
@@ -101,7 +111,19 @@ export const createTopicSchema = z.object({
   orderIndex: z.number().int().min(0).optional(),
 });
 
-export const updateTopicSchema = createTopicSchema.partial().extend({
+export const updateTopicSchema = z.object({
+  title: z.string().trim().min(1).max(180).optional(),
+  description: z.string().trim().max(3000).optional(),
+  notes: z.string().max(20000).optional(),
+  learningObjectives: z.array(z.string().trim().min(1).max(300)).max(20).optional(),
+  subtopics: z.array(subtopicSchema).max(50).optional(),
+  prerequisites: z.array(z.string().trim().min(1).max(200)).max(20).optional(),
+  difficulty: DifficultyEnum.optional(),
+  priority: PriorityEnum.optional(),
+  estimatedMinutes: z.number().int().min(5).max(10000).optional(),
+  actualMinutes: z.number().int().min(0).max(100000).optional(),
+  status: TopicStatusEnum.optional(),
+  orderIndex: z.number().int().min(0).optional(),
   sectionId: z.string().uuid().optional(),
 });
 

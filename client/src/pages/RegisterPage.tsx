@@ -19,6 +19,7 @@ import { Input, Label } from '../components/ui/input';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { apiRequest, setCsrfToken } from '../lib/api';
+import { z } from 'zod';
 
 export function RegisterPage() {
   const { setUser } = useAuth();
@@ -35,7 +36,7 @@ export function RegisterPage() {
     handleSubmit,
     watch,
     formState: { errors, isSubmitting },
-  } = useForm<RegisterInput>({
+  } = useForm<z.input<typeof registerSchema>, unknown, z.output<typeof registerSchema>>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
       name: '',

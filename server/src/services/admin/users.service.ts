@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { Prisma as PrismaRuntime } from '@prisma/client';
 import { prisma } from '../../db/prisma.js';
 import { AppError, ForbiddenError, NotFoundError } from '../../utils/errors.js';
 import { recordAdminAuditLog } from './audit.service.js';
@@ -181,7 +182,7 @@ export async function updateAdminUserRole(
 ) {
   const target = await prisma.user.findUnique({
     where: { id: targetUserId },
-    select: { id: true, username: true, role: true },
+    select: { id: true, username: true, role: true, status: true },
   });
   if (!target) throw new NotFoundError('User not found');
 
@@ -192,46 +193,49 @@ export async function updateAdminUserRole(
     );
   }
 
-  if (target.role === 'ADMIN' && role === 'USER') {
-    const adminCount = await prisma.user.count({ where: { role: 'ADMIN', status: 'ACTIVE' } });
-    if (adminCount <= 1) {
-      throw new AppError(
-        'Cannot demote the last active administrator account.',
-        400,
-        'LAST_ADMIN_PROTECTION',
+  const updated = await prisma.$transaction(
+    async (tx) => {
+      if (target.role === 'ADMIN' && role === 'USER') {
+        const adminCount = await tx.user.count({ where: { role: 'ADMIN', status: 'ACTIVE' } });
+        if (adminCount <= 1) {
+          throw new AppError(
+            'Cannot demote the last active administrator account.',
+            400,
+            'LAST_ADMIN_PROTECTION',
+          );
+        }
+      }
+
+      const u = await tx.user.update({
+        where: { id: targetUserId },
+        data: { role },
+        select: {
+          id: true,
+          name: true,
+          username: true,
+          role: true,
+          status: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+
+      await recordAdminAuditLog(
+        {
+          actorId,
+          action: 'USER_ROLE_UPDATED',
+          targetType: 'User',
+          targetId: targetUserId,
+          metadata: { previousRole: target.role, newRole: role, reason, username: target.username },
+          ipAddress: ipAddress ?? null,
+        },
+        tx,
       );
-    }
-  }
 
-  const updated = await prisma.$transaction(async (tx) => {
-    const u = await tx.user.update({
-      where: { id: targetUserId },
-      data: { role },
-      select: {
-        id: true,
-        name: true,
-        username: true,
-        role: true,
-        status: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
-
-    await recordAdminAuditLog(
-      {
-        actorId,
-        action: 'USER_ROLE_UPDATED',
-        targetType: 'User',
-        targetId: targetUserId,
-        metadata: { previousRole: target.role, newRole: role, reason, username: target.username },
-        ipAddress: ipAddress ?? null,
-      },
-      tx,
-    );
-
-    return u;
-  });
+      return u;
+    },
+    { isolationLevel: PrismaRuntime.TransactionIsolationLevel.Serializable },
+  );
 
   return updated;
 }
@@ -253,68 +257,72 @@ export async function updateAdminUserStatus(
     throw new ForbiddenError('You cannot suspend your own account.', 'SELF_SUSPEND_FORBIDDEN');
   }
 
-  if (target.role === 'ADMIN' && status === 'SUSPENDED') {
-    const activeAdmins = await prisma.user.count({ where: { role: 'ADMIN', status: 'ACTIVE' } });
-    if (activeAdmins <= 1) {
-      throw new AppError(
-        'Cannot suspend the last active administrator account.',
-        400,
-        'LAST_ADMIN_PROTECTION',
-      );
-    }
-  }
+  const updated = await prisma.$transaction(
+    async (tx) => {
+      if (target.role === 'ADMIN' && status === 'SUSPENDED') {
+        const activeAdmins = await tx.user.count({ where: { role: 'ADMIN', status: 'ACTIVE' } });
+        if (activeAdmins <= 1) {
+          throw new AppError(
+            'Cannot suspend the last active administrator account.',
+            400,
+            'LAST_ADMIN_PROTECTION',
+          );
+        }
+      }
 
-  const updated = await prisma.$transaction(async (tx) => {
-    const u = await tx.user.update({
-      where: { id: targetUserId },
-      data: {
-        status,
-        suspendedAt: status === 'SUSPENDED' ? new Date() : null,
-        suspendedReason: status === 'SUSPENDED' ? reason : '',
-      },
-      select: {
-        id: true,
-        name: true,
-        username: true,
-        role: true,
-        status: true,
-        suspendedAt: true,
-        suspendedReason: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
-
-    if (status === 'SUSPENDED') {
-      await tx.session.updateMany({
-        where: { userId: targetUserId, revokedAt: null },
-        data: { revokedAt: new Date() },
+      const u = await tx.user.update({
+        where: { id: targetUserId },
+        data: {
+          status,
+          suspendedAt: status === 'SUSPENDED' ? new Date() : null,
+          suspendedReason: status === 'SUSPENDED' ? reason : '',
+        },
+        select: {
+          id: true,
+          name: true,
+          username: true,
+          role: true,
+          status: true,
+          suspendedAt: true,
+          suspendedReason: true,
+          createdAt: true,
+          updatedAt: true,
+        },
       });
-    }
 
-    await recordAdminAuditLog(
-      {
-        actorId,
-        action: status === 'SUSPENDED' ? 'USER_SUSPENDED' : 'USER_REACTIVATED',
-        targetType: 'User',
-        targetId: targetUserId,
-        metadata: { previousStatus: target.status, newStatus: status, reason, username: target.username },
-        ipAddress: ipAddress ?? null,
-      },
-      tx,
-    );
+      if (status === 'SUSPENDED') {
+        await tx.session.updateMany({
+          where: { userId: targetUserId, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+      }
 
-    return u;
-  });
+      await recordAdminAuditLog(
+        {
+          actorId,
+          action: status === 'SUSPENDED' ? 'USER_SUSPENDED' : 'USER_REACTIVATED',
+          targetType: 'User',
+          targetId: targetUserId,
+          metadata: {
+            previousStatus: target.status,
+            newStatus: status,
+            reason,
+            username: target.username,
+          },
+          ipAddress: ipAddress ?? null,
+        },
+        tx,
+      );
+
+      return u;
+    },
+    { isolationLevel: PrismaRuntime.TransactionIsolationLevel.Serializable },
+  );
 
   return updated;
 }
 
-export async function deleteAdminUser(
-  targetUserId: string,
-  actorId: string,
-  ipAddress?: string,
-) {
+export async function deleteAdminUser(targetUserId: string, actorId: string, ipAddress?: string) {
   const target = await prisma.user.findUnique({
     where: { id: targetUserId },
     select: { id: true, username: true, role: true },
@@ -322,30 +330,40 @@ export async function deleteAdminUser(
   if (!target) throw new NotFoundError('User not found');
 
   if (target.id === actorId) {
-    throw new ForbiddenError('You cannot delete your own administrator account.', 'SELF_DELETE_FORBIDDEN');
-  }
-
-  if (target.role === 'ADMIN') {
-    const adminCount = await prisma.user.count({ where: { role: 'ADMIN' } });
-    if (adminCount <= 1) {
-      throw new AppError('Cannot delete the last administrator account.', 400, 'LAST_ADMIN_PROTECTION');
-    }
-  }
-
-  await prisma.$transaction(async (tx) => {
-    await recordAdminAuditLog(
-      {
-        actorId,
-        action: 'USER_DELETED',
-        targetType: 'User',
-        targetId: targetUserId,
-        metadata: { username: target.username, role: target.role },
-        ipAddress: ipAddress ?? null,
-      },
-      tx,
+    throw new ForbiddenError(
+      'You cannot delete your own administrator account.',
+      'SELF_DELETE_FORBIDDEN',
     );
-    await tx.user.delete({ where: { id: targetUserId } });
-  });
+  }
+
+  await prisma.$transaction(
+    async (tx) => {
+      if (target.role === 'ADMIN') {
+        const adminCount = await tx.user.count({ where: { role: 'ADMIN' } });
+        if (adminCount <= 1) {
+          throw new AppError(
+            'Cannot delete the last administrator account.',
+            400,
+            'LAST_ADMIN_PROTECTION',
+          );
+        }
+      }
+
+      await recordAdminAuditLog(
+        {
+          actorId,
+          action: 'USER_DELETED',
+          targetType: 'User',
+          targetId: targetUserId,
+          metadata: { username: target.username, role: target.role },
+          ipAddress: ipAddress ?? null,
+        },
+        tx,
+      );
+      await tx.user.delete({ where: { id: targetUserId } });
+    },
+    { isolationLevel: PrismaRuntime.TransactionIsolationLevel.Serializable },
+  );
 
   return { deleted: true, id: targetUserId };
 }

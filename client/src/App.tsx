@@ -1,38 +1,87 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
 import { AdminLayout } from './components/admin/AdminLayout';
+import { ConsentBanner } from './components/privacy/ConsentBanner';
 import { useAuth } from './hooks/useAuth';
-import { AdminAIMonitorPage } from './pages/admin/AdminAIMonitorPage';
-import { AdminAnalyticsPage } from './pages/admin/AdminAnalyticsPage';
-import { AdminOverviewPage } from './pages/admin/AdminOverviewPage';
-import { AdminPrivacyPage } from './pages/admin/AdminPrivacyPage';
-import { AdminResourcesPage } from './pages/admin/AdminResourcesPage';
-import { AdminRoadmapsPage } from './pages/admin/AdminRoadmapsPage';
-import { AdminSecurityPage } from './pages/admin/AdminSecurityPage';
-import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
-import { AdminUsersPage } from './pages/admin/AdminUsersPage';
-import { UnauthorizedPage } from './pages/admin/UnauthorizedPage';
-import { AiWorkspacePage } from './pages/AiWorkspacePage';
-import { AnalyticsPage } from './pages/AnalyticsPage';
 import { DashboardPage } from './pages/DashboardPage';
-import { ExploreRoadmapsPage } from './pages/ExploreRoadmapsPage';
-import { ImportRoadmapPage } from './pages/ImportRoadmapPage';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
-import { NotFoundPage } from './pages/NotFoundPage';
-import { PlansPage } from './pages/PlansPage';
-import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
-import { PublicRoadmapChartPage } from './pages/PublicRoadmapChartPage';
 import { RegisterPage } from './pages/RegisterPage';
-import { ConsentBanner } from './components/privacy/ConsentBanner';
-import { ResourcesPage } from './pages/ResourcesPage';
-import { RoadmapDetailPage } from './pages/RoadmapDetailPage';
-import { RoadmapEditorPage } from './pages/RoadmapEditorPage';
 import { RoadmapsPage } from './pages/RoadmapsPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { StudyPlannerPage } from './pages/StudyPlannerPage';
-import { VisualRoadmapBuilderPage } from './pages/VisualRoadmapBuilderPage';
+
+const AdminAIMonitorPage = lazy(() =>
+  import('./pages/admin/AdminAIMonitorPage').then((m) => ({ default: m.AdminAIMonitorPage })),
+);
+const AdminAnalyticsPage = lazy(() =>
+  import('./pages/admin/AdminAnalyticsPage').then((m) => ({ default: m.AdminAnalyticsPage })),
+);
+const AdminOverviewPage = lazy(() =>
+  import('./pages/admin/AdminOverviewPage').then((m) => ({ default: m.AdminOverviewPage })),
+);
+const AdminPrivacyPage = lazy(() =>
+  import('./pages/admin/AdminPrivacyPage').then((m) => ({ default: m.AdminPrivacyPage })),
+);
+const AdminResourcesPage = lazy(() =>
+  import('./pages/admin/AdminResourcesPage').then((m) => ({ default: m.AdminResourcesPage })),
+);
+const AdminRoadmapsPage = lazy(() =>
+  import('./pages/admin/AdminRoadmapsPage').then((m) => ({ default: m.AdminRoadmapsPage })),
+);
+const AdminSecurityPage = lazy(() =>
+  import('./pages/admin/AdminSecurityPage').then((m) => ({ default: m.AdminSecurityPage })),
+);
+const AdminSettingsPage = lazy(() =>
+  import('./pages/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage })),
+);
+const AdminUsersPage = lazy(() =>
+  import('./pages/admin/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage })),
+);
+const UnauthorizedPage = lazy(() =>
+  import('./pages/admin/UnauthorizedPage').then((m) => ({ default: m.UnauthorizedPage })),
+);
+const AiWorkspacePage = lazy(() =>
+  import('./pages/AiWorkspacePage').then((m) => ({ default: m.AiWorkspacePage })),
+);
+const AnalyticsPage = lazy(() =>
+  import('./pages/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })),
+);
+const ExploreRoadmapsPage = lazy(() =>
+  import('./pages/ExploreRoadmapsPage').then((m) => ({ default: m.ExploreRoadmapsPage })),
+);
+const ImportRoadmapPage = lazy(() =>
+  import('./pages/ImportRoadmapPage').then((m) => ({ default: m.ImportRoadmapPage })),
+);
+const NotFoundPage = lazy(() =>
+  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
+);
+const PlansPage = lazy(() => import('./pages/PlansPage').then((m) => ({ default: m.PlansPage })));
+const PrivacyPolicyPage = lazy(() =>
+  import('./pages/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage })),
+);
+const PublicRoadmapChartPage = lazy(() =>
+  import('./pages/PublicRoadmapChartPage').then((m) => ({ default: m.PublicRoadmapChartPage })),
+);
+const ResourcesPage = lazy(() =>
+  import('./pages/ResourcesPage').then((m) => ({ default: m.ResourcesPage })),
+);
+const RoadmapDetailPage = lazy(() =>
+  import('./pages/RoadmapDetailPage').then((m) => ({ default: m.RoadmapDetailPage })),
+);
+const RoadmapEditorPage = lazy(() =>
+  import('./pages/RoadmapEditorPage').then((m) => ({ default: m.RoadmapEditorPage })),
+);
+const SettingsPage = lazy(() =>
+  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+);
+const StudyPlannerPage = lazy(() =>
+  import('./pages/StudyPlannerPage').then((m) => ({ default: m.StudyPlannerPage })),
+);
+const VisualRoadmapBuilderPage = lazy(() =>
+  import('./pages/VisualRoadmapBuilderPage').then((m) => ({
+    default: m.VisualRoadmapBuilderPage,
+  })),
+);
 
 function FullScreenLoader() {
   return (
@@ -85,8 +134,8 @@ class AppErrorBoundary extends React.Component<
             <h2 className="font-display text-lg font-bold text-navy-900 dark:text-white">
               Something went wrong rendering this page
             </h2>
-            <p className="mt-2 rounded-lg bg-red-50 p-3 font-mono text-xs text-red-700 dark:bg-red-950/50 dark:text-red-300">
-              {this.state.error.message}
+            <p className="mt-2 rounded-lg bg-red-50 p-3 text-xs text-red-700 dark:bg-red-950/50 dark:text-red-300">
+              Please reload the page. If the problem continues, contact support.
             </p>
             <button
               type="button"
@@ -109,72 +158,74 @@ class AppErrorBoundary extends React.Component<
 export function App() {
   return (
     <AppErrorBoundary>
-      <Routes>
-      <Route path="/" element={<LandingPage />} />
-      <Route path="/privacy" element={<PrivacyPolicyPage />} />
-      <Route path="/roadmaps/public/:id" element={<PublicRoadmapChartPage />} />
-      <Route
-        path="/register"
-        element={
-          <PublicAuthRoute>
-            <RegisterPage />
-          </PublicAuthRoute>
-        }
-      />
-      <Route
-        path="/login"
-        element={
-          <PublicAuthRoute>
-            <LoginPage />
-          </PublicAuthRoute>
-        }
-      />
+      <Suspense fallback={<FullScreenLoader />}>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/roadmaps/public/:id" element={<PublicRoadmapChartPage />} />
+          <Route
+            path="/register"
+            element={
+              <PublicAuthRoute>
+                <RegisterPage />
+              </PublicAuthRoute>
+            }
+          />
+          <Route
+            path="/login"
+            element={
+              <PublicAuthRoute>
+                <LoginPage />
+              </PublicAuthRoute>
+            }
+          />
 
-      <Route
-        element={
-          <ProtectedRoute>
-            <AppShell />
-          </ProtectedRoute>
-        }
-      >
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/roadmaps" element={<RoadmapsPage />} />
-        <Route path="/roadmaps/import" element={<ImportRoadmapPage />} />
-        <Route path="/roadmaps/builder" element={<VisualRoadmapBuilderPage />} />
-        <Route path="/roadmaps/:id" element={<RoadmapDetailPage />} />
-        <Route path="/roadmaps/:id/builder" element={<VisualRoadmapBuilderPage />} />
-        <Route path="/roadmaps/:id/edit" element={<RoadmapEditorPage />} />
-        <Route path="/explore" element={<ExploreRoadmapsPage />} />
-        <Route path="/ai" element={<AiWorkspacePage />} />
-        <Route path="/planner" element={<StudyPlannerPage />} />
-        <Route path="/analytics" element={<AnalyticsPage />} />
-        <Route path="/resources" element={<ResourcesPage />} />
-        <Route path="/plans" element={<PlansPage />} />
-        <Route path="/settings" element={<SettingsPage />} />
-      </Route>
+          <Route
+            element={
+              <ProtectedRoute>
+                <AppShell />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/roadmaps" element={<RoadmapsPage />} />
+            <Route path="/roadmaps/import" element={<ImportRoadmapPage />} />
+            <Route path="/roadmaps/builder" element={<VisualRoadmapBuilderPage />} />
+            <Route path="/roadmaps/:id" element={<RoadmapDetailPage />} />
+            <Route path="/roadmaps/:id/builder" element={<VisualRoadmapBuilderPage />} />
+            <Route path="/roadmaps/:id/edit" element={<RoadmapEditorPage />} />
+            <Route path="/explore" element={<ExploreRoadmapsPage />} />
+            <Route path="/ai" element={<AiWorkspacePage />} />
+            <Route path="/planner" element={<StudyPlannerPage />} />
+            <Route path="/analytics" element={<AnalyticsPage />} />
+            <Route path="/resources" element={<ResourcesPage />} />
+            <Route path="/plans" element={<PlansPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+          </Route>
 
-      <Route
-        path="/admin"
-        element={
-          <AdminRoute>
-            <AdminLayout />
-          </AdminRoute>
-        }
-      >
-        <Route index element={<AdminOverviewPage />} />
-        <Route path="users" element={<AdminUsersPage />} />
-        <Route path="roadmaps" element={<AdminRoadmapsPage />} />
-        <Route path="resources" element={<AdminResourcesPage />} />
-        <Route path="ai-monitor" element={<AdminAIMonitorPage />} />
-        <Route path="analytics" element={<AdminAnalyticsPage />} />
-        <Route path="security" element={<AdminSecurityPage />} />
-        <Route path="privacy" element={<AdminPrivacyPage />} />
-        <Route path="settings" element={<AdminSettingsPage />} />
-      </Route>
+          <Route
+            path="/admin"
+            element={
+              <AdminRoute>
+                <AdminLayout />
+              </AdminRoute>
+            }
+          >
+            <Route index element={<AdminOverviewPage />} />
+            <Route path="users" element={<AdminUsersPage />} />
+            <Route path="roadmaps" element={<AdminRoadmapsPage />} />
+            <Route path="resources" element={<AdminResourcesPage />} />
+            <Route path="ai-monitor" element={<AdminAIMonitorPage />} />
+            <Route path="analytics" element={<AdminAnalyticsPage />} />
+            <Route path="security" element={<AdminSecurityPage />} />
+            <Route path="privacy" element={<AdminPrivacyPage />} />
+            <Route path="settings" element={<AdminSettingsPage />} />
+          </Route>
 
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
-    <ConsentBanner />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
+      <ConsentBanner />
     </AppErrorBoundary>
   );
 }

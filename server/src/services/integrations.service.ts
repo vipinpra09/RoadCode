@@ -1,8 +1,4 @@
-import {
-  parseActivityProfileUrl,
-  type ExternalPlatform,
-  type HeatmapDay,
-} from '@zuno/shared';
+import { parseActivityProfileUrl, type ExternalPlatform, type HeatmapDay } from '@zuno/shared';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../db/prisma.js';
 import {
@@ -86,8 +82,7 @@ export async function fetchGithubHeatmap(username: string) {
 
   // Map tooltip element id -> contribution count
   const tooltipCounts = new Map<string, number>();
-  const tooltipRegex =
-    /<tool-tip[^>]*\bfor="([^"]+)"[^>]*>([^<]+)<\/tool-tip>/gi;
+  const tooltipRegex = /<tool-tip[^>]*\bfor="([^"]+)"[^>]*>([^<]+)<\/tool-tip>/gi;
   let ttMatch: RegExpExecArray | null;
   while ((ttMatch = tooltipRegex.exec(html)) !== null) {
     const targetId = ttMatch[1];
@@ -109,8 +104,7 @@ export async function fetchGithubHeatmap(username: string) {
 
     const level = (levelMatch ? Number(levelMatch[1]) : 0) as 0 | 1 | 2 | 3 | 4;
     const tooltipCount = idMatch ? tooltipCounts.get(idMatch[1]) : undefined;
-    const count =
-      tooltipCount !== undefined ? tooltipCount : level > 0 ? level : 0;
+    const count = tooltipCount !== undefined ? tooltipCount : level > 0 ? level : 0;
 
     daysMap.set(date, { date, count, level });
   }
@@ -123,15 +117,11 @@ export async function fetchGithubHeatmap(username: string) {
     );
   }
 
-  const heatmap = Array.from(daysMap.values()).sort((a, b) =>
-    a.date.localeCompare(b.date),
-  );
+  const heatmap = Array.from(daysMap.values()).sort((a, b) => a.date.localeCompare(b.date));
 
   const headerMatch = html.match(/([\d,]+)\s+contributions?\s+in\s+the\s+last\s+year/i);
   const summed = heatmap.reduce((acc, d) => acc + d.count, 0);
-  const totalContributions = headerMatch
-    ? Number(headerMatch[1].replace(/,/g, ''))
-    : summed;
+  const totalContributions = headerMatch ? Number(headerMatch[1].replace(/,/g, '')) : summed;
 
   const activeDays = heatmap.filter((d) => d.count > 0).length;
   const { currentStreak, longestStreak } = computeCalendarStreaks(heatmap);
@@ -219,14 +209,15 @@ export async function fetchLeetcodeHeatmap(username: string) {
     throw new NotFoundError(`LeetCode user "${username}" was not found`);
   }
 
-  let rawCalendar: Record<string, number> = {};
-  try {
-    rawCalendar = matched.userCalendar?.submissionCalendar
-      ? JSON.parse(matched.userCalendar.submissionCalendar)
-      : {};
-  } catch {
-    rawCalendar = {};
-  }
+  const rawCalendar = (() => {
+    try {
+      return matched.userCalendar?.submissionCalendar
+        ? (JSON.parse(matched.userCalendar.submissionCalendar) as Record<string, number>)
+        : {};
+    } catch {
+      return {};
+    }
+  })();
 
   const countsByDate = new Map<string, number>();
   for (const [epochStr, count] of Object.entries(rawCalendar)) {
@@ -258,8 +249,7 @@ export async function fetchLeetcodeHeatmap(username: string) {
   const computed = computeCalendarStreaks(heatmap);
 
   const acNums = matched.submitStats?.acSubmissionNum || [];
-  const getCount = (diff: string) =>
-    acNums.find((x) => x.difficulty === diff)?.count ?? 0;
+  const getCount = (diff: string) => acNums.find((x) => x.difficulty === diff)?.count ?? 0;
 
   return {
     platform: 'LEETCODE' as ExternalPlatform,
@@ -286,6 +276,20 @@ export async function listExternalActivityProfiles(userId: string) {
   });
 }
 
+async function assertExternalIntegrationConsent(userId: string) {
+  const consent = await prisma.consentRecord.findFirst({
+    where: { userId, purpose: 'EXTERNAL_INTEGRATIONS' },
+    orderBy: { createdAt: 'desc' },
+    select: { granted: true },
+  });
+  if (!consent?.granted) {
+    throw new ForbiddenError(
+      'Enable External Integrations consent in Settings -> Privacy before connecting or syncing profiles.',
+      'EXTERNAL_INTEGRATIONS_CONSENT_REQUIRED',
+    );
+  }
+}
+
 export async function connectExternalActivityProfile(userId: string, rawUrl: string) {
   const parsed = parseActivityProfileUrl(rawUrl);
   if (!parsed) {
@@ -295,6 +299,8 @@ export async function connectExternalActivityProfile(userId: string, rawUrl: str
       'INVALID_PROFILE_URL',
     );
   }
+
+  await assertExternalIntegrationConsent(userId);
 
   const fetched =
     parsed.platform === 'GITHUB'
@@ -342,6 +348,8 @@ export async function syncExternalActivityProfile(profileId: string, userId: str
 
   if (!existing) throw new NotFoundError('Connected profile not found');
   if (existing.userId !== userId) throw new ForbiddenError('Access denied');
+
+  await assertExternalIntegrationConsent(userId);
 
   const fetched =
     existing.platform === 'GITHUB'

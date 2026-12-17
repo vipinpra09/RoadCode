@@ -158,6 +158,31 @@ describe('Study Sessions, Study Plans & Analytics Calculations', () => {
       });
     expect(rescheduleRes.status).toBe(200);
     expect(rescheduleRes.body.data.items[0].missed).toBe(false);
+
+    const updatedStart = new Date(now);
+    updatedStart.setDate(updatedStart.getDate() - 1);
+    const updatedEnd = new Date(nextWeek);
+    updatedEnd.setDate(updatedEnd.getDate() + 1);
+    const updateDates = await request(app)
+      .put(`/api/v1/study-plans/${planId}`)
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({
+        startDate: updatedStart.toISOString(),
+        endDate: updatedEnd.toISOString(),
+      });
+    expect(updateDates.status).toBe(200);
+    expect(new Date(updateDates.body.data.startDate).toISOString()).toBe(
+      updatedStart.toISOString(),
+    );
+    expect(new Date(updateDates.body.data.endDate).toISOString()).toBe(updatedEnd.toISOString());
+
+    const invalidDates = await request(app)
+      .put(`/api/v1/study-plans/${planId}`)
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ startDate: new Date(updatedEnd.getTime() + 86400000).toISOString() });
+    expect(invalidDates.status).toBe(400);
   });
 
   it('persists active timer, prevents duplicate active sessions, supports pause/resume, and handles timezone-aware analytics', async () => {

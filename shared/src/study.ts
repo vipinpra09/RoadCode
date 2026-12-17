@@ -28,25 +28,47 @@ export const studyPlanItemInputSchema = z.object({
   notes: z.string().max(1000).optional().default(''),
 });
 
-export const createStudyPlanSchema = z.object({
-  title: z.string().trim().min(2).max(140),
-  roadmapId: z.string().uuid().optional().nullable(),
-  startDate: z.string().datetime(),
-  endDate: z.string().datetime(),
-  notes: z.string().max(2000).optional().default(''),
-  items: z.array(studyPlanItemInputSchema).min(1).max(100),
-});
+export const createStudyPlanSchema = z
+  .object({
+    title: z.string().trim().min(2).max(140),
+    roadmapId: z.string().uuid().optional().nullable(),
+    startDate: z.string().datetime(),
+    endDate: z.string().datetime(),
+    notes: z.string().max(2000).optional().default(''),
+    items: z.array(studyPlanItemInputSchema).min(1).max(100),
+  })
+  .superRefine((plan, ctx) => {
+    if (new Date(plan.startDate) > new Date(plan.endDate)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['endDate'],
+        message: 'End date must be on or after the start date',
+      });
+    }
+  });
 
-export const updateStudyPlanSchema = z.object({
-  title: z.string().trim().min(2).max(140).optional(),
-  notes: z.string().max(2000).optional(),
-  items: z.array(studyPlanItemInputSchema).optional(),
-  toggleItemId: z.string().uuid().optional(),
-  toggleCompleted: z.boolean().optional(),
-  markMissedItemId: z.string().uuid().optional(),
-  rescheduleItemId: z.string().uuid().optional(),
-  newScheduledDate: z.string().datetime().optional(),
-});
+export const updateStudyPlanSchema = z
+  .object({
+    title: z.string().trim().min(2).max(140).optional(),
+    notes: z.string().max(2000).optional(),
+    startDate: z.string().datetime().optional(),
+    endDate: z.string().datetime().optional(),
+    items: z.array(studyPlanItemInputSchema).optional(),
+    toggleItemId: z.string().uuid().optional(),
+    toggleCompleted: z.boolean().optional(),
+    markMissedItemId: z.string().uuid().optional(),
+    rescheduleItemId: z.string().uuid().optional(),
+    newScheduledDate: z.string().datetime().optional(),
+  })
+  .superRefine((plan, ctx) => {
+    if (plan.startDate && plan.endDate && new Date(plan.startDate) > new Date(plan.endDate)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['endDate'],
+        message: 'End date must be on or after the start date',
+      });
+    }
+  });
 
 export type CreateStudySessionInput = z.infer<typeof createStudySessionSchema>;
 export type CreateStudyPlanInput = z.infer<typeof createStudyPlanSchema>;

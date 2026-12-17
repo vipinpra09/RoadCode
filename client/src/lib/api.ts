@@ -15,9 +15,7 @@ class ApiError extends Error {
 
 function getCookie(name: string): string | null {
   if (typeof document === 'undefined') return null;
-  const match = document.cookie
-    .split('; ')
-    .find((row) => row.startsWith(`${name}=`));
+  const match = document.cookie.split('; ').find((row) => row.startsWith(`${name}=`));
   return match ? decodeURIComponent(match.split('=')[1]) : null;
 }
 
@@ -27,14 +25,15 @@ export function setCsrfToken(token: string | null) {
   memoryCsrfToken = token;
 }
 
-export async function apiRequest<T>(
-  path: string,
-  options: RequestInit = {},
-): Promise<T> {
+export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
   const method = (options.method || 'GET').toUpperCase();
   const headers = new Headers(options.headers || {});
 
-  if (!headers.has('Content-Type') && options.body !== undefined && !(options.body instanceof FormData)) {
+  if (
+    !headers.has('Content-Type') &&
+    options.body !== undefined &&
+    !(options.body instanceof FormData)
+  ) {
     headers.set('Content-Type', 'application/json');
   }
 
@@ -54,8 +53,7 @@ export async function apiRequest<T>(
   const payload = await res.json().catch(() => null);
 
   if (!res.ok || !payload?.success) {
-    const message =
-      payload?.error?.message || `Request failed with status ${res.status}`;
+    const message = payload?.error?.message || `Request failed with status ${res.status}`;
     const code = payload?.error?.code || 'API_ERROR';
     throw new ApiError(message, res.status, code, payload?.error?.details);
   }
@@ -89,18 +87,22 @@ export function uploadFormDataWithProgress<T>(
     };
 
     xhr.onload = () => {
-      let payload: { success?: boolean; data?: T; error?: { message?: string; code?: string; details?: unknown } } | null = null;
-      try {
-        payload = JSON.parse(xhr.responseText);
-      } catch {
-        payload = null;
-      }
+      const payload = (() => {
+        try {
+          return JSON.parse(xhr.responseText) as {
+            success?: boolean;
+            data?: T;
+            error?: { message?: string; code?: string; details?: unknown };
+          };
+        } catch {
+          return null;
+        }
+      })();
 
       if (xhr.status >= 200 && xhr.status < 300 && payload?.success) {
         resolve(payload.data as T);
       } else {
-        const message =
-          payload?.error?.message || `Upload failed with status ${xhr.status}`;
+        const message = payload?.error?.message || `Upload failed with status ${xhr.status}`;
         const code = payload?.error?.code || 'UPLOAD_ERROR';
         reject(new ApiError(message, xhr.status || 500, code, payload?.error?.details));
       }
