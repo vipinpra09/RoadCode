@@ -44,6 +44,7 @@ export interface RoadmapListItem {
   difficulty: string;
   dailyStudyMinutes?: number | null;
   visibility: string;
+  isFeatured?: boolean;
   status: string;
   lastActivityAt: string;
   sectionCount?: number;
@@ -104,6 +105,9 @@ export function RoadmapCard({
       <div className="relative flex min-h-[144px] items-stretch justify-between gap-2 overflow-hidden border-b border-slate-100 !bg-white px-5 pt-4 pb-3 dark:border-slate-800 sm:px-6">
         <div className="relative z-10 flex flex-col justify-between gap-2.5 py-0.5">
           <div className="flex flex-wrap items-center gap-1.5">
+            {roadmap.isFeatured && roadmap.visibility === 'PUBLIC' && (
+              <Badge variant="amber">Featured</Badge>
+            )}
             <span className="inline-flex items-center rounded-full bg-emerald-500 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-2xs">
               {roadmap.category}
             </span>

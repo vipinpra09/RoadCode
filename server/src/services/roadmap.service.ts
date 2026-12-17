@@ -64,7 +64,10 @@ export async function listRoadmaps(
       where,
       skip,
       take: limit,
-      orderBy: [{ lastActivityAt: 'desc' }, { updatedAt: 'desc' }],
+      orderBy:
+        scope === 'public'
+          ? [{ isFeatured: 'desc' }, { lastActivityAt: 'desc' }, { updatedAt: 'desc' }]
+          : [{ lastActivityAt: 'desc' }, { updatedAt: 'desc' }],
       include: {
         user: { select: { id: true, username: true } },
         sections: {
@@ -108,6 +111,7 @@ export async function listRoadmaps(
     targetCompletionDate: rm.targetCompletionDate,
     dailyStudyMinutes: rm.dailyStudyMinutes,
     visibility: rm.visibility,
+    isFeatured: rm.isFeatured,
     status: rm.status,
     lastActivityAt: rm.lastActivityAt,
     createdAt: rm.createdAt,
