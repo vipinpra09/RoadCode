@@ -311,7 +311,11 @@ export function AdminResourcesPage() {
                             onClick={() =>
                               moderateMutation.mutate({
                                 id: res.id,
-                                payload: { moderationStatus: 'APPROVED', verified: true },
+                                payload: {
+                                  moderationStatus: 'APPROVED',
+                                  visibility: 'PUBLIC',
+                                  verified: true,
+                                },
                               })
                             }
                             title="Approve"

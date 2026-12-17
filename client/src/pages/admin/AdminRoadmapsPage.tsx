@@ -305,7 +305,11 @@ export function AdminRoadmapsPage() {
                             onClick={() =>
                               moderateMutation.mutate({
                                 id: rm.id,
-                                payload: { moderationStatus: 'APPROVED', moderationReason: '' },
+                                payload: {
+                                  moderationStatus: 'APPROVED',
+                                  visibility: 'PUBLIC',
+                                  moderationReason: '',
+                                },
                               })
                             }
                             title="Approve"
