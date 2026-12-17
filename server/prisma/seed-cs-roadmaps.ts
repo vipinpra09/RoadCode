@@ -140,6 +140,12 @@ async function main() {
 
         if (top.resources && top.resources.length > 0) {
           for (const res of top.resources) {
+            if (
+              res.url === 'https://zuno.study/explore' ||
+              res.title.startsWith('ZUNO Study Guide —')
+            ) {
+              continue;
+            }
             resourceRows.push({
               userId: curator.id,
               roadmapId,
@@ -221,6 +227,19 @@ async function main() {
       title: { endsWith: '(zuno-legacy)' },
     },
   });
+
+  const removedPlaceholders = await prisma.resource.deleteMany({
+    where: {
+      userId: curator.id,
+      OR: [
+        { url: 'https://zuno.study/explore' },
+        { title: { startsWith: 'ZUNO Study Guide —' } },
+      ],
+    },
+  });
+  if (removedPlaceholders.count > 0) {
+    console.log(`Removed ${removedPlaceholders.count} placeholder curated resources.`);
+  }
 
   console.log(
     `CS Public Roadmaps seed complete: ${createdCount} created, ${updatedCount} updated, ${skippedCount} unchanged, ${removed.count} extra rows removed (total catalog: ${CS_PUBLIC_ROADMAPS.length}).`,

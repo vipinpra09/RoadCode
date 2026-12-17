@@ -82,6 +82,10 @@ export const createAdminResourceSchema = z.object({
   roadmapId: z.string().uuid().optional().nullable(),
 });
 
+export const bulkDeleteAdminResourcesSchema = z.object({
+  ids: z.array(z.string().uuid()).min(1, 'Select at least one resource').max(100),
+});
+
 export const adminRoadmapTopicInputSchema = z.object({
   title: z.string().trim().min(1, 'Topic title is required').max(180),
   description: z.string().trim().max(2000).optional().default(''),

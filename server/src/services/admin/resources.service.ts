@@ -247,3 +247,29 @@ export async function createAdminResource(
     return created;
   });
 }
+
+export async function bulkDeleteAdminResources(
+  ids: string[],
+  actorId: string,
+  ipAddress?: string,
+) {
+  return prisma.$transaction(async (tx) => {
+    const result = await tx.resource.deleteMany({
+      where: { id: { in: ids } },
+    });
+
+    await recordAdminAuditLog(
+      {
+        actorId,
+        action: 'RESOURCES_BULK_DELETED',
+        targetType: 'Resource',
+        targetId: ids[0] ?? 'bulk',
+        metadata: { count: result.count, ids },
+        ipAddress: ipAddress ?? null,
+      },
+      tx,
+    );
+
+    return { deletedCount: result.count };
+  });
+}

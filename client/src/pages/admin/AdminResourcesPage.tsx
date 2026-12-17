@@ -32,6 +32,8 @@ export function AdminResourcesPage() {
   const [visibility, setVisibility] = useState('ALL');
   const [page, setPage] = useState(1);
   const [deleteTarget, setDeleteTarget] = useState<AdminResourceRow | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newUrl, setNewUrl] = useState('');
@@ -77,6 +79,26 @@ export function AdminResourcesPage() {
     },
     onError: (err) =>
       toast({ variant: 'error', title: 'Delete failed', description: err.message }),
+  });
+
+  const bulkDeleteMutation = useMutation({
+    mutationFn: (ids: string[]) =>
+      apiRequest<{ deletedCount: number }>('/admin/resources/bulk-delete', {
+        method: 'POST',
+        body: JSON.stringify({ ids }),
+      }),
+    onSuccess: (res) => {
+      toast({
+        variant: 'success',
+        title: `Deleted ${res.deletedCount} resource${res.deletedCount === 1 ? '' : 's'}`,
+      });
+      setSelectedIds([]);
+      setBulkDeleteOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['admin', 'resources'] });
+      queryClient.invalidateQueries({ queryKey: ['resources'] });
+    },
+    onError: (err) =>
+      toast({ variant: 'error', title: 'Bulk delete failed', description: err.message }),
   });
 
   const createMutation = useMutation({
@@ -155,6 +177,17 @@ export function AdminResourcesPage() {
           <option value="PUBLIC">PUBLIC</option>
           <option value="PRIVATE">PRIVATE</option>
         </Select>
+        {selectedIds.length > 0 && (
+          <Button
+            type="button"
+            variant="outline"
+            className="border-red-200 text-red-600 hover:bg-red-50 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-950/30"
+            onClick={() => setBulkDeleteOpen(true)}
+          >
+            <Trash2 className="h-4 w-4" />
+            Delete Selected ({selectedIds.length})
+          </Button>
+        )}
         <Button type="button" variant="gradient" onClick={() => setCreateOpen(true)}>
           <Plus className="h-4 w-4" />
           Add Public Resource
@@ -176,6 +209,17 @@ export function AdminResourcesPage() {
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-900/60">
                   <tr>
+                    <th className="w-10 px-4 py-3">
+                      <input
+                        type="checkbox"
+                        aria-label="Select all resources on page"
+                        checked={items.length > 0 && items.every((r) => selectedIds.includes(r.id))}
+                        onChange={(e) =>
+                          setSelectedIds(e.target.checked ? items.map((r) => r.id) : [])
+                        }
+                        className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                      />
+                    </th>
                     <th className="px-4 py-3">Resource</th>
                     <th className="px-4 py-3">Type</th>
                     <th className="px-4 py-3">Owner</th>
@@ -187,6 +231,21 @@ export function AdminResourcesPage() {
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {items.map((res) => (
                     <tr key={res.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-900/40">
+                      <td className="w-10 px-4 py-3">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${res.title}`}
+                          checked={selectedIds.includes(res.id)}
+                          onChange={(e) =>
+                            setSelectedIds((prev) =>
+                              e.target.checked
+                                ? [...prev, res.id]
+                                : prev.filter((id) => id !== res.id),
+                            )
+                          }
+                          className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                        />
+                      </td>
                       <td className="px-4 py-3">
                         <div className="font-semibold text-navy-900 dark:text-white">
                           {res.title}
@@ -331,6 +390,19 @@ export function AdminResourcesPage() {
           description="This permanently removes this resource record."
           confirmLabel="Delete Resource"
           onConfirm={() => deleteMutation.mutate(deleteTarget.id)}
+        />
+      )}
+
+      {bulkDeleteOpen && (
+        <AdminConfirmDialog
+          open
+          onClose={() => setBulkDeleteOpen(false)}
+          loading={bulkDeleteMutation.isPending}
+          variant="danger"
+          title={`Delete ${selectedIds.length} selected resource${selectedIds.length === 1 ? '' : 's'}`}
+          description="This permanently removes all selected resource records from the database."
+          confirmLabel="Delete Selected"
+          onConfirm={() => bulkDeleteMutation.mutate(selectedIds)}
         />
       )}
 

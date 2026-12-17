@@ -1,4 +1,5 @@
 import {
+  bulkDeleteAdminResourcesSchema,
   createAdminResourceSchema,
   moderateResourceSchema,
   updateAdminResourceSchema,
@@ -7,6 +8,7 @@ import { Router } from 'express';
 import type { AuthenticatedRequest } from '../../middleware/auth.js';
 import { paramUuid, validateBody } from '../../middleware/validate.js';
 import {
+  bulkDeleteAdminResources,
   createAdminResource,
   deleteAdminResource,
   listAdminResources,
@@ -88,6 +90,19 @@ adminResourcesRouter.patch(
         req.user!.id,
         req.ip,
       );
+      res.json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+adminResourcesRouter.post(
+  '/bulk-delete',
+  validateBody(bulkDeleteAdminResourcesSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const data = await bulkDeleteAdminResources(req.body.ids, req.user!.id, req.ip);
       res.json({ success: true, data });
     } catch (err) {
       next(err);
