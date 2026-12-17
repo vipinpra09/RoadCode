@@ -75,7 +75,6 @@ export const recoverAccountSchema = z
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
-export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 export type RecoverAccountInput = z.infer<typeof recoverAccountSchema>;
 
 export type UserRole = 'USER' | 'ADMIN';

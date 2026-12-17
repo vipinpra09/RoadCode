@@ -74,7 +74,7 @@ export function StudyPlannerPage() {
   // Live timer state synced with active backend StudySession
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [pomodoroMode, setPomodoroMode] = useState(false);
-  const [pomodoroNotifiedCycle, setPomodoroNotifiedCycle] = useState(0);
+  const pomodoroNotifiedCycleRef = useRef(0);
   const [focusMode, setFocusMode] = useState(false);
   const [trackerTab, setTrackerTab] = useState<'timer' | 'manual'>('timer');
   const [ambientOn, setAmbientOn] = useState(false);
@@ -156,7 +156,7 @@ export function StudyPlannerPage() {
   useEffect(() => {
     if (!activeSession) {
       setElapsedSeconds(0);
-      setPomodoroNotifiedCycle(0);
+      pomodoroNotifiedCycleRef.current = 0;
       return;
     }
 
@@ -178,8 +178,8 @@ export function StudyPlannerPage() {
       setElapsedSeconds(secs);
       if (pomodoroMode) {
         const cycle = Math.floor(secs / (25 * 60));
-        if (cycle > 0 && cycle > pomodoroNotifiedCycle) {
-          setPomodoroNotifiedCycle(cycle);
+        if (cycle > 0 && cycle > pomodoroNotifiedCycleRef.current) {
+          pomodoroNotifiedCycleRef.current = cycle;
           toast({
             variant: 'success',
             title: 'Pomodoro 25-minute block complete!',
@@ -201,7 +201,7 @@ export function StudyPlannerPage() {
       clearInterval(id);
       document.removeEventListener('visibilitychange', onVis);
     };
-  }, [activeSession, pomodoroMode, pomodoroNotifiedCycle, toast]);
+  }, [activeSession, pomodoroMode, toast]);
 
   const roadmapsQuery = useQuery({
     queryKey: ['roadmaps', 'mine'],
@@ -238,7 +238,7 @@ export function StudyPlannerPage() {
       }),
     onSuccess: () => {
       setElapsedSeconds(0);
-      setPomodoroNotifiedCycle(0);
+      pomodoroNotifiedCycleRef.current = 0;
       toast({ variant: 'success', title: 'Study session started' });
       queryClient.invalidateQueries({ queryKey: ['study-sessions'] });
     },

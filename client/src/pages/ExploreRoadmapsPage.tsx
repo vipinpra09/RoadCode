@@ -14,6 +14,7 @@ import { RoadmapSubjectIllustration } from '../components/roadmaps/RoadmapSubjec
 import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
+import { Card, CardContent } from '../components/ui/card';
 import { Dialog } from '../components/ui/dialog';
 import { EmptyState } from '../components/ui/empty-state';
 import { Input } from '../components/ui/input';
@@ -204,6 +205,22 @@ export function ExploreRoadmapsPage() {
             <Skeleton key={i} className="h-72 w-full" />
           ))}
         </div>
+      ) : query.isError ? (
+        <Card className="border-red-200 bg-red-50/70 dark:border-red-900/50 dark:bg-red-950/30">
+          <CardContent className="flex flex-col items-center justify-between gap-3 p-6 text-center sm:flex-row sm:text-left">
+            <div>
+              <p className="font-semibold text-red-900 dark:text-red-200">
+                Could not load public roadmaps
+              </p>
+              <p className="text-sm text-red-700 dark:text-red-300">
+                {query.error instanceof Error ? query.error.message : 'Please try again.'}
+              </p>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => query.refetch()}>
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
       ) : filteredItems.length === 0 ? (
         <EmptyState
           icon={Compass}

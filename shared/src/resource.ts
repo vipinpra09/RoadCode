@@ -12,28 +12,32 @@ export const ResourceTypeEnum = z.enum([
 
 export type ResourceType = z.infer<typeof ResourceTypeEnum>;
 
+export function isSafeResourceUrl(val: string, allowRelativeResources = true): boolean {
+  const trimmed = val.trim();
+  if (!trimmed) return true;
+  if (allowRelativeResources && trimmed.startsWith('/resources/')) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+export const safeResourceUrlSchema = z
+  .string()
+  .trim()
+  .max(1000)
+  .refine((val) => isSafeResourceUrl(val, true), {
+    message: 'Enter a valid URL (including https://) or /resources/ path',
+  })
+  .optional()
+  .nullable()
+  .or(z.literal(''));
+
 export const createResourceSchema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(200),
-  url: z
-    .string()
-    .trim()
-    .max(1000)
-    .refine(
-      (val) => {
-        if (!val) return true;
-        if (val.startsWith('/resources/')) return true;
-        try {
-          const parsed = new URL(val);
-          return parsed.protocol === 'http:' || parsed.protocol === 'https:';
-        } catch {
-          return false;
-        }
-      },
-      { message: 'Enter a valid URL (including https://) or /resources/ path' },
-    )
-    .optional()
-    .nullable()
-    .or(z.literal('')),
+  url: safeResourceUrlSchema,
   description: z.string().trim().max(2000).optional().default(''),
   type: ResourceTypeEnum.default('OTHER'),
   visibility: z.enum(['PRIVATE', 'PUBLIC']).default('PRIVATE'),

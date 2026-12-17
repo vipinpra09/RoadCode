@@ -1,6 +1,7 @@
 import {
   IMPORT_MONTHLY_LIMIT,
   importAiExtractionResponseSchema,
+  isSafeResourceUrl,
   type ImportRoadmapPreview,
   type ImportedRoadmapData,
 } from '@zuno/shared';
@@ -12,6 +13,7 @@ import {
   assertAiConsentGranted,
   callGemini,
   consumeAiQuota,
+  recordAiUsageLog,
   saveGeneratedRoadmap,
 } from './ai.service.js';
 import {
@@ -182,7 +184,8 @@ function normalizeImportAiPayload(raw: unknown, fallbackTitle: string) {
               let rType = clampString(r.type, 30, 'OTHER').toUpperCase();
               if (rType === 'VIDEO') rType = 'YOUTUBE';
               if (!RESOURCE_TYPES.has(rType)) rType = 'OTHER';
-              const rUrl = typeof r.url === 'string' && r.url.trim() ? r.url.trim().slice(0, 500) : null;
+              const rawUrl = typeof r.url === 'string' && r.url.trim() ? r.url.trim().slice(0, 500) : null;
+              const rUrl = rawUrl && isSafeResourceUrl(rawUrl, false) ? rawUrl : null;
               return {
                 title: rTitle,
                 type: rType,
@@ -317,7 +320,7 @@ export async function importRoadmapFromDocument(opts: {
       temperature: 0.1,
       model: opts.model,
       userId: opts.userId,
-      feature: i === 0 ? 'roadmap_import' : 'roadmap_import_chunk',
+      feature: 'roadmap_import_chunk',
     });
 
     let parsedJson: unknown;
@@ -369,6 +372,15 @@ export async function importRoadmapFromDocument(opts: {
   }
 
   const finalRoadmap = mergedRoadmap!;
+
+  await recordAiUsageLog({
+    userId: opts.userId,
+    feature: 'roadmap_import',
+    model: opts.model || 'gemini',
+    success: true,
+    latencyMs: 0,
+  });
+
   const topicsDetected = finalRoadmap.sections.reduce(
     (sum, sec) => sum + sec.topics.length,
     0,

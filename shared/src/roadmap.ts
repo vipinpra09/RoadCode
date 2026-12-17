@@ -10,7 +10,6 @@ export type Difficulty = z.infer<typeof DifficultyEnum>;
 export type Priority = z.infer<typeof PriorityEnum>;
 export type TopicStatus = z.infer<typeof TopicStatusEnum>;
 export type Visibility = z.infer<typeof VisibilityEnum>;
-export type RoadmapStatus = z.infer<typeof RoadmapStatusEnum>;
 
 export const subtopicSchema = z.object({
   id: z.string().min(1),

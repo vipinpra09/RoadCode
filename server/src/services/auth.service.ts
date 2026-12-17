@@ -353,6 +353,13 @@ export async function recoverAccount(input: {
     throw new UnauthorizedError('Invalid username or recovery code');
   }
 
+  if (user.status === 'SUSPENDED') {
+    throw new ForbiddenError(
+      'This account has been suspended by an administrator.',
+      'ACCOUNT_SUSPENDED',
+    );
+  }
+
   const newRecoveryCode = generateRecoveryCode();
   const [newPasswordHash, newRecoveryCodeHash] = await Promise.all([
     hashSecretArgon2id(input.newPassword),

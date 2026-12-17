@@ -11,6 +11,7 @@ import { Skeleton } from '../../components/ui/skeleton';
 import { useToast } from '../../hooks/useToast';
 import { apiRequest } from '../../lib/api';
 import { queryClient } from '../../lib/queryClient';
+import { getSafeUrl } from '../../lib/utils';
 
 interface AdminResourceRow {
   id: string;
@@ -250,17 +251,20 @@ export function AdminResourcesPage() {
                         <div className="font-semibold text-navy-900 dark:text-white">
                           {res.title}
                         </div>
-                        {res.url && (
-                          <a
-                            href={res.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline"
-                          >
-                            <span className="max-w-xs truncate">{res.url}</span>
-                            <ExternalLink className="h-3 w-3 shrink-0" />
-                          </a>
-                        )}
+                        {(() => {
+                          const safeUrl = getSafeUrl(res.url, true);
+                          return safeUrl ? (
+                            <a
+                              href={safeUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline"
+                            >
+                              <span className="max-w-xs truncate">{safeUrl}</span>
+                              <ExternalLink className="h-3 w-3 shrink-0" />
+                            </a>
+                          ) : null;
+                        })()}
                       </td>
                       <td className="px-4 py-3">
                         <Badge variant="slate">{res.type}</Badge>

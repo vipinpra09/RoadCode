@@ -11,8 +11,8 @@ export async function listAdminResources(opts: {
   visibility?: string;
   moderationStatus?: string;
 }) {
-  const page = Math.max(1, opts.page || 1);
-  const limit = Math.min(100, Math.max(1, opts.limit || 20));
+  const page = Math.min(10000, Math.max(1, Math.floor(Number(opts.page) || 1)));
+  const limit = Math.min(100, Math.max(1, Math.floor(Number(opts.limit) || 20)));
   const skip = (page - 1) * limit;
 
   const where: Prisma.ResourceWhereInput = {};
@@ -208,6 +208,16 @@ export async function createAdminResource(
   ipAddress?: string,
 ) {
   return prisma.$transaction(async (tx) => {
+    if (input.roadmapId) {
+      const rm = await tx.roadmap.findUnique({
+        where: { id: input.roadmapId },
+        select: { id: true },
+      });
+      if (!rm) {
+        throw new NotFoundError('Referenced roadmap not found');
+      }
+    }
+
     const created = await tx.resource.create({
       data: {
         userId: actorId,

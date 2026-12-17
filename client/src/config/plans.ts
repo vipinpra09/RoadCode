@@ -1,4 +1,4 @@
-export interface UpcomingPlanConfig {
+interface UpcomingPlanConfig {
   id: 'lite' | 'pro';
   name: string;
   priceInr: number;

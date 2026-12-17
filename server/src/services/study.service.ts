@@ -373,10 +373,45 @@ export async function listStudyPlans(userId: string) {
   });
 }
 
+async function assertStudyPlanTopicsOwned(
+  userId: string,
+  items: Array<{ topicId?: string | null }>,
+  roadmapId?: string | null,
+): Promise<void> {
+  const topicIds = Array.from(
+    new Set(
+      items
+        .map((item) => item.topicId)
+        .filter((id): id is string => typeof id === 'string' && id.length > 0),
+    ),
+  );
+  if (topicIds.length === 0) return;
+
+  const topics = await prisma.topic.findMany({
+    where: { id: { in: topicIds } },
+    select: { id: true, userId: true, roadmapId: true },
+  });
+
+  const byId = new Map(topics.map((t) => [t.id, t]));
+  for (const id of topicIds) {
+    const topic = byId.get(id);
+    if (!topic) {
+      throw new NotFoundError('Referenced topic not found');
+    }
+    if (topic.userId !== userId) {
+      throw new ForbiddenError('Access denied to referenced topic');
+    }
+    if (roadmapId && topic.roadmapId !== roadmapId) {
+      throw new ForbiddenError('Topic does not belong to the selected study plan roadmap');
+    }
+  }
+}
+
 export async function createStudyPlan(userId: string, input: CreateStudyPlanInput) {
   if (input.roadmapId) {
     await assertOwnership(userId, input.roadmapId, null);
   }
+  await assertStudyPlanTopicsOwned(userId, input.items, input.roadmapId);
 
   return prisma.studyPlan.create({
     data: {
@@ -420,46 +455,51 @@ export async function updateStudyPlan(
   if (!existing) throw new NotFoundError('Study plan not found');
   if (existing.userId !== userId) throw new ForbiddenError('Access denied');
 
-  if (input.toggleItemId) {
-    const target = existing.items.find((i) => i.id === input.toggleItemId);
-    if (!target) throw new NotFoundError('Study plan item not found');
-    const nextCompleted =
-      input.toggleCompleted !== undefined ? input.toggleCompleted : !target.completed;
-    await prisma.studyPlanItem.update({
-      where: { id: target.id },
-      data: {
-        completed: nextCompleted,
-        missed: nextCompleted ? false : target.missed,
-      },
-    });
-  }
-
-  if (input.markMissedItemId) {
-    const target = existing.items.find((i) => i.id === input.markMissedItemId);
-    if (!target) throw new NotFoundError('Study plan item not found');
-    await prisma.studyPlanItem.update({
-      where: { id: target.id },
-      data: { missed: true, completed: false },
-    });
-  }
-
-  if (input.rescheduleItemId && input.newScheduledDate) {
-    const target = existing.items.find((i) => i.id === input.rescheduleItemId);
-    if (!target) throw new NotFoundError('Study plan item not found');
-    await prisma.studyPlanItem.update({
-      where: { id: target.id },
-      data: {
-        scheduledDate: new Date(input.newScheduledDate),
-        missed: false,
-      },
-    });
-  }
-
   if (input.items) {
-    await prisma.$transaction([
-      prisma.studyPlanItem.deleteMany({ where: { studyPlanId: planId } }),
-      ...input.items.map((item, idx) =>
-        prisma.studyPlanItem.create({
+    await assertStudyPlanTopicsOwned(userId, input.items, existing.roadmapId);
+  }
+
+  return prisma.$transaction(async (tx) => {
+    if (input.toggleItemId) {
+      const target = existing.items.find((i) => i.id === input.toggleItemId);
+      if (!target) throw new NotFoundError('Study plan item not found');
+      const nextCompleted =
+        input.toggleCompleted !== undefined ? input.toggleCompleted : !target.completed;
+      await tx.studyPlanItem.update({
+        where: { id: target.id },
+        data: {
+          completed: nextCompleted,
+          missed: nextCompleted ? false : target.missed,
+        },
+      });
+    }
+
+    if (input.markMissedItemId) {
+      const target = existing.items.find((i) => i.id === input.markMissedItemId);
+      if (!target) throw new NotFoundError('Study plan item not found');
+      await tx.studyPlanItem.update({
+        where: { id: target.id },
+        data: { missed: true, completed: false },
+      });
+    }
+
+    if (input.rescheduleItemId && input.newScheduledDate) {
+      const target = existing.items.find((i) => i.id === input.rescheduleItemId);
+      if (!target) throw new NotFoundError('Study plan item not found');
+      await tx.studyPlanItem.update({
+        where: { id: target.id },
+        data: {
+          scheduledDate: new Date(input.newScheduledDate),
+          missed: false,
+        },
+      });
+    }
+
+    if (input.items) {
+      await tx.studyPlanItem.deleteMany({ where: { studyPlanId: planId } });
+      for (let idx = 0; idx < input.items.length; idx++) {
+        const item = input.items[idx];
+        await tx.studyPlanItem.create({
           data: {
             studyPlanId: planId,
             topicId: item.topicId ?? null,
@@ -471,25 +511,25 @@ export async function updateStudyPlan(
             notes: item.notes ?? '',
             orderIndex: idx,
           },
-        }),
-      ),
-    ]);
-  }
+        });
+      }
+    }
 
-  return prisma.studyPlan.update({
-    where: { id: planId },
-    data: {
-      ...(input.title !== undefined ? { title: input.title } : {}),
-      ...(input.notes !== undefined ? { notes: input.notes } : {}),
-    },
-    include: {
-      roadmap: { select: { id: true, title: true } },
-      items: {
-        orderBy: [{ scheduledDate: 'asc' }, { orderIndex: 'asc' }],
-        include: {
-          topic: { select: { id: true, title: true, status: true } },
+    return tx.studyPlan.update({
+      where: { id: planId },
+      data: {
+        ...(input.title !== undefined ? { title: input.title } : {}),
+        ...(input.notes !== undefined ? { notes: input.notes } : {}),
+      },
+      include: {
+        roadmap: { select: { id: true, title: true } },
+        items: {
+          orderBy: [{ scheduledDate: 'asc' }, { orderIndex: 'asc' }],
+          include: {
+            topic: { select: { id: true, title: true, status: true } },
+          },
         },
       },
-    },
+    });
   });
 }

@@ -22,7 +22,7 @@ import { Skeleton } from '../ui/skeleton';
 import { useToast } from '../../hooks/useToast';
 import { apiRequest } from '../../lib/api';
 import { queryClient } from '../../lib/queryClient';
-import { cn, formatRelativeDate } from '../../lib/utils';
+import { cn, formatRelativeDate, getSafeUrl } from '../../lib/utils';
 
 export interface ExternalActivityProfileDto {
   id: string;
@@ -140,15 +140,24 @@ function PlatformHeatmapCard({
                 <CardTitle className="text-base">
                   {isGithub ? 'GitHub Contributions' : 'LeetCode Submissions'}
                 </CardTitle>
-                <a
-                  href={profile.profileUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline"
-                >
-                  @{profile.username}
-                  <ExternalLink className="h-3 w-3" />
-                </a>
+                {(() => {
+                  const safeProfileUrl = getSafeUrl(profile.profileUrl, false);
+                  return safeProfileUrl ? (
+                    <a
+                      href={safeProfileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline"
+                    >
+                      @{profile.username}
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  ) : (
+                    <span className="text-xs font-semibold text-slate-500">
+                      @{profile.username}
+                    </span>
+                  );
+                })()}
               </div>
               <CardDescription>
                 Last synced {formatRelativeDate(profile.lastSyncedAt)}

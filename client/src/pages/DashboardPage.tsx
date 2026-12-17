@@ -274,8 +274,35 @@ export function DashboardPage() {
     year: 'numeric',
   });
 
+  const hasDashboardError =
+    overviewQuery.isError ||
+    roadmapsQuery.isError ||
+    publicRoadmapsQuery.isError ||
+    studyPlansQuery.isError;
+
   return (
     <div className="space-y-8">
+      {hasDashboardError && (
+        <Card className="border-red-200 bg-red-50/70 dark:border-red-900/50 dark:bg-red-950/30">
+          <CardContent className="flex flex-col items-center justify-between gap-3 p-4 sm:flex-row">
+            <p className="text-sm font-medium text-red-800 dark:text-red-200">
+              Some dashboard data could not be loaded.
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void overviewQuery.refetch();
+                void roadmapsQuery.refetch();
+                void publicRoadmapsQuery.refetch();
+                void studyPlansQuery.refetch();
+              }}
+            >
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
+      )}
       {/* Main 2-Column Dashboard Workspace (Left: Streak Banner + Roadmaps, Right: Agenda + Calendar + Stats) */}
       <div className="grid gap-6 xl:grid-cols-12">
         {/* Left Main Column */}

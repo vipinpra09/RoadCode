@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { DifficultyEnum, PriorityEnum } from './roadmap.js';
-import { ResourceTypeEnum } from './resource.js';
+import { isSafeResourceUrl, ResourceTypeEnum } from './resource.js';
 
 export const aiModelSchema = z.string().trim().max(80).optional();
 
@@ -19,7 +19,14 @@ export const generateRoadmapRequestSchema = z.object({
 export const generatedResourceSchema = z.object({
   title: z.string().min(1).max(200),
   type: ResourceTypeEnum.default('DOCUMENTATION'),
-  url: z.string().max(500).optional().nullable(),
+  url: z
+    .string()
+    .max(500)
+    .refine((val) => isSafeResourceUrl(val, true), {
+      message: 'Resource URL must use http(s):// or /resources/',
+    })
+    .optional()
+    .nullable(),
   description: z.string().max(600).default(''),
   verified: z.boolean().default(false),
 });

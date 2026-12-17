@@ -26,6 +26,7 @@ import {
   STATUS_LABELS,
   cn,
   formatMinutes,
+  getSafeUrl,
 } from '../../lib/utils';
 import type { RoadmapFull, TopicDetail } from '../../pages/RoadmapDetailPage';
 import { Badge, statusBadgeVariant } from '../ui/badge';
@@ -35,7 +36,7 @@ import { Dialog } from '../ui/dialog';
 import { Select, Textarea } from '../ui/input';
 import { Progress } from '../ui/progress';
 
-export type RoadmapViewMode = 'graph' | 'timeline' | 'kanban' | 'list';
+type RoadmapViewMode = 'graph' | 'timeline' | 'kanban' | 'list';
 
 function StatusIcon({ status }: { status: TopicStatus }) {
   switch (status) {
@@ -3526,7 +3527,9 @@ export function RoadmapVisualizer({
                   Resources
                 </p>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  {inspectedTopic.resources.map((res) => (
+                  {inspectedTopic.resources.map((res) => {
+                    const safeUrl = getSafeUrl(res.url, true);
+                    return (
                     <div
                       key={res.id}
                       className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-[#11192C]"
@@ -3537,18 +3540,19 @@ export function RoadmapVisualizer({
                           {RESOURCE_TYPE_LABELS[res.type] || res.type}
                         </span>
                       </div>
-                      {res.url && (
+                      {safeUrl && (
                         <a
-                          href={res.url}
+                          href={safeUrl}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="ml-2 text-blue-600 hover:text-blue-700"
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
                         </a>
                       )}
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}

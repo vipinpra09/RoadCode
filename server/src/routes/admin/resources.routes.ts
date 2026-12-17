@@ -66,19 +66,6 @@ adminResourcesRouter.patch(
   },
 );
 
-adminResourcesRouter.post(
-  '/',
-  validateBody(createAdminResourceSchema),
-  async (req: AuthenticatedRequest, res, next) => {
-    try {
-      const data = await createAdminResource(req.body, req.user!.id, req.ip);
-      res.status(201).json({ success: true, data });
-    } catch (err) {
-      next(err);
-    }
-  },
-);
-
 adminResourcesRouter.patch(
   '/:id/moderation',
   validateBody(moderateResourceSchema),

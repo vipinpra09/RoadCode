@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createRoadmapSchema, type CreateRoadmapInput } from '@zuno/shared';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
@@ -43,8 +43,10 @@ export function CreateRoadmapDialog({
     },
   });
 
+  const wasOpenRef = useRef(false);
+
   useEffect(() => {
-    if (open) {
+    if (open && !wasOpenRef.current) {
       reset({
         title: initialValues?.title || '',
         description: initialValues?.description || '',
@@ -57,6 +59,7 @@ export function CreateRoadmapDialog({
         targetCompletionDate: initialValues?.targetCompletionDate ?? null,
       });
     }
+    wasOpenRef.current = open;
   }, [open, initialValues, reset]);
 
   return (

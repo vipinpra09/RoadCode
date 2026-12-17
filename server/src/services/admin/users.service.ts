@@ -14,8 +14,8 @@ export async function listAdminUsers(opts: {
   sortBy?: string;
   sortDir?: 'asc' | 'desc';
 }) {
-  const page = Math.max(1, opts.page || 1);
-  const limit = Math.min(100, Math.max(1, opts.limit || 20));
+  const page = Math.min(10000, Math.max(1, Math.floor(Number(opts.page) || 1)));
+  const limit = Math.min(100, Math.max(1, Math.floor(Number(opts.limit) || 20)));
   const skip = (page - 1) * limit;
 
   const where: Prisma.UserWhereInput = {};

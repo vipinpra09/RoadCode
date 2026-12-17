@@ -64,6 +64,16 @@ export function errorHandler(
       });
       return;
     }
+    if (prismaCode === 'P2003') {
+      res.status(400).json({
+        success: false,
+        error: {
+          code: 'INVALID_REFERENCE',
+          message: 'Referenced record does not exist',
+        },
+      });
+      return;
+    }
     if (
       prismaCode === 'P1001' ||
       prismaCode === 'P1002' ||

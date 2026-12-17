@@ -290,7 +290,12 @@ export function RegisterPage() {
                     We collect only your <strong>username</strong>, hashed password, and learning
                     progress to operate your workspace. You can export or erase all data anytime in
                     Settings.{' '}
-                    <Link to="/privacy" target="_blank" className="font-semibold text-blue-600 underline">
+                    <Link
+                      to="/privacy"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-blue-600 underline"
+                    >
                       Read full English / हिन्दी Privacy Notice
                     </Link>
                     .

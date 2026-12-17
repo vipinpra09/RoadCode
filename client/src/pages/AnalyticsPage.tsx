@@ -286,8 +286,35 @@ export function AnalyticsPage() {
     URL.revokeObjectURL(url);
   };
 
+  const hasAnalyticsError =
+    overviewQuery.isError ||
+    activityQuery.isError ||
+    roadmapsQuery.isError ||
+    studyTimeQuery.isError;
+
   return (
     <div className="space-y-6">
+      {hasAnalyticsError && (
+        <Card className="border-red-200 bg-red-50/70 dark:border-red-900/50 dark:bg-red-950/30">
+          <CardContent className="flex flex-col items-center justify-between gap-3 p-4 sm:flex-row">
+            <p className="text-sm font-medium text-red-800 dark:text-red-200">
+              Some analytics data failed to load.
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void overviewQuery.refetch();
+                void activityQuery.refetch();
+                void roadmapsQuery.refetch();
+                void studyTimeQuery.refetch();
+              }}
+            >
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
+      )}
       {/* Header Bar */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>

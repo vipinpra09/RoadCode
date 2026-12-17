@@ -2,7 +2,7 @@ import { cn } from '../../lib/utils';
 
 type SubjectTheme = 'dsa' | 'ml' | 'graphics' | 'data' | 'web' | 'default';
 
-export function detectSubjectTheme(category: string, title: string): SubjectTheme {
+function detectSubjectTheme(category: string, title: string): SubjectTheme {
   const text = `${category} ${title}`.toLowerCase();
   if (
     text.includes('algorithm') ||

@@ -3,11 +3,6 @@ import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { prisma } from './db/prisma.js';
 
-if (env.isProd && (!env.sessionSecret || env.sessionSecret.length < 32)) {
-  logger.fatal('SESSION_SECRET must be set to at least 32 characters in production');
-  process.exit(1);
-}
-
 const app = createApp();
 
 const server = app.listen(env.port, () => {

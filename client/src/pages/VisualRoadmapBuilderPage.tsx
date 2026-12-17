@@ -91,9 +91,8 @@ export function VisualRoadmapBuilderPage() {
   const [difficulty, setDifficulty] = useState<Difficulty>('INTERMEDIATE');
   const [visibility, setVisibility] = useState<'PRIVATE' | 'PUBLIC'>('PRIVATE');
 
-  const starter = makeStarterGraph();
-  const [nodes, setNodes] = useState<GraphNodeInput[]>(starter.nodes);
-  const [edges, setEdges] = useState<GraphEdgeInput[]>(starter.edges);
+  const [nodes, setNodes] = useState<GraphNodeInput[]>(() => makeStarterGraph().nodes);
+  const [edges, setEdges] = useState<GraphEdgeInput[]>(() => makeStarterGraph().edges);
 
   const existingQuery = useQuery({
     queryKey: ['roadmap', id],

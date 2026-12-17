@@ -6,7 +6,7 @@ import {
   type LoginInput,
   type RecoverAccountInput,
 } from '@zuno/shared';
-import { KeyRound, Lock, UserCheck } from 'lucide-react';
+import { Check, Copy, KeyRound, Lock, UserCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
@@ -27,6 +27,8 @@ export function LoginPage() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [recoverOpen, setRecoverOpen] = useState(false);
   const [recoverError, setRecoverError] = useState<string | null>(null);
+  const [newRecoveryCode, setNewRecoveryCode] = useState<string | null>(null);
+  const [copiedRecoveryCode, setCopiedRecoveryCode] = useState(false);
 
   const {
     register,
@@ -77,12 +79,8 @@ export function LoginPage() {
       setCsrfToken(data.csrfToken);
       setUser(data.user);
       setRecoverOpen(false);
-      toast({
-        variant: 'success',
-        title: 'Password reset complete',
-        description: `New recovery code generated: ${data.newRecoveryCode}`,
-      });
-      navigate('/dashboard');
+      setNewRecoveryCode(data.newRecoveryCode);
+      setCopiedRecoveryCode(false);
     } catch (err) {
       setRecoverError(err instanceof Error ? err.message : 'Recovery failed');
     }
@@ -255,6 +253,55 @@ export function LoginPage() {
             </Button>
           </div>
         </form>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(newRecoveryCode)}
+        onClose={() => {
+          setNewRecoveryCode(null);
+          navigate('/dashboard');
+        }}
+        title="Save Your New Recovery Code"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Your password has been reset. Save this one-time recovery code in a secure place — it
+            won&apos;t be shown again.
+          </p>
+          <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 font-mono text-base font-bold tracking-wider text-navy-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+            <span>{newRecoveryCode}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                if (!newRecoveryCode) return;
+                await navigator.clipboard.writeText(newRecoveryCode);
+                setCopiedRecoveryCode(true);
+                toast({ variant: 'success', title: 'Recovery code copied' });
+              }}
+            >
+              {copiedRecoveryCode ? (
+                <Check className="h-4 w-4 text-emerald-600" />
+              ) : (
+                <Copy className="h-4 w-4" />
+              )}
+              {copiedRecoveryCode ? 'Copied' : 'Copy'}
+            </Button>
+          </div>
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="gradient"
+              onClick={() => {
+                setNewRecoveryCode(null);
+                navigate('/dashboard');
+              }}
+            >
+              Continue to Dashboard
+            </Button>
+          </div>
+        </div>
       </Dialog>
     </div>
   );

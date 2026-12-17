@@ -68,4 +68,3 @@ export type UpdateConsentInput = z.infer<typeof updateConsentSchema>;
 export type UpsertNomineeInput = z.infer<typeof upsertNomineeSchema>;
 export type CreateGrievanceInput = z.infer<typeof createGrievanceSchema>;
 export type EraseAccountInput = z.infer<typeof eraseAccountSchema>;
-export type ParentalConsentRequestInput = z.infer<typeof parentalConsentRequestSchema>;

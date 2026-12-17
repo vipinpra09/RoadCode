@@ -5,6 +5,27 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function getSafeUrl(
+  url?: string | null,
+  allowRelativeResources = true,
+): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  if (allowRelativeResources && trimmed.startsWith('/resources/')) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return trimmed;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export function formatMinutes(totalMinutes: number): string {
   if (!totalMinutes || totalMinutes <= 0) return '0m';
   const hours = Math.floor(totalMinutes / 60);

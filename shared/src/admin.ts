@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { DifficultyEnum } from './roadmap.js';
-import { ResourceTypeEnum } from './resource.js';
+import { ResourceTypeEnum, safeResourceUrlSchema } from './resource.js';
 
 export const adminDateRangeSchema = z.enum(['7d', '30d', '90d', 'all']).default('30d');
 export type AdminDateRange = z.infer<typeof adminDateRangeSchema>;
@@ -44,7 +44,7 @@ export const moderateResourceSchema = z.object({
 
 export const updateAdminResourceSchema = z.object({
   title: z.string().trim().min(1).max(200).optional(),
-  url: z.string().trim().max(1000).nullable().optional(),
+  url: safeResourceUrlSchema,
   description: z.string().trim().max(2000).optional(),
   type: z
     .enum(['DOCUMENTATION', 'YOUTUBE', 'COURSE', 'ARTICLE', 'GITHUB', 'BOOK', 'OTHER'])
@@ -55,26 +55,7 @@ export const updateAdminResourceSchema = z.object({
 
 export const createAdminResourceSchema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(200),
-  url: z
-    .string()
-    .trim()
-    .max(1000)
-    .refine(
-      (val) => {
-        if (!val) return true;
-        if (val.startsWith('/resources/')) return true;
-        try {
-          const parsed = new URL(val);
-          return parsed.protocol === 'http:' || parsed.protocol === 'https:';
-        } catch {
-          return false;
-        }
-      },
-      { message: 'Enter a valid URL (including https://) or /resources/ path' },
-    )
-    .optional()
-    .nullable()
-    .or(z.literal('')),
+  url: safeResourceUrlSchema,
   description: z.string().trim().max(2000).optional().default(''),
   type: ResourceTypeEnum.default('OTHER'),
   visibility: z.enum(['PUBLIC', 'PRIVATE']).default('PUBLIC'),

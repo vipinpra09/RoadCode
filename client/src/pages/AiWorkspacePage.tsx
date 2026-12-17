@@ -32,7 +32,7 @@ import { Skeleton } from '../components/ui/skeleton';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
-import { RESOURCE_TYPE_LABELS, cn } from '../lib/utils';
+import { RESOURCE_TYPE_LABELS, cn, getSafeUrl } from '../lib/utils';
 
 type AiTab =
   | 'generate'
@@ -1859,7 +1859,9 @@ export function AiWorkspacePage() {
               )}
 
               <div className="grid gap-4 md:grid-cols-2">
-                {foundResources.resources.map((res, idx) => (
+                {foundResources.resources.map((res, idx) => {
+                  const safeUrl = getSafeUrl(res.url, false);
+                  return (
                   <Card key={idx}>
                     <CardContent className="p-5 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
@@ -1877,15 +1879,15 @@ export function AiWorkspacePage() {
                       <p className="text-xs text-slate-500 dark:text-slate-400">
                         <strong>Why useful:</strong> {res.whyUseful}
                       </p>
-                      {res.url ? (
+                      {safeUrl ? (
                         <a
-                          href={res.url}
+                          href={safeUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1.5 break-all text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
                         >
                           <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                          <span>{res.url}</span>
+                          <span>{safeUrl}</span>
                         </a>
                       ) : (
                         <p className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
@@ -1901,9 +1903,9 @@ export function AiWorkspacePage() {
                           <BookmarkPlus className="h-3.5 w-3.5" />
                           Save to Library
                         </Button>
-                        {res.url && (
+                        {safeUrl && (
                           <a
-                            href={res.url}
+                            href={safeUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-navy-900 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-[#11192C] dark:text-slate-100 dark:hover:bg-slate-800"
@@ -1915,7 +1917,8 @@ export function AiWorkspacePage() {
                       </div>
                     </CardContent>
                   </Card>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

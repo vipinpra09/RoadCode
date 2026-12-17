@@ -298,7 +298,7 @@ function sleepWithJitter(attempt: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, baseMs + jitterMs));
 }
 
-async function recordAiUsageLog(entry: {
+export async function recordAiUsageLog(entry: {
   userId?: string | null;
   feature: string;
   model: string;
@@ -486,10 +486,11 @@ export async function callGemini(opts: {
 
       const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
       if (!text) {
-        throw new ServiceUnavailableError(
+        lastError = new ServiceUnavailableError(
           'Gemini AI returned an empty response. Please refine your prompt and retry.',
           'AI_EMPTY_RESPONSE',
         );
+        break;
       }
 
       const latencyMs = Date.now() - startedAt;
@@ -732,6 +733,8 @@ Include 3 to 6 well-structured learning phases (sections), each with 3 to 6 conc
     userPrompt,
     temperature: 0.45,
     model,
+    userId,
+    feature: 'generate_roadmap',
   });
 
   setCached(cacheKey, { draft, cached: false });
@@ -892,6 +895,8 @@ ${JSON.stringify(compactRoadmap)}`;
     userPrompt,
     temperature: 0.4,
     model,
+    userId,
+    feature: 'improve_roadmap',
   });
 
   return { proposal, quota };
@@ -963,6 +968,8 @@ Return ONLY valid JSON:
     userPrompt: `Real user learning telemetry:\n${JSON.stringify(realStatsPayload, null, 2)}`,
     temperature: 0.3,
     model,
+    userId,
+    feature: 'analyze_progress',
   });
 
   return {
@@ -1040,6 +1047,8 @@ Pending Topics:
 ${JSON.stringify(topics)}`,
     temperature: 0.35,
     model,
+    userId,
+    feature: 'create_study_plan',
   });
 
   return {
@@ -1120,6 +1129,8 @@ Return ONLY valid JSON:
     userPrompt: `Create a quiz covering:\n${topicContext}`,
     temperature: 0.4,
     model,
+    userId,
+    feature: 'generate_quiz',
   });
 
   const savedQuiz = await prisma.quiz.create({
@@ -1277,12 +1288,17 @@ export async function chatWithAi(
         },
       },
     });
-    if (rm && rm.userId === userId) {
-      const topics = rm.sections.flatMap((s) => s.topics);
-      const prog = calculateRoadmapProgress(
-        topics.map((t) => ({ status: t.status, estimatedMinutes: 0, actualMinutes: 0 })),
-      );
-      roadmapContext = `Active Roadmap: "${rm.title}" (${rm.category}, ${prog.percentage}% complete: ${prog.completedTopics}/${prog.totalTopics} topics completed).
+    if (!rm) {
+      throw new NotFoundError('Referenced roadmap not found');
+    }
+    if (rm.userId !== userId) {
+      throw new ForbiddenError('Access denied to referenced roadmap');
+    }
+    const topics = rm.sections.flatMap((s) => s.topics);
+    const prog = calculateRoadmapProgress(
+      topics.map((t) => ({ status: t.status, estimatedMinutes: 0, actualMinutes: 0 })),
+    );
+    roadmapContext = `Active Roadmap: "${rm.title}" (${rm.category}, ${prog.percentage}% complete: ${prog.completedTopics}/${prog.totalTopics} topics completed).
 Sections & Topics:
 ${rm.sections
   .map(
@@ -1290,7 +1306,6 @@ ${rm.sections
       `- ${s.title}: ${s.topics.map((t) => `${t.title} [${t.status}]`).join(', ')}`,
   )
   .join('\n')}`;
-    }
   } else {
     const overview = await getAnalyticsOverview(userId);
     roadmapContext = `User Learning Snapshot: ${overview.totalRoadmaps} roadmaps, ${overview.completedTopics}/${overview.totalTopics} topics completed (${overview.overallPercentage}%), ${overview.totalLearningHours}h studied, ${overview.currentStreakDays}-day streak.`;
@@ -1622,6 +1637,8 @@ Return ONLY valid JSON:
 Preferred resource types: ${input.preferredTypes?.join(', ') || 'DOCUMENTATION, YOUTUBE, COURSE, GITHUB, BOOK'}`,
     temperature: 0.35,
     model,
+    userId,
+    feature: 'find_resources',
   });
 
   setCached(cacheKey, result);

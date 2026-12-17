@@ -182,6 +182,20 @@ export function AdminUsersPage() {
                 <Skeleton key={i} className="h-12 w-full" />
               ))}
             </div>
+          ) : query.isError ? (
+            <div className="flex flex-col items-center justify-between gap-3 p-6 text-center sm:flex-row sm:text-left">
+              <div>
+                <p className="font-semibold text-red-700 dark:text-red-300">
+                  Failed to load users
+                </p>
+                <p className="text-xs text-slate-500">
+                  {query.error instanceof Error ? query.error.message : 'Please try again.'}
+                </p>
+              </div>
+              <Button variant="outline" size="sm" onClick={() => query.refetch()}>
+                Retry
+              </Button>
+            </div>
           ) : items.length === 0 ? (
             <div className="p-8 text-center text-sm text-slate-500">No matching users found.</div>
           ) : (
