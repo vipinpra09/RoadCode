@@ -34,7 +34,7 @@ export async function apiRequest<T>(
   const method = (options.method || 'GET').toUpperCase();
   const headers = new Headers(options.headers || {});
 
-  if (!headers.has('Content-Type') && options.body !== undefined) {
+  if (!headers.has('Content-Type') && options.body !== undefined && !(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json');
   }
 
@@ -65,4 +65,51 @@ export async function apiRequest<T>(
   }
 
   return payload.data as T;
+}
+
+export function uploadFormDataWithProgress<T>(
+  path: string,
+  formData: FormData,
+  onProgress?: (percent: number) => void,
+): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${API_BASE}${path}`, true);
+    xhr.withCredentials = true;
+
+    const csrf = getCookie('zuno_csrf') || memoryCsrfToken;
+    if (csrf) {
+      xhr.setRequestHeader('X-CSRF-Token', csrf);
+    }
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && onProgress) {
+        onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+      }
+    };
+
+    xhr.onload = () => {
+      let payload: { success?: boolean; data?: T; error?: { message?: string; code?: string; details?: unknown } } | null = null;
+      try {
+        payload = JSON.parse(xhr.responseText);
+      } catch {
+        payload = null;
+      }
+
+      if (xhr.status >= 200 && xhr.status < 300 && payload?.success) {
+        resolve(payload.data as T);
+      } else {
+        const message =
+          payload?.error?.message || `Upload failed with status ${xhr.status}`;
+        const code = payload?.error?.code || 'UPLOAD_ERROR';
+        reject(new ApiError(message, xhr.status || 500, code, payload?.error?.details));
+      }
+    };
+
+    xhr.onerror = () => {
+      reject(new ApiError('Network error while uploading document.', 0, 'NETWORK_ERROR'));
+    };
+
+    xhr.send(formData);
+  });
 }

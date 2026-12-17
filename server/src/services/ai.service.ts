@@ -105,7 +105,7 @@ function isWithinQuotaWindow(resetAt: Date | string | null | undefined, now: Dat
   return now.getTime() - resetMs < QUOTA_WINDOW_MS;
 }
 
-async function assertAiConsentGranted(userId: string): Promise<void> {
+export async function assertAiConsentGranted(userId: string): Promise<void> {
   const latest = await prisma.consentRecord.findFirst({
     where: { userId, purpose: 'AI_PROCESSING' },
     orderBy: { createdAt: 'desc' },
@@ -127,7 +127,7 @@ async function isAdminUser(userId: string): Promise<boolean> {
   return user?.role === 'ADMIN';
 }
 
-async function consumeAiQuota(
+export async function consumeAiQuota(
   userId: string,
 ): Promise<{ remaining: number | null; limit: number | null; unlimited: boolean }> {
   if (await isAdminUser(userId)) {

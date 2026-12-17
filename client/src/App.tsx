@@ -17,6 +17,7 @@ import { AiWorkspacePage } from './pages/AiWorkspacePage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ExploreRoadmapsPage } from './pages/ExploreRoadmapsPage';
+import { ImportRoadmapPage } from './pages/ImportRoadmapPage';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -138,6 +139,7 @@ export function App() {
       >
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/roadmaps" element={<RoadmapsPage />} />
+        <Route path="/roadmaps/import" element={<ImportRoadmapPage />} />
         <Route path="/roadmaps/builder" element={<VisualRoadmapBuilderPage />} />
         <Route path="/roadmaps/:id" element={<RoadmapDetailPage />} />
         <Route path="/roadmaps/:id/builder" element={<VisualRoadmapBuilderPage />} />

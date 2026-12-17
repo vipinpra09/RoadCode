@@ -46,3 +46,18 @@ export const aiRateLimiter = rateLimit({
     },
   },
 });
+
+export const importRateLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: isTest ? 1000 : 10,
+  skip: (req) => (req as AuthenticatedRequest).user?.role === 'ADMIN',
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'IMPORT_RATE_LIMITED',
+      message: 'Too many roadmap import requests. Please wait a few minutes before trying again.',
+    },
+  },
+});

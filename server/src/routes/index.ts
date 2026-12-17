@@ -7,6 +7,7 @@ import { healthRouter } from './health.routes.js';
 import { integrationsRouter } from './integrations.routes.js';
 import { privacyRouter } from './privacy.routes.js';
 import { resourceRouter } from './resource.routes.js';
+import { roadmapImportRouter } from './roadmapImport.routes.js';
 import { roadmapRouter } from './roadmap.routes.js';
 import { sectionRouter } from './section.routes.js';
 import { settingsRouter } from './settings.routes.js';
@@ -17,6 +18,7 @@ export const apiV1Router = Router();
 
 apiV1Router.use('/health', healthRouter);
 apiV1Router.use('/auth', authRouter);
+apiV1Router.use('/roadmaps/import', roadmapImportRouter);
 apiV1Router.use('/roadmaps', roadmapRouter);
 apiV1Router.use('/sections', sectionRouter);
 apiV1Router.use('/topics', topicRouter);

@@ -3,6 +3,7 @@ import type { CreateRoadmapInput } from '@zuno/shared';
 import {
   ArrowRight,
   Award,
+  FileUp,
   GitFork,
   LayoutGrid,
   List,
@@ -165,6 +166,10 @@ export function RoadmapsPage() {
           <Button variant="outline" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
             Create Manually
+          </Button>
+          <Button variant="outline" onClick={() => navigate('/roadmaps/import')}>
+            <FileUp className="h-4 w-4 text-indigo-600" />
+            Import Roadmap
           </Button>
           <Button variant="outline" onClick={() => navigate('/roadmaps/builder')}>
             <GitFork className="h-4 w-4 text-blue-600" />

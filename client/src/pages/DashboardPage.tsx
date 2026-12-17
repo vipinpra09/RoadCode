@@ -329,12 +329,19 @@ export function DashboardPage() {
                   Jump back into your active learning paths.
                 </p>
               </div>
-              <Link to="/roadmaps">
-                <Button variant="ghost" size="sm">
-                  View All
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
+              <div className="flex items-center gap-2">
+                <Link to="/roadmaps/import">
+                  <Button variant="outline" size="sm">
+                    Import Roadmap
+                  </Button>
+                </Link>
+                <Link to="/roadmaps">
+                  <Button variant="ghost" size="sm">
+                    View All
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+              </div>
             </div>
 
             {roadmapsQuery.isLoading ? (
@@ -353,6 +360,9 @@ export function DashboardPage() {
                     <Button variant="gradient" onClick={() => navigate('/ai?tab=generate')}>
                       <Sparkles className="h-4 w-4" />
                       Create a roadmap with AI
+                    </Button>
+                    <Button variant="outline" onClick={() => navigate('/roadmaps/import')}>
+                      Import PDF / DOCX
                     </Button>
                     <Button variant="outline" onClick={() => navigate('/roadmaps?new=1')}>
                       Create Manually
