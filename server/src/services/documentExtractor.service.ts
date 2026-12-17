@@ -168,14 +168,13 @@ export async function extractDocumentContent(
   const warnings: string[] = [];
 
   if (fileType === 'pdf') {
-    const { PDFParse } = await import('pdf-parse');
-    const parser = new PDFParse({ data: buffer });
     let text = '';
     let pageCount = 1;
     try {
-      const textResult = await parser.getText();
-      text = textResult.text || '';
-      pageCount = textResult.total || textResult.pages?.length || 1;
+      const { extractText } = await import('unpdf');
+      const result = await extractText(new Uint8Array(buffer), { mergePages: true });
+      text = result.text || '';
+      pageCount = result.totalPages || 1;
     } catch (err) {
       const msg = err instanceof Error ? err.message.toLowerCase() : '';
       if (msg.includes('password') || msg.includes('encrypted')) {
@@ -190,8 +189,6 @@ export async function extractDocumentContent(
         400,
         'DOCUMENT_CORRUPTED',
       );
-    } finally {
-      await parser.destroy().catch(() => undefined);
     }
 
     const normalized = normalizeExtractedText(text);
