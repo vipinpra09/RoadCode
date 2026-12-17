@@ -23,6 +23,7 @@ import {
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ZunoLogo } from '../components/layout/ZunoLogo';
+import { UpcomingPlansSection } from '../components/plans/UpcomingPlansSection';
 import type { RoadmapListItem } from '../components/roadmaps/RoadmapCard';
 import { RoadmapMiniDiagram } from '../components/roadmaps/RoadmapMiniDiagram';
 import { RoadmapSubjectIllustration } from '../components/roadmaps/RoadmapSubjectIllustration';
@@ -105,6 +106,9 @@ export function LandingPage() {
             </a>
             <a href="#zuno-ai" className="transition-colors hover:text-navy-900 dark:hover:text-white">
               Zuno AI
+            </a>
+            <a href="#plans" className="transition-colors hover:text-navy-900 dark:hover:text-white">
+              Plans
             </a>
             <a href="#faq" className="transition-colors hover:text-navy-900 dark:hover:text-white">
               FAQ
@@ -595,6 +599,9 @@ export function LandingPage() {
           </div>
         </div>
       </section>
+
+      {/* Upcoming Lite & Pro Plans */}
+      <UpcomingPlansSection id="plans" />
 
       {/* FAQ */}
       <section id="faq" className="mx-auto max-w-3xl px-4 py-20 sm:px-6">

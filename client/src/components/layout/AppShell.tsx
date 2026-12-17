@@ -4,6 +4,7 @@ import {
   BookMarked,
   CalendarClock,
   Compass,
+  CreditCard,
   Flame,
   LayoutDashboard,
   LogOut,
@@ -40,6 +41,7 @@ const navItems = [
   { to: '/planner', label: 'Study Planner', icon: CalendarClock },
   { to: '/analytics', label: 'Progress Analytics', icon: BarChart3 },
   { to: '/resources', label: 'Resources', icon: BookMarked },
+  { to: '/plans', label: 'Plans', icon: CreditCard },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 

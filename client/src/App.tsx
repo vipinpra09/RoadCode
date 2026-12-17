@@ -20,6 +20,7 @@ import { ExploreRoadmapsPage } from './pages/ExploreRoadmapsPage';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { PlansPage } from './pages/PlansPage';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 import { PublicRoadmapChartPage } from './pages/PublicRoadmapChartPage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -146,6 +147,7 @@ export function App() {
         <Route path="/planner" element={<StudyPlannerPage />} />
         <Route path="/analytics" element={<AnalyticsPage />} />
         <Route path="/resources" element={<ResourcesPage />} />
+        <Route path="/plans" element={<PlansPage />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Route>
 
