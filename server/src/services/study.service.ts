@@ -76,7 +76,7 @@ export async function listStudySessions(
   userId: string,
   opts: { roadmapId?: string; topicId?: string; limit?: number },
 ) {
-  const limit = Math.min(100, Math.max(1, opts.limit || 40));
+  const limit = Math.min(100, Math.max(1, Math.floor(Number(opts.limit) || 40)));
 
   return prisma.studySession.findMany({
     where: {
@@ -210,8 +210,8 @@ export async function completeStudySession(
       : serverComputedMinutes;
 
   return prisma.$transaction(async (tx) => {
-    const updated = await tx.studySession.update({
-      where: { id: sessionId },
+    const claim = await tx.studySession.updateMany({
+      where: { id: sessionId, userId, completed: false },
       data: {
         endedAt,
         pausedAt: null,
@@ -219,11 +219,19 @@ export async function completeStudySession(
         notes: input.notes !== undefined ? input.notes : existing.notes,
         completed: true,
       },
+    });
+    if (claim.count !== 1) {
+      throw new AppError('Study session is already completed', 400);
+    }
+
+    const updated = await tx.studySession.findUnique({
+      where: { id: sessionId },
       include: {
         roadmap: { select: { id: true, title: true } },
         topic: { select: { id: true, title: true, status: true } },
       },
     });
+    if (!updated) throw new NotFoundError('Study session not found');
 
     if (existing.topicId) {
       await tx.topic.update({

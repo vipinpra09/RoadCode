@@ -7,7 +7,7 @@ import {
 import { Router } from 'express';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { requireCsrf } from '../middleware/csrf.js';
-import { paramUuid, validateBody } from '../middleware/validate.js';
+import { optionalQueryUuid, paramUuid, validateBody } from '../middleware/validate.js';
 import {
   completeStudySession,
   createStudyPlan,
@@ -27,9 +27,8 @@ studySessionsRouter.use(requireAuth, requireCsrf);
 studySessionsRouter.get('/', async (req: AuthenticatedRequest, res, next) => {
   try {
     const data = await listStudySessions(req.user!.id, {
-      roadmapId:
-        typeof req.query.roadmapId === 'string' ? req.query.roadmapId : undefined,
-      topicId: typeof req.query.topicId === 'string' ? req.query.topicId : undefined,
+      roadmapId: optionalQueryUuid(req.query.roadmapId),
+      topicId: optionalQueryUuid(req.query.topicId),
       limit: req.query.limit ? Number(req.query.limit) : 40,
     });
     res.json({ success: true, data });

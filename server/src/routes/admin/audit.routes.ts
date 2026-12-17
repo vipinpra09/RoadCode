@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { optionalQueryUuid } from '../../middleware/validate.js';
 import { listAuditLogs } from '../../services/admin/audit.service.js';
 
 export const adminAuditRouter = Router();
@@ -10,7 +11,7 @@ adminAuditRouter.get('/', async (req, res, next) => {
       page: req.query.page ? Number(req.query.page) : 1,
       limit: req.query.limit ? Number(req.query.limit) : 25,
       search: typeof req.query.search === 'string' ? req.query.search : undefined,
-      actorId: typeof req.query.actorId === 'string' ? req.query.actorId : undefined,
+      actorId: optionalQueryUuid(req.query.actorId),
       action: typeof req.query.action === 'string' ? req.query.action : undefined,
       from: typeof req.query.from === 'string' ? req.query.from : undefined,
       to: typeof req.query.to === 'string' ? req.query.to : undefined,

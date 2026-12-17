@@ -5,6 +5,7 @@ import {
   generatedRoadmapSchema,
   generatedStudyPlanSchema,
   improvedRoadmapResponseSchema,
+  isSafeResourceUrl,
   progressAnalysisResponseSchema,
   type GeneratedRoadmap,
 } from '@zuno/shared';
@@ -1609,11 +1610,12 @@ async function searchTinyFishResources(
     if (rawResults.length === 0) return null;
 
     const resources = rawResults.slice(0, 8).map((r) => {
-      const url = r.url!.trim().slice(0, 1000);
+      const rawUrl = r.url!.trim().slice(0, 1000);
+      const url = isSafeResourceUrl(rawUrl, false) ? rawUrl : null;
       const rawTitle = r.title!.trim();
       const title = rawTitle.length > 200 ? `${rawTitle.slice(0, 197).trimEnd()}...` : rawTitle;
-      const type = inferResourceType(url, r.site_name, title);
-      const rawDesc = r.snippet || `Live search result from ${r.site_name || url}`;
+      const type = inferResourceType(url ?? '', r.site_name, title);
+      const rawDesc = r.snippet || `Live search result from ${r.site_name || url || 'web search'}`;
       return {
         title,
         type,
@@ -1698,6 +1700,14 @@ Preferred resource types: ${input.preferredTypes?.join(', ') || 'DOCUMENTATION, 
     feature: 'find_resources',
   });
 
-  setCached(cacheKey, result);
-  return { result, cached: false, quota };
+  const sanitizedResult = {
+    ...result,
+    resources: result.resources.map((item) => ({
+      ...item,
+      url: item.url && isSafeResourceUrl(item.url, false) ? item.url : null,
+    })),
+  };
+
+  setCached(cacheKey, sanitizedResult);
+  return { result: sanitizedResult, cached: false, quota };
 }

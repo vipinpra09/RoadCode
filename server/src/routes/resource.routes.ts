@@ -2,7 +2,7 @@ import { createResourceSchema, updateResourceSchema } from '@zuno/shared';
 import { Router } from 'express';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { requireCsrf } from '../middleware/csrf.js';
-import { paramUuid, validateBody } from '../middleware/validate.js';
+import { optionalQueryUuid, paramUuid, validateBody } from '../middleware/validate.js';
 import {
   clonePublicResource,
   createResource,
@@ -35,9 +35,8 @@ resourceRouter.get('/', async (req: AuthenticatedRequest, res, next) => {
       scope: req.query.scope === 'public' ? 'public' : 'mine',
       search: typeof req.query.search === 'string' ? req.query.search : undefined,
       type: typeof req.query.type === 'string' ? req.query.type : undefined,
-      roadmapId:
-        typeof req.query.roadmapId === 'string' ? req.query.roadmapId : undefined,
-      topicId: typeof req.query.topicId === 'string' ? req.query.topicId : undefined,
+      roadmapId: optionalQueryUuid(req.query.roadmapId),
+      topicId: optionalQueryUuid(req.query.topicId),
     });
     res.json({ success: true, data: items });
   } catch (err) {
