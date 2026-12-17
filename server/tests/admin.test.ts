@@ -478,13 +478,41 @@ describe('Admin Dashboard RBAC, Management, Moderation, Analytics & Audit Logs',
         },
       };
 
-      globalThis.fetch = vi.fn().mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          candidates: [{ content: { parts: [{ text: JSON.stringify(editProposal) }] } }],
-        }),
-      }) as unknown as typeof fetch;
+      const editJsonWithTrailingComma = JSON.stringify(editProposal).replace(
+        '"recommendedResources":[]',
+        '"recommendedResources":[],',
+      );
+      globalThis.fetch = vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            candidates: [
+              {
+                finishReason: 'MAX_TOKENS',
+                content: { parts: [{ text: '{"summary":"Truncated' }] },
+              },
+            ],
+          }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            candidates: [
+              {
+                finishReason: 'STOP',
+                content: {
+                  parts: [
+                    { thought: true, text: 'Let me think about the roadmap structure.' },
+                    { text: `Here is the updated roadmap:\n\`\`\`json\n${editJsonWithTrailingComma}\n\`\`\`` },
+                  ],
+                },
+              },
+            ],
+          }),
+        }) as unknown as typeof fetch;
 
       const proposeRes = await request(app)
         .post(`/api/v1/admin/roadmaps/${roadmapId}/ai-edit`)

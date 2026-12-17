@@ -272,16 +272,25 @@ function ensureGeminiConfigured(): string {
 
 function extractJsonText(rawText: string): string {
   const trimmed = rawText.trim();
-  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
-  if (fenced?.[1]) {
-    return fenced[1].trim();
-  }
-  const firstBrace = trimmed.indexOf('{');
-  const lastBrace = trimmed.lastIndexOf('}');
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  const candidate = fenced?.[1] ? fenced[1].trim() : trimmed;
+  const firstBrace = candidate.indexOf('{');
+  const lastBrace = candidate.lastIndexOf('}');
   if (firstBrace !== -1 && lastBrace > firstBrace) {
-    return trimmed.slice(firstBrace, lastBrace + 1);
+    return candidate.slice(firstBrace, lastBrace + 1);
   }
-  return trimmed;
+  return candidate;
+}
+
+function parseAiJson(rawText: string): unknown {
+  const extracted = extractJsonText(rawText);
+  try {
+    return JSON.parse(extracted);
+  } catch {
+    // Recover from trailing commas before closing braces/brackets
+    const withoutTrailingCommas = extracted.replace(/,\s*([}\]])/g, '$1');
+    return JSON.parse(withoutTrailingCommas);
+  }
 }
 
 function sleepWithJitter(attempt: number): Promise<void> {
@@ -334,6 +343,7 @@ export async function callGemini(opts: {
   userPrompt: string;
   expectJson: boolean;
   temperature?: number;
+  maxOutputTokens?: number;
   model?: string;
   userId?: string;
   feature?: string;
@@ -362,7 +372,8 @@ export async function callGemini(opts: {
     logger.info({ redactedTypes }, 'dpdp_pii_masked_before_ai_call');
   }
 
-  const body = {
+  let currentMaxOutputTokens = opts.maxOutputTokens ?? env.aiMaxOutputTokens;
+  const buildRequestBody = (maxTokens: number) => ({
     systemInstruction: {
       parts: [{ text: safeSystemInstruction }],
     },
@@ -374,10 +385,10 @@ export async function callGemini(opts: {
     ],
     generationConfig: {
       temperature: opts.temperature ?? 0.4,
-      maxOutputTokens: env.aiMaxOutputTokens,
+      maxOutputTokens: maxTokens,
       ...(opts.expectJson ? { responseMimeType: 'application/json' } : {}),
     },
-  };
+  });
 
   let lastError: AppError | null = null;
 
@@ -393,7 +404,7 @@ export async function callGemini(opts: {
         response = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
+          body: JSON.stringify(buildRequestBody(currentMaxOutputTokens)),
           signal: AbortSignal.timeout(45000),
         });
       } catch (err) {
@@ -473,7 +484,8 @@ export async function callGemini(opts: {
 
       let json: {
         candidates?: Array<{
-          content?: { parts?: Array<{ text?: string }> };
+          finishReason?: string;
+          content?: { parts?: Array<{ text?: string; thought?: boolean }> };
         }>;
         usageMetadata?: {
           promptTokenCount?: number;
@@ -489,13 +501,31 @@ export async function callGemini(opts: {
         );
       }
 
-      const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
+      const candidate = json.candidates?.[0];
+      const parts = candidate?.content?.parts ?? [];
+      const text = parts
+        .filter((p) => !p.thought && typeof p.text === 'string')
+        .map((p) => p.text!)
+        .join('')
+        .trim();
       if (!text) {
         lastError = new ServiceUnavailableError(
           'Gemini AI returned an empty response. Please refine your prompt and retry.',
           'AI_EMPTY_RESPONSE',
         );
         break;
+      }
+
+      if (opts.expectJson && candidate?.finishReason === 'MAX_TOKENS') {
+        const nextMaxTokens = Math.min(32768, Math.max(currentMaxOutputTokens * 2, 16384));
+        if (nextMaxTokens > currentMaxOutputTokens && attempt < 2) {
+          logger.warn(
+            { model: activeModel, currentMaxOutputTokens, nextMaxTokens },
+            'Gemini JSON output hit MAX_TOKENS; retrying with higher token limit',
+          );
+          currentMaxOutputTokens = nextMaxTokens;
+          continue;
+        }
       }
 
       const latencyMs = Date.now() - startedAt;
@@ -567,26 +597,45 @@ export async function callGeminiStructured<T>(
     systemInstruction: string;
     userPrompt: string;
     temperature?: number;
+    maxOutputTokens?: number;
     model?: string;
     userId?: string;
     feature?: string;
   },
 ): Promise<T> {
+  const maxOutputTokens = opts.maxOutputTokens ?? Math.max(env.aiMaxOutputTokens, 16384);
   const raw = await callGemini({
     ...opts,
+    maxOutputTokens,
     expectJson: true,
     feature: opts.feature || 'ai_structured_generation',
   });
 
   let parsedJson: unknown;
   try {
-    parsedJson = JSON.parse(extractJsonText(raw));
+    parsedJson = parseAiJson(raw);
   } catch {
-    throw new AppError(
-      'Zuno AI returned malformed JSON. Please try generating again.',
-      502,
-      'AI_INVALID_JSON',
+    logger.warn(
+      { feature: opts.feature, length: raw.length },
+      'AI returned malformed JSON on initial attempt; retrying with strict JSON prompt',
     );
+    const retryRaw = await callGemini({
+      ...opts,
+      systemInstruction: `${opts.systemInstruction}\n\nCRITICAL: Output ONLY a single complete, valid, minified JSON object with no markdown fences, no trailing commas, and no extra text.`,
+      temperature: 0.1,
+      maxOutputTokens: Math.min(32768, Math.max(maxOutputTokens, 16384)),
+      expectJson: true,
+      feature: opts.feature || 'ai_structured_generation',
+    });
+    try {
+      parsedJson = parseAiJson(retryRaw);
+    } catch {
+      throw new AppError(
+        'Zuno AI returned malformed JSON. Please try generating again.',
+        502,
+        'AI_INVALID_JSON',
+      );
+    }
   }
 
   const validated = schema.safeParse(parsedJson);
@@ -874,13 +923,40 @@ export async function improveRoadmapWithAi(
   };
 
   const systemInstruction = `You are Zuno AI, a learning roadmap optimizer.
-Given an existing roadmap JSON and an improvement goal, return ONLY valid JSON:
+Given an existing roadmap JSON and an improvement goal, return ONLY valid JSON matching this exact schema (no markdown fences, no commentary):
 {
   "summary": "string (high-level summary of improvements)",
   "rationale": ["string (bullet points explaining changes)"],
-  "proposedRoadmap": { ...same exact schema as generatedRoadmapSchema... }
+  "proposedRoadmap": {
+    "title": "string (2-140 chars)",
+    "description": "string",
+    "category": "string (1-60 chars)",
+    "difficulty": "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXPERT",
+    "targetDurationDays": integer (1 to 1825),
+    "dailyStudyMinutes": integer (15 to 720),
+    "sections": [
+      {
+        "title": "string (1-140 chars)",
+        "phaseLabel": "string",
+        "description": "string",
+        "topics": [
+          {
+            "title": "string (1-180 chars)",
+            "description": "string",
+            "difficulty": "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXPERT",
+            "priority": "LOW" | "MEDIUM" | "HIGH" | "CRITICAL",
+            "estimatedMinutes": integer (10 to 2400),
+            "prerequisites": ["string"],
+            "learningObjectives": ["string"],
+            "subtopics": ["string"],
+            "recommendedResources": []
+          }
+        ]
+      }
+    ]
+  }
 }
-Never fabricate URLs; set recommendedResources url to null and verified to false.`;
+Never fabricate URLs; set recommendedResources to [] unless exact official URLs were provided.`;
 
   const userPrompt = `Improvement Preset: ${input.preset}
 User Instruction: ${input.instruction}

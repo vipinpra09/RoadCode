@@ -608,13 +608,42 @@ export async function proposeAdminRoadmapEditWithAi(
   };
 
   const systemInstruction = `You are Zuno AI, a learning roadmap editor assisting an administrator in updating a public roadmap.
-Given the existing roadmap JSON and an admin instruction (which may include pasted topics or structural changes), return ONLY valid JSON:
+Given the existing roadmap JSON and an admin instruction (which may include pasted topics or structural changes), return ONLY valid JSON matching this exact schema (no markdown fences, no commentary):
 {
   "summary": "string (high-level summary of edits)",
   "rationale": ["string (bullet points explaining changes)"],
-  "proposedRoadmap": { ...same exact schema as generatedRoadmapSchema... }
+  "proposedRoadmap": {
+    "title": "string (2-140 chars)",
+    "description": "string",
+    "category": "string (1-60 chars)",
+    "difficulty": "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXPERT",
+    "targetDurationDays": integer (1 to 1825),
+    "dailyStudyMinutes": integer (15 to 720),
+    "sections": [
+      {
+        "title": "string (1-140 chars)",
+        "phaseLabel": "string",
+        "description": "string",
+        "topics": [
+          {
+            "title": "string (1-180 chars)",
+            "description": "string",
+            "difficulty": "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXPERT",
+            "priority": "LOW" | "MEDIUM" | "HIGH" | "CRITICAL",
+            "estimatedMinutes": integer (10 to 2400),
+            "prerequisites": ["string"],
+            "learningObjectives": ["string"],
+            "subtopics": ["string"],
+            "recommendedResources": []
+          }
+        ]
+      }
+    ]
+  }
 }
-Never fabricate URLs; set recommendedResources to [] unless exact URLs were provided.`;
+Rules:
+- Keep descriptions concise so the full JSON fits cleanly.
+- Never fabricate URLs; set recommendedResources to [] unless exact official URLs were provided.`;
 
   const userPrompt = `Edit Preset: ${input.preset || 'CUSTOM'}
 Admin Instruction: ${input.instruction}
@@ -625,7 +654,8 @@ ${JSON.stringify(compactRoadmap)}`;
   const proposal = await callGeminiStructured(improvedRoadmapResponseSchema, {
     systemInstruction,
     userPrompt,
-    temperature: 0.35,
+    temperature: 0.3,
+    maxOutputTokens: 16384,
     model: input.model,
     userId: actorId,
     feature: 'admin_ai_edit_roadmap',

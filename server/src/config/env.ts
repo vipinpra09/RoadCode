@@ -35,7 +35,7 @@ export const env = {
     .split(',')
     .map((m) => m.trim())
     .filter(Boolean),
-  aiMaxOutputTokens: Math.max(512, Number(process.env.AI_MAX_OUTPUT_TOKENS || 4096)),
+  aiMaxOutputTokens: Math.max(512, Number(process.env.AI_MAX_OUTPUT_TOKENS || 8192)),
   aiDailyRequestLimit: Math.max(1, Number(process.env.AI_DAILY_REQUEST_LIMIT || 5)),
   tinyfishApiKey: process.env.TINYFISH_API_KEY || '',
   tinyfishUserLimit: Math.max(1, Number(process.env.TINYFISH_USER_LIMIT || 5)),
