@@ -3,12 +3,12 @@ import {
   type ImportRoadmapPreview,
   type ImportedRoadmapData,
 } from '@zuno/shared';
-import type { z } from 'zod';
-import { ForbiddenError } from '../utils/errors.js';
+import { logger } from '../config/logger.js';
+import { AppError, ForbiddenError } from '../utils/errors.js';
 import { getPlatformSettings } from './admin/settings.service.js';
 import {
   assertAiConsentGranted,
-  callGeminiStructured,
+  callGemini,
   consumeAiQuota,
   saveGeneratedRoadmap,
 } from './ai.service.js';
@@ -94,6 +94,149 @@ ${chunk}
 </UNTRUSTED_DOCUMENT_CONTENT>`;
 }
 
+const DIFFICULTIES = new Set(['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'EXPERT']);
+const PRIORITIES = new Set(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']);
+const RESOURCE_TYPES = new Set([
+  'DOCUMENTATION',
+  'YOUTUBE',
+  'COURSE',
+  'ARTICLE',
+  'GITHUB',
+  'BOOK',
+  'OTHER',
+]);
+
+function extractJsonString(raw: string): string {
+  const trimmed = raw.trim();
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenced && fenced[1]) return fenced[1].trim();
+  const firstBrace = trimmed.indexOf('{');
+  const lastBrace = trimmed.lastIndexOf('}');
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    return trimmed.slice(firstBrace, lastBrace + 1);
+  }
+  return trimmed;
+}
+
+function clampString(val: unknown, maxLen: number, fallback = ''): string {
+  if (typeof val !== 'string') return fallback;
+  const trimmed = val.trim();
+  return trimmed.length > maxLen ? trimmed.slice(0, maxLen) : trimmed;
+}
+
+function clampInt(val: unknown, min: number, max: number, fallback: number): number {
+  const num = typeof val === 'number' ? val : Number(val);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(num)));
+}
+
+function normalizeStringArray(val: unknown, maxItems: number, maxLen: number): string[] {
+  if (!Array.isArray(val)) return [];
+  return val
+    .map((item) => clampString(item, maxLen))
+    .filter(Boolean)
+    .slice(0, maxItems);
+}
+
+function normalizeImportAiPayload(raw: unknown, fallbackTitle: string) {
+  const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const rmRaw =
+    obj.roadmap && typeof obj.roadmap === 'object'
+      ? (obj.roadmap as Record<string, unknown>)
+      : obj;
+
+  const extraWarnings: string[] = [];
+  const rawWarnings = Array.isArray(obj.warnings) ? obj.warnings : [];
+  for (const w of rawWarnings) {
+    const s = clampString(w, 400);
+    if (s) extraWarnings.push(s);
+  }
+
+  const rawDiff = clampString(rmRaw.difficulty, 20, 'BEGINNER').toUpperCase();
+  const defaultDifficulty = DIFFICULTIES.has(rawDiff) ? rawDiff : 'BEGINNER';
+
+  const rawSections = Array.isArray(rmRaw.sections) ? rmRaw.sections : [];
+  const sections = rawSections
+    .slice(0, 30)
+    .map((secItem, sIdx) => {
+      const sec = secItem && typeof secItem === 'object' ? (secItem as Record<string, unknown>) : {};
+      const rawTopics = Array.isArray(sec.topics) ? sec.topics : [];
+      const topics = rawTopics
+        .slice(0, 40)
+        .map((tItem) => {
+          const t = tItem && typeof tItem === 'object' ? (tItem as Record<string, unknown>) : {};
+          const tTitle = clampString(t.title, 180);
+          if (!tTitle) return null;
+
+          const tDiff = clampString(t.difficulty, 20, defaultDifficulty).toUpperCase();
+          const tPrio = clampString(t.priority, 20, 'MEDIUM').toUpperCase();
+          const rawRes = Array.isArray(t.recommendedResources) ? t.recommendedResources : [];
+          const recommendedResources = rawRes
+            .slice(0, 5)
+            .map((rItem) => {
+              const r = rItem && typeof rItem === 'object' ? (rItem as Record<string, unknown>) : {};
+              const rTitle = clampString(r.title, 200);
+              if (!rTitle) return null;
+              let rType = clampString(r.type, 30, 'OTHER').toUpperCase();
+              if (rType === 'VIDEO') rType = 'YOUTUBE';
+              if (!RESOURCE_TYPES.has(rType)) rType = 'OTHER';
+              const rUrl = typeof r.url === 'string' && r.url.trim() ? r.url.trim().slice(0, 500) : null;
+              return {
+                title: rTitle,
+                type: rType,
+                url: rUrl,
+                description: clampString(r.description, 600),
+                verified: Boolean(r.verified),
+              };
+            })
+            .filter((r): r is NonNullable<typeof r> => r !== null);
+
+          return {
+            title: tTitle,
+            description: clampString(t.description, 1500),
+            difficulty: DIFFICULTIES.has(tDiff) ? tDiff : defaultDifficulty,
+            priority: PRIORITIES.has(tPrio) ? tPrio : 'MEDIUM',
+            estimatedMinutes: clampInt(t.estimatedMinutes, 10, 2400, 60),
+            prerequisites: normalizeStringArray(t.prerequisites, 10, 200),
+            learningObjectives: normalizeStringArray(t.learningObjectives, 10, 300),
+            subtopics: normalizeStringArray(t.subtopics, 15, 200),
+            recommendedResources,
+          };
+        })
+        .filter((t): t is NonNullable<typeof t> => t !== null);
+
+      const secTitle = clampString(sec.title, 140, `Phase ${sIdx + 1}`);
+      if (topics.length === 0) {
+        extraWarnings.push(`Section "${secTitle}" had no extractable topics and was skipped.`);
+        return null;
+      }
+
+      return {
+        title: secTitle,
+        phaseLabel: clampString(sec.phaseLabel, 60, `Phase ${sIdx + 1}`) || `Phase ${sIdx + 1}`,
+        description: clampString(sec.description, 800),
+        topics,
+      };
+    })
+    .filter((s): s is NonNullable<typeof s> => s !== null);
+
+  const safeTitle = clampString(rmRaw.title, 140) || clampString(fallbackTitle, 140, 'Imported Roadmap');
+  const title = safeTitle.length >= 2 ? safeTitle : 'Imported Roadmap';
+
+  return {
+    roadmap: {
+      title,
+      description: clampString(rmRaw.description, 2000),
+      category: clampString(rmRaw.category, 60, 'General') || 'General',
+      difficulty: defaultDifficulty,
+      targetDurationDays: clampInt(rmRaw.targetDurationDays, 1, 1825, 60),
+      dailyStudyMinutes: clampInt(rmRaw.dailyStudyMinutes, 15, 720, 90),
+      sections,
+    },
+    warnings: Array.from(new Set(extraWarnings)).slice(0, 20),
+  };
+}
+
 export async function importRoadmapFromDocument(opts: {
   userId: string;
   buffer: Buffer;
@@ -120,24 +263,43 @@ export async function importRoadmapFromDocument(opts: {
   let mergedRoadmap: ImportedRoadmapData | null = null;
   const seenSections: string[] = [];
 
+  const fallbackTitle = opts.originalFilename.replace(/\.(pdf|docx)$/i, '').trim() || 'Imported Roadmap';
+
   for (let i = 0; i < chunks.length; i++) {
-    const result = await callGeminiStructured<{
-      roadmap: ImportedRoadmapData;
-      warnings: string[];
-    }>(
-      importAiExtractionResponseSchema as unknown as z.ZodSchema<{
-        roadmap: ImportedRoadmapData;
-        warnings: string[];
-      }>,
-      {
-        systemInstruction: IMPORT_SYSTEM_INSTRUCTION,
-        userPrompt: buildChunkPrompt(chunks[i], i, chunks.length, seenSections),
-        temperature: 0.1,
-        model: opts.model,
-        userId: opts.userId,
-        feature: 'roadmap_import',
-      },
-    );
+    const rawText = await callGemini({
+      systemInstruction: IMPORT_SYSTEM_INSTRUCTION,
+      userPrompt: buildChunkPrompt(chunks[i], i, chunks.length, seenSections),
+      expectJson: true,
+      temperature: 0.1,
+      model: opts.model,
+      userId: opts.userId,
+      feature: 'roadmap_import',
+    });
+
+    let parsedJson: unknown;
+    try {
+      parsedJson = JSON.parse(extractJsonString(rawText));
+    } catch {
+      throw new AppError(
+        'Zuno AI returned malformed JSON while structuring your document. Please try again.',
+        502,
+        'AI_INVALID_JSON',
+      );
+    }
+
+    const normalized = normalizeImportAiPayload(parsedJson, fallbackTitle);
+    const validated = importAiExtractionResponseSchema.safeParse(normalized);
+    if (!validated.success) {
+      logger.warn({ issues: validated.error.issues }, 'Imported roadmap failed Zod validation');
+      throw new AppError(
+        'Could not structure this document into a valid roadmap. Please ensure the document contains clear phases or topics.',
+        502,
+        'AI_SCHEMA_MISMATCH',
+        validated.error.issues,
+      );
+    }
+
+    const result = validated.data as { roadmap: ImportedRoadmapData; warnings: string[] };
 
     if (result.warnings.length > 0) {
       allWarnings.push(...result.warnings);
