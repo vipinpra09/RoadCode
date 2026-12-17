@@ -52,6 +52,9 @@ const ExploreRoadmapsPage = lazy(() =>
 const ImportRoadmapPage = lazy(() =>
   import('./pages/ImportRoadmapPage').then((m) => ({ default: m.ImportRoadmapPage })),
 );
+const LeaderboardPage = lazy(() =>
+  import('./pages/LeaderboardPage').then((m) => ({ default: m.LeaderboardPage })),
+);
 const NotFoundPage = lazy(() =>
   import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
 );
@@ -198,6 +201,7 @@ export function App() {
             <Route path="/ai" element={<AiWorkspacePage />} />
             <Route path="/planner" element={<StudyPlannerPage />} />
             <Route path="/analytics" element={<AnalyticsPage />} />
+            <Route path="/leaderboard" element={<LeaderboardPage />} />
             <Route path="/resources" element={<ResourcesPage />} />
             <Route path="/plans" element={<PlansPage />} />
             <Route path="/settings" element={<SettingsPage />} />
