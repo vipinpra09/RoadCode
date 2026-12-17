@@ -14,7 +14,8 @@
     "dev:server": "npm --workspace=server run dev",
     "dev:client": "npm --workspace=client run dev",
     "build": "npm run build:shared && npm --workspace=server run build && npm --workspace=client run build",
-    "vercel-build": "npm run build:shared && npm --workspace=server run prisma:generate && npm --workspace=server run build && npm --workspace=client run build && node -e \"if(process.env.DATABASE_URL){require('child_process').execSync('npm --workspace=server run seed:cs',{stdio:'inherit'})}\"",
+    "vercel-build": "npm run build:shared && npm --workspace=server run prisma:generate && npm --workspace=server run build && npm --workspace=client run build",
+    "seed:cs": "npm --workspace=server run seed:cs",
     "test": "npm --workspace=server run test",
     "prisma:generate": "npm --workspace=server run prisma:generate",
     "prisma:migrate": "npm --workspace=server run prisma:migrate"

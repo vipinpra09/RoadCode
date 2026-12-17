@@ -141,3 +141,14 @@ Run one of the following on a trusted server shell with `DATABASE_URL` configure
   ```
 
 By default, `admin:bootstrap` aborts if an `ADMIN` account already exists to prevent accidental duplicate admin creation (pass `--force` or `ALLOW_ADDITIONAL_ADMIN=true` only when intentionally adding another administrator).
+
+
+### Curated Roadmap Catalog Seeding
+
+Vercel builds intentionally do not write to the production database. To seed or synchronize the curated Computer Science roadmap catalog, run this command manually from a trusted environment with the intended `DATABASE_URL` configured:
+
+```bash
+npm run seed:cs
+```
+
+Run it after applying database migrations when initializing a new database, or when you intentionally want to synchronize the curated catalog. Do not run it as part of every deployment build.
