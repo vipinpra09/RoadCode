@@ -75,7 +75,7 @@ export function LandingNavbar() {
             onClick={toggleTheme}
             aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[var(--rc-border)] bg-[var(--rc-surface)] px-2.5 text-xs font-semibold text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-bg-secondary)] hover:text-[var(--rc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
+            className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[var(--rc-border)] bg-[var(--rc-surface)] px-2.5 text-xs font-semibold text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-bg-secondary)] hover:text-[var(--rc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
           >
             {isDark ? (
               <>
@@ -93,7 +93,7 @@ export function LandingNavbar() {
           <div className="hidden items-center gap-2 md:flex">
             {user ? (
               <Link to="/dashboard">
-                <Button variant="gradient" className="rounded-[10px]">
+                <Button className="rounded-[6px] bg-[var(--rc-text)] text-[var(--rc-bg)] shadow-none hover:opacity-90">
                   Go to Dashboard
                 </Button>
               </Link>
@@ -102,13 +102,13 @@ export function LandingNavbar() {
                 <Link to="/login">
                   <Button
                     variant="ghost"
-                    className="rounded-[10px] text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]"
+                    className="rounded-[6px] text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]"
                   >
                     Login
                   </Button>
                 </Link>
                 <Link to="/register">
-                  <Button variant="gradient" className="rounded-[10px]">
+                  <Button className="rounded-[6px] bg-[var(--rc-text)] text-[var(--rc-bg)] shadow-none hover:opacity-90">
                     Get Started
                   </Button>
                 </Link>
@@ -122,7 +122,7 @@ export function LandingNavbar() {
             aria-controls="landing-mobile-menu"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-bg-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)] md:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-bg-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)] md:hidden"
           >
             {mobileOpen ? (
               <X className="h-4 w-4" aria-hidden="true" />
@@ -155,19 +155,19 @@ export function LandingNavbar() {
           <div className="mt-4 flex flex-col gap-2.5 border-t border-[var(--rc-border)] pt-4">
             {user ? (
               <Link to="/dashboard" onClick={() => setMobileOpen(false)}>
-                <Button variant="gradient" className="w-full rounded-[10px]">
+                <Button className="w-full rounded-[6px] bg-[var(--rc-text)] text-[var(--rc-bg)] shadow-none hover:opacity-90">
                   Go to Dashboard
                 </Button>
               </Link>
             ) : (
               <>
                 <Link to="/login" onClick={() => setMobileOpen(false)}>
-                  <Button variant="outline" className="w-full rounded-[10px]">
+                  <Button variant="outline" className="w-full rounded-[6px]">
                     Login
                   </Button>
                 </Link>
                 <Link to="/register" onClick={() => setMobileOpen(false)}>
-                  <Button variant="gradient" className="w-full rounded-[10px]">
+                  <Button className="w-full rounded-[6px] bg-[var(--rc-text)] text-[var(--rc-bg)] shadow-none hover:opacity-90">
                     Get Started
                   </Button>
                 </Link>
