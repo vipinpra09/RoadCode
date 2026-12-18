@@ -83,13 +83,13 @@ export function PrivacyPolicyPage() {
 
           <h1 className="mt-3 text-2xl font-bold sm:text-3xl">
             {lang === 'en'
-              ? 'ROADCODE Privacy Notice & Data Protection Disclosures'
-              : 'ROADCODE गोपनीयता सूचना और डेटा सुरक्षा प्रकटीकरण'}
+              ? 'RoadCode Privacy Notice & Data Protection Disclosures'
+              : 'RoadCode गोपनीयता सूचना और डेटा सुरक्षा प्रकटीकरण'}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
             {lang === 'en'
-              ? 'This notice is issued under Section 5 of India’s Digital Personal Data Protection Act, 2023 (DPDPA) and Rule 3 of the DPDP Rules, 2025. ROADCODE is designed with data minimization: we never ask for your email address, phone number, or date of birth.'
-              : 'यह सूचना भारत के डिजिटल व्यक्तिगत डेटा संरक्षण अधिनियम, 2023 (DPDPA) की धारा 5 और DPDP नियम, 2025 के नियम 3 के तहत जारी की गई है। ROADCODE को डेटा न्यूनतमकरण के सिद्धांत पर बनाया गया है: हम आपसे कभी भी आपका ईमेल पता, फ़ोन नंबर या जन्मतिथि नहीं मांगते।'}
+              ? 'This notice is issued under Section 5 of India’s Digital Personal Data Protection Act, 2023 (DPDPA) and Rule 3 of the DPDP Rules, 2025. RoadCode is designed with data minimization: we never ask for your email address, phone number, or date of birth.'
+              : 'यह सूचना भारत के डिजिटल व्यक्तिगत डेटा संरक्षण अधिनियम, 2023 (DPDPA) की धारा 5 और DPDP नियम, 2025 के नियम 3 के तहत जारी की गई है। RoadCode को डेटा न्यूनतमकरण के सिद्धांत पर बनाया गया है: हम आपसे कभी भी आपका ईमेल पता, फ़ोन नंबर या जन्मतिथि नहीं मांगते।'}
           </p>
         </div>
 
@@ -105,7 +105,7 @@ export function PrivacyPolicyPage() {
           </CardHeader>
           <CardContent className="space-y-2 text-sm text-slate-700 dark:text-slate-300">
             <p>
-              <strong>{lang === 'en' ? 'Data Fiduciary:' : 'डेटा न्यासी:'}</strong> ROADCODE — Your True Study Companion
+              <strong>{lang === 'en' ? 'Data Fiduciary:' : 'डेटा न्यासी:'}</strong> RoadCode — Your True Study Companion
             </p>
             <p>
               <strong>{lang === 'en' ? 'Grievance Officer / DPO:' : 'शिकायत अधिकारी:'}</strong> Vipin —{' '}
@@ -295,8 +295,8 @@ export function PrivacyPolicyPage() {
             </CardHeader>
             <CardContent className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
               {lang === 'en'
-                ? 'Under DPDPA, individuals under 18 require verifiable parental consent. ROADCODE performs zero behavioural tracking, zero cross-site profiling, and zero targeted advertising for any user.'
-                : 'DPDPA के तहत, 18 वर्ष से कम आयु के व्यक्तियों के लिए सत्यापन योग्य माता-पिता की सहमति आवश्यक है। ROADCODE किसी भी उपयोगकर्ता के लिए कोई व्यवहारिक ट्रैकिंग या लक्षित विज्ञापन नहीं करता है।'}
+                ? 'Under DPDPA, individuals under 18 require verifiable parental consent. RoadCode performs zero behavioural tracking, zero cross-site profiling, and zero targeted advertising for any user.'
+                : 'DPDPA के तहत, 18 वर्ष से कम आयु के व्यक्तियों के लिए सत्यापन योग्य माता-पिता की सहमति आवश्यक है। RoadCode किसी भी उपयोगकर्ता के लिए कोई व्यवहारिक ट्रैकिंग या लक्षित विज्ञापन नहीं करता है।'}
             </CardContent>
           </Card>
 

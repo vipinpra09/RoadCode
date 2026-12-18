@@ -131,7 +131,7 @@ export function AppShell() {
   };
 
   const currentPage =
-    navItems.find((item) => location.pathname.startsWith(item.to))?.label || 'ROADCODE';
+    navItems.find((item) => location.pathname.startsWith(item.to))?.label || 'RoadCode';
 
   const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => (
     <div className="flex h-full flex-col justify-between bg-white dark:bg-[#0B101D]">

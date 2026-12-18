@@ -101,7 +101,7 @@ export function LoginPage() {
               <UserCheck className="h-3.5 w-3.5" />
               Username + Password only — no email required
             </div>
-            <CardTitle className="text-2xl">Welcome back to ROADCODE</CardTitle>
+            <CardTitle className="text-2xl">Welcome back to RoadCode</CardTitle>
             <CardDescription>
               Sign in with your username and password to continue your learning roadmaps.
             </CardDescription>
@@ -171,7 +171,7 @@ export function LoginPage() {
             </form>
 
             <p className="mt-6 text-center text-sm text-slate-500">
-              New to ROADCODE?{' '}
+              New to RoadCode?{' '}
               <Link to="/register" className="font-semibold text-blue-600 hover:underline">
                 Create an account
               </Link>
@@ -188,7 +188,7 @@ export function LoginPage() {
         open={recoverOpen}
         onClose={() => setRecoverOpen(false)}
         title="Recover Account with Recovery Code"
-        description="Because ROADCODE collects no email or phone number, a valid one-time recovery code is required to reset your password."
+        description="Because RoadCode collects no email or phone number, a valid one-time recovery code is required to reset your password."
       >
         <form onSubmit={recoverForm.handleSubmit(onRecover)} className="space-y-4">
           {recoverError && (

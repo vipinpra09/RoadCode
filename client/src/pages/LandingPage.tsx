@@ -40,16 +40,16 @@ import type { RoadmapFull } from './RoadmapDetailPage';
 
 const faqs = [
   {
-    q: 'Why does ROADCODE only ask for a username and password?',
-    a: 'ROADCODE is built for distraction-free, privacy-respecting learning. No email address, phone number, OTP, or social OAuth account is required to create roadmaps or track your study progress.',
+    q: 'Why does RoadCode only ask for a username and password?',
+    a: 'RoadCode is built for distraction-free, privacy-respecting learning. No email address, phone number, OTP, or social OAuth account is required to create roadmaps or track your study progress.',
   },
   {
     q: 'How can I recover my account without an email address?',
-    a: 'During registration, ROADCODE generates a one-time recovery code that you can copy or download. Only its cryptographic hash is stored on the server. If you lose both your password and recovery code, account recovery cannot be guaranteed.',
+    a: 'During registration, RoadCode generates a one-time recovery code that you can copy or download. Only its cryptographic hash is stored on the server. If you lose both your password and recovery code, account recovery cannot be guaranteed.',
   },
   {
     q: 'Does Zuno AI overwrite my custom roadmaps?',
-    a: 'Never. Whether you generate a new roadmap or ask Zuno AI to improve an existing one, ROADCODE displays an editable structured preview first and only saves changes after you confirm.',
+    a: 'Never. Whether you generate a new roadmap or ask Zuno AI to improve an existing one, RoadCode displays an editable structured preview first and only saves changes after you confirm.',
   },
   {
     q: 'How is roadmap progress calculated?',
@@ -323,11 +323,11 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* Product Introduction & How ROADCODE Works */}
+      {/* Product Introduction & How RoadCode Works */}
       <section id="how-it-works" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-bold text-navy-900 dark:text-white sm:text-4xl">
-            How ROADCODE turns ambition into execution
+            How RoadCode turns ambition into execution
           </h2>
           <p className="mt-3 text-slate-600 dark:text-slate-300">
             A calm, high-clarity operating system built around how developers and self-learners
@@ -667,7 +667,7 @@ export function LandingPage() {
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6 lg:px-8">
           <RoadcodeLogo />
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            ROADCODE — Your journey. Your progress. Learn smarter. Build faster.
+            RoadCode — Your journey. Your progress. Learn smarter. Build faster.
           </p>
           <div className="flex gap-5 text-xs font-medium text-slate-600 dark:text-slate-300">
             <Link to="/privacy" className="hover:text-navy-900 dark:hover:text-white">

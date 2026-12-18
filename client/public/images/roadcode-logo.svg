@@ -1,0 +1,13 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="roadcode-grad" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="55%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#FFFFFF"/>
+  <circle cx="32" cy="32" r="21" stroke="url(#roadcode-grad)" stroke-width="5"/>
+  <path d="M32 17.5L35.6 28.4L46.5 32L35.6 35.6L32 46.5L28.4 35.6L17.5 32L28.4 28.4L32 17.5Z" fill="url(#roadcode-grad)"/>
+  <circle cx="32" cy="32" r="3" fill="#FFFFFF"/>
+</svg>

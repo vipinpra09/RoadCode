@@ -48,7 +48,7 @@ export function ConsentBanner() {
             <span>DPDP Act 2023 — Privacy &amp; Cookie Notice</span>
           </div>
           <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-            ROADCODE uses only <strong>strictly necessary</strong> session and CSRF cookies for login
+            RoadCode uses only <strong>strictly necessary</strong> session and CSRF cookies for login
             security. We use <strong>zero advertising or behavioural tracking cookies</strong>. Read
             our bilingual{' '}
             <Link to="/privacy" className="font-semibold text-blue-600 underline dark:text-blue-400">

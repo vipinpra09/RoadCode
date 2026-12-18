@@ -204,7 +204,7 @@ export function AdminLayout() {
                 {activeNav.label}
               </h1>
               <p className="hidden text-xs text-slate-500 dark:text-slate-400 sm:block">
-                ROADCODE Platform Administration Console
+                RoadCode Platform Administration Console
               </p>
             </div>
           </div>

@@ -106,7 +106,7 @@ export function RegisterPage() {
 
   const handleDownload = () => {
     if (!recoveryCode || !registeredUser) return;
-    const text = `ROADCODE Account Recovery Code\nUsername: ${registeredUser.username}\nRecovery Code: ${recoveryCode}\n\nKeep this code somewhere safe. Because ROADCODE does not collect emails or phone numbers, this code is the only way to reset a forgotten password.\n`;
+    const text = `RoadCode Account Recovery Code\nUsername: ${registeredUser.username}\nRecovery Code: ${recoveryCode}\n\nKeep this code somewhere safe. Because RoadCode does not collect emails or phone numbers, this code is the only way to reset a forgotten password.\n`;
     const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -169,7 +169,7 @@ export function RegisterPage() {
               <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                 <p>
-                  Because ROADCODE does not collect an email address or phone number, password
+                  Because RoadCode does not collect an email address or phone number, password
                   recovery cannot be guaranteed if you lose this recovery code.
                 </p>
               </div>
@@ -186,7 +186,7 @@ export function RegisterPage() {
                 <UserCheck className="h-3.5 w-3.5" />
                 No email or phone number required
               </div>
-              <CardTitle className="text-2xl">Create your ROADCODE account</CardTitle>
+              <CardTitle className="text-2xl">Create your RoadCode account</CardTitle>
               <CardDescription>
                 Choose a unique username and a strong password to start building your
                 learning roadmaps.
@@ -320,7 +320,7 @@ export function RegisterPage() {
                       {...register('consentAccepted')}
                     />
                     <span>
-                      I consent to ROADCODE processing my username and learning data for my account.
+                      I consent to RoadCode processing my username and learning data for my account.
                     </span>
                   </label>
 
