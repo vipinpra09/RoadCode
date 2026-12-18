@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import type { CreateRoadmapInput } from '@zuno/shared';
+import type { CreateRoadmapInput } from '@roadcode/shared';
 import {
   ArrowRight,
   Award,

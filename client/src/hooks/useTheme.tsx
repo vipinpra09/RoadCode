@@ -11,7 +11,7 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-const STORAGE_KEY = 'zuno-theme';
+const STORAGE_KEY = 'roadcode-theme';
 
 function getInitialTheme(): ThemeMode {
   if (typeof window === 'undefined') return 'light';

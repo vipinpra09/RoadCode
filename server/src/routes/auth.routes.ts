@@ -3,7 +3,7 @@ import {
   loginSchema,
   recoverAccountSchema,
   registerSchema,
-} from '@zuno/shared';
+} from '@roadcode/shared';
 import { Router, type Response } from 'express';
 import { env } from '../config/env.js';
 import {

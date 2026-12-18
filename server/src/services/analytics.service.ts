@@ -1,4 +1,4 @@
-import type { AnalyticsRange } from '@zuno/shared';
+import type { AnalyticsRange } from '@roadcode/shared';
 import { prisma } from '../db/prisma.js';
 import { AppError } from '../utils/errors.js';
 import { calculateRoadmapProgress } from '../utils/progress.js';

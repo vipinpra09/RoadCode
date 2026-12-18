@@ -10,7 +10,7 @@ const buttonVariants = cva(
         primary:
           'bg-blue-600 text-white shadow-sm hover:bg-blue-700 active:scale-[0.98]',
         gradient:
-          'zuno-gradient-bg text-white shadow-soft hover:opacity-95 hover:shadow-elevated active:scale-[0.98]',
+          'roadcode-gradient-bg text-white shadow-soft hover:opacity-95 hover:shadow-elevated active:scale-[0.98]',
         secondary:
           'bg-slate-100 text-navy-900 hover:bg-slate-200/80 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700',
         outline:

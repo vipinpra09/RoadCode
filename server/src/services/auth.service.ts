@@ -1,4 +1,4 @@
-import { DPDP_NOTICE_VERSION, type AuthUser } from '@zuno/shared';
+import { DPDP_NOTICE_VERSION, type AuthUser } from '@roadcode/shared';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import {
@@ -16,7 +16,7 @@ import { verifyParentalConsentToken } from './privacy.service.js';
 let dummyArgon2HashPromise: Promise<string> | null = null;
 function getDummyArgon2Hash(): Promise<string> {
   if (!dummyArgon2HashPromise) {
-    dummyArgon2HashPromise = hashSecretArgon2id('ZunoDummyPassword!99');
+    dummyArgon2HashPromise = hashSecretArgon2id('RoadcodeDummyPassword!99');
   }
   return dummyArgon2HashPromise;
 }

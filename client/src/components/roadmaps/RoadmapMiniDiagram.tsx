@@ -42,14 +42,14 @@ export function RoadmapMiniDiagram({
 
   if (visibleSections.length === 0) {
     return (
-      <div className="flex h-28 items-center justify-center rounded-xl border border-dashed border-slate-200 zuno-dot-canvas text-xs text-slate-400 dark:border-slate-700">
+      <div className="flex h-28 items-center justify-center rounded-xl border border-dashed border-slate-200 roadcode-dot-canvas text-xs text-slate-400 dark:border-slate-700">
         Empty visual map — open editor to add phases
       </div>
     );
   }
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-slate-200/80 zuno-dot-canvas p-3 dark:border-slate-800">
+    <div className="relative overflow-hidden rounded-xl border border-slate-200/80 roadcode-dot-canvas p-3 dark:border-slate-800">
       {/* Horizontal Phase Spine */}
       <div className="relative flex items-start justify-between gap-2">
         {/* Connecting SVG spine behind phase nodes */}

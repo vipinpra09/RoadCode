@@ -1,4 +1,4 @@
-import { analyticsRangeSchema } from '@zuno/shared';
+import { analyticsRangeSchema } from '@roadcode/shared';
 import { Router } from 'express';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import {

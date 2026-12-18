@@ -31,24 +31,24 @@
   }
 }
 
-.zuno-gradient-text {
+.roadcode-gradient-text {
   background: linear-gradient(135deg, #2563EB 0%, #4F46E5 55%, #7C3AED 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
-.zuno-gradient-bg {
+.roadcode-gradient-bg {
   background: linear-gradient(135deg, #2563EB 0%, #4F46E5 55%, #7C3AED 100%);
 }
 
-.zuno-studio-grid {
+.roadcode-studio-grid {
   background-image:
     linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 
-html.dark .zuno-studio-grid {
+html.dark .roadcode-studio-grid {
   background-image:
     linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
@@ -251,19 +251,19 @@ html.dark .zuno-studio-grid {
 }
 
 /* Dot grid canvas background (Day & Night) */
-.zuno-dot-canvas {
+.roadcode-dot-canvas {
   background-color: rgba(248, 250, 252, 0.85);
   background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
-html.dark .zuno-dot-canvas {
+html.dark .roadcode-dot-canvas {
   background-color: #080D1A;
   background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
-.zuno-dot-canvas:fullscreen {
+.roadcode-dot-canvas:fullscreen {
   height: 100vh;
   min-height: 0;
   border: 0;
@@ -271,19 +271,19 @@ html.dark .zuno-dot-canvas {
   padding: 24px;
 }
 
-@keyframes zunoFlowDash {
+@keyframes roadcodeFlowDash {
   to {
     stroke-dashoffset: -28;
   }
 }
 
-.zuno-flow-pulse {
+.roadcode-flow-pulse {
   stroke-dasharray: 8 6;
-  animation: zunoFlowDash 1.3s linear infinite;
+  animation: roadcodeFlowDash 1.3s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .zuno-flow-pulse {
+  .roadcode-flow-pulse {
     animation: none;
   }
 }

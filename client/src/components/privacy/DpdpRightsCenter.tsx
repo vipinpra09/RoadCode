@@ -3,7 +3,7 @@ import {
   GRIEVANCE_CATEGORIES,
   type ConsentPurpose,
   type GrievanceCategory,
-} from '@zuno/shared';
+} from '@roadcode/shared';
 import {
   Download,
   FileWarning,
@@ -246,7 +246,7 @@ export function DpdpRightsCenter() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `zuno-dpdp-data-export-${user?.username || 'user'}.json`;
+      a.download = `roadcode-dpdp-data-export-${user?.username || 'user'}.json`;
       a.click();
       URL.revokeObjectURL(url);
       toast({

@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import type { AuthUser, Difficulty } from '@zuno/shared';
+import type { AuthUser, Difficulty } from '@roadcode/shared';
 import {
   CheckCircle2,
   Clock,

@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import readline from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
-import { passwordSchema, usernameSchema } from '@zuno/shared';
+import { passwordSchema, usernameSchema } from '@roadcode/shared';
 import { PrismaClient } from '@prisma/client';
 import dotenv from 'dotenv';
 import { hashSecretArgon2id } from '../src/utils/crypto.js';

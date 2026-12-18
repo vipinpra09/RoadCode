@@ -8,7 +8,7 @@ import {
   isSafeResourceUrl,
   progressAnalysisResponseSchema,
   type GeneratedRoadmap,
-} from '@zuno/shared';
+} from '@roadcode/shared';
 import type { z } from 'zod';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
@@ -1417,7 +1417,7 @@ ${rm.sections
 
   const historyText = conversation?.messages.map((m) => `${m.role}: ${m.content}`).join('\n\n');
 
-  const systemInstruction = `You are Zuno AI, an intelligent, concise, supportive learning mentor inside the ZUNO platform.
+  const systemInstruction = `You are Zuno AI, an intelligent, concise, supportive learning mentor inside the ROADCODE platform.
 Help the learner understand concepts, decide what to study next, debug misconceptions, and stay consistent.
 Response guidelines:
 - Tailor explanations to the learner's profile, active roadmap, and recent weak areas when relevant.

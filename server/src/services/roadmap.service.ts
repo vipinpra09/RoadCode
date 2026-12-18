@@ -11,7 +11,7 @@ import type {
   UpdateRoadmapInput,
   UpdateSectionInput,
   UpdateTopicInput,
-} from '@zuno/shared';
+} from '@roadcode/shared';
 import { Prisma } from '@prisma/client';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
@@ -756,7 +756,7 @@ export async function exportRoadmapData(roadmapId: string, userId: string) {
   const roadmap = await getRoadmapById(roadmapId, userId);
   return {
     exportedAt: new Date().toISOString(),
-    format: 'zuno-roadmap-v1',
+    format: 'roadcode-roadmap-v1',
     roadmap: {
       title: roadmap.title,
       description: roadmap.description,

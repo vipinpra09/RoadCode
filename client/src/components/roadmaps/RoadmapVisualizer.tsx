@@ -1,4 +1,4 @@
-import type { TopicStatus } from '@zuno/shared';
+import type { TopicStatus } from '@roadcode/shared';
 import {
   BookOpen,
   Check,
@@ -353,7 +353,7 @@ function GraphTopicNodeCard({
               status === 'COMPLETED'
                 ? 'border border-slate-200 bg-white text-navy-900 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#162033] dark:text-slate-100 dark:hover:bg-slate-800'
                 : isInProgress
-                  ? 'zuno-gradient-bg text-white shadow-2xs hover:opacity-95'
+                  ? 'roadcode-gradient-bg text-white shadow-2xs hover:opacity-95'
                   : 'border border-slate-200 bg-white text-slate-700 hover:border-blue-400 dark:border-slate-700 dark:bg-[#192238] dark:text-slate-200 dark:hover:border-blue-500',
             )}
           >
@@ -391,8 +391,8 @@ export function RoadmapVisualizer({
 }) {
   const [viewMode, setViewMode] = useState<RoadmapViewMode>('graph');
   const [flowchartStyle, setFlowchartStyle] = useState<
-    'zuno-flow' | 'tree' | 'mindmap' | 'flow' | 'custom'
-  >(() => (roadmap.graphData?.nodes?.length ? 'custom' : 'zuno-flow'));
+    'roadcode-flow' | 'tree' | 'mindmap' | 'flow' | 'custom'
+  >(() => (roadmap.graphData?.nodes?.length ? 'custom' : 'roadcode-flow'));
   const [zoom, setZoom] = useState<number>(1);
   const [showCompleted, setShowCompleted] = useState<boolean>(true);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -1071,8 +1071,8 @@ export function RoadmapVisualizer({
     };
   }, [phaseStatuses, showCompleted, roadmap.title, roadmap.progress]);
 
-  // -1) ZUNO CLASSIC FLOWCHART STRUCTURE
-  const zunoFlowGraph = useMemo(() => {
+  // -1) ROADCODE CLASSIC FLOWCHART STRUCTURE
+  const roadcodeFlowGraph = useMemo(() => {
     const W = 1160;
     const CX = W / 2; // 580
     const ROOT_W = 300;
@@ -1496,8 +1496,8 @@ export function RoadmapVisualizer({
     const activeEdges =
       flowchartStyle === 'custom' && customGraph
         ? customGraph.edges.map((e) => ({ sourceId: e.source, targetId: e.target }))
-        : flowchartStyle === 'zuno-flow'
-          ? zunoFlowGraph.edges
+        : flowchartStyle === 'roadcode-flow'
+          ? roadcodeFlowGraph.edges
           : flowchartStyle === 'flow'
             ? horizontalFlowGraph.edges
             : flowchartStyle === 'mindmap'
@@ -1512,7 +1512,7 @@ export function RoadmapVisualizer({
     hoveredId,
     flowchartStyle,
     customGraph,
-    zunoFlowGraph.edges,
+    roadcodeFlowGraph.edges,
     horizontalFlowGraph.edges,
     mindMapGraph.edges,
     orthogonalTreeGraph.edges,
@@ -1541,7 +1541,7 @@ export function RoadmapVisualizer({
                 className={cn(
                   'inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all',
                   active
-                    ? 'zuno-gradient-bg text-white shadow-soft'
+                    ? 'roadcode-gradient-bg text-white shadow-soft'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white',
                 )}
               >
@@ -1559,17 +1559,17 @@ export function RoadmapVisualizer({
                 <button
                   type="button"
                   onClick={() => {
-                    setFlowchartStyle('zuno-flow');
+                    setFlowchartStyle('roadcode-flow');
                     setZoom(0.95);
                   }}
                   className={cn(
                     'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
-                    flowchartStyle === 'zuno-flow'
+                    flowchartStyle === 'roadcode-flow'
                       ? 'bg-white text-navy-900 shadow-2xs dark:bg-[#0F172A] dark:text-white'
                       : 'text-slate-500 hover:text-navy-900 dark:text-slate-400 dark:hover:text-white',
                   )}
                 >
-                  Zuno Flow
+                  Roadcode Flow
                 </button>
                 <button
                   type="button"
@@ -1783,8 +1783,8 @@ export function RoadmapVisualizer({
               'h-[72vh] min-h-[620px] w-full rounded-3xl border border-slate-200/90 p-4 sm:p-5 dark:border-slate-800/80 md:overflow-auto select-none fullscreen:h-screen fullscreen:min-h-0 fullscreen:rounded-none',
               flowchartStyle === 'flow'
                 ? 'bg-slate-50/90 dark:bg-[#161412]'
-                : flowchartStyle === 'tree' || flowchartStyle === 'zuno-flow'
-                  ? 'zuno-dot-canvas'
+                : flowchartStyle === 'tree' || flowchartStyle === 'roadcode-flow'
+                  ? 'roadcode-dot-canvas'
                   : 'bg-white dark:bg-[#090E1B]',
               isPanning ? 'cursor-grabbing' : 'md:cursor-grab',
             )}
@@ -1941,7 +1941,7 @@ export function RoadmapVisualizer({
                                 strokeWidth={isIncident ? '3.4' : '2.6'}
                                 fill="none"
                                 className={
-                                  tgtStatus === 'IN_PROGRESS' ? 'zuno-flow-pulse' : undefined
+                                  tgtStatus === 'IN_PROGRESS' ? 'roadcode-flow-pulse' : undefined
                                 }
                                 markerEnd={`url(#${markerId})`}
                               />
@@ -2048,34 +2048,34 @@ export function RoadmapVisualizer({
                   ))}
                 </div>
               </>
-            ) : flowchartStyle === 'zuno-flow' ? (
-              /* ZUNO CLASSIC VISUAL FLOWCHART STRUCTURE*/
+            ) : flowchartStyle === 'roadcode-flow' ? (
+              /* ROADCODE CLASSIC VISUAL FLOWCHART STRUCTURE*/
               <>
                 <div className="hidden md:block">
                   <div
                     className="mx-auto origin-top transition-transform duration-150"
                     style={{
-                      width: `${zunoFlowGraph.width * zoom}px`,
-                      height: `${zunoFlowGraph.height * zoom}px`,
+                      width: `${roadcodeFlowGraph.width * zoom}px`,
+                      height: `${roadcodeFlowGraph.height * zoom}px`,
                     }}
                   >
                     <div
                       className="relative"
                       style={{
-                        width: `${zunoFlowGraph.width}px`,
-                        height: `${zunoFlowGraph.height}px`,
+                        width: `${roadcodeFlowGraph.width}px`,
+                        height: `${roadcodeFlowGraph.height}px`,
                         transform: `scale(${zoom})`,
                         transformOrigin: 'top left',
                       }}
                     >
                       <svg
-                        width={zunoFlowGraph.width}
-                        height={zunoFlowGraph.height}
-                        viewBox={`0 0 ${zunoFlowGraph.width} ${zunoFlowGraph.height}`}
+                        width={roadcodeFlowGraph.width}
+                        height={roadcodeFlowGraph.height}
+                        viewBox={`0 0 ${roadcodeFlowGraph.width} ${roadcodeFlowGraph.height}`}
                         className="pointer-events-none absolute inset-0"
                         aria-hidden="true"
                       >
-                        {zunoFlowGraph.edges.map((edge) => {
+                        {roadcodeFlowGraph.edges.map((edge) => {
                           const isIncident =
                             hoveredId !== null &&
                             (edge.sourceId === hoveredId || edge.targetId === hoveredId);
@@ -2119,7 +2119,7 @@ export function RoadmapVisualizer({
                                 transition: 'opacity 180ms ease',
                               }}
                               className={
-                                isActive && edge.kind === 'branch' ? 'zuno-flow-pulse' : undefined
+                                isActive && edge.kind === 'branch' ? 'roadcode-flow-pulse' : undefined
                               }
                             />
                           );
@@ -2129,10 +2129,10 @@ export function RoadmapVisualizer({
                       {/* Root Roadmap Title Box */}
                       <div
                         style={{
-                          left: `${zunoFlowGraph.cx - zunoFlowGraph.rootW / 2}px`,
+                          left: `${roadcodeFlowGraph.cx - roadcodeFlowGraph.rootW / 2}px`,
                           top: '24px',
-                          width: `${zunoFlowGraph.rootW}px`,
-                          height: `${zunoFlowGraph.rootH}px`,
+                          width: `${roadcodeFlowGraph.rootW}px`,
+                          height: `${roadcodeFlowGraph.rootH}px`,
                         }}
                         className="absolute flex items-center justify-between gap-2 rounded-[5px] border-2 border-[#000000] bg-[#FDFF88] px-4 text-[#000000] shadow-[2px_2px_0_0_#000000] dark:border-amber-300/80 dark:bg-[#FDE047] dark:text-[#0F172A]"
                       >
@@ -2145,7 +2145,7 @@ export function RoadmapVisualizer({
                       </div>
 
                       {/* Phase Milestone Spine Boxes + Left/Right Topic Nodes + Outer Subtopic Leaves */}
-                      {zunoFlowGraph.phases.map((phase) => {
+                      {roadcodeFlowGraph.phases.map((phase) => {
                         const hubId = `rmhub-${phase.meta.section.id}`;
                         const isUpcoming = phase.meta.state === 'upcoming';
                         const isPhaseDone = phase.meta.state === 'completed';
@@ -2190,10 +2190,10 @@ export function RoadmapVisualizer({
                               onMouseEnter={() => setHoveredId(hubId)}
                               onMouseLeave={() => setHoveredId(null)}
                               style={{
-                                left: `${zunoFlowGraph.cx - zunoFlowGraph.hubW / 2}px`,
+                                left: `${roadcodeFlowGraph.cx - roadcodeFlowGraph.hubW / 2}px`,
                                 top: `${phase.hubY}px`,
-                                width: `${zunoFlowGraph.hubW}px`,
-                                height: `${zunoFlowGraph.hubH}px`,
+                                width: `${roadcodeFlowGraph.hubW}px`,
+                                height: `${roadcodeFlowGraph.hubH}px`,
                               }}
                               className={cn(
                                 'absolute flex items-center justify-between gap-2 rounded-[5px] border-2 px-3.5 transition-opacity',
@@ -2251,8 +2251,8 @@ export function RoadmapVisualizer({
                                     style={{
                                       left: `${tp.x}px`,
                                       top: `${tp.y}px`,
-                                      width: `${zunoFlowGraph.topicW}px`,
-                                      height: `${zunoFlowGraph.topicH}px`,
+                                      width: `${roadcodeFlowGraph.topicW}px`,
+                                      height: `${roadcodeFlowGraph.topicH}px`,
                                     }}
                                     className={cn(
                                       'group absolute flex cursor-pointer items-center justify-between gap-2 rounded-[5px] border-2 border-[#000000] px-3 transition-[transform,box-shadow,opacity] duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
@@ -2321,8 +2321,8 @@ export function RoadmapVisualizer({
                                       style={{
                                         left: `${st.x}px`,
                                         top: `${st.y}px`,
-                                        width: `${zunoFlowGraph.subW}px`,
-                                        height: `${zunoFlowGraph.subH}px`,
+                                        width: `${roadcodeFlowGraph.subW}px`,
+                                        height: `${roadcodeFlowGraph.subH}px`,
                                       }}
                                       title={st.title}
                                       className={cn(
@@ -2363,7 +2363,7 @@ export function RoadmapVisualizer({
                   </div>
                 </div>
 
-                {/* Mobile Zuno Flow Spine */}
+                {/* Mobile Roadcode Flow Spine */}
                 <div className="space-y-4 md:hidden">
                   {phaseStatuses.map((phase, sIdx) => (
                     <div key={phase.section.id} className="space-y-2">
@@ -2423,7 +2423,7 @@ export function RoadmapVisualizer({
                         aria-hidden="true"
                       >
                         <defs>
-                          <linearGradient id="zunoTreeActive" x1="0" y1="0" x2="1" y2="1">
+                          <linearGradient id="roadcodeTreeActive" x1="0" y1="0" x2="1" y2="1">
                             <stop offset="0%" stopColor="#2563EB" />
                             <stop offset="100%" stopColor="#7C3AED" />
                           </linearGradient>
@@ -2440,7 +2440,7 @@ export function RoadmapVisualizer({
                           const stroke = isCompleted
                             ? '#10B981'
                             : isInProgress
-                              ? 'url(#zunoTreeActive)'
+                              ? 'url(#roadcodeTreeActive)'
                               : isOnHold
                                 ? '#F59E0B'
                                 : 'currentColor';
@@ -2468,7 +2468,7 @@ export function RoadmapVisualizer({
                                     !isInProgress &&
                                     !isOnHold &&
                                     'text-slate-300 dark:text-slate-700',
-                                  isInProgress && !edge.isSpine && 'zuno-flow-pulse',
+                                  isInProgress && !edge.isSpine && 'roadcode-flow-pulse',
                                 )}
                               />
                               {edge.dotX !== undefined && edge.dotY !== undefined && (

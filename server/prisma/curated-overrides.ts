@@ -1,4 +1,4 @@
-// Curated ZUNO section/topic structures for public roadmaps
+// Curated ROADCODE section/topic structures for public roadmaps
 import type { SeedSection } from './cs-roadmaps-data.js';
 
 export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections: SeedSection[] }> = {
@@ -8,11 +8,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 1",
         "title": "Pick a Language → Floating Point Math",
-        "description": "Topics 1–6 from the curated ZUNO Computer Science curriculum.",
+        "description": "Topics 1–6 from the curated ROADCODE Computer Science curriculum.",
         "topics": [
           {
             "title": "Pick a Language",
-            "description": "Curated ZUNO topic for Computer Science: Pick a Language",
+            "description": "Curated ROADCODE topic for Computer Science: Pick a Language",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -28,7 +28,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Computer Science",
+                "title": "ROADCODE Study Guide — Computer Science",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Computer Science curriculum guide and milestones."
@@ -37,7 +37,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Data Structures",
-            "description": "Curated ZUNO topic for Computer Science: Data Structures",
+            "description": "Curated ROADCODE topic for Computer Science: Data Structures",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -59,7 +59,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Computer Science",
+                "title": "ROADCODE Study Guide — Computer Science",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Computer Science curriculum guide and milestones."
@@ -68,7 +68,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Asymptotic Notation",
-            "description": "Curated ZUNO topic for Computer Science: Asymptotic Notation",
+            "description": "Curated ROADCODE topic for Computer Science: Asymptotic Notation",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -90,7 +90,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Computer Science",
+                "title": "ROADCODE Study Guide — Computer Science",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Computer Science curriculum guide and milestones."
@@ -99,7 +99,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Common Algorithms",
-            "description": "Curated ZUNO topic for Computer Science: Common Algorithms",
+            "description": "Curated ROADCODE topic for Computer Science: Common Algorithms",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -121,7 +121,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Computer Science",
+                "title": "ROADCODE Study Guide — Computer Science",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Computer Science curriculum guide and milestones."
@@ -130,7 +130,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Endianess",
-            "description": "Curated ZUNO topic for Computer Science: Endianess",
+            "description": "Curated ROADCODE topic for Computer Science: Endianess",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 270,
@@ -151,7 +151,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Computer Science",
+                "title": "ROADCODE Study Guide — Computer Science",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Computer Science curriculum guide and milestones."
@@ -160,7 +160,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Floating Point Math",
-            "description": "Curated ZUNO topic for Computer Science: Floating Point Math",
+            "description": "Curated ROADCODE topic for Computer Science: Floating Point Math",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -177,7 +177,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Computer Science",
+                "title": "ROADCODE Study Guide — Computer Science",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Computer Science curriculum guide and milestones."
@@ -189,11 +189,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 2",
         "title": "String Search & Manipulations → Basic Math Skills",
-        "description": "Topics 7–12 from the curated ZUNO Computer Science curriculum.",
+        "description": "Topics 7–12 from the curated ROADCODE Computer Science curriculum.",
         "topics": [
           {
             "title": "String Search & Manipulations",
-            "description": "Curated ZUNO topic for Computer Science: String Search & Manipulations",
+            "description": "Curated ROADCODE topic for Computer Science: String Search & Manipulations",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 210,
@@ -212,7 +212,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Computer Science",
+                "title": "ROADCODE Study Guide — Computer Science",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Computer Science curriculum guide and milestones."
@@ -221,7 +221,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Character Encodings",
-            "description": "Curated ZUNO topic for Computer Science: Character Encodings",
+            "description": "Curated ROADCODE topic for Computer Science: Character Encodings",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -237,7 +237,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Computer Science",
+                "title": "ROADCODE Study Guide — Computer Science",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Computer Science curriculum guide and milestones."
@@ -246,7 +246,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Bitwise Operators",
-            "description": "Curated ZUNO topic for Computer Science: Bitwise Operators",
+            "description": "Curated ROADCODE topic for Computer Science: Bitwise Operators",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -257,7 +257,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Computer Science",
+                "title": "ROADCODE Study Guide — Computer Science",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Computer Science curriculum guide and milestones."
@@ -266,7 +266,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Design Patterns",
-            "description": "Curated ZUNO topic for Computer Science: Design Patterns",
+            "description": "Curated ROADCODE topic for Computer Science: Design Patterns",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -279,7 +279,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Computer Science",
+                "title": "ROADCODE Study Guide — Computer Science",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Computer Science curriculum guide and milestones."
@@ -288,7 +288,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Common UML Diagrams",
-            "description": "Curated ZUNO topic for Computer Science: Common UML Diagrams",
+            "description": "Curated ROADCODE topic for Computer Science: Common UML Diagrams",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -304,7 +304,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Computer Science",
+                "title": "ROADCODE Study Guide — Computer Science",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Computer Science curriculum guide and milestones."
@@ -313,7 +313,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Basic Math Skills",
-            "description": "Curated ZUNO topic for Computer Science: Basic Math Skills",
+            "description": "Curated ROADCODE topic for Computer Science: Basic Math Skills",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -328,7 +328,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Computer Science",
+                "title": "ROADCODE Study Guide — Computer Science",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Computer Science curriculum guide and milestones."
@@ -340,11 +340,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 3",
         "title": "Complexity Classes → System Design",
-        "description": "Topics 13–18 from the curated ZUNO Computer Science curriculum.",
+        "description": "Topics 13–18 from the curated ROADCODE Computer Science curriculum.",
         "topics": [
           {
             "title": "Complexity Classes",
-            "description": "Curated ZUNO topic for Computer Science: Complexity Classes",
+            "description": "Curated ROADCODE topic for Computer Science: Complexity Classes",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 210,
@@ -363,7 +363,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Computer Science",
+                "title": "ROADCODE Study Guide — Computer Science",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Computer Science curriculum guide and milestones."
@@ -372,7 +372,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Tries",
-            "description": "Curated ZUNO topic for Computer Science: Tries",
+            "description": "Curated ROADCODE topic for Computer Science: Tries",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -383,7 +383,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Computer Science",
+                "title": "ROADCODE Study Guide — Computer Science",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Computer Science curriculum guide and milestones."
@@ -392,7 +392,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "NP Complete",
-            "description": "Curated ZUNO topic for Computer Science: NP Complete",
+            "description": "Curated ROADCODE topic for Computer Science: NP Complete",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -409,7 +409,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Computer Science",
+                "title": "ROADCODE Study Guide — Computer Science",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Computer Science curriculum guide and milestones."
@@ -418,7 +418,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Networking",
-            "description": "Curated ZUNO topic for Computer Science: Networking",
+            "description": "Curated ROADCODE topic for Computer Science: Networking",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 180,
@@ -436,7 +436,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Computer Science",
+                "title": "ROADCODE Study Guide — Computer Science",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Computer Science curriculum guide and milestones."
@@ -445,7 +445,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Databases",
-            "description": "Curated ZUNO topic for Computer Science: Databases",
+            "description": "Curated ROADCODE topic for Computer Science: Databases",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -467,7 +467,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Computer Science",
+                "title": "ROADCODE Study Guide — Computer Science",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Computer Science curriculum guide and milestones."
@@ -476,7 +476,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "System Design",
-            "description": "Curated ZUNO topic for Computer Science: System Design",
+            "description": "Curated ROADCODE topic for Computer Science: System Design",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -498,7 +498,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Computer Science",
+                "title": "ROADCODE Study Guide — Computer Science",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Computer Science curriculum guide and milestones."
@@ -510,11 +510,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 4",
         "title": "Balanced Search Trees → Processes and Threads",
-        "description": "Topics 19–22 from the curated ZUNO Computer Science curriculum.",
+        "description": "Topics 19–22 from the curated ROADCODE Computer Science curriculum.",
         "topics": [
           {
             "title": "Balanced Search Trees",
-            "description": "Curated ZUNO topic for Computer Science: Balanced Search Trees",
+            "description": "Curated ROADCODE topic for Computer Science: Balanced Search Trees",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 210,
@@ -533,7 +533,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Computer Science",
+                "title": "ROADCODE Study Guide — Computer Science",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Computer Science curriculum guide and milestones."
@@ -542,7 +542,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Security",
-            "description": "Curated ZUNO topic for Computer Science: Security",
+            "description": "Curated ROADCODE topic for Computer Science: Security",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -557,7 +557,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Computer Science",
+                "title": "ROADCODE Study Guide — Computer Science",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Computer Science curriculum guide and milestones."
@@ -566,7 +566,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "How Computers Work",
-            "description": "Curated ZUNO topic for Computer Science: How Computers Work",
+            "description": "Curated ROADCODE topic for Computer Science: How Computers Work",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 270,
@@ -587,7 +587,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Computer Science",
+                "title": "ROADCODE Study Guide — Computer Science",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Computer Science curriculum guide and milestones."
@@ -596,7 +596,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Processes and Threads",
-            "description": "Curated ZUNO topic for Computer Science: Processes and Threads",
+            "description": "Curated ROADCODE topic for Computer Science: Processes and Threads",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -618,7 +618,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Computer Science",
+                "title": "ROADCODE Study Guide — Computer Science",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Computer Science curriculum guide and milestones."
@@ -635,11 +635,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 1",
         "title": "Navigation Basics → Working with Files",
-        "description": "Topics 1–4 from the curated ZUNO Linux Roadmap curriculum.",
+        "description": "Topics 1–4 from the curated ROADCODE Linux Roadmap curriculum.",
         "topics": [
           {
             "title": "Navigation Basics",
-            "description": "Curated ZUNO topic for Linux Roadmap: Navigation Basics",
+            "description": "Curated ROADCODE topic for Linux Roadmap: Navigation Basics",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -653,7 +653,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Linux Roadmap",
+                "title": "ROADCODE Study Guide — Linux Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Linux Roadmap curriculum guide and milestones."
@@ -662,7 +662,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Editing Files",
-            "description": "Curated ZUNO topic for Linux Roadmap: Editing Files",
+            "description": "Curated ROADCODE topic for Linux Roadmap: Editing Files",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -678,7 +678,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Linux Roadmap",
+                "title": "ROADCODE Study Guide — Linux Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Linux Roadmap curriculum guide and milestones."
@@ -687,7 +687,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Shell and Other Basics",
-            "description": "Curated ZUNO topic for Linux Roadmap: Shell and Other Basics",
+            "description": "Curated ROADCODE topic for Linux Roadmap: Shell and Other Basics",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -704,7 +704,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Linux Roadmap",
+                "title": "ROADCODE Study Guide — Linux Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Linux Roadmap curriculum guide and milestones."
@@ -713,7 +713,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Working with Files",
-            "description": "Curated ZUNO topic for Linux Roadmap: Working with Files",
+            "description": "Curated ROADCODE topic for Linux Roadmap: Working with Files",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -724,7 +724,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Linux Roadmap",
+                "title": "ROADCODE Study Guide — Linux Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Linux Roadmap curriculum guide and milestones."
@@ -736,11 +736,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 2",
         "title": "Text Processing → User Management",
-        "description": "Topics 5–8 from the curated ZUNO Linux Roadmap curriculum.",
+        "description": "Topics 5–8 from the curated ROADCODE Linux Roadmap curriculum.",
         "topics": [
           {
             "title": "Text Processing",
-            "description": "Curated ZUNO topic for Linux Roadmap: Text Processing",
+            "description": "Curated ROADCODE topic for Linux Roadmap: Text Processing",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -762,7 +762,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Linux Roadmap",
+                "title": "ROADCODE Study Guide — Linux Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Linux Roadmap curriculum guide and milestones."
@@ -771,7 +771,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Process Management",
-            "description": "Curated ZUNO topic for Linux Roadmap: Process Management",
+            "description": "Curated ROADCODE topic for Linux Roadmap: Process Management",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 240,
@@ -791,7 +791,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Linux Roadmap",
+                "title": "ROADCODE Study Guide — Linux Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Linux Roadmap curriculum guide and milestones."
@@ -800,7 +800,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Server Review",
-            "description": "Curated ZUNO topic for Linux Roadmap: Server Review",
+            "description": "Curated ROADCODE topic for Linux Roadmap: Server Review",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -816,7 +816,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Linux Roadmap",
+                "title": "ROADCODE Study Guide — Linux Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Linux Roadmap curriculum guide and milestones."
@@ -825,7 +825,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "User Management",
-            "description": "Curated ZUNO topic for Linux Roadmap: User Management",
+            "description": "Curated ROADCODE topic for Linux Roadmap: User Management",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 180,
@@ -843,7 +843,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Linux Roadmap",
+                "title": "ROADCODE Study Guide — Linux Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Linux Roadmap curriculum guide and milestones."
@@ -855,11 +855,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 3",
         "title": "Service Management (systemd) → Booting Linux",
-        "description": "Topics 9–12 from the curated ZUNO Linux Roadmap curriculum.",
+        "description": "Topics 9–12 from the curated ROADCODE Linux Roadmap curriculum.",
         "topics": [
           {
             "title": "Service Management (systemd)",
-            "description": "Curated ZUNO topic for Linux Roadmap: Service Management (systemd)",
+            "description": "Curated ROADCODE topic for Linux Roadmap: Service Management (systemd)",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -872,7 +872,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Linux Roadmap",
+                "title": "ROADCODE Study Guide — Linux Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Linux Roadmap curriculum guide and milestones."
@@ -881,7 +881,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Package Management",
-            "description": "Curated ZUNO topic for Linux Roadmap: Package Management",
+            "description": "Curated ROADCODE topic for Linux Roadmap: Package Management",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -898,7 +898,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Linux Roadmap",
+                "title": "ROADCODE Study Guide — Linux Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Linux Roadmap curriculum guide and milestones."
@@ -907,7 +907,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Disks and Filesystems",
-            "description": "Curated ZUNO topic for Linux Roadmap: Disks and Filesystems",
+            "description": "Curated ROADCODE topic for Linux Roadmap: Disks and Filesystems",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 240,
@@ -927,7 +927,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Linux Roadmap",
+                "title": "ROADCODE Study Guide — Linux Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Linux Roadmap curriculum guide and milestones."
@@ -936,7 +936,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Booting Linux",
-            "description": "Curated ZUNO topic for Linux Roadmap: Booting Linux",
+            "description": "Curated ROADCODE topic for Linux Roadmap: Booting Linux",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -951,7 +951,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Linux Roadmap",
+                "title": "ROADCODE Study Guide — Linux Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Linux Roadmap curriculum guide and milestones."
@@ -963,11 +963,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 4",
         "title": "Networking → Containerization",
-        "description": "Topics 13–16 from the curated ZUNO Linux Roadmap curriculum.",
+        "description": "Topics 13–16 from the curated ROADCODE Linux Roadmap curriculum.",
         "topics": [
           {
             "title": "Networking",
-            "description": "Curated ZUNO topic for Linux Roadmap: Networking",
+            "description": "Curated ROADCODE topic for Linux Roadmap: Networking",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 210,
@@ -986,7 +986,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Linux Roadmap",
+                "title": "ROADCODE Study Guide — Linux Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Linux Roadmap curriculum guide and milestones."
@@ -995,7 +995,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Shell Programming",
-            "description": "Curated ZUNO topic for Linux Roadmap: Shell Programming",
+            "description": "Curated ROADCODE topic for Linux Roadmap: Shell Programming",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 210,
@@ -1014,7 +1014,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Linux Roadmap",
+                "title": "ROADCODE Study Guide — Linux Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Linux Roadmap curriculum guide and milestones."
@@ -1023,7 +1023,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Troubleshooting",
-            "description": "Curated ZUNO topic for Linux Roadmap: Troubleshooting",
+            "description": "Curated ROADCODE topic for Linux Roadmap: Troubleshooting",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -1038,7 +1038,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Linux Roadmap",
+                "title": "ROADCODE Study Guide — Linux Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Linux Roadmap curriculum guide and milestones."
@@ -1047,7 +1047,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Containerization",
-            "description": "Curated ZUNO topic for Linux Roadmap: Containerization",
+            "description": "Curated ROADCODE topic for Linux Roadmap: Containerization",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -1064,7 +1064,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Linux Roadmap",
+                "title": "ROADCODE Study Guide — Linux Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Linux Roadmap curriculum guide and milestones."
@@ -1081,11 +1081,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 1",
         "title": "Introduction → High Level Database Concepts",
-        "description": "Topics 1–4 from the curated ZUNO PostgreSQL DBA curriculum.",
+        "description": "Topics 1–4 from the curated ROADCODE PostgreSQL DBA curriculum.",
         "topics": [
           {
             "title": "Introduction",
-            "description": "Curated ZUNO topic for PostgreSQL DBA: Introduction",
+            "description": "Curated ROADCODE topic for PostgreSQL DBA: Introduction",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -1096,7 +1096,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — PostgreSQL DBA",
+                "title": "ROADCODE Study Guide — PostgreSQL DBA",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive PostgreSQL DBA curriculum guide and milestones."
@@ -1105,7 +1105,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Basic RDBMS Concepts",
-            "description": "Curated ZUNO topic for PostgreSQL DBA: Basic RDBMS Concepts",
+            "description": "Curated ROADCODE topic for PostgreSQL DBA: Basic RDBMS Concepts",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -1116,7 +1116,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — PostgreSQL DBA",
+                "title": "ROADCODE Study Guide — PostgreSQL DBA",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive PostgreSQL DBA curriculum guide and milestones."
@@ -1125,7 +1125,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Object Model",
-            "description": "Curated ZUNO topic for PostgreSQL DBA: Object Model",
+            "description": "Curated ROADCODE topic for PostgreSQL DBA: Object Model",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 210,
@@ -1144,7 +1144,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — PostgreSQL DBA",
+                "title": "ROADCODE Study Guide — PostgreSQL DBA",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive PostgreSQL DBA curriculum guide and milestones."
@@ -1153,7 +1153,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "High Level Database Concepts",
-            "description": "Curated ZUNO topic for PostgreSQL DBA: High Level Database Concepts",
+            "description": "Curated ROADCODE topic for PostgreSQL DBA: High Level Database Concepts",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -1175,7 +1175,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — PostgreSQL DBA",
+                "title": "ROADCODE Study Guide — PostgreSQL DBA",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive PostgreSQL DBA curriculum guide and milestones."
@@ -1187,11 +1187,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 2",
         "title": "Relational Model → Configuring",
-        "description": "Topics 5–8 from the curated ZUNO PostgreSQL DBA curriculum.",
+        "description": "Topics 5–8 from the curated ROADCODE PostgreSQL DBA curriculum.",
         "topics": [
           {
             "title": "Relational Model",
-            "description": "Curated ZUNO topic for PostgreSQL DBA: Relational Model",
+            "description": "Curated ROADCODE topic for PostgreSQL DBA: Relational Model",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 240,
@@ -1211,7 +1211,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — PostgreSQL DBA",
+                "title": "ROADCODE Study Guide — PostgreSQL DBA",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive PostgreSQL DBA curriculum guide and milestones."
@@ -1220,7 +1220,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Installation and Setup",
-            "description": "Curated ZUNO topic for PostgreSQL DBA: Installation and Setup",
+            "description": "Curated ROADCODE topic for PostgreSQL DBA: Installation and Setup",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -1233,7 +1233,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — PostgreSQL DBA",
+                "title": "ROADCODE Study Guide — PostgreSQL DBA",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive PostgreSQL DBA curriculum guide and milestones."
@@ -1242,7 +1242,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Learn SQL",
-            "description": "Curated ZUNO topic for PostgreSQL DBA: Learn SQL",
+            "description": "Curated ROADCODE topic for PostgreSQL DBA: Learn SQL",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -1264,7 +1264,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — PostgreSQL DBA",
+                "title": "ROADCODE Study Guide — PostgreSQL DBA",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive PostgreSQL DBA curriculum guide and milestones."
@@ -1273,7 +1273,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Configuring",
-            "description": "Curated ZUNO topic for PostgreSQL DBA: Configuring",
+            "description": "Curated ROADCODE topic for PostgreSQL DBA: Configuring",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 240,
@@ -1293,7 +1293,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — PostgreSQL DBA",
+                "title": "ROADCODE Study Guide — PostgreSQL DBA",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive PostgreSQL DBA curriculum guide and milestones."
@@ -1305,11 +1305,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 3",
         "title": "Security → SQL Query Patterns / Anti-patterns",
-        "description": "Topics 9–12 from the curated ZUNO PostgreSQL DBA curriculum.",
+        "description": "Topics 9–12 from the curated ROADCODE PostgreSQL DBA curriculum.",
         "topics": [
           {
             "title": "Security",
-            "description": "Curated ZUNO topic for PostgreSQL DBA: Security",
+            "description": "Curated ROADCODE topic for PostgreSQL DBA: Security",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -1331,7 +1331,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — PostgreSQL DBA",
+                "title": "ROADCODE Study Guide — PostgreSQL DBA",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive PostgreSQL DBA curriculum guide and milestones."
@@ -1340,7 +1340,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Infrastructure Skills",
-            "description": "Curated ZUNO topic for PostgreSQL DBA: Infrastructure Skills",
+            "description": "Curated ROADCODE topic for PostgreSQL DBA: Infrastructure Skills",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 240,
@@ -1360,7 +1360,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — PostgreSQL DBA",
+                "title": "ROADCODE Study Guide — PostgreSQL DBA",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive PostgreSQL DBA curriculum guide and milestones."
@@ -1369,7 +1369,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Learn to Automate",
-            "description": "Curated ZUNO topic for PostgreSQL DBA: Learn to Automate",
+            "description": "Curated ROADCODE topic for PostgreSQL DBA: Learn to Automate",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 270,
@@ -1390,7 +1390,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — PostgreSQL DBA",
+                "title": "ROADCODE Study Guide — PostgreSQL DBA",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive PostgreSQL DBA curriculum guide and milestones."
@@ -1399,7 +1399,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "SQL Query Patterns / Anti-patterns",
-            "description": "Curated ZUNO topic for PostgreSQL DBA: SQL Query Patterns / Anti-patterns",
+            "description": "Curated ROADCODE topic for PostgreSQL DBA: SQL Query Patterns / Anti-patterns",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -1421,7 +1421,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — PostgreSQL DBA",
+                "title": "ROADCODE Study Guide — PostgreSQL DBA",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive PostgreSQL DBA curriculum guide and milestones."
@@ -1433,11 +1433,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 4",
         "title": "Schema Design Patterns / Anti-patterns → Get Involved in Development",
-        "description": "Topics 13–15 from the curated ZUNO PostgreSQL DBA curriculum.",
+        "description": "Topics 13–15 from the curated ROADCODE PostgreSQL DBA curriculum.",
         "topics": [
           {
             "title": "Schema Design Patterns / Anti-patterns",
-            "description": "Curated ZUNO topic for PostgreSQL DBA: Schema Design Patterns / Anti-patterns",
+            "description": "Curated ROADCODE topic for PostgreSQL DBA: Schema Design Patterns / Anti-patterns",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -1448,7 +1448,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — PostgreSQL DBA",
+                "title": "ROADCODE Study Guide — PostgreSQL DBA",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive PostgreSQL DBA curriculum guide and milestones."
@@ -1457,7 +1457,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Indexes and their Usecases",
-            "description": "Curated ZUNO topic for PostgreSQL DBA: Indexes and their Usecases",
+            "description": "Curated ROADCODE topic for PostgreSQL DBA: Indexes and their Usecases",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -1472,7 +1472,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — PostgreSQL DBA",
+                "title": "ROADCODE Study Guide — PostgreSQL DBA",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive PostgreSQL DBA curriculum guide and milestones."
@@ -1481,7 +1481,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Get Involved in Development",
-            "description": "Curated ZUNO topic for PostgreSQL DBA: Get Involved in Development",
+            "description": "Curated ROADCODE topic for PostgreSQL DBA: Get Involved in Development",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -1496,7 +1496,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — PostgreSQL DBA",
+                "title": "ROADCODE Study Guide — PostgreSQL DBA",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive PostgreSQL DBA curriculum guide and milestones."
@@ -1513,11 +1513,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 1",
         "title": "Introduction → Availability Patterns",
-        "description": "Topics 1–6 from the curated ZUNO System Design Roadmap curriculum.",
+        "description": "Topics 1–6 from the curated ROADCODE System Design Roadmap curriculum.",
         "topics": [
           {
             "title": "Introduction",
-            "description": "Curated ZUNO topic for System Design Roadmap: Introduction",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Introduction",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -1530,7 +1530,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -1539,7 +1539,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Performance vs Scalability",
-            "description": "Curated ZUNO topic for System Design Roadmap: Performance vs Scalability",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Performance vs Scalability",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -1552,7 +1552,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -1561,7 +1561,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Latency vs Throughput",
-            "description": "Curated ZUNO topic for System Design Roadmap: Latency vs Throughput",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Latency vs Throughput",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -1572,7 +1572,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -1581,7 +1581,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Availability vs Consistency",
-            "description": "Curated ZUNO topic for System Design Roadmap: Availability vs Consistency",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Availability vs Consistency",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -1595,7 +1595,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -1604,7 +1604,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Consistency Patterns",
-            "description": "Curated ZUNO topic for System Design Roadmap: Consistency Patterns",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Consistency Patterns",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -1618,7 +1618,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -1627,7 +1627,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Availability Patterns",
-            "description": "Curated ZUNO topic for System Design Roadmap: Availability Patterns",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Availability Patterns",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -1638,7 +1638,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -1650,11 +1650,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 2",
         "title": "Background Jobs → Databases",
-        "description": "Topics 7–12 from the curated ZUNO System Design Roadmap curriculum.",
+        "description": "Topics 7–12 from the curated ROADCODE System Design Roadmap curriculum.",
         "topics": [
           {
             "title": "Background Jobs",
-            "description": "Curated ZUNO topic for System Design Roadmap: Background Jobs",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Background Jobs",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -1670,7 +1670,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -1679,7 +1679,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Domain Name System",
-            "description": "Curated ZUNO topic for System Design Roadmap: Domain Name System",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Domain Name System",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -1693,7 +1693,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -1702,7 +1702,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Content Delivery Networks",
-            "description": "Curated ZUNO topic for System Design Roadmap: Content Delivery Networks",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Content Delivery Networks",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -1719,7 +1719,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -1728,7 +1728,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Application Layer",
-            "description": "Curated ZUNO topic for System Design Roadmap: Application Layer",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Application Layer",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -1745,7 +1745,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -1754,7 +1754,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Load Balancers",
-            "description": "Curated ZUNO topic for System Design Roadmap: Load Balancers",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Load Balancers",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -1769,7 +1769,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -1778,7 +1778,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Databases",
-            "description": "Curated ZUNO topic for System Design Roadmap: Databases",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Databases",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 180,
@@ -1796,7 +1796,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -1808,11 +1808,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 3",
         "title": "Caching → Monitoring",
-        "description": "Topics 13–18 from the curated ZUNO System Design Roadmap curriculum.",
+        "description": "Topics 13–18 from the curated ROADCODE System Design Roadmap curriculum.",
         "topics": [
           {
             "title": "Caching",
-            "description": "Curated ZUNO topic for System Design Roadmap: Caching",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Caching",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -1826,7 +1826,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -1835,7 +1835,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Asynchronism",
-            "description": "Curated ZUNO topic for System Design Roadmap: Asynchronism",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Asynchronism",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -1849,7 +1849,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -1858,7 +1858,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Communication",
-            "description": "Curated ZUNO topic for System Design Roadmap: Communication",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Communication",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 240,
@@ -1878,7 +1878,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -1887,7 +1887,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Idempotent Operations",
-            "description": "Curated ZUNO topic for System Design Roadmap: Idempotent Operations",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Idempotent Operations",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -1904,7 +1904,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -1913,7 +1913,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Performance Antipatterns",
-            "description": "Curated ZUNO topic for System Design Roadmap: Performance Antipatterns",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Performance Antipatterns",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -1935,7 +1935,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -1944,7 +1944,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Monitoring",
-            "description": "Curated ZUNO topic for System Design Roadmap: Monitoring",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Monitoring",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 240,
@@ -1964,7 +1964,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -1976,11 +1976,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 4",
         "title": "Cloud Design Patterns → Availability",
-        "description": "Topics 19–24 from the curated ZUNO System Design Roadmap curriculum.",
+        "description": "Topics 19–24 from the curated ROADCODE System Design Roadmap curriculum.",
         "topics": [
           {
             "title": "Cloud Design Patterns",
-            "description": "Curated ZUNO topic for System Design Roadmap: Cloud Design Patterns",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Cloud Design Patterns",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -1991,7 +1991,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -2000,7 +2000,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Design & Implementation",
-            "description": "Curated ZUNO topic for System Design Roadmap: Design & Implementation",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Design & Implementation",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -2022,7 +2022,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -2031,7 +2031,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Data Management",
-            "description": "Curated ZUNO topic for System Design Roadmap: Data Management",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Data Management",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 180,
@@ -2049,7 +2049,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -2058,7 +2058,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Messaging",
-            "description": "Curated ZUNO topic for System Design Roadmap: Messaging",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Messaging",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 210,
@@ -2077,7 +2077,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -2086,7 +2086,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Reliability Patterns",
-            "description": "Curated ZUNO topic for System Design Roadmap: Reliability Patterns",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Reliability Patterns",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -2097,7 +2097,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -2106,7 +2106,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Availability",
-            "description": "Curated ZUNO topic for System Design Roadmap: Availability",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Availability",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 270,
@@ -2127,7 +2127,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -2139,11 +2139,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 5",
         "title": "High Availability → Security",
-        "description": "Topics 25–27 from the curated ZUNO System Design Roadmap curriculum.",
+        "description": "Topics 25–27 from the curated ROADCODE System Design Roadmap curriculum.",
         "topics": [
           {
             "title": "High Availability",
-            "description": "Curated ZUNO topic for System Design Roadmap: High Availability",
+            "description": "Curated ROADCODE topic for System Design Roadmap: High Availability",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -2160,7 +2160,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -2169,7 +2169,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Resiliency",
-            "description": "Curated ZUNO topic for System Design Roadmap: Resiliency",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Resiliency",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 270,
@@ -2190,7 +2190,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -2199,7 +2199,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Security",
-            "description": "Curated ZUNO topic for System Design Roadmap: Security",
+            "description": "Curated ROADCODE topic for System Design Roadmap: Security",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 240,
@@ -2219,7 +2219,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — System Design Roadmap",
+                "title": "ROADCODE Study Guide — System Design Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive System Design Roadmap curriculum guide and milestones."
@@ -2236,11 +2236,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 1",
         "title": "Understand the Basics → Technical Skills",
-        "description": "Topics 1–5 from the curated ZUNO Software Architect curriculum.",
+        "description": "Topics 1–5 from the curated ROADCODE Software Architect curriculum.",
         "topics": [
           {
             "title": "Understand the Basics",
-            "description": "Curated ZUNO topic for Software Architect: Understand the Basics",
+            "description": "Curated ROADCODE topic for Software Architect: Understand the Basics",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -2255,7 +2255,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Software Architect",
+                "title": "ROADCODE Study Guide — Software Architect",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Software Architect curriculum guide and milestones."
@@ -2264,7 +2264,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Responsibilities",
-            "description": "Curated ZUNO topic for Software Architect: Responsibilities",
+            "description": "Curated ROADCODE topic for Software Architect: Responsibilities",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -2278,7 +2278,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Software Architect",
+                "title": "ROADCODE Study Guide — Software Architect",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Software Architect curriculum guide and milestones."
@@ -2287,7 +2287,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Important Skills to Learn",
-            "description": "Curated ZUNO topic for Software Architect: Important Skills to Learn",
+            "description": "Curated ROADCODE topic for Software Architect: Important Skills to Learn",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 270,
@@ -2308,7 +2308,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Software Architect",
+                "title": "ROADCODE Study Guide — Software Architect",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Software Architect curriculum guide and milestones."
@@ -2317,7 +2317,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Programming Languages",
-            "description": "Curated ZUNO topic for Software Architect: Programming Languages",
+            "description": "Curated ROADCODE topic for Software Architect: Programming Languages",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 210,
@@ -2336,7 +2336,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Software Architect",
+                "title": "ROADCODE Study Guide — Software Architect",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Software Architect curriculum guide and milestones."
@@ -2345,7 +2345,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Technical Skills",
-            "description": "Curated ZUNO topic for Software Architect: Technical Skills",
+            "description": "Curated ROADCODE topic for Software Architect: Technical Skills",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -2361,7 +2361,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Software Architect",
+                "title": "ROADCODE Study Guide — Software Architect",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Software Architect curriculum guide and milestones."
@@ -2373,11 +2373,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 2",
         "title": "Patterns & Design Principles → Security",
-        "description": "Topics 6–10 from the curated ZUNO Software Architect curriculum.",
+        "description": "Topics 6–10 from the curated ROADCODE Software Architect curriculum.",
         "topics": [
           {
             "title": "Patterns & Design Principles",
-            "description": "Curated ZUNO topic for Software Architect: Patterns & Design Principles",
+            "description": "Curated ROADCODE topic for Software Architect: Patterns & Design Principles",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 210,
@@ -2396,7 +2396,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Software Architect",
+                "title": "ROADCODE Study Guide — Software Architect",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Software Architect curriculum guide and milestones."
@@ -2405,7 +2405,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Tools",
-            "description": "Curated ZUNO topic for Software Architect: Tools",
+            "description": "Curated ROADCODE topic for Software Architect: Tools",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -2416,7 +2416,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Software Architect",
+                "title": "ROADCODE Study Guide — Software Architect",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Software Architect curriculum guide and milestones."
@@ -2425,7 +2425,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Tools",
-            "description": "Curated ZUNO topic for Software Architect: Tools",
+            "description": "Curated ROADCODE topic for Software Architect: Tools",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -2436,7 +2436,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Software Architect",
+                "title": "ROADCODE Study Guide — Software Architect",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Software Architect curriculum guide and milestones."
@@ -2445,7 +2445,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Architecture",
-            "description": "Curated ZUNO topic for Software Architect: Architecture",
+            "description": "Curated ROADCODE topic for Software Architect: Architecture",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -2461,7 +2461,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Software Architect",
+                "title": "ROADCODE Study Guide — Software Architect",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Software Architect curriculum guide and milestones."
@@ -2470,7 +2470,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Security",
-            "description": "Curated ZUNO topic for Software Architect: Security",
+            "description": "Curated ROADCODE topic for Software Architect: Security",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 180,
@@ -2488,7 +2488,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Software Architect",
+                "title": "ROADCODE Study Guide — Software Architect",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Software Architect curriculum guide and milestones."
@@ -2500,11 +2500,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 3",
         "title": "Working with Data → Management",
-        "description": "Topics 11–15 from the curated ZUNO Software Architect curriculum.",
+        "description": "Topics 11–15 from the curated ROADCODE Software Architect curriculum.",
         "topics": [
           {
             "title": "Working with Data",
-            "description": "Curated ZUNO topic for Software Architect: Working with Data",
+            "description": "Curated ROADCODE topic for Software Architect: Working with Data",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -2518,7 +2518,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Software Architect",
+                "title": "ROADCODE Study Guide — Software Architect",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Software Architect curriculum guide and milestones."
@@ -2527,7 +2527,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Web, Mobile",
-            "description": "Curated ZUNO topic for Software Architect: Web, Mobile",
+            "description": "Curated ROADCODE topic for Software Architect: Web, Mobile",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 210,
@@ -2546,7 +2546,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Software Architect",
+                "title": "ROADCODE Study Guide — Software Architect",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Software Architect curriculum guide and milestones."
@@ -2555,7 +2555,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "APIs & Integrations",
-            "description": "Curated ZUNO topic for Software Architect: APIs & Integrations",
+            "description": "Curated ROADCODE topic for Software Architect: APIs & Integrations",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 240,
@@ -2575,7 +2575,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Software Architect",
+                "title": "ROADCODE Study Guide — Software Architect",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Software Architect curriculum guide and milestones."
@@ -2584,7 +2584,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Frameworks",
-            "description": "Curated ZUNO topic for Software Architect: Frameworks",
+            "description": "Curated ROADCODE topic for Software Architect: Frameworks",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -2599,7 +2599,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Software Architect",
+                "title": "ROADCODE Study Guide — Software Architect",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Software Architect curriculum guide and milestones."
@@ -2608,7 +2608,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Management",
-            "description": "Curated ZUNO topic for Software Architect: Management",
+            "description": "Curated ROADCODE topic for Software Architect: Management",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -2630,7 +2630,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Software Architect",
+                "title": "ROADCODE Study Guide — Software Architect",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Software Architect curriculum guide and milestones."
@@ -2642,11 +2642,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 4",
         "title": "Networks → Enterprise Software",
-        "description": "Topics 16–18 from the curated ZUNO Software Architect curriculum.",
+        "description": "Topics 16–18 from the curated ROADCODE Software Architect curriculum.",
         "topics": [
           {
             "title": "Networks",
-            "description": "Curated ZUNO topic for Software Architect: Networks",
+            "description": "Curated ROADCODE topic for Software Architect: Networks",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 210,
@@ -2665,7 +2665,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Software Architect",
+                "title": "ROADCODE Study Guide — Software Architect",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Software Architect curriculum guide and milestones."
@@ -2674,7 +2674,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Operations Knowledge",
-            "description": "Curated ZUNO topic for Software Architect: Operations Knowledge",
+            "description": "Curated ROADCODE topic for Software Architect: Operations Knowledge",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -2696,7 +2696,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Software Architect",
+                "title": "ROADCODE Study Guide — Software Architect",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Software Architect curriculum guide and milestones."
@@ -2705,7 +2705,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Enterprise Software",
-            "description": "Curated ZUNO topic for Software Architect: Enterprise Software",
+            "description": "Curated ROADCODE topic for Software Architect: Enterprise Software",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -2721,7 +2721,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Software Architect",
+                "title": "ROADCODE Study Guide — Software Architect",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Software Architect curriculum guide and milestones."
@@ -2738,11 +2738,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 1",
         "title": "Introduction → Relational Databases",
-        "description": "Topics 1–6 from the curated ZUNO Backend Developer curriculum.",
+        "description": "Topics 1–6 from the curated ROADCODE Backend Developer curriculum.",
         "topics": [
           {
             "title": "Introduction",
-            "description": "Curated ZUNO topic for Backend Developer: Introduction",
+            "description": "Curated ROADCODE topic for Backend Developer: Introduction",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -2757,7 +2757,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Backend Developer",
+                "title": "ROADCODE Study Guide — Backend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Backend Developer curriculum guide and milestones."
@@ -2766,7 +2766,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Frontend Basics",
-            "description": "Curated ZUNO topic for Backend Developer: Frontend Basics",
+            "description": "Curated ROADCODE topic for Backend Developer: Frontend Basics",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -2783,7 +2783,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Backend Developer",
+                "title": "ROADCODE Study Guide — Backend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Backend Developer curriculum guide and milestones."
@@ -2792,7 +2792,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Pick a Backend Language",
-            "description": "Curated ZUNO topic for Backend Developer: Pick a Backend Language",
+            "description": "Curated ROADCODE topic for Backend Developer: Pick a Backend Language",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -2814,7 +2814,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Backend Developer",
+                "title": "ROADCODE Study Guide — Backend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Backend Developer curriculum guide and milestones."
@@ -2823,7 +2823,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Version Control Systems",
-            "description": "Curated ZUNO topic for Backend Developer: Version Control Systems",
+            "description": "Curated ROADCODE topic for Backend Developer: Version Control Systems",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -2837,7 +2837,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Backend Developer",
+                "title": "ROADCODE Study Guide — Backend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Backend Developer curriculum guide and milestones."
@@ -2846,7 +2846,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Repo Hosting Services",
-            "description": "Curated ZUNO topic for Backend Developer: Repo Hosting Services",
+            "description": "Curated ROADCODE topic for Backend Developer: Repo Hosting Services",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -2860,7 +2860,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Backend Developer",
+                "title": "ROADCODE Study Guide — Backend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Backend Developer curriculum guide and milestones."
@@ -2869,7 +2869,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Relational Databases",
-            "description": "Curated ZUNO topic for Backend Developer: Relational Databases",
+            "description": "Curated ROADCODE topic for Backend Developer: Relational Databases",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 180,
@@ -2887,7 +2887,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Backend Developer",
+                "title": "ROADCODE Study Guide — Backend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Backend Developer curriculum guide and milestones."
@@ -2899,11 +2899,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 2",
         "title": "Learn about APIs → AI Assisted Coding",
-        "description": "Topics 7–12 from the curated ZUNO Backend Developer curriculum.",
+        "description": "Topics 7–12 from the curated ROADCODE Backend Developer curriculum.",
         "topics": [
           {
             "title": "Learn about APIs",
-            "description": "Curated ZUNO topic for Backend Developer: Learn about APIs",
+            "description": "Curated ROADCODE topic for Backend Developer: Learn about APIs",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -2918,7 +2918,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Backend Developer",
+                "title": "ROADCODE Study Guide — Backend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Backend Developer curriculum guide and milestones."
@@ -2927,7 +2927,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Caching",
-            "description": "Curated ZUNO topic for Backend Developer: Caching",
+            "description": "Curated ROADCODE topic for Backend Developer: Caching",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 270,
@@ -2948,7 +2948,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Backend Developer",
+                "title": "ROADCODE Study Guide — Backend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Backend Developer curriculum guide and milestones."
@@ -2957,7 +2957,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Learn about Web Servers",
-            "description": "Curated ZUNO topic for Backend Developer: Learn about Web Servers",
+            "description": "Curated ROADCODE topic for Backend Developer: Learn about Web Servers",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -2973,7 +2973,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Backend Developer",
+                "title": "ROADCODE Study Guide — Backend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Backend Developer curriculum guide and milestones."
@@ -2982,7 +2982,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Learn the Basics",
-            "description": "Curated ZUNO topic for Backend Developer: Learn the Basics",
+            "description": "Curated ROADCODE topic for Backend Developer: Learn the Basics",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -2993,7 +2993,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Backend Developer",
+                "title": "ROADCODE Study Guide — Backend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Backend Developer curriculum guide and milestones."
@@ -3002,7 +3002,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Applications",
-            "description": "Curated ZUNO topic for Backend Developer: Applications",
+            "description": "Curated ROADCODE topic for Backend Developer: Applications",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -3017,7 +3017,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Backend Developer",
+                "title": "ROADCODE Study Guide — Backend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Backend Developer curriculum guide and milestones."
@@ -3026,7 +3026,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "AI Assisted Coding",
-            "description": "Curated ZUNO topic for Backend Developer: AI Assisted Coding",
+            "description": "Curated ROADCODE topic for Backend Developer: AI Assisted Coding",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -3048,7 +3048,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Backend Developer",
+                "title": "ROADCODE Study Guide — Backend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Backend Developer curriculum guide and milestones."
@@ -3060,11 +3060,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 3",
         "title": "Integration Patterns → Architectural Patterns",
-        "description": "Topics 13–18 from the curated ZUNO Backend Developer curriculum.",
+        "description": "Topics 13–18 from the curated ROADCODE Backend Developer curriculum.",
         "topics": [
           {
             "title": "Integration Patterns",
-            "description": "Curated ZUNO topic for Backend Developer: Integration Patterns",
+            "description": "Curated ROADCODE topic for Backend Developer: Integration Patterns",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -3079,7 +3079,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Backend Developer",
+                "title": "ROADCODE Study Guide — Backend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Backend Developer curriculum guide and milestones."
@@ -3088,7 +3088,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "CI / CD",
-            "description": "Curated ZUNO topic for Backend Developer: CI / CD",
+            "description": "Curated ROADCODE topic for Backend Developer: CI / CD",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -3103,7 +3103,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Backend Developer",
+                "title": "ROADCODE Study Guide — Backend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Backend Developer curriculum guide and milestones."
@@ -3112,7 +3112,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "More about Databases",
-            "description": "Curated ZUNO topic for Backend Developer: More about Databases",
+            "description": "Curated ROADCODE topic for Backend Developer: More about Databases",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 210,
@@ -3131,7 +3131,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Backend Developer",
+                "title": "ROADCODE Study Guide — Backend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Backend Developer curriculum guide and milestones."
@@ -3140,7 +3140,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Testing",
-            "description": "Curated ZUNO topic for Backend Developer: Testing",
+            "description": "Curated ROADCODE topic for Backend Developer: Testing",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -3151,7 +3151,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Backend Developer",
+                "title": "ROADCODE Study Guide — Backend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Backend Developer curriculum guide and milestones."
@@ -3160,7 +3160,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Message Brokers",
-            "description": "Curated ZUNO topic for Backend Developer: Message Brokers",
+            "description": "Curated ROADCODE topic for Backend Developer: Message Brokers",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -3177,7 +3177,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Backend Developer",
+                "title": "ROADCODE Study Guide — Backend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Backend Developer curriculum guide and milestones."
@@ -3186,7 +3186,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Architectural Patterns",
-            "description": "Curated ZUNO topic for Backend Developer: Architectural Patterns",
+            "description": "Curated ROADCODE topic for Backend Developer: Architectural Patterns",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -3203,7 +3203,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Backend Developer",
+                "title": "ROADCODE Study Guide — Backend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Backend Developer curriculum guide and milestones."
@@ -3215,11 +3215,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 4",
         "title": "Search Engines → Building For Scale",
-        "description": "Topics 19–23 from the curated ZUNO Backend Developer curriculum.",
+        "description": "Topics 19–23 from the curated ROADCODE Backend Developer curriculum.",
         "topics": [
           {
             "title": "Search Engines",
-            "description": "Curated ZUNO topic for Backend Developer: Search Engines",
+            "description": "Curated ROADCODE topic for Backend Developer: Search Engines",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -3236,7 +3236,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Backend Developer",
+                "title": "ROADCODE Study Guide — Backend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Backend Developer curriculum guide and milestones."
@@ -3245,7 +3245,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Real-Time Data",
-            "description": "Curated ZUNO topic for Backend Developer: Real-Time Data",
+            "description": "Curated ROADCODE topic for Backend Developer: Real-Time Data",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -3259,7 +3259,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Backend Developer",
+                "title": "ROADCODE Study Guide — Backend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Backend Developer curriculum guide and milestones."
@@ -3268,7 +3268,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Scaling Databases",
-            "description": "Curated ZUNO topic for Backend Developer: Scaling Databases",
+            "description": "Curated ROADCODE topic for Backend Developer: Scaling Databases",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -3282,7 +3282,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Backend Developer",
+                "title": "ROADCODE Study Guide — Backend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Backend Developer curriculum guide and milestones."
@@ -3291,7 +3291,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "NoSQL Databases",
-            "description": "Curated ZUNO topic for Backend Developer: NoSQL Databases",
+            "description": "Curated ROADCODE topic for Backend Developer: NoSQL Databases",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 180,
@@ -3309,7 +3309,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Backend Developer",
+                "title": "ROADCODE Study Guide — Backend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Backend Developer curriculum guide and milestones."
@@ -3318,7 +3318,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Building For Scale",
-            "description": "Curated ZUNO topic for Backend Developer: Building For Scale",
+            "description": "Curated ROADCODE topic for Backend Developer: Building For Scale",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 240,
@@ -3338,7 +3338,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Backend Developer",
+                "title": "ROADCODE Study Guide — Backend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Backend Developer curriculum guide and milestones."
@@ -3355,11 +3355,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 1",
         "title": "Internet → CSS Frameworks",
-        "description": "Topics 1–8 from the curated ZUNO Frontend Developer curriculum.",
+        "description": "Topics 1–8 from the curated ROADCODE Frontend Developer curriculum.",
         "topics": [
           {
             "title": "Internet",
-            "description": "Curated ZUNO topic for Frontend Developer: Internet",
+            "description": "Curated ROADCODE topic for Frontend Developer: Internet",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -3375,7 +3375,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3384,7 +3384,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "HTML",
-            "description": "Curated ZUNO topic for Frontend Developer: HTML",
+            "description": "Curated ROADCODE topic for Frontend Developer: HTML",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -3395,7 +3395,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3404,7 +3404,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "CSS",
-            "description": "Curated ZUNO topic for Frontend Developer: CSS",
+            "description": "Curated ROADCODE topic for Frontend Developer: CSS",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -3415,7 +3415,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3424,7 +3424,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "JavaScript",
-            "description": "Curated ZUNO topic for Frontend Developer: JavaScript",
+            "description": "Curated ROADCODE topic for Frontend Developer: JavaScript",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -3435,7 +3435,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3444,7 +3444,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Version Control",
-            "description": "Curated ZUNO topic for Frontend Developer: Version Control",
+            "description": "Curated ROADCODE topic for Frontend Developer: Version Control",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -3457,7 +3457,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3466,7 +3466,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "VCS Hosting",
-            "description": "Curated ZUNO topic for Frontend Developer: VCS Hosting",
+            "description": "Curated ROADCODE topic for Frontend Developer: VCS Hosting",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -3479,7 +3479,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3488,7 +3488,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Package Managers",
-            "description": "Curated ZUNO topic for Frontend Developer: Package Managers",
+            "description": "Curated ROADCODE topic for Frontend Developer: Package Managers",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 180,
@@ -3506,7 +3506,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3515,7 +3515,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "CSS Frameworks",
-            "description": "Curated ZUNO topic for Frontend Developer: CSS Frameworks",
+            "description": "Curated ROADCODE topic for Frontend Developer: CSS Frameworks",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -3528,7 +3528,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3540,11 +3540,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 2",
         "title": "Learn a Framework → Implementing AI",
-        "description": "Topics 9–16 from the curated ZUNO Frontend Developer curriculum.",
+        "description": "Topics 9–16 from the curated ROADCODE Frontend Developer curriculum.",
         "topics": [
           {
             "title": "Learn a Framework",
-            "description": "Curated ZUNO topic for Frontend Developer: Learn a Framework",
+            "description": "Curated ROADCODE topic for Frontend Developer: Learn a Framework",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -3558,7 +3558,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3567,7 +3567,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Learn the Basics",
-            "description": "Curated ZUNO topic for Frontend Developer: Learn the Basics",
+            "description": "Curated ROADCODE topic for Frontend Developer: Learn the Basics",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -3583,7 +3583,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3592,7 +3592,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "AI Assisted Coding",
-            "description": "Curated ZUNO topic for Frontend Developer: AI Assisted Coding",
+            "description": "Curated ROADCODE topic for Frontend Developer: AI Assisted Coding",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -3606,7 +3606,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3615,7 +3615,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Prompting Techniques",
-            "description": "Curated ZUNO topic for Frontend Developer: Prompting Techniques",
+            "description": "Curated ROADCODE topic for Frontend Developer: Prompting Techniques",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -3626,7 +3626,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3635,7 +3635,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Agents",
-            "description": "Curated ZUNO topic for Frontend Developer: Agents",
+            "description": "Curated ROADCODE topic for Frontend Developer: Agents",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -3646,7 +3646,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3655,7 +3655,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "MCP",
-            "description": "Curated ZUNO topic for Frontend Developer: MCP",
+            "description": "Curated ROADCODE topic for Frontend Developer: MCP",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -3666,7 +3666,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3675,7 +3675,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Skills",
-            "description": "Curated ZUNO topic for Frontend Developer: Skills",
+            "description": "Curated ROADCODE topic for Frontend Developer: Skills",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -3686,7 +3686,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3695,7 +3695,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Implementing AI",
-            "description": "Curated ZUNO topic for Frontend Developer: Implementing AI",
+            "description": "Curated ROADCODE topic for Frontend Developer: Implementing AI",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -3706,7 +3706,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3718,11 +3718,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 3",
         "title": "Auth Strategies → Vue.js",
-        "description": "Topics 17–24 from the curated ZUNO Frontend Developer curriculum.",
+        "description": "Topics 17–24 from the curated ROADCODE Frontend Developer curriculum.",
         "topics": [
           {
             "title": "Auth Strategies",
-            "description": "Curated ZUNO topic for Frontend Developer: Auth Strategies",
+            "description": "Curated ROADCODE topic for Frontend Developer: Auth Strategies",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -3737,7 +3737,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3746,7 +3746,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Module Bundlers",
-            "description": "Curated ZUNO topic for Frontend Developer: Module Bundlers",
+            "description": "Curated ROADCODE topic for Frontend Developer: Module Bundlers",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 180,
@@ -3764,7 +3764,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3773,7 +3773,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Linters & Formatters",
-            "description": "Curated ZUNO topic for Frontend Developer: Linters & Formatters",
+            "description": "Curated ROADCODE topic for Frontend Developer: Linters & Formatters",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -3790,7 +3790,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3799,7 +3799,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Testing",
-            "description": "Curated ZUNO topic for Frontend Developer: Testing",
+            "description": "Curated ROADCODE topic for Frontend Developer: Testing",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -3815,7 +3815,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3824,7 +3824,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Web APIs",
-            "description": "Curated ZUNO topic for Frontend Developer: Web APIs",
+            "description": "Curated ROADCODE topic for Frontend Developer: Web APIs",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -3835,7 +3835,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3844,7 +3844,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Web Security",
-            "description": "Curated ZUNO topic for Frontend Developer: Web Security",
+            "description": "Curated ROADCODE topic for Frontend Developer: Web Security",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -3860,7 +3860,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3869,7 +3869,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "React",
-            "description": "Curated ZUNO topic for Frontend Developer: React",
+            "description": "Curated ROADCODE topic for Frontend Developer: React",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -3884,7 +3884,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3893,7 +3893,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Vue.js",
-            "description": "Curated ZUNO topic for Frontend Developer: Vue.js",
+            "description": "Curated ROADCODE topic for Frontend Developer: Vue.js",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -3907,7 +3907,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3919,11 +3919,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 4",
         "title": "SSR → Web Components",
-        "description": "Topics 25–32 from the curated ZUNO Frontend Developer curriculum.",
+        "description": "Topics 25–32 from the curated ROADCODE Frontend Developer curriculum.",
         "topics": [
           {
             "title": "SSR",
-            "description": "Curated ZUNO topic for Frontend Developer: SSR",
+            "description": "Curated ROADCODE topic for Frontend Developer: SSR",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -3934,7 +3934,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3943,7 +3943,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "SvelteKit",
-            "description": "Curated ZUNO topic for Frontend Developer: SvelteKit",
+            "description": "Curated ROADCODE topic for Frontend Developer: SvelteKit",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -3956,7 +3956,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3965,7 +3965,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Deployment",
-            "description": "Curated ZUNO topic for Frontend Developer: Deployment",
+            "description": "Curated ROADCODE topic for Frontend Developer: Deployment",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 180,
@@ -3983,7 +3983,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -3992,7 +3992,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Type Checkers",
-            "description": "Curated ZUNO topic for Frontend Developer: Type Checkers",
+            "description": "Curated ROADCODE topic for Frontend Developer: Type Checkers",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -4007,7 +4007,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -4016,7 +4016,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "SSG",
-            "description": "Curated ZUNO topic for Frontend Developer: SSG",
+            "description": "Curated ROADCODE topic for Frontend Developer: SSG",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -4031,7 +4031,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -4040,7 +4040,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Design Systems",
-            "description": "Curated ZUNO topic for Frontend Developer: Design Systems",
+            "description": "Curated ROADCODE topic for Frontend Developer: Design Systems",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -4051,7 +4051,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -4060,7 +4060,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Performance",
-            "description": "Curated ZUNO topic for Frontend Developer: Performance",
+            "description": "Curated ROADCODE topic for Frontend Developer: Performance",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -4071,7 +4071,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -4080,7 +4080,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Web Components",
-            "description": "Curated ZUNO topic for Frontend Developer: Web Components",
+            "description": "Curated ROADCODE topic for Frontend Developer: Web Components",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 180,
@@ -4098,7 +4098,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -4110,11 +4110,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 5",
         "title": "GraphQL → Mobile Apps",
-        "description": "Topics 33–37 from the curated ZUNO Frontend Developer curriculum.",
+        "description": "Topics 33–37 from the curated ROADCODE Frontend Developer curriculum.",
         "topics": [
           {
             "title": "GraphQL",
-            "description": "Curated ZUNO topic for Frontend Developer: GraphQL",
+            "description": "Curated ROADCODE topic for Frontend Developer: GraphQL",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -4130,7 +4130,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -4139,7 +4139,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Accessibility",
-            "description": "Curated ZUNO topic for Frontend Developer: Accessibility",
+            "description": "Curated ROADCODE topic for Frontend Developer: Accessibility",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -4153,7 +4153,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -4162,7 +4162,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "PWAs",
-            "description": "Curated ZUNO topic for Frontend Developer: PWAs",
+            "description": "Curated ROADCODE topic for Frontend Developer: PWAs",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -4173,7 +4173,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -4182,7 +4182,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Desktop Apps",
-            "description": "Curated ZUNO topic for Frontend Developer: Desktop Apps",
+            "description": "Curated ROADCODE topic for Frontend Developer: Desktop Apps",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -4195,7 +4195,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -4204,7 +4204,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Mobile Apps",
-            "description": "Curated ZUNO topic for Frontend Developer: Mobile Apps",
+            "description": "Curated ROADCODE topic for Frontend Developer: Mobile Apps",
             "difficulty": "BEGINNER",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -4219,7 +4219,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Frontend Developer",
+                "title": "ROADCODE Study Guide — Frontend Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Frontend Developer curriculum guide and milestones."
@@ -4236,11 +4236,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 1",
         "title": "HTML → React",
-        "description": "Topics 1–5 from the curated ZUNO Full Stack Developer curriculum.",
+        "description": "Topics 1–5 from the curated ROADCODE Full Stack Developer curriculum.",
         "topics": [
           {
             "title": "HTML",
-            "description": "Curated ZUNO topic for Full Stack Developer: HTML",
+            "description": "Curated ROADCODE topic for Full Stack Developer: HTML",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -4251,7 +4251,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Full Stack Developer",
+                "title": "ROADCODE Study Guide — Full Stack Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Full Stack Developer curriculum guide and milestones."
@@ -4260,7 +4260,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "CSS",
-            "description": "Curated ZUNO topic for Full Stack Developer: CSS",
+            "description": "Curated ROADCODE topic for Full Stack Developer: CSS",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -4273,7 +4273,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Full Stack Developer",
+                "title": "ROADCODE Study Guide — Full Stack Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Full Stack Developer curriculum guide and milestones."
@@ -4282,7 +4282,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "JavaScript",
-            "description": "Curated ZUNO topic for Full Stack Developer: JavaScript",
+            "description": "Curated ROADCODE topic for Full Stack Developer: JavaScript",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -4295,7 +4295,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Full Stack Developer",
+                "title": "ROADCODE Study Guide — Full Stack Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Full Stack Developer curriculum guide and milestones."
@@ -4304,7 +4304,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "npm",
-            "description": "Curated ZUNO topic for Full Stack Developer: npm",
+            "description": "Curated ROADCODE topic for Full Stack Developer: npm",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -4315,7 +4315,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Full Stack Developer",
+                "title": "ROADCODE Study Guide — Full Stack Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Full Stack Developer curriculum guide and milestones."
@@ -4324,7 +4324,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "React",
-            "description": "Curated ZUNO topic for Full Stack Developer: React",
+            "description": "Curated ROADCODE topic for Full Stack Developer: React",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -4335,7 +4335,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Full Stack Developer",
+                "title": "ROADCODE Study Guide — Full Stack Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Full Stack Developer curriculum guide and milestones."
@@ -4347,11 +4347,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 2",
         "title": "Tailwind CSS → PostgreSQL",
-        "description": "Topics 6–10 from the curated ZUNO Full Stack Developer curriculum.",
+        "description": "Topics 6–10 from the curated ROADCODE Full Stack Developer curriculum.",
         "topics": [
           {
             "title": "Tailwind CSS",
-            "description": "Curated ZUNO topic for Full Stack Developer: Tailwind CSS",
+            "description": "Curated ROADCODE topic for Full Stack Developer: Tailwind CSS",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -4365,7 +4365,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Full Stack Developer",
+                "title": "ROADCODE Study Guide — Full Stack Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Full Stack Developer curriculum guide and milestones."
@@ -4374,7 +4374,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "GitHub",
-            "description": "Curated ZUNO topic for Full Stack Developer: GitHub",
+            "description": "Curated ROADCODE topic for Full Stack Developer: GitHub",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -4387,7 +4387,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Full Stack Developer",
+                "title": "ROADCODE Study Guide — Full Stack Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Full Stack Developer curriculum guide and milestones."
@@ -4396,7 +4396,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Git",
-            "description": "Curated ZUNO topic for Full Stack Developer: Git",
+            "description": "Curated ROADCODE topic for Full Stack Developer: Git",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -4407,7 +4407,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Full Stack Developer",
+                "title": "ROADCODE Study Guide — Full Stack Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Full Stack Developer curriculum guide and milestones."
@@ -4416,7 +4416,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Node.js",
-            "description": "Curated ZUNO topic for Full Stack Developer: Node.js",
+            "description": "Curated ROADCODE topic for Full Stack Developer: Node.js",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -4429,7 +4429,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Full Stack Developer",
+                "title": "ROADCODE Study Guide — Full Stack Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Full Stack Developer curriculum guide and milestones."
@@ -4438,7 +4438,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "PostgreSQL",
-            "description": "Curated ZUNO topic for Full Stack Developer: PostgreSQL",
+            "description": "Curated ROADCODE topic for Full Stack Developer: PostgreSQL",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -4449,7 +4449,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Full Stack Developer",
+                "title": "ROADCODE Study Guide — Full Stack Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Full Stack Developer curriculum guide and milestones."
@@ -4461,11 +4461,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 3",
         "title": "Redis → Basic AWS Services",
-        "description": "Topics 11–15 from the curated ZUNO Full Stack Developer curriculum.",
+        "description": "Topics 11–15 from the curated ROADCODE Full Stack Developer curriculum.",
         "topics": [
           {
             "title": "Redis",
-            "description": "Curated ZUNO topic for Full Stack Developer: Redis",
+            "description": "Curated ROADCODE topic for Full Stack Developer: Redis",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -4478,7 +4478,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Full Stack Developer",
+                "title": "ROADCODE Study Guide — Full Stack Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Full Stack Developer curriculum guide and milestones."
@@ -4487,7 +4487,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "JWT Auth",
-            "description": "Curated ZUNO topic for Full Stack Developer: JWT Auth",
+            "description": "Curated ROADCODE topic for Full Stack Developer: JWT Auth",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -4498,7 +4498,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Full Stack Developer",
+                "title": "ROADCODE Study Guide — Full Stack Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Full Stack Developer curriculum guide and milestones."
@@ -4507,7 +4507,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "RESTful APIs",
-            "description": "Curated ZUNO topic for Full Stack Developer: RESTful APIs",
+            "description": "Curated ROADCODE topic for Full Stack Developer: RESTful APIs",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -4520,7 +4520,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Full Stack Developer",
+                "title": "ROADCODE Study Guide — Full Stack Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Full Stack Developer curriculum guide and milestones."
@@ -4529,7 +4529,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Linux Basics",
-            "description": "Curated ZUNO topic for Full Stack Developer: Linux Basics",
+            "description": "Curated ROADCODE topic for Full Stack Developer: Linux Basics",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -4540,7 +4540,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Full Stack Developer",
+                "title": "ROADCODE Study Guide — Full Stack Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Full Stack Developer curriculum guide and milestones."
@@ -4549,7 +4549,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Basic AWS Services",
-            "description": "Curated ZUNO topic for Full Stack Developer: Basic AWS Services",
+            "description": "Curated ROADCODE topic for Full Stack Developer: Basic AWS Services",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -4566,7 +4566,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Full Stack Developer",
+                "title": "ROADCODE Study Guide — Full Stack Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Full Stack Developer curriculum guide and milestones."
@@ -4578,11 +4578,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 4",
         "title": "Monit → Terraform",
-        "description": "Topics 16–19 from the curated ZUNO Full Stack Developer curriculum.",
+        "description": "Topics 16–19 from the curated ROADCODE Full Stack Developer curriculum.",
         "topics": [
           {
             "title": "Monit",
-            "description": "Curated ZUNO topic for Full Stack Developer: Monit",
+            "description": "Curated ROADCODE topic for Full Stack Developer: Monit",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -4593,7 +4593,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Full Stack Developer",
+                "title": "ROADCODE Study Guide — Full Stack Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Full Stack Developer curriculum guide and milestones."
@@ -4602,7 +4602,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Ansible",
-            "description": "Curated ZUNO topic for Full Stack Developer: Ansible",
+            "description": "Curated ROADCODE topic for Full Stack Developer: Ansible",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -4616,7 +4616,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Full Stack Developer",
+                "title": "ROADCODE Study Guide — Full Stack Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Full Stack Developer curriculum guide and milestones."
@@ -4625,7 +4625,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "GitHub Actions",
-            "description": "Curated ZUNO topic for Full Stack Developer: GitHub Actions",
+            "description": "Curated ROADCODE topic for Full Stack Developer: GitHub Actions",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -4639,7 +4639,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Full Stack Developer",
+                "title": "ROADCODE Study Guide — Full Stack Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Full Stack Developer curriculum guide and milestones."
@@ -4648,7 +4648,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Terraform",
-            "description": "Curated ZUNO topic for Full Stack Developer: Terraform",
+            "description": "Curated ROADCODE topic for Full Stack Developer: Terraform",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -4661,7 +4661,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Full Stack Developer",
+                "title": "ROADCODE Study Guide — Full Stack Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Full Stack Developer curriculum guide and milestones."
@@ -4678,11 +4678,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 1",
         "title": "Learn a Programming Language → Containers",
-        "description": "Topics 1–6 from the curated ZUNO DevOps Roadmap curriculum.",
+        "description": "Topics 1–6 from the curated ROADCODE DevOps Roadmap curriculum.",
         "topics": [
           {
             "title": "Learn a Programming Language",
-            "description": "Curated ZUNO topic for DevOps Roadmap: Learn a Programming Language",
+            "description": "Curated ROADCODE topic for DevOps Roadmap: Learn a Programming Language",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -4697,7 +4697,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — DevOps Roadmap",
+                "title": "ROADCODE Study Guide — DevOps Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive DevOps Roadmap curriculum guide and milestones."
@@ -4706,7 +4706,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Operating System",
-            "description": "Curated ZUNO topic for DevOps Roadmap: Operating System",
+            "description": "Curated ROADCODE topic for DevOps Roadmap: Operating System",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -4721,7 +4721,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — DevOps Roadmap",
+                "title": "ROADCODE Study Guide — DevOps Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive DevOps Roadmap curriculum guide and milestones."
@@ -4730,7 +4730,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Terminal Knowledge",
-            "description": "Curated ZUNO topic for DevOps Roadmap: Terminal Knowledge",
+            "description": "Curated ROADCODE topic for DevOps Roadmap: Terminal Knowledge",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 180,
@@ -4748,7 +4748,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — DevOps Roadmap",
+                "title": "ROADCODE Study Guide — DevOps Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive DevOps Roadmap curriculum guide and milestones."
@@ -4757,7 +4757,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Version Control Systems",
-            "description": "Curated ZUNO topic for DevOps Roadmap: Version Control Systems",
+            "description": "Curated ROADCODE topic for DevOps Roadmap: Version Control Systems",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -4774,7 +4774,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — DevOps Roadmap",
+                "title": "ROADCODE Study Guide — DevOps Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive DevOps Roadmap curriculum guide and milestones."
@@ -4783,7 +4783,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "VCS Hosting",
-            "description": "Curated ZUNO topic for DevOps Roadmap: VCS Hosting",
+            "description": "Curated ROADCODE topic for DevOps Roadmap: VCS Hosting",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -4805,7 +4805,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — DevOps Roadmap",
+                "title": "ROADCODE Study Guide — DevOps Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive DevOps Roadmap curriculum guide and milestones."
@@ -4814,7 +4814,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Containers",
-            "description": "Curated ZUNO topic for DevOps Roadmap: Containers",
+            "description": "Curated ROADCODE topic for DevOps Roadmap: Containers",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -4828,7 +4828,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — DevOps Roadmap",
+                "title": "ROADCODE Study Guide — DevOps Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive DevOps Roadmap curriculum guide and milestones."
@@ -4840,11 +4840,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 2",
         "title": "What is and how to setup X ? → Provisioning",
-        "description": "Topics 7–12 from the curated ZUNO DevOps Roadmap curriculum.",
+        "description": "Topics 7–12 from the curated ROADCODE DevOps Roadmap curriculum.",
         "topics": [
           {
             "title": "What is and how to setup X ?",
-            "description": "Curated ZUNO topic for DevOps Roadmap: What is and how to setup X ?",
+            "description": "Curated ROADCODE topic for DevOps Roadmap: What is and how to setup X ?",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -4866,7 +4866,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — DevOps Roadmap",
+                "title": "ROADCODE Study Guide — DevOps Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive DevOps Roadmap curriculum guide and milestones."
@@ -4875,7 +4875,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Networking & Protocols",
-            "description": "Curated ZUNO topic for DevOps Roadmap: Networking & Protocols",
+            "description": "Curated ROADCODE topic for DevOps Roadmap: Networking & Protocols",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -4886,7 +4886,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — DevOps Roadmap",
+                "title": "ROADCODE Study Guide — DevOps Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive DevOps Roadmap curriculum guide and milestones."
@@ -4895,7 +4895,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Cloud Providers",
-            "description": "Curated ZUNO topic for DevOps Roadmap: Cloud Providers",
+            "description": "Curated ROADCODE topic for DevOps Roadmap: Cloud Providers",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -4917,7 +4917,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — DevOps Roadmap",
+                "title": "ROADCODE Study Guide — DevOps Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive DevOps Roadmap curriculum guide and milestones."
@@ -4926,7 +4926,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Serverless",
-            "description": "Curated ZUNO topic for DevOps Roadmap: Serverless",
+            "description": "Curated ROADCODE topic for DevOps Roadmap: Serverless",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -4943,7 +4943,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — DevOps Roadmap",
+                "title": "ROADCODE Study Guide — DevOps Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive DevOps Roadmap curriculum guide and milestones."
@@ -4952,7 +4952,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Configuration Management",
-            "description": "Curated ZUNO topic for DevOps Roadmap: Configuration Management",
+            "description": "Curated ROADCODE topic for DevOps Roadmap: Configuration Management",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -4969,7 +4969,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — DevOps Roadmap",
+                "title": "ROADCODE Study Guide — DevOps Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive DevOps Roadmap curriculum guide and milestones."
@@ -4978,7 +4978,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Provisioning",
-            "description": "Curated ZUNO topic for DevOps Roadmap: Provisioning",
+            "description": "Curated ROADCODE topic for DevOps Roadmap: Provisioning",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -4995,7 +4995,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — DevOps Roadmap",
+                "title": "ROADCODE Study Guide — DevOps Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive DevOps Roadmap curriculum guide and milestones."
@@ -5007,11 +5007,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 3",
         "title": "CI / CD Tools → Observability",
-        "description": "Topics 13–18 from the curated ZUNO DevOps Roadmap curriculum.",
+        "description": "Topics 13–18 from the curated ROADCODE DevOps Roadmap curriculum.",
         "topics": [
           {
             "title": "CI / CD Tools",
-            "description": "Curated ZUNO topic for DevOps Roadmap: CI / CD Tools",
+            "description": "Curated ROADCODE topic for DevOps Roadmap: CI / CD Tools",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -5026,7 +5026,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — DevOps Roadmap",
+                "title": "ROADCODE Study Guide — DevOps Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive DevOps Roadmap curriculum guide and milestones."
@@ -5035,7 +5035,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Logs Management",
-            "description": "Curated ZUNO topic for DevOps Roadmap: Logs Management",
+            "description": "Curated ROADCODE topic for DevOps Roadmap: Logs Management",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -5057,7 +5057,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — DevOps Roadmap",
+                "title": "ROADCODE Study Guide — DevOps Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive DevOps Roadmap curriculum guide and milestones."
@@ -5066,7 +5066,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Infrastructure Monitoring",
-            "description": "Curated ZUNO topic for DevOps Roadmap: Infrastructure Monitoring",
+            "description": "Curated ROADCODE topic for DevOps Roadmap: Infrastructure Monitoring",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -5082,7 +5082,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — DevOps Roadmap",
+                "title": "ROADCODE Study Guide — DevOps Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive DevOps Roadmap curriculum guide and milestones."
@@ -5091,7 +5091,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Secret Management",
-            "description": "Curated ZUNO topic for DevOps Roadmap: Secret Management",
+            "description": "Curated ROADCODE topic for DevOps Roadmap: Secret Management",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -5106,7 +5106,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — DevOps Roadmap",
+                "title": "ROADCODE Study Guide — DevOps Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive DevOps Roadmap curriculum guide and milestones."
@@ -5115,7 +5115,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Container Orchestration",
-            "description": "Curated ZUNO topic for DevOps Roadmap: Container Orchestration",
+            "description": "Curated ROADCODE topic for DevOps Roadmap: Container Orchestration",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -5132,7 +5132,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — DevOps Roadmap",
+                "title": "ROADCODE Study Guide — DevOps Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive DevOps Roadmap curriculum guide and milestones."
@@ -5141,7 +5141,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Observability",
-            "description": "Curated ZUNO topic for DevOps Roadmap: Observability",
+            "description": "Curated ROADCODE topic for DevOps Roadmap: Observability",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -5158,7 +5158,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — DevOps Roadmap",
+                "title": "ROADCODE Study Guide — DevOps Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive DevOps Roadmap curriculum guide and milestones."
@@ -5170,11 +5170,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 4",
         "title": "Artifact Management → Cloud Design Patterns",
-        "description": "Topics 19–22 from the curated ZUNO DevOps Roadmap curriculum.",
+        "description": "Topics 19–22 from the curated ROADCODE DevOps Roadmap curriculum.",
         "topics": [
           {
             "title": "Artifact Management",
-            "description": "Curated ZUNO topic for DevOps Roadmap: Artifact Management",
+            "description": "Curated ROADCODE topic for DevOps Roadmap: Artifact Management",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -5191,7 +5191,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — DevOps Roadmap",
+                "title": "ROADCODE Study Guide — DevOps Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive DevOps Roadmap curriculum guide and milestones."
@@ -5200,7 +5200,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "GitOps",
-            "description": "Curated ZUNO topic for DevOps Roadmap: GitOps",
+            "description": "Curated ROADCODE topic for DevOps Roadmap: GitOps",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -5217,7 +5217,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — DevOps Roadmap",
+                "title": "ROADCODE Study Guide — DevOps Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive DevOps Roadmap curriculum guide and milestones."
@@ -5226,7 +5226,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Service Mesh",
-            "description": "Curated ZUNO topic for DevOps Roadmap: Service Mesh",
+            "description": "Curated ROADCODE topic for DevOps Roadmap: Service Mesh",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -5239,7 +5239,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — DevOps Roadmap",
+                "title": "ROADCODE Study Guide — DevOps Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive DevOps Roadmap curriculum guide and milestones."
@@ -5248,7 +5248,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Cloud Design Patterns",
-            "description": "Curated ZUNO topic for DevOps Roadmap: Cloud Design Patterns",
+            "description": "Curated ROADCODE topic for DevOps Roadmap: Cloud Design Patterns",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 180,
@@ -5266,7 +5266,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — DevOps Roadmap",
+                "title": "ROADCODE Study Guide — DevOps Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive DevOps Roadmap curriculum guide and milestones."
@@ -5283,11 +5283,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 1",
         "title": "Fundamental IT Skills → Programming Skills",
-        "description": "Topics 1–6 from the curated ZUNO Cyber Security Expert curriculum.",
+        "description": "Topics 1–6 from the curated ROADCODE Cyber Security Expert curriculum.",
         "topics": [
           {
             "title": "Fundamental IT Skills",
-            "description": "Curated ZUNO topic for Cyber Security Expert: Fundamental IT Skills",
+            "description": "Curated ROADCODE topic for Cyber Security Expert: Fundamental IT Skills",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -5309,7 +5309,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Cyber Security Expert",
+                "title": "ROADCODE Study Guide — Cyber Security Expert",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Cyber Security Expert curriculum guide and milestones."
@@ -5318,7 +5318,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Operating Systems",
-            "description": "Curated ZUNO topic for Cyber Security Expert: Operating Systems",
+            "description": "Curated ROADCODE topic for Cyber Security Expert: Operating Systems",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -5340,7 +5340,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Cyber Security Expert",
+                "title": "ROADCODE Study Guide — Cyber Security Expert",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Cyber Security Expert curriculum guide and milestones."
@@ -5349,7 +5349,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Networking Knowledge",
-            "description": "Curated ZUNO topic for Cyber Security Expert: Networking Knowledge",
+            "description": "Curated ROADCODE topic for Cyber Security Expert: Networking Knowledge",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -5371,7 +5371,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Cyber Security Expert",
+                "title": "ROADCODE Study Guide — Cyber Security Expert",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Cyber Security Expert curriculum guide and milestones."
@@ -5380,7 +5380,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Security Skills and Knowledge",
-            "description": "Curated ZUNO topic for Cyber Security Expert: Security Skills and Knowledge",
+            "description": "Curated ROADCODE topic for Cyber Security Expert: Security Skills and Knowledge",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -5402,7 +5402,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Cyber Security Expert",
+                "title": "ROADCODE Study Guide — Cyber Security Expert",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Cyber Security Expert curriculum guide and milestones."
@@ -5411,7 +5411,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Cloud Skills and Knowledge",
-            "description": "Curated ZUNO topic for Cyber Security Expert: Cloud Skills and Knowledge",
+            "description": "Curated ROADCODE topic for Cyber Security Expert: Cloud Skills and Knowledge",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -5433,7 +5433,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Cyber Security Expert",
+                "title": "ROADCODE Study Guide — Cyber Security Expert",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Cyber Security Expert curriculum guide and milestones."
@@ -5442,7 +5442,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Programming Skills",
-            "description": "Curated ZUNO topic for Cyber Security Expert: Programming Skills",
+            "description": "Curated ROADCODE topic for Cyber Security Expert: Programming Skills",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 210,
@@ -5461,7 +5461,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Cyber Security Expert",
+                "title": "ROADCODE Study Guide — Cyber Security Expert",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Cyber Security Expert curriculum guide and milestones."
@@ -5478,11 +5478,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 1",
         "title": "Introduction → Object Oriented Programming",
-        "description": "Topics 1–8 from the curated ZUNO Machine Learning curriculum.",
+        "description": "Topics 1–8 from the curated ROADCODE Machine Learning curriculum.",
         "topics": [
           {
             "title": "Introduction",
-            "description": "Curated ZUNO topic for Machine Learning: Introduction",
+            "description": "Curated ROADCODE topic for Machine Learning: Introduction",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -5497,7 +5497,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -5506,7 +5506,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Calculus",
-            "description": "Curated ZUNO topic for Machine Learning: Calculus",
+            "description": "Curated ROADCODE topic for Machine Learning: Calculus",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -5521,7 +5521,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -5530,7 +5530,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Linear Algebra",
-            "description": "Curated ZUNO topic for Machine Learning: Linear Algebra",
+            "description": "Curated ROADCODE topic for Machine Learning: Linear Algebra",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -5544,7 +5544,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -5553,7 +5553,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Discrete Mathematics",
-            "description": "Curated ZUNO topic for Machine Learning: Discrete Mathematics",
+            "description": "Curated ROADCODE topic for Machine Learning: Discrete Mathematics",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -5564,7 +5564,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -5573,7 +5573,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Python",
-            "description": "Curated ZUNO topic for Machine Learning: Python",
+            "description": "Curated ROADCODE topic for Machine Learning: Python",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -5590,7 +5590,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -5599,7 +5599,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Probability",
-            "description": "Curated ZUNO topic for Machine Learning: Probability",
+            "description": "Curated ROADCODE topic for Machine Learning: Probability",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -5613,7 +5613,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -5622,7 +5622,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Statistics",
-            "description": "Curated ZUNO topic for Machine Learning: Statistics",
+            "description": "Curated ROADCODE topic for Machine Learning: Statistics",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -5638,7 +5638,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -5647,7 +5647,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Object Oriented Programming",
-            "description": "Curated ZUNO topic for Machine Learning: Object Oriented Programming",
+            "description": "Curated ROADCODE topic for Machine Learning: Object Oriented Programming",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -5661,7 +5661,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -5673,11 +5673,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 2",
         "title": "Basic Syntax → Scikit-learn",
-        "description": "Topics 9–16 from the curated ZUNO Machine Learning curriculum.",
+        "description": "Topics 9–16 from the curated ROADCODE Machine Learning curriculum.",
         "topics": [
           {
             "title": "Basic Syntax",
-            "description": "Curated ZUNO topic for Machine Learning: Basic Syntax",
+            "description": "Curated ROADCODE topic for Machine Learning: Basic Syntax",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -5692,7 +5692,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -5701,7 +5701,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Essential libraries",
-            "description": "Curated ZUNO topic for Machine Learning: Essential libraries",
+            "description": "Curated ROADCODE topic for Machine Learning: Essential libraries",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -5715,7 +5715,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -5724,7 +5724,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Data Sources",
-            "description": "Curated ZUNO topic for Machine Learning: Data Sources",
+            "description": "Curated ROADCODE topic for Machine Learning: Data Sources",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -5741,7 +5741,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -5750,7 +5750,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Data Formats",
-            "description": "Curated ZUNO topic for Machine Learning: Data Formats",
+            "description": "Curated ROADCODE topic for Machine Learning: Data Formats",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 180,
@@ -5768,7 +5768,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -5777,7 +5777,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Preprocessing Techniques",
-            "description": "Curated ZUNO topic for Machine Learning: Preprocessing Techniques",
+            "description": "Curated ROADCODE topic for Machine Learning: Preprocessing Techniques",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 270,
@@ -5798,7 +5798,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -5807,7 +5807,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "What is Machine Learning?",
-            "description": "Curated ZUNO topic for Machine Learning: What is Machine Learning?",
+            "description": "Curated ROADCODE topic for Machine Learning: What is Machine Learning?",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -5818,7 +5818,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -5827,7 +5827,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Types of Machine Learning",
-            "description": "Curated ZUNO topic for Machine Learning: Types of Machine Learning",
+            "description": "Curated ROADCODE topic for Machine Learning: Types of Machine Learning",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -5838,7 +5838,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -5847,7 +5847,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Scikit-learn",
-            "description": "Curated ZUNO topic for Machine Learning: Scikit-learn",
+            "description": "Curated ROADCODE topic for Machine Learning: Scikit-learn",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -5862,7 +5862,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -5874,11 +5874,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 3",
         "title": "What is Supervised Learning? → What is Model Evaluation?",
-        "description": "Topics 17–24 from the curated ZUNO Machine Learning curriculum.",
+        "description": "Topics 17–24 from the curated ROADCODE Machine Learning curriculum.",
         "topics": [
           {
             "title": "What is Supervised Learning?",
-            "description": "Curated ZUNO topic for Machine Learning: What is Supervised Learning?",
+            "description": "Curated ROADCODE topic for Machine Learning: What is Supervised Learning?",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -5894,7 +5894,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -5903,7 +5903,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Classification",
-            "description": "Curated ZUNO topic for Machine Learning: Classification",
+            "description": "Curated ROADCODE topic for Machine Learning: Classification",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -5920,7 +5920,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -5929,7 +5929,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Regression",
-            "description": "Curated ZUNO topic for Machine Learning: Regression",
+            "description": "Curated ROADCODE topic for Machine Learning: Regression",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -5944,7 +5944,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -5953,7 +5953,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "What is Unsupervised Learning?",
-            "description": "Curated ZUNO topic for Machine Learning: What is Unsupervised Learning?",
+            "description": "Curated ROADCODE topic for Machine Learning: What is Unsupervised Learning?",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -5967,7 +5967,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -5976,7 +5976,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Clustering",
-            "description": "Curated ZUNO topic for Machine Learning: Clustering",
+            "description": "Curated ROADCODE topic for Machine Learning: Clustering",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -5993,7 +5993,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -6002,7 +6002,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Dimensionality Reduction",
-            "description": "Curated ZUNO topic for Machine Learning: Dimensionality Reduction",
+            "description": "Curated ROADCODE topic for Machine Learning: Dimensionality Reduction",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -6018,7 +6018,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -6027,7 +6027,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "What is Reinforcement Learning?",
-            "description": "Curated ZUNO topic for Machine Learning: What is Reinforcement Learning?",
+            "description": "Curated ROADCODE topic for Machine Learning: What is Reinforcement Learning?",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -6043,7 +6043,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -6052,7 +6052,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "What is Model Evaluation?",
-            "description": "Curated ZUNO topic for Machine Learning: What is Model Evaluation?",
+            "description": "Curated ROADCODE topic for Machine Learning: What is Model Evaluation?",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -6065,7 +6065,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -6077,11 +6077,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 4",
         "title": "Why is it important? → Recurrent Neural Networks",
-        "description": "Topics 25–32 from the curated ZUNO Machine Learning curriculum.",
+        "description": "Topics 25–32 from the curated ROADCODE Machine Learning curriculum.",
         "topics": [
           {
             "title": "Why is it important?",
-            "description": "Curated ZUNO topic for Machine Learning: Why is it important?",
+            "description": "Curated ROADCODE topic for Machine Learning: Why is it important?",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -6095,7 +6095,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -6104,7 +6104,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Metrics to Evaluate",
-            "description": "Curated ZUNO topic for Machine Learning: Metrics to Evaluate",
+            "description": "Curated ROADCODE topic for Machine Learning: Metrics to Evaluate",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -6115,7 +6115,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -6124,7 +6124,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Validation Techniques",
-            "description": "Curated ZUNO topic for Machine Learning: Validation Techniques",
+            "description": "Curated ROADCODE topic for Machine Learning: Validation Techniques",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -6135,7 +6135,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -6144,7 +6144,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Neural Network (NN) Basics",
-            "description": "Curated ZUNO topic for Machine Learning: Neural Network (NN) Basics",
+            "description": "Curated ROADCODE topic for Machine Learning: Neural Network (NN) Basics",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -6160,7 +6160,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -6169,7 +6169,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Deep Learning Libraries",
-            "description": "Curated ZUNO topic for Machine Learning: Deep Learning Libraries",
+            "description": "Curated ROADCODE topic for Machine Learning: Deep Learning Libraries",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -6185,7 +6185,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -6194,7 +6194,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Deep Learning Architectures",
-            "description": "Curated ZUNO topic for Machine Learning: Deep Learning Architectures",
+            "description": "Curated ROADCODE topic for Machine Learning: Deep Learning Architectures",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -6211,7 +6211,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -6220,7 +6220,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Convolutional Neural Network",
-            "description": "Curated ZUNO topic for Machine Learning: Convolutional Neural Network",
+            "description": "Curated ROADCODE topic for Machine Learning: Convolutional Neural Network",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -6231,7 +6231,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -6240,7 +6240,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Recurrent Neural Networks",
-            "description": "Curated ZUNO topic for Machine Learning: Recurrent Neural Networks",
+            "description": "Curated ROADCODE topic for Machine Learning: Recurrent Neural Networks",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 240,
@@ -6260,7 +6260,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -6272,11 +6272,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 5",
         "title": "Applications of CNNs → Natural Language Processing",
-        "description": "Topics 33–38 from the curated ZUNO Machine Learning curriculum.",
+        "description": "Topics 33–38 from the curated ROADCODE Machine Learning curriculum.",
         "topics": [
           {
             "title": "Applications of CNNs",
-            "description": "Curated ZUNO topic for Machine Learning: Applications of CNNs",
+            "description": "Curated ROADCODE topic for Machine Learning: Applications of CNNs",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -6292,7 +6292,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -6301,7 +6301,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Attention Mechanisms",
-            "description": "Curated ZUNO topic for Machine Learning: Attention Mechanisms",
+            "description": "Curated ROADCODE topic for Machine Learning: Attention Mechanisms",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -6314,7 +6314,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -6323,7 +6323,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Autoencoders",
-            "description": "Curated ZUNO topic for Machine Learning: Autoencoders",
+            "description": "Curated ROADCODE topic for Machine Learning: Autoencoders",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -6334,7 +6334,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -6343,7 +6343,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Generative Adversarial Networks",
-            "description": "Curated ZUNO topic for Machine Learning: Generative Adversarial Networks",
+            "description": "Curated ROADCODE topic for Machine Learning: Generative Adversarial Networks",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -6357,7 +6357,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -6366,7 +6366,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Explainable AI",
-            "description": "Curated ZUNO topic for Machine Learning: Explainable AI",
+            "description": "Curated ROADCODE topic for Machine Learning: Explainable AI",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -6377,7 +6377,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -6386,7 +6386,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Natural Language Processing",
-            "description": "Curated ZUNO topic for Machine Learning: Natural Language Processing",
+            "description": "Curated ROADCODE topic for Machine Learning: Natural Language Processing",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -6403,7 +6403,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Machine Learning",
+                "title": "ROADCODE Study Guide — Machine Learning",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Machine Learning curriculum guide and milestones."
@@ -6420,11 +6420,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 1",
         "title": "Introduction → Hugging Face",
-        "description": "Topics 1–6 from the curated ZUNO AI Engineer curriculum.",
+        "description": "Topics 1–6 from the curated ROADCODE AI Engineer curriculum.",
         "topics": [
           {
             "title": "Introduction",
-            "description": "Curated ZUNO topic for AI Engineer: Introduction",
+            "description": "Curated ROADCODE topic for AI Engineer: Introduction",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -6440,7 +6440,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — AI Engineer",
+                "title": "ROADCODE Study Guide — AI Engineer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive AI Engineer curriculum guide and milestones."
@@ -6449,7 +6449,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "How LLMs Work",
-            "description": "Curated ZUNO topic for AI Engineer: How LLMs Work",
+            "description": "Curated ROADCODE topic for AI Engineer: How LLMs Work",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -6471,7 +6471,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — AI Engineer",
+                "title": "ROADCODE Study Guide — AI Engineer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive AI Engineer curriculum guide and milestones."
@@ -6480,7 +6480,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Prompt Engineering",
-            "description": "Curated ZUNO topic for AI Engineer: Prompt Engineering",
+            "description": "Curated ROADCODE topic for AI Engineer: Prompt Engineering",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 240,
@@ -6500,7 +6500,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — AI Engineer",
+                "title": "ROADCODE Study Guide — AI Engineer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive AI Engineer curriculum guide and milestones."
@@ -6509,7 +6509,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Context Engineering",
-            "description": "Curated ZUNO topic for AI Engineer: Context Engineering",
+            "description": "Curated ROADCODE topic for AI Engineer: Context Engineering",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 240,
@@ -6529,7 +6529,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — AI Engineer",
+                "title": "ROADCODE Study Guide — AI Engineer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive AI Engineer curriculum guide and milestones."
@@ -6538,7 +6538,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Type of Models",
-            "description": "Curated ZUNO topic for AI Engineer: Type of Models",
+            "description": "Curated ROADCODE topic for AI Engineer: Type of Models",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -6554,7 +6554,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — AI Engineer",
+                "title": "ROADCODE Study Guide — AI Engineer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive AI Engineer curriculum guide and milestones."
@@ -6563,7 +6563,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Hugging Face",
-            "description": "Curated ZUNO topic for AI Engineer: Hugging Face",
+            "description": "Curated ROADCODE topic for AI Engineer: Hugging Face",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -6579,7 +6579,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — AI Engineer",
+                "title": "ROADCODE Study Guide — AI Engineer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive AI Engineer curriculum guide and milestones."
@@ -6591,11 +6591,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 2",
         "title": "Choosing the Right Model → Embedding Models",
-        "description": "Topics 7–12 from the curated ZUNO AI Engineer curriculum.",
+        "description": "Topics 7–12 from the curated ROADCODE AI Engineer curriculum.",
         "topics": [
           {
             "title": "Choosing the Right Model",
-            "description": "Curated ZUNO topic for AI Engineer: Choosing the Right Model",
+            "description": "Curated ROADCODE topic for AI Engineer: Choosing the Right Model",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -6612,7 +6612,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — AI Engineer",
+                "title": "ROADCODE Study Guide — AI Engineer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive AI Engineer curriculum guide and milestones."
@@ -6621,7 +6621,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Ollama",
-            "description": "Curated ZUNO topic for AI Engineer: Ollama",
+            "description": "Curated ROADCODE topic for AI Engineer: Ollama",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -6635,7 +6635,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — AI Engineer",
+                "title": "ROADCODE Study Guide — AI Engineer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive AI Engineer curriculum guide and milestones."
@@ -6644,7 +6644,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "LM Studio",
-            "description": "Curated ZUNO topic for AI Engineer: LM Studio",
+            "description": "Curated ROADCODE topic for AI Engineer: LM Studio",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -6655,7 +6655,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — AI Engineer",
+                "title": "ROADCODE Study Guide — AI Engineer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive AI Engineer curriculum guide and milestones."
@@ -6664,7 +6664,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "OpenRouter",
-            "description": "Curated ZUNO topic for AI Engineer: OpenRouter",
+            "description": "Curated ROADCODE topic for AI Engineer: OpenRouter",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -6681,7 +6681,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — AI Engineer",
+                "title": "ROADCODE Study Guide — AI Engineer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive AI Engineer curriculum guide and milestones."
@@ -6690,7 +6690,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "What are Embeddings",
-            "description": "Curated ZUNO topic for AI Engineer: What are Embeddings",
+            "description": "Curated ROADCODE topic for AI Engineer: What are Embeddings",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -6707,7 +6707,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — AI Engineer",
+                "title": "ROADCODE Study Guide — AI Engineer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive AI Engineer curriculum guide and milestones."
@@ -6716,7 +6716,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Embedding Models",
-            "description": "Curated ZUNO topic for AI Engineer: Embedding Models",
+            "description": "Curated ROADCODE topic for AI Engineer: Embedding Models",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -6730,7 +6730,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — AI Engineer",
+                "title": "ROADCODE Study Guide — AI Engineer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive AI Engineer curriculum guide and milestones."
@@ -6742,11 +6742,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 3",
         "title": "Vector Databases → LLM Observability",
-        "description": "Topics 13–18 from the curated ZUNO AI Engineer curriculum.",
+        "description": "Topics 13–18 from the curated ROADCODE AI Engineer curriculum.",
         "topics": [
           {
             "title": "Vector Databases",
-            "description": "Curated ZUNO topic for AI Engineer: Vector Databases",
+            "description": "Curated ROADCODE topic for AI Engineer: Vector Databases",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 210,
@@ -6765,7 +6765,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — AI Engineer",
+                "title": "ROADCODE Study Guide — AI Engineer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive AI Engineer curriculum guide and milestones."
@@ -6774,7 +6774,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "What are RAGs?",
-            "description": "Curated ZUNO topic for AI Engineer: What are RAGs?",
+            "description": "Curated ROADCODE topic for AI Engineer: What are RAGs?",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 180,
@@ -6792,7 +6792,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — AI Engineer",
+                "title": "ROADCODE Study Guide — AI Engineer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive AI Engineer curriculum guide and milestones."
@@ -6801,7 +6801,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "AI Agents",
-            "description": "Curated ZUNO topic for AI Engineer: AI Agents",
+            "description": "Curated ROADCODE topic for AI Engineer: AI Agents",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 240,
@@ -6821,7 +6821,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — AI Engineer",
+                "title": "ROADCODE Study Guide — AI Engineer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive AI Engineer curriculum guide and milestones."
@@ -6830,7 +6830,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Model Context Protocol (MCP)",
-            "description": "Curated ZUNO topic for AI Engineer: Model Context Protocol (MCP)",
+            "description": "Curated ROADCODE topic for AI Engineer: Model Context Protocol (MCP)",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 270,
@@ -6851,7 +6851,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — AI Engineer",
+                "title": "ROADCODE Study Guide — AI Engineer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive AI Engineer curriculum guide and milestones."
@@ -6860,7 +6860,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "AI Safety and Ethics",
-            "description": "Curated ZUNO topic for AI Engineer: AI Safety and Ethics",
+            "description": "Curated ROADCODE topic for AI Engineer: AI Safety and Ethics",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -6882,7 +6882,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — AI Engineer",
+                "title": "ROADCODE Study Guide — AI Engineer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive AI Engineer curriculum guide and milestones."
@@ -6891,7 +6891,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "LLM Observability",
-            "description": "Curated ZUNO topic for AI Engineer: LLM Observability",
+            "description": "Curated ROADCODE topic for AI Engineer: LLM Observability",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 240,
@@ -6911,7 +6911,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — AI Engineer",
+                "title": "ROADCODE Study Guide — AI Engineer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive AI Engineer curriculum guide and milestones."
@@ -6923,11 +6923,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 4",
         "title": "LLM Evaluations → Development Tools",
-        "description": "Topics 19–22 from the curated ZUNO AI Engineer curriculum.",
+        "description": "Topics 19–22 from the curated ROADCODE AI Engineer curriculum.",
         "topics": [
           {
             "title": "LLM Evaluations",
-            "description": "Curated ZUNO topic for AI Engineer: LLM Evaluations",
+            "description": "Curated ROADCODE topic for AI Engineer: LLM Evaluations",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -6942,7 +6942,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — AI Engineer",
+                "title": "ROADCODE Study Guide — AI Engineer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive AI Engineer curriculum guide and milestones."
@@ -6951,7 +6951,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Regression Testing",
-            "description": "Curated ZUNO topic for AI Engineer: Regression Testing",
+            "description": "Curated ROADCODE topic for AI Engineer: Regression Testing",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 180,
@@ -6969,7 +6969,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — AI Engineer",
+                "title": "ROADCODE Study Guide — AI Engineer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive AI Engineer curriculum guide and milestones."
@@ -6978,7 +6978,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Multimodal AI",
-            "description": "Curated ZUNO topic for AI Engineer: Multimodal AI",
+            "description": "Curated ROADCODE topic for AI Engineer: Multimodal AI",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 180,
@@ -6996,7 +6996,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — AI Engineer",
+                "title": "ROADCODE Study Guide — AI Engineer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive AI Engineer curriculum guide and milestones."
@@ -7005,7 +7005,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Development Tools",
-            "description": "Curated ZUNO topic for AI Engineer: Development Tools",
+            "description": "Curated ROADCODE topic for AI Engineer: Development Tools",
             "difficulty": "ADVANCED",
             "priority": "HIGH",
             "estimatedMinutes": 210,
@@ -7024,7 +7024,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — AI Engineer",
+                "title": "ROADCODE Study Guide — AI Engineer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive AI Engineer curriculum guide and milestones."
@@ -7041,11 +7041,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 1",
         "title": "Introduction → Sources of Data",
-        "description": "Topics 1–9 from the curated ZUNO Data Engineer Roadmap curriculum.",
+        "description": "Topics 1–9 from the curated ROADCODE Data Engineer Roadmap curriculum.",
         "topics": [
           {
             "title": "Introduction",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Introduction",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Introduction",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -7061,7 +7061,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7070,7 +7070,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Data Engineering Lifecycle",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Data Engineering Lifecycle",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Data Engineering Lifecycle",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -7084,7 +7084,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7093,7 +7093,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Programming Skills",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Programming Skills",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Programming Skills",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -7107,7 +7107,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7116,7 +7116,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Data Structures & Algorithms",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Data Structures & Algorithms",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Data Structures & Algorithms",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -7130,7 +7130,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7139,7 +7139,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Git and GitHub",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Git and GitHub",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Git and GitHub",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -7152,7 +7152,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7161,7 +7161,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Linux Basics",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Linux Basics",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Linux Basics",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -7172,7 +7172,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7181,7 +7181,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Networking Fundamentals",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Networking Fundamentals",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Networking Fundamentals",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -7192,7 +7192,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7201,7 +7201,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Distributed Systems Basics",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Distributed Systems Basics",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Distributed Systems Basics",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -7212,7 +7212,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7221,7 +7221,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Sources of Data",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Sources of Data",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Sources of Data",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -7235,7 +7235,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7247,11 +7247,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 2",
         "title": "Data Collection Ideas → Data Mesh",
-        "description": "Topics 10–18 from the curated ZUNO Data Engineer Roadmap curriculum.",
+        "description": "Topics 10–18 from the curated ROADCODE Data Engineer Roadmap curriculum.",
         "topics": [
           {
             "title": "Data Collection Ideas",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Data Collection Ideas",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Data Collection Ideas",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -7266,7 +7266,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7275,7 +7275,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Database Fundamentals",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Database Fundamentals",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Database Fundamentals",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -7286,7 +7286,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7295,7 +7295,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Relational Databases",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Relational Databases",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Relational Databases",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -7306,7 +7306,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7315,7 +7315,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Document",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Document",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Document",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 240,
@@ -7335,7 +7335,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7344,7 +7344,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Column",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Column",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Column",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -7359,7 +7359,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7368,7 +7368,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "NoSQL Databases",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: NoSQL Databases",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: NoSQL Databases",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -7379,7 +7379,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7388,7 +7388,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Graph",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Graph",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Graph",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -7405,7 +7405,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7414,7 +7414,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Key-Value",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Key-Value",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Key-Value",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 180,
@@ -7432,7 +7432,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7441,7 +7441,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Data Mesh",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Data Mesh",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Data Mesh",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 240,
@@ -7461,7 +7461,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7473,11 +7473,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 3",
         "title": "Data Warehouse → Big Data Tools",
-        "description": "Topics 19–27 from the curated ZUNO Data Engineer Roadmap curriculum.",
+        "description": "Topics 19–27 from the curated ROADCODE Data Engineer Roadmap curriculum.",
         "topics": [
           {
             "title": "Data Warehouse",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Data Warehouse",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Data Warehouse",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -7493,7 +7493,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7502,7 +7502,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "What is Data Warehouse?",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: What is Data Warehouse?",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: What is Data Warehouse?",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -7513,7 +7513,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7522,7 +7522,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Data Warehouse Architectures",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Data Warehouse Architectures",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Data Warehouse Architectures",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -7533,7 +7533,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7542,7 +7542,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Data Lake",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Data Lake",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Data Lake",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 210,
@@ -7561,7 +7561,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7570,7 +7570,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Cloud Computing",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Cloud Computing",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Cloud Computing",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -7581,7 +7581,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7590,7 +7590,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Types of Data Ingestion",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Types of Data Ingestion",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Types of Data Ingestion",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -7606,7 +7606,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7615,7 +7615,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Data Pipelines",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Data Pipelines",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Data Pipelines",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 240,
@@ -7635,7 +7635,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7644,7 +7644,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Cluster Computing Basics",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Cluster Computing Basics",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Cluster Computing Basics",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 210,
@@ -7663,7 +7663,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7672,7 +7672,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Big Data Tools",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Big Data Tools",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Big Data Tools",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 180,
@@ -7690,7 +7690,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7702,11 +7702,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 4",
         "title": "Containers & Orchestration → Reverse ETL",
-        "description": "Topics 28–36 from the curated ZUNO Data Engineer Roadmap curriculum.",
+        "description": "Topics 28–36 from the curated ROADCODE Data Engineer Roadmap curriculum.",
         "topics": [
           {
             "title": "Containers & Orchestration",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Containers & Orchestration",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Containers & Orchestration",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -7721,7 +7721,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7730,7 +7730,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "CI/CD",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: CI/CD",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: CI/CD",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -7745,7 +7745,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7754,7 +7754,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Monitoring",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Monitoring",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Monitoring",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -7771,7 +7771,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7780,7 +7780,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Testing",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Testing",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Testing",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -7796,7 +7796,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7805,7 +7805,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Messaging Systems",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Messaging Systems",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Messaging Systems",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -7821,7 +7821,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7830,7 +7830,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Infrastructure as Code - IaC",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Infrastructure as Code - IaC",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Infrastructure as Code - IaC",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 180,
@@ -7848,7 +7848,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7857,7 +7857,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Data Analytics",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Data Analytics",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Data Analytics",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -7873,7 +7873,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7882,7 +7882,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Business Intelligence",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Business Intelligence",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Business Intelligence",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 90,
@@ -7897,7 +7897,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7906,7 +7906,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Reverse ETL",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Reverse ETL",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Reverse ETL",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -7923,7 +7923,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7935,11 +7935,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 5",
         "title": "Authentication, Authorization → Data Obfuscation",
-        "description": "Topics 37–41 from the curated ZUNO Data Engineer Roadmap curriculum.",
+        "description": "Topics 37–41 from the curated ROADCODE Data Engineer Roadmap curriculum.",
         "topics": [
           {
             "title": "Authentication, Authorization",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Authentication, Authorization",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Authentication, Authorization",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -7953,7 +7953,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7962,7 +7962,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Encryption",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Encryption",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Encryption",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -7975,7 +7975,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -7984,7 +7984,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Tokenization",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Tokenization",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Tokenization",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -7997,7 +7997,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -8006,7 +8006,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Data Masking",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Data Masking",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Data Masking",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 45,
@@ -8019,7 +8019,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -8028,7 +8028,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Data Obfuscation",
-            "description": "Curated ZUNO topic for Data Engineer Roadmap: Data Obfuscation",
+            "description": "Curated ROADCODE topic for Data Engineer Roadmap: Data Obfuscation",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 150,
@@ -8045,7 +8045,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Data Engineer Roadmap",
+                "title": "ROADCODE Study Guide — Data Engineer Roadmap",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Data Engineer Roadmap curriculum guide and milestones."
@@ -8062,11 +8062,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 1",
         "title": "Client Side Development → Orientation",
-        "description": "Topics 1–4 from the curated ZUNO Game Developer curriculum.",
+        "description": "Topics 1–4 from the curated ROADCODE Game Developer curriculum.",
         "topics": [
           {
             "title": "Client Side Development",
-            "description": "Curated ZUNO topic for Game Developer: Client Side Development",
+            "description": "Curated ROADCODE topic for Game Developer: Client Side Development",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -8077,7 +8077,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Game Developer",
+                "title": "ROADCODE Study Guide — Game Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Game Developer curriculum guide and milestones."
@@ -8086,7 +8086,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Game Mathematics",
-            "description": "Curated ZUNO topic for Game Developer: Game Mathematics",
+            "description": "Curated ROADCODE topic for Game Developer: Game Mathematics",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -8097,7 +8097,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Game Developer",
+                "title": "ROADCODE Study Guide — Game Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Game Developer curriculum guide and milestones."
@@ -8106,7 +8106,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Projection",
-            "description": "Curated ZUNO topic for Game Developer: Projection",
+            "description": "Curated ROADCODE topic for Game Developer: Projection",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 180,
@@ -8124,7 +8124,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Game Developer",
+                "title": "ROADCODE Study Guide — Game Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Game Developer curriculum guide and milestones."
@@ -8133,7 +8133,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Orientation",
-            "description": "Curated ZUNO topic for Game Developer: Orientation",
+            "description": "Curated ROADCODE topic for Game Developer: Orientation",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 210,
@@ -8152,7 +8152,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Game Developer",
+                "title": "ROADCODE Study Guide — Game Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Game Developer curriculum guide and milestones."
@@ -8164,11 +8164,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 2",
         "title": "Curve → Game Physics",
-        "description": "Topics 5–8 from the curated ZUNO Game Developer curriculum.",
+        "description": "Topics 5–8 from the curated ROADCODE Game Developer curriculum.",
         "topics": [
           {
             "title": "Curve",
-            "description": "Curated ZUNO topic for Game Developer: Curve",
+            "description": "Curated ROADCODE topic for Game Developer: Curve",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 120,
@@ -8184,7 +8184,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Game Developer",
+                "title": "ROADCODE Study Guide — Game Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Game Developer curriculum guide and milestones."
@@ -8193,7 +8193,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Dynamics",
-            "description": "Curated ZUNO topic for Game Developer: Dynamics",
+            "description": "Curated ROADCODE topic for Game Developer: Dynamics",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -8215,7 +8215,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Game Developer",
+                "title": "ROADCODE Study Guide — Game Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Game Developer curriculum guide and milestones."
@@ -8224,7 +8224,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Game Engine",
-            "description": "Curated ZUNO topic for Game Developer: Game Engine",
+            "description": "Curated ROADCODE topic for Game Developer: Game Engine",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -8238,7 +8238,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Game Developer",
+                "title": "ROADCODE Study Guide — Game Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Game Developer curriculum guide and milestones."
@@ -8247,7 +8247,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Game Physics",
-            "description": "Curated ZUNO topic for Game Developer: Game Physics",
+            "description": "Curated ROADCODE topic for Game Developer: Game Physics",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 60,
@@ -8258,7 +8258,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             "subtopics": [],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Game Developer",
+                "title": "ROADCODE Study Guide — Game Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Game Developer curriculum guide and milestones."
@@ -8270,11 +8270,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 3",
         "title": "Collision Detection → Graphics API",
-        "description": "Topics 9–12 from the curated ZUNO Game Developer curriculum.",
+        "description": "Topics 9–12 from the curated ROADCODE Game Developer curriculum.",
         "topics": [
           {
             "title": "Collision Detection",
-            "description": "Curated ZUNO topic for Game Developer: Collision Detection",
+            "description": "Curated ROADCODE topic for Game Developer: Collision Detection",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -8296,7 +8296,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Game Developer",
+                "title": "ROADCODE Study Guide — Game Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Game Developer curriculum guide and milestones."
@@ -8305,7 +8305,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Programming Languages",
-            "description": "Curated ZUNO topic for Game Developer: Programming Languages",
+            "description": "Curated ROADCODE topic for Game Developer: Programming Languages",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -8327,7 +8327,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Game Developer",
+                "title": "ROADCODE Study Guide — Game Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Game Developer curriculum guide and milestones."
@@ -8336,7 +8336,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Computer Graphics",
-            "description": "Curated ZUNO topic for Game Developer: Computer Graphics",
+            "description": "Curated ROADCODE topic for Game Developer: Computer Graphics",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -8358,7 +8358,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Game Developer",
+                "title": "ROADCODE Study Guide — Game Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Game Developer curriculum guide and milestones."
@@ -8367,7 +8367,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Graphics API",
-            "description": "Curated ZUNO topic for Game Developer: Graphics API",
+            "description": "Curated ROADCODE topic for Game Developer: Graphics API",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 300,
@@ -8389,7 +8389,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Game Developer",
+                "title": "ROADCODE Study Guide — Game Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Game Developer curriculum guide and milestones."
@@ -8401,11 +8401,11 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
       {
         "phaseLabel": "Phase 4",
         "title": "Game AI → Advanced Rendering",
-        "description": "Topics 13–15 from the curated ZUNO Game Developer curriculum.",
+        "description": "Topics 13–15 from the curated ROADCODE Game Developer curriculum.",
         "topics": [
           {
             "title": "Game AI",
-            "description": "Curated ZUNO topic for Game Developer: Game AI",
+            "description": "Curated ROADCODE topic for Game Developer: Game AI",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 210,
@@ -8424,7 +8424,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Game Developer",
+                "title": "ROADCODE Study Guide — Game Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Game Developer curriculum guide and milestones."
@@ -8433,7 +8433,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Game AI",
-            "description": "Curated ZUNO topic for Game Developer: Game AI",
+            "description": "Curated ROADCODE topic for Game Developer: Game AI",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 270,
@@ -8454,7 +8454,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Game Developer",
+                "title": "ROADCODE Study Guide — Game Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Game Developer curriculum guide and milestones."
@@ -8463,7 +8463,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
           },
           {
             "title": "Advanced Rendering",
-            "description": "Curated ZUNO topic for Game Developer: Advanced Rendering",
+            "description": "Curated ROADCODE topic for Game Developer: Advanced Rendering",
             "difficulty": "INTERMEDIATE",
             "priority": "HIGH",
             "estimatedMinutes": 180,
@@ -8481,7 +8481,7 @@ export const CURATED_ROADMAP_OVERRIDES: Record<string, { slug: string; sections:
             ],
             "resources": [
               {
-                "title": "ZUNO Study Guide — Game Developer",
+                "title": "ROADCODE Study Guide — Game Developer",
                 "type": "DOCUMENTATION",
                 "url": "https://zuno.study/explore",
                 "description": "Interactive Game Developer curriculum guide and milestones."

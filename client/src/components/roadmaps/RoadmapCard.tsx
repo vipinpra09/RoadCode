@@ -1,4 +1,4 @@
-import type { RoadmapProgressSummary } from '@zuno/shared';
+import type { RoadmapProgressSummary } from '@roadcode/shared';
 import {
   ArrowRight,
   Check,

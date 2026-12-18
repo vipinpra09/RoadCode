@@ -15,7 +15,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import type { GeneratedRoadmap } from '@zuno/shared';
+import type { GeneratedRoadmap } from '@roadcode/shared';
 import {
   ArrowDown,
   ArrowUp,

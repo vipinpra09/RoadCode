@@ -32,7 +32,7 @@ import { apiRequest } from '../../lib/api';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
-import { ZunoLogo } from './ZunoLogo';
+import { RoadcodeLogo } from './RoadcodeLogo';
 
 const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -131,7 +131,7 @@ export function AppShell() {
   };
 
   const currentPage =
-    navItems.find((item) => location.pathname.startsWith(item.to))?.label || 'ZUNO';
+    navItems.find((item) => location.pathname.startsWith(item.to))?.label || 'ROADCODE';
 
   const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => (
     <div className="flex h-full flex-col justify-between bg-white dark:bg-[#0B101D]">
@@ -143,7 +143,7 @@ export function AppShell() {
           )}
         >
           <Link to="/dashboard" onClick={() => setMobileOpen(false)}>
-            <ZunoLogo compact={collapsed && !isMobile} />
+            <RoadcodeLogo compact={collapsed && !isMobile} />
           </Link>
           {!isMobile && (
             <button
@@ -402,7 +402,7 @@ export function AppShell() {
             >
               <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5 dark:border-slate-800">
                 <div className="flex items-center gap-2">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg zuno-gradient-bg text-white">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg roadcode-gradient-bg text-white">
                     <Sparkles className="h-4 w-4" aria-hidden="true" />
                   </div>
                   <div>

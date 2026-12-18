@@ -38,7 +38,7 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   }
 
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
-    const csrf = getCookie('zuno_csrf') || memoryCsrfToken;
+    const csrf = getCookie('roadcode_csrf') || memoryCsrfToken;
     if (csrf) {
       headers.set('X-CSRF-Token', csrf);
     }
@@ -75,7 +75,7 @@ export function uploadFormDataWithProgress<T>(
     xhr.open('POST', `${API_BASE}${path}`, true);
     xhr.withCredentials = true;
 
-    const csrf = getCookie('zuno_csrf') || memoryCsrfToken;
+    const csrf = getCookie('roadcode_csrf') || memoryCsrfToken;
     if (csrf) {
       xhr.setRequestHeader('X-CSRF-Token', csrf);
     }

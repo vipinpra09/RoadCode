@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { parseActivityProfileUrl, type ExternalPlatform, type HeatmapDay } from '@zuno/shared';
+import { parseActivityProfileUrl, type ExternalPlatform, type HeatmapDay } from '@roadcode/shared';
 import {
   Code2,
   ExternalLink,
@@ -423,7 +423,7 @@ export function ExternalActivityTracker({
             Consent required for external integrations
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            ZUNO will request public profile data from GitHub or LeetCode to display your activity.
+            ROADCODE will request public profile data from GitHub or LeetCode to display your activity.
             You can withdraw this consent in Settings at any time.
           </p>
         </div>
@@ -568,7 +568,7 @@ export function ExternalActivityTracker({
             <div>
               <CardTitle>GitHub &amp; LeetCode Activity Tracker</CardTitle>
               <CardDescription>
-                Paste your public GitHub or LeetCode profile URL—ZUNO automatically detects the
+                Paste your public GitHub or LeetCode profile URL—ROADCODE automatically detects the
                 platform and imports your contribution heatmap.
               </CardDescription>
             </div>

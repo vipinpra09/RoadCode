@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import type { Difficulty, GraphEdgeInput, GraphNodeInput } from '@zuno/shared';
+import type { Difficulty, GraphEdgeInput, GraphNodeInput } from '@roadcode/shared';
 import { ArrowLeft } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';

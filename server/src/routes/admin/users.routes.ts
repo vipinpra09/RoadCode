@@ -1,4 +1,4 @@
-import { updateUserRoleSchema, updateUserStatusSchema } from '@zuno/shared';
+import { updateUserRoleSchema, updateUserStatusSchema } from '@roadcode/shared';
 import { Router } from 'express';
 import type { AuthenticatedRequest } from '../../middleware/auth.js';
 import { paramUuid, validateBody } from '../../middleware/validate.js';

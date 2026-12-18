@@ -1,4 +1,4 @@
-import type { AuthUser } from '@zuno/shared';
+import type { AuthUser } from '@roadcode/shared';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { apiRequest, setCsrfToken } from '../lib/api';
 import { queryClient } from '../lib/queryClient';

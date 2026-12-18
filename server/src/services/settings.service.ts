@@ -2,7 +2,7 @@ import type {
   UpdatePreferencesInput,
   UpdateProfileInput,
   UpdateUsernameInput,
-} from '@zuno/shared';
+} from '@roadcode/shared';
 import { prisma } from '../db/prisma.js';
 import { verifySecretArgon2id } from '../utils/crypto.js';
 import { ConflictError, UnauthorizedError } from '../utils/errors.js';

@@ -1,4 +1,4 @@
-import type { PlatformSettingsPayload } from '@zuno/shared';
+import type { PlatformSettingsPayload } from '@roadcode/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Save } from 'lucide-react';
 import { useEffect, useState } from 'react';

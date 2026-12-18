@@ -1,4 +1,4 @@
-import { DPDP_NOTICE_VERSION } from '@zuno/shared';
+import { DPDP_NOTICE_VERSION } from '@roadcode/shared';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ZunoLogo } from '../components/layout/ZunoLogo';
+import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { useAuth } from '../hooks/useAuth';
@@ -26,7 +26,7 @@ export function PrivacyPolicyPage() {
       <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur-md dark:border-slate-800/80 dark:bg-[#0B101D]/90">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
           <Link to="/" className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
-            <ZunoLogo />
+            <RoadcodeLogo />
           </Link>
 
           <div className="flex items-center gap-2">
@@ -83,13 +83,13 @@ export function PrivacyPolicyPage() {
 
           <h1 className="mt-3 text-2xl font-bold sm:text-3xl">
             {lang === 'en'
-              ? 'ZUNO Privacy Notice & Data Protection Disclosures'
-              : 'ZUNO गोपनीयता सूचना और डेटा सुरक्षा प्रकटीकरण'}
+              ? 'ROADCODE Privacy Notice & Data Protection Disclosures'
+              : 'ROADCODE गोपनीयता सूचना और डेटा सुरक्षा प्रकटीकरण'}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
             {lang === 'en'
-              ? 'This notice is issued under Section 5 of India’s Digital Personal Data Protection Act, 2023 (DPDPA) and Rule 3 of the DPDP Rules, 2025. ZUNO is designed with data minimization: we never ask for your email address, phone number, or date of birth.'
-              : 'यह सूचना भारत के डिजिटल व्यक्तिगत डेटा संरक्षण अधिनियम, 2023 (DPDPA) की धारा 5 और DPDP नियम, 2025 के नियम 3 के तहत जारी की गई है। ZUNO को डेटा न्यूनतमकरण के सिद्धांत पर बनाया गया है: हम आपसे कभी भी आपका ईमेल पता, फ़ोन नंबर या जन्मतिथि नहीं मांगते।'}
+              ? 'This notice is issued under Section 5 of India’s Digital Personal Data Protection Act, 2023 (DPDPA) and Rule 3 of the DPDP Rules, 2025. ROADCODE is designed with data minimization: we never ask for your email address, phone number, or date of birth.'
+              : 'यह सूचना भारत के डिजिटल व्यक्तिगत डेटा संरक्षण अधिनियम, 2023 (DPDPA) की धारा 5 और DPDP नियम, 2025 के नियम 3 के तहत जारी की गई है। ROADCODE को डेटा न्यूनतमकरण के सिद्धांत पर बनाया गया है: हम आपसे कभी भी आपका ईमेल पता, फ़ोन नंबर या जन्मतिथि नहीं मांगते।'}
           </p>
         </div>
 
@@ -105,12 +105,12 @@ export function PrivacyPolicyPage() {
           </CardHeader>
           <CardContent className="space-y-2 text-sm text-slate-700 dark:text-slate-300">
             <p>
-              <strong>{lang === 'en' ? 'Data Fiduciary:' : 'डेटा न्यासी:'}</strong> ZUNO — Your True Study Companion
+              <strong>{lang === 'en' ? 'Data Fiduciary:' : 'डेटा न्यासी:'}</strong> ROADCODE — Your True Study Companion
             </p>
             <p>
               <strong>{lang === 'en' ? 'Grievance Officer / DPO:' : 'शिकायत अधिकारी:'}</strong> Vipin —{' '}
-              <a href="mailto:privacy@zuno.app" className="font-semibold text-blue-600 hover:underline">
-                privacy@zuno.app
+              <a href="mailto:privacy@roadcode.app" className="font-semibold text-blue-600 hover:underline">
+                privacy@roadcode.app
               </a>
             </p>
             <p>
@@ -255,8 +255,8 @@ export function PrivacyPolicyPage() {
               <li>
                 <strong>{lang === 'en' ? 'Right of Grievance Redressal (Sec 13):' : 'शिकायत निवारण का अधिकार (धारा 13):'}</strong>{' '}
                 {lang === 'en'
-                  ? 'Submit a grievance in Settings or email privacy@zuno.app. You may also manage consent through a registered Consent Manager (Sec 6(7)) once notified.'
-                  : 'सेटिंग्स में शिकायत दर्ज करें या privacy@zuno.app पर ईमेल करें।'}
+                  ? 'Submit a grievance in Settings or email privacy@roadcode.app. You may also manage consent through a registered Consent Manager (Sec 6(7)) once notified.'
+                  : 'सेटिंग्स में शिकायत दर्ज करें या privacy@roadcode.app पर ईमेल करें।'}
               </li>
               <li>
                 <strong>{lang === 'en' ? 'Right to Nominate (Sec 14):' : 'नामांकन का अधिकार (धारा 14):'}</strong>{' '}
@@ -295,8 +295,8 @@ export function PrivacyPolicyPage() {
             </CardHeader>
             <CardContent className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
               {lang === 'en'
-                ? 'Under DPDPA, individuals under 18 require verifiable parental consent. ZUNO performs zero behavioural tracking, zero cross-site profiling, and zero targeted advertising for any user.'
-                : 'DPDPA के तहत, 18 वर्ष से कम आयु के व्यक्तियों के लिए सत्यापन योग्य माता-पिता की सहमति आवश्यक है। ZUNO किसी भी उपयोगकर्ता के लिए कोई व्यवहारिक ट्रैकिंग या लक्षित विज्ञापन नहीं करता है।'}
+                ? 'Under DPDPA, individuals under 18 require verifiable parental consent. ROADCODE performs zero behavioural tracking, zero cross-site profiling, and zero targeted advertising for any user.'
+                : 'DPDPA के तहत, 18 वर्ष से कम आयु के व्यक्तियों के लिए सत्यापन योग्य माता-पिता की सहमति आवश्यक है। ROADCODE किसी भी उपयोगकर्ता के लिए कोई व्यवहारिक ट्रैकिंग या लक्षित विज्ञापन नहीं करता है।'}
             </CardContent>
           </Card>
 

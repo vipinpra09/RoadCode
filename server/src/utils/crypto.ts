@@ -132,7 +132,7 @@ export function hashSessionToken(token: string): string {
 }
 
 /**
- * Generates a readable one-time recovery code like ZUNO-XXXX-XXXX-XXXX-XXXX.
+ * Generates a readable one-time recovery code like ROADCODE-XXXX-XXXX-XXXX-XXXX.
  */
 export function generateRecoveryCode(): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -145,5 +145,5 @@ export function generateRecoveryCode(): string {
     }
     groups.push(chunk);
   }
-  return `ZUNO-${groups.join('-')}`;
+  return `ROADCODE-${groups.join('-')}`;
 }

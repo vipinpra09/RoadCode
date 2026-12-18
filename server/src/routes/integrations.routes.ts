@@ -1,4 +1,4 @@
-import { connectActivityProfileSchema } from '@zuno/shared';
+import { connectActivityProfileSchema } from '@roadcode/shared';
 import { Router } from 'express';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { requireCsrf } from '../middleware/csrf.js';

@@ -1,4 +1,4 @@
-import { adminDateRangeSchema } from '@zuno/shared';
+import { adminDateRangeSchema } from '@roadcode/shared';
 import { Router } from 'express';
 import { getAdminDashboardOverview } from '../../services/admin/dashboard.service.js';
 

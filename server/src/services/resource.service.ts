@@ -1,4 +1,4 @@
-import type { CreateResourceInput, UpdateResourceInput } from '@zuno/shared';
+import type { CreateResourceInput, UpdateResourceInput } from '@roadcode/shared';
 import { Prisma } from '@prisma/client';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';

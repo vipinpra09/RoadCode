@@ -31,11 +31,11 @@ describe('Authentication & Session Security', () => {
     expect(res.body.success).toBe(true);
     expect(res.body.data.user.username).toBe('Vipin_Dev');
     expect(res.body.data.user.passwordHash).toBeUndefined();
-    expect(res.body.data.recoveryCode).toMatch(/^ZUNO-/);
+    expect(res.body.data.recoveryCode).toMatch(/^ROADCODE-/);
     expect(res.body.data.csrfToken).toBeTruthy();
 
     const cookies = res.headers['set-cookie'] as unknown as string[];
-    expect(cookies.some((c) => c.startsWith('zuno_session=') && c.includes('HttpOnly'))).toBe(
+    expect(cookies.some((c) => c.startsWith('roadcode_session=') && c.includes('HttpOnly'))).toBe(
       true,
     );
   });
@@ -138,7 +138,7 @@ describe('Authentication & Session Security', () => {
       confirmNewPassword: 'NewStrongPass456!',
     });
     expect(recRes.status).toBe(200);
-    expect(recRes.body.data.newRecoveryCode).toMatch(/^ZUNO-/);
+    expect(recRes.body.data.newRecoveryCode).toMatch(/^ROADCODE-/);
 
     // Reusing the old recovery code must fail
     const reuseRes = await request(app).post('/api/v1/auth/recover').send({

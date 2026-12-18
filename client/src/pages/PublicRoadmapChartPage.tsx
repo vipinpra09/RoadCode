@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, GitFork, Lock, Moon, Sun } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ZunoLogo } from '../components/layout/ZunoLogo';
+import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
 import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
 import { RoadmapSubjectIllustration } from '../components/roadmaps/RoadmapSubjectIllustration';
 import { Badge } from '../components/ui/badge';
@@ -41,7 +41,7 @@ export function PublicRoadmapChartPage() {
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <Link to="/" className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
-              <ZunoLogo />
+              <RoadcodeLogo />
             </Link>
             <Badge variant="slate" className="hidden sm:inline-flex">
               Public Visual Preview

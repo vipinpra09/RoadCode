@@ -12,7 +12,7 @@ interface UpcomingPlanConfig {
 }
 
 export const UPCOMING_PLANS_NOTICE =
-  'Paid plans are not active yet and will be available in a future update. Everyone can continue using Zuno’s Free plan as usual.';
+  'Paid plans are not active yet and will be available in a future update. Everyone can continue using Roadcode’s Free plan as usual.';
 
 export const UPCOMING_PLANS: UpcomingPlanConfig[] = [
   {

@@ -1,9 +1,9 @@
-# ZUNO — AI-Powered Learning Roadmap & Progress Management Platform
+# ROADCODE — AI-Powered Learning Roadmap & Progress Management Platform
 
 > **Your journey. Your progress.**  
 > **Learn smarter. Build faster.**
 
-ZUNO is a full-stack personal learning operating system built with React, TypeScript, Tailwind CSS, Express.js, Prisma, PostgreSQL, and server-side Gemini AI integration.
+ROADCODE is a full-stack personal learning operating system built with React, TypeScript, Tailwind CSS, Express.js, Prisma, PostgreSQL, and server-side Gemini AI integration.
 
 ---
 

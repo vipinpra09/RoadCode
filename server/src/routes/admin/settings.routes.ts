@@ -1,4 +1,4 @@
-import { platformSettingsSchema } from '@zuno/shared';
+import { platformSettingsSchema } from '@roadcode/shared';
 import { Router } from 'express';
 import type { AuthenticatedRequest } from '../../middleware/auth.js';
 import { validateBody } from '../../middleware/validate.js';

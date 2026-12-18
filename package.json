@@ -1,8 +1,8 @@
 {
-  "name": "zuno-monorepo",
+  "name": "roadcode-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "ZUNO — AI-Powered Learning Roadmap & Progress Management Platform",
+  "description": "ROADCODE — AI-Powered Learning Roadmap & Progress Management Platform",
   "workspaces": [
     "shared",
     "server",

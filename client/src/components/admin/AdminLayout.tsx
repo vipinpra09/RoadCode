@@ -25,7 +25,7 @@ import { useToast } from '../../hooks/useToast';
 import { cn } from '../../lib/utils';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
-import { ZunoLogo } from '../layout/ZunoLogo';
+import { RoadcodeLogo } from '../layout/RoadcodeLogo';
 
 const adminNavItems = [
   { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
@@ -73,7 +73,7 @@ export function AdminLayout() {
             onClick={() => setMobileOpen(false)}
             className="flex items-center gap-2"
           >
-            <ZunoLogo compact={collapsed && !isMobile} />
+            <RoadcodeLogo compact={collapsed && !isMobile} />
             {(!collapsed || isMobile) && (
               <Badge variant="blue" className="text-[10px]">
                 ADMIN
@@ -204,7 +204,7 @@ export function AdminLayout() {
                 {activeNav.label}
               </h1>
               <p className="hidden text-xs text-slate-500 dark:text-slate-400 sm:block">
-                ZUNO Platform Administration Console
+                ROADCODE Platform Administration Console
               </p>
             </div>
           </div>

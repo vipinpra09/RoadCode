@@ -1,4 +1,4 @@
-import { parseActivityProfileUrl, type ExternalPlatform, type HeatmapDay } from '@zuno/shared';
+import { parseActivityProfileUrl, type ExternalPlatform, type HeatmapDay } from '@roadcode/shared';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../db/prisma.js';
 import {
@@ -56,7 +56,7 @@ export async function fetchGithubHeatmap(username: string) {
   try {
     res = await fetch(endpoint, {
       headers: {
-        'User-Agent': 'Zuno-Learning-OS/1.0',
+        'User-Agent': 'Roadcode-Learning-OS/1.0',
         Accept: 'text/html',
       },
       signal: AbortSignal.timeout(15000),
@@ -149,7 +149,7 @@ export async function fetchLeetcodeHeatmap(username: string) {
       headers: {
         'Content-Type': 'application/json',
         Referer: 'https://leetcode.com',
-        'User-Agent': 'Zuno-Learning-OS/1.0',
+        'User-Agent': 'Roadcode-Learning-OS/1.0',
       },
       body: JSON.stringify({
         query: `query userProfileCalendar($username: String!, $year: Int) {

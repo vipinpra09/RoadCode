@@ -3,7 +3,7 @@ import {
   createStudyPlanSchema,
   createStudySessionSchema,
   updateStudyPlanSchema,
-} from '@zuno/shared';
+} from '@roadcode/shared';
 import { Router } from 'express';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { requireCsrf } from '../middleware/csrf.js';

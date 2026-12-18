@@ -1,4 +1,4 @@
-import type { PlatformSettingsPayload } from '@zuno/shared';
+import type { PlatformSettingsPayload } from '@roadcode/shared';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../db/prisma.js';
 import { recordAdminAuditLog } from './audit.service.js';

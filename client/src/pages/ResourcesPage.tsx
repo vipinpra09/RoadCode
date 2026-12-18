@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import type { ResourceType } from '@zuno/shared';
+import type { ResourceType } from '@roadcode/shared';
 import {
   AlertTriangle,
   BookMarked,
@@ -724,7 +724,7 @@ export function ResourcesPage() {
               onChange={(e) => setVisibility(e.target.value as 'PRIVATE' | 'PUBLIC')}
             >
               <option value="PRIVATE">Private — Only visible in your library</option>
-              <option value="PUBLIC">Public — Shared with the Zuno community</option>
+              <option value="PUBLIC">Public — Shared with the Roadcode community</option>
             </Select>
           </div>
           <div>

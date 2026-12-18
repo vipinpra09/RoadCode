@@ -7,7 +7,7 @@ import {
   IMPORT_MAX_FILE_SIZE_BYTES,
   moderateRoadmapSchema,
   updateAdminRoadmapSchema,
-} from '@zuno/shared';
+} from '@roadcode/shared';
 import { Router } from 'express';
 import multer from 'multer';
 import type { AuthenticatedRequest } from '../../middleware/auth.js';

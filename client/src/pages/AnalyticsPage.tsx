@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { AnalyticsRange } from '@zuno/shared';
+import type { AnalyticsRange } from '@roadcode/shared';
 import {
   CheckCircle2,
   Clock,
@@ -276,7 +276,7 @@ export function AnalyticsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `zuno-analytics-${range}.json`;
+    a.download = `roadcode-analytics-${range}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };

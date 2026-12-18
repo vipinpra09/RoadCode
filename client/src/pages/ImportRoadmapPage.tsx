@@ -5,7 +5,7 @@ import {
   type Difficulty,
   type ImportRoadmapPreview,
   type ImportedRoadmapData,
-} from '@zuno/shared';
+} from '@roadcode/shared';
 import {
   AlertTriangle,
   ArrowDown,
@@ -37,7 +37,7 @@ const PROCESSING_STAGES = [
   'Uploading document',
   'Extracting document content',
   'Identifying roadmap structure',
-  'Building Zuno roadmap',
+  'Building Roadcode roadmap',
   'Ready for review',
 ] as const;
 

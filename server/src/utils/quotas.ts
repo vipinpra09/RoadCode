@@ -1,4 +1,4 @@
-const UNLIMITED_QUOTA_USERNAMES = new Set(['zuno_curated']);
+const UNLIMITED_QUOTA_USERNAMES = new Set(['roadcode_curated']);
 
 export function hasUnlimitedUserQuotas(
   user?: {

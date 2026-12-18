@@ -7,7 +7,7 @@ export function livenessHandler(_req: Request, res: Response) {
   res.json({
     success: true,
     data: {
-      service: 'zuno-api',
+      service: 'roadcode-api',
       status: 'alive',
       uptimeSeconds: Math.floor(process.uptime()),
       timestamp: new Date().toISOString(),
@@ -22,7 +22,7 @@ export async function readinessHandler(_req: Request, res: Response) {
     res.json({
       success: true,
       data: {
-        service: 'zuno-api',
+        service: 'roadcode-api',
         status: 'ready',
         database: 'connected',
         timestamp,
@@ -36,7 +36,7 @@ export async function readinessHandler(_req: Request, res: Response) {
         message: 'Database connectivity check failed',
       },
       data: {
-        service: 'zuno-api',
+        service: 'roadcode-api',
         status: 'not_ready',
         database: 'disconnected',
         timestamp,

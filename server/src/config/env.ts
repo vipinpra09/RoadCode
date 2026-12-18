@@ -11,7 +11,7 @@ if (typeof import.meta.url === 'string' && import.meta.url.startsWith('file:')) 
 const isProd = process.env.NODE_ENV === 'production';
 const rawSessionSecret =
   process.env.SESSION_SECRET ||
-  (isProd ? '' : 'zuno-dev-session-secret-change-in-production-32chars');
+  (isProd ? '' : 'roadcode-dev-session-secret-change-in-production-32chars');
 
 if (isProd && rawSessionSecret.length < 32) {
   throw new Error(

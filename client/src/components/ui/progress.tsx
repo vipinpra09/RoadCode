@@ -20,7 +20,7 @@ export function Progress({
       )}
     >
       <div
-        className="h-full rounded-full zuno-gradient-bg transition-[width] duration-300"
+        className="h-full rounded-full roadcode-gradient-bg transition-[width] duration-300"
         style={{ width: `${clamped}%` }}
       />
     </div>

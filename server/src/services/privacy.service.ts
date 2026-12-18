@@ -7,7 +7,7 @@ import {
   type EraseAccountInput,
   type UpdateConsentInput,
   type UpsertNomineeInput,
-} from '@zuno/shared';
+} from '@roadcode/shared';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import { verifySecretArgon2id } from '../utils/crypto.js';
@@ -15,8 +15,8 @@ import { AppError, ForbiddenError, NotFoundError, UnauthorizedError } from '../u
 
 export const GRIEVANCE_OFFICER = {
   name: 'Vipin (Data Protection & Grievance Officer)',
-  email: 'privacy@zuno.app',
-  address: 'ZUNO — Your True Study Companion, Bengaluru, Karnataka, India',
+  email: 'privacy@roadcode.app',
+  address: 'ROADCODE — Your True Study Companion, Bengaluru, Karnataka, India',
   acknowledgementSlaHours: 24,
   resolutionSlaDays: 7,
 };

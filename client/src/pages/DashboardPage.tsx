@@ -742,7 +742,7 @@ export function DashboardPage() {
           <Card className="border-blue-100 bg-gradient-to-br from-white via-white to-blue-50/50">
             <CardHeader>
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl zuno-gradient-bg text-white">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl roadcode-gradient-bg text-white">
                   <Sparkles className="h-4 w-4" />
                 </div>
                 <div>

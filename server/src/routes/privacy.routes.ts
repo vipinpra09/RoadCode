@@ -4,7 +4,7 @@ import {
   parentalConsentRequestSchema,
   updateConsentSchema,
   upsertNomineeSchema,
-} from '@zuno/shared';
+} from '@roadcode/shared';
 import { Router } from 'express';
 import { env } from '../config/env.js';
 import {

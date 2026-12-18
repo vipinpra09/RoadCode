@@ -198,7 +198,7 @@ export async function extractDocumentContent(
       (pageCount > 0 && normalized.length < Math.max(30, pageCount * 15))
     ) {
       throw new AppError(
-        'This PDF appears to be scanned or image-based without selectable text. Zuno cannot run OCR on scanned images yet—please convert it with OCR first or upload a text-based PDF/DOCX.',
+        'This PDF appears to be scanned or image-based without selectable text. Roadcode cannot run OCR on scanned images yet—please convert it with OCR first or upload a text-based PDF/DOCX.',
         422,
         'DOCUMENT_NEEDS_OCR',
       );

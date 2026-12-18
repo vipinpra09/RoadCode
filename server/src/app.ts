@@ -120,7 +120,7 @@ export function createApp() {
             success: false,
             error: {
               code: 'MAINTENANCE_MODE',
-              message: 'ZUNO is temporarily unavailable while maintenance is in progress.',
+              message: 'ROADCODE is temporarily unavailable while maintenance is in progress.',
             },
           });
           return;

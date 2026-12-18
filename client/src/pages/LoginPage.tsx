@@ -5,12 +5,12 @@ import {
   type AuthUser,
   type LoginInput,
   type RecoverAccountInput,
-} from '@zuno/shared';
+} from '@roadcode/shared';
 import { Check, Copy, KeyRound, Lock, UserCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
-import { ZunoLogo } from '../components/layout/ZunoLogo';
+import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Dialog } from '../components/ui/dialog';
@@ -87,11 +87,11 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-center zuno-dot-canvas px-4 py-12">
+    <div className="flex min-h-screen flex-col justify-center roadcode-dot-canvas px-4 py-12">
       <div className="mx-auto w-full max-w-md">
         <div className="mb-8 flex justify-center">
           <Link to="/">
-            <ZunoLogo />
+            <RoadcodeLogo />
           </Link>
         </div>
 
@@ -101,7 +101,7 @@ export function LoginPage() {
               <UserCheck className="h-3.5 w-3.5" />
               Username + Password only — no email required
             </div>
-            <CardTitle className="text-2xl">Welcome back to ZUNO</CardTitle>
+            <CardTitle className="text-2xl">Welcome back to ROADCODE</CardTitle>
             <CardDescription>
               Sign in with your username and password to continue your learning roadmaps.
             </CardDescription>
@@ -171,7 +171,7 @@ export function LoginPage() {
             </form>
 
             <p className="mt-6 text-center text-sm text-slate-500">
-              New to ZUNO?{' '}
+              New to ROADCODE?{' '}
               <Link to="/register" className="font-semibold text-blue-600 hover:underline">
                 Create an account
               </Link>
@@ -188,7 +188,7 @@ export function LoginPage() {
         open={recoverOpen}
         onClose={() => setRecoverOpen(false)}
         title="Recover Account with Recovery Code"
-        description="Because ZUNO collects no email or phone number, a valid one-time recovery code is required to reset your password."
+        description="Because ROADCODE collects no email or phone number, a valid one-time recovery code is required to reset your password."
       >
         <form onSubmit={recoverForm.handleSubmit(onRecover)} className="space-y-4">
           {recoverError && (
@@ -209,7 +209,7 @@ export function LoginPage() {
             <Label htmlFor="rec-code">Recovery Code</Label>
             <Input
               id="rec-code"
-              placeholder="ZUNO-XXXX-XXXX-XXXX-XXXX"
+              placeholder="ROADCODE-XXXX-XXXX-XXXX-XXXX"
               {...recoverForm.register('recoveryCode')}
             />
           </div>

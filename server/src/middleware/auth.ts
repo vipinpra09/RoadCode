@@ -3,8 +3,8 @@ import { prisma } from '../db/prisma.js';
 import { hashSessionToken } from '../utils/crypto.js';
 import { ForbiddenError, UnauthorizedError } from '../utils/errors.js';
 
-export const SESSION_COOKIE_NAME = 'zuno_session';
-export const CSRF_COOKIE_NAME = 'zuno_csrf';
+export const SESSION_COOKIE_NAME = 'roadcode_session';
+export const CSRF_COOKIE_NAME = 'roadcode_csrf';
 
 export interface AuthenticatedRequest extends Request {
   user?: {

@@ -1,4 +1,4 @@
-import type { RoadmapProgressSummary, TopicStatus } from '@zuno/shared';
+import type { RoadmapProgressSummary, TopicStatus } from '@roadcode/shared';
 
 export interface TopicLike {
   status: TopicStatus | string;

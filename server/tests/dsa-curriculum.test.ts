@@ -26,8 +26,8 @@ async function seedDsaIntoMockPrisma() {
   )!;
   const curator = await mockPrisma.user.create({
     data: {
-      username: 'zuno_curated',
-      usernameLower: 'zuno_curated',
+      username: 'roadcode_curated',
+      usernameLower: 'roadcode_curated',
       passwordHash: 'hash',
     },
   });

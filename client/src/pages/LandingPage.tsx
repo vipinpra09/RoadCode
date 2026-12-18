@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ZunoLogo } from '../components/layout/ZunoLogo';
+import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
 import { UpcomingPlansSection } from '../components/plans/UpcomingPlansSection';
 import type { RoadmapListItem } from '../components/roadmaps/RoadmapCard';
 import { RoadmapMiniDiagram } from '../components/roadmaps/RoadmapMiniDiagram';
@@ -40,16 +40,16 @@ import type { RoadmapFull } from './RoadmapDetailPage';
 
 const faqs = [
   {
-    q: 'Why does ZUNO only ask for a username and password?',
-    a: 'ZUNO is built for distraction-free, privacy-respecting learning. No email address, phone number, OTP, or social OAuth account is required to create roadmaps or track your study progress.',
+    q: 'Why does ROADCODE only ask for a username and password?',
+    a: 'ROADCODE is built for distraction-free, privacy-respecting learning. No email address, phone number, OTP, or social OAuth account is required to create roadmaps or track your study progress.',
   },
   {
     q: 'How can I recover my account without an email address?',
-    a: 'During registration, ZUNO generates a one-time recovery code that you can copy or download. Only its cryptographic hash is stored on the server. If you lose both your password and recovery code, account recovery cannot be guaranteed.',
+    a: 'During registration, ROADCODE generates a one-time recovery code that you can copy or download. Only its cryptographic hash is stored on the server. If you lose both your password and recovery code, account recovery cannot be guaranteed.',
   },
   {
     q: 'Does Zuno AI overwrite my custom roadmaps?',
-    a: 'Never. Whether you generate a new roadmap or ask Zuno AI to improve an existing one, ZUNO displays an editable structured preview first and only saves changes after you confirm.',
+    a: 'Never. Whether you generate a new roadmap or ask Zuno AI to improve an existing one, ROADCODE displays an editable structured preview first and only saves changes after you confirm.',
   },
   {
     q: 'How is roadmap progress calculated?',
@@ -94,7 +94,7 @@ export function LandingPage() {
       <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur-md dark:border-slate-800/80 dark:bg-[#0B101D]/90">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link to="/" className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-xl">
-            <ZunoLogo />
+            <RoadcodeLogo />
           </Link>
 
           <nav aria-label="Primary" className="hidden items-center gap-8 text-sm font-medium text-slate-600 dark:text-slate-300 md:flex">
@@ -156,7 +156,7 @@ export function LandingPage() {
 
       {/* Hero Section: Asymmetric Split with Live Roadmap Canvas */}
       <section className="relative overflow-hidden border-b border-slate-200/70 bg-white py-16 dark:border-slate-800/80 dark:bg-[#080D1A] sm:py-24">
-        <div className="pointer-events-none absolute inset-0 zuno-studio-grid opacity-70" />
+        <div className="pointer-events-none absolute inset-0 roadcode-studio-grid opacity-70" />
         <div className="pointer-events-none absolute -top-28 right-1/4 h-80 w-80 rounded-full bg-blue-500/10 blur-3xl dark:bg-blue-500/15" />
         <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
           <motion.div
@@ -172,7 +172,7 @@ export function LandingPage() {
 
             <h1 className="mt-5 font-display text-4xl font-extrabold tracking-tight text-navy-900 dark:text-white sm:text-5xl lg:text-[3.5rem] lg:leading-[1.08]">
               Turn ambitious goals into{' '}
-              <span className="zuno-gradient-text">mapped mastery.</span>
+              <span className="roadcode-gradient-text">mapped mastery.</span>
             </h1>
 
             <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600 dark:text-slate-300 sm:text-lg">
@@ -226,7 +226,7 @@ export function LandingPage() {
                     <span className="h-2.5 w-2.5 rounded-full bg-slate-200 dark:bg-slate-700" />
                   </div>
                   <span className="font-mono text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                    systems-engineering.zuno
+                    systems-engineering.roadcode
                   </span>
                 </div>
                 <Badge variant="green" className="tabular-nums">
@@ -234,7 +234,7 @@ export function LandingPage() {
                 </Badge>
               </div>
 
-              <div className="mt-4 rounded-2xl border border-indigo-500/35 zuno-dot-canvas p-4 dark:border-indigo-500/35">
+              <div className="mt-4 rounded-2xl border border-indigo-500/35 roadcode-dot-canvas p-4 dark:border-indigo-500/35">
                 <div className="grid gap-3 sm:grid-cols-3">
                   {[
                     {
@@ -323,11 +323,11 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* Product Introduction & How ZUNO Works */}
+      {/* Product Introduction & How ROADCODE Works */}
       <section id="how-it-works" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-bold text-navy-900 dark:text-white sm:text-4xl">
-            How ZUNO turns ambition into execution
+            How ROADCODE turns ambition into execution
           </h2>
           <p className="mt-3 text-slate-600 dark:text-slate-300">
             A calm, high-clarity operating system built around how developers and self-learners
@@ -643,7 +643,7 @@ export function LandingPage() {
 
       {/* CTA Banner */}
       <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
-        <div className="rounded-3xl zuno-gradient-bg p-10 text-center text-white shadow-elevated sm:p-14">
+        <div className="rounded-3xl roadcode-gradient-bg p-10 text-center text-white shadow-elevated sm:p-14">
           <Target className="mx-auto h-10 w-10 text-white/90" />
           <h2 className="mt-4 font-display text-3xl font-bold text-white">
             Ready to build your learning operating system?
@@ -665,9 +665,9 @@ export function LandingPage() {
       {/* Footer */}
       <footer className="border-t border-slate-200 bg-slate-50 py-10 dark:border-slate-800 dark:bg-[#0B101D]">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6 lg:px-8">
-          <ZunoLogo />
+          <RoadcodeLogo />
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            ZUNO — Your journey. Your progress. Learn smarter. Build faster.
+            ROADCODE — Your journey. Your progress. Learn smarter. Build faster.
           </p>
           <div className="flex gap-5 text-xs font-medium text-slate-600 dark:text-slate-300">
             <Link to="/privacy" className="hover:text-navy-900 dark:hover:text-white">

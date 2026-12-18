@@ -4,7 +4,7 @@ import {
   createSectionSchema,
   updateRoadmapGraphSchema,
   updateRoadmapSchema,
-} from '@zuno/shared';
+} from '@roadcode/shared';
 import { Router } from 'express';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { requireCsrf } from '../middleware/csrf.js';

@@ -22,7 +22,7 @@ import type {
   Priority,
   SubtopicItem,
   TopicStatus,
-} from '@zuno/shared';
+} from '@roadcode/shared';
 import {
   ArrowLeft,
   Edit3,

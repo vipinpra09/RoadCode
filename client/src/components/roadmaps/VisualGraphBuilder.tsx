@@ -1,4 +1,4 @@
-import type { Difficulty, GraphEdgeInput, GraphNodeInput, Priority } from '@zuno/shared';
+import type { Difficulty, GraphEdgeInput, GraphNodeInput, Priority } from '@roadcode/shared';
 import {
   ArrowRight,
   GitBranch,
@@ -406,7 +406,7 @@ export function VisualGraphBuilder({
       {/* Canvas + Inspector */}
       <div className="grid gap-5 lg:grid-cols-4">
         {/* 2D Graph Canvas */}
-        <div className="lg:col-span-3 overflow-auto rounded-3xl border border-slate-200 zuno-dot-canvas shadow-inner max-h-[680px] dark:border-slate-800">
+        <div className="lg:col-span-3 overflow-auto rounded-3xl border border-slate-200 roadcode-dot-canvas shadow-inner max-h-[680px] dark:border-slate-800">
           <div
             style={{
               width: `${CANVAS_W * zoom}px`,
@@ -439,7 +439,7 @@ export function VisualGraphBuilder({
               >
                 <defs>
                   <marker
-                    id="zuno-arrowhead"
+                    id="roadcode-arrowhead"
                     markerWidth="10"
                     markerHeight="7"
                     refX="9"
@@ -449,7 +449,7 @@ export function VisualGraphBuilder({
                     <polygon points="0 0, 10 3.5, 0 7" fill="#2563EB" />
                   </marker>
                   <marker
-                    id="zuno-arrowhead-draft"
+                    id="roadcode-arrowhead-draft"
                     markerWidth="10"
                     markerHeight="7"
                     refX="9"
@@ -479,7 +479,7 @@ export function VisualGraphBuilder({
                         stroke="#2563EB"
                         strokeWidth="2.5"
                         fill="none"
-                        markerEnd="url(#zuno-arrowhead)"
+                        markerEnd="url(#roadcode-arrowhead)"
                       />
                     </g>
                   );
@@ -499,7 +499,7 @@ export function VisualGraphBuilder({
                     strokeWidth="2.5"
                     strokeDasharray="6 4"
                     fill="none"
-                    markerEnd="url(#zuno-arrowhead-draft)"
+                    markerEnd="url(#roadcode-arrowhead-draft)"
                   />
                 )}
               </svg>

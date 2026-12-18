@@ -13,7 +13,7 @@ const server = app.listen(env.port, () => {
       aiConfigured: Boolean(env.geminiApiKey),
       aiModel: env.geminiModel,
     },
-    'ZUNO API server listening',
+    'ROADCODE API server listening',
   );
 });
 

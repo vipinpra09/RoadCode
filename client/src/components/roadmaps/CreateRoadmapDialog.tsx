@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { createRoadmapSchema, type CreateRoadmapInput } from '@zuno/shared';
+import { createRoadmapSchema, type CreateRoadmapInput } from '@roadcode/shared';
 import { useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';

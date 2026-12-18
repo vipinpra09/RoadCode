@@ -68,7 +68,7 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
             subtopics: ['Substitution model', 'Higher-order procedures', 'Lexical closures', 'Data abstraction'],
             resources: [
               {
-                title: 'ZUNO Computer Science',
+                title: 'ROADCODE Computer Science',
                 type: 'DOCUMENTATION',
                 url: 'https://developer.mozilla.org/en-US/docs/Learn',
                 description: 'Self-taught Computer Science curriculum map.',
@@ -817,7 +817,7 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
             subtopics: ['Consistent hashing', 'Sticky sessions', 'CDN cache invalidation', 'Anycast'],
             resources: [
               {
-                title: 'ZUNO System Design',
+                title: 'ROADCODE System Design',
                 type: 'DOCUMENTATION',
                 url: 'https://developer.mozilla.org/en-US/docs/Learn',
                 description: 'System design building blocks and architecture guide.',
@@ -891,7 +891,7 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
             subtopics: ['HTTP status codes', 'Cursor vs offset pagination', 'Rate limiting', 'OpenAPI specs'],
             resources: [
               {
-                title: 'ZUNO Backend Developer',
+                title: 'ROADCODE Backend Developer',
                 type: 'DOCUMENTATION',
                 url: 'https://developer.mozilla.org/en-US/docs/Learn',
                 description: 'Complete backend developer roadmap.',
@@ -965,7 +965,7 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
             subtopics: ['Landmark elements', 'ARIA attributes', 'Focus management', 'Form constraints'],
             resources: [
               {
-                title: 'ZUNO Frontend Developer',
+                title: 'ROADCODE Frontend Developer',
                 type: 'DOCUMENTATION',
                 url: 'https://developer.mozilla.org/en-US/docs/Learn',
                 description: 'Modern frontend engineering roadmap.',
@@ -1103,7 +1103,7 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
             subtopics: ['Layer caching', 'Multi-stage builds', 'Docker Compose', 'Container networking'],
             resources: [
               {
-                title: 'ZUNO DevOps Engineer',
+                title: 'ROADCODE DevOps Engineer',
                 type: 'DOCUMENTATION',
                 url: 'https://developer.mozilla.org/en-US/docs/Learn',
                 description: 'DevOps and SRE skill progression map.',
@@ -1185,7 +1185,7 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
             subtopics: ['Attack trees', 'Principle of least privilege', 'Zero-trust concepts'],
             resources: [
               {
-                title: 'ZUNO Cyber Security',
+                title: 'ROADCODE Cyber Security',
                 type: 'DOCUMENTATION',
                 url: 'https://developer.mozilla.org/en-US/docs/Learn',
                 description: 'Cybersecurity career and skill roadmap.',
@@ -1267,7 +1267,7 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
             subtopics: ['Matrix multiplication & eigenvalues', 'Partial derivatives', 'Data leakage prevention'],
             resources: [
               {
-                title: 'ZUNO Machine Learning',
+                title: 'ROADCODE Machine Learning',
                 type: 'DOCUMENTATION',
                 url: 'https://developer.mozilla.org/en-US/docs/Learn',
                 description: 'Machine Learning Engineer skill progression.',
@@ -1349,7 +1349,7 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
             subtopics: ['Context window budgeting', 'Temperature & sampling', 'Schema-enforced JSON'],
             resources: [
               {
-                title: 'ZUNO AI Engineer',
+                title: 'ROADCODE AI Engineer',
                 type: 'DOCUMENTATION',
                 url: 'https://developer.mozilla.org/en-US/docs/Learn',
                 description: 'AI Engineer path for applied LLM systems.',
@@ -1384,7 +1384,7 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
             subtopics: ['Tool schemas', 'ReAct & planning loops', 'MCP integrations', 'Prompt caching'],
             resources: [
               {
-                title: 'ZUNO AI Agents',
+                title: 'ROADCODE AI Agents',
                 type: 'DOCUMENTATION',
                 url: 'https://developer.mozilla.org/en-US/docs/Learn',
                 description: 'Designing, building, and shipping AI agents.',
@@ -1431,7 +1431,7 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
             subtopics: ['Columnar storage (Parquet)', 'SCD Type 1/2', 'Partitioning & clustering'],
             resources: [
               {
-                title: 'ZUNO Data Engineer',
+                title: 'ROADCODE Data Engineer',
                 type: 'DOCUMENTATION',
                 url: 'https://developer.mozilla.org/en-US/docs/Learn',
                 description: 'Data Engineer learning roadmap.',
@@ -1505,7 +1505,7 @@ export const CS_PUBLIC_ROADMAPS: SeedRoadmap[] = [
             subtopics: ['Homogeneous coordinates', 'Perspective projection', 'Quaternions & slerp'],
             resources: [
               {
-                title: 'ZUNO Game Developer',
+                title: 'ROADCODE Game Developer',
                 type: 'DOCUMENTATION',
                 url: 'https://developer.mozilla.org/en-US/docs/Learn',
                 description: 'Client and engine game developer roadmap.',

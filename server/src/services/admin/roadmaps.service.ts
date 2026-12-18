@@ -3,7 +3,7 @@ import {
   generatedRoadmapSchema,
   improvedRoadmapResponseSchema,
   type GeneratedRoadmap,
-} from '@zuno/shared';
+} from '@roadcode/shared';
 import crypto from 'node:crypto';
 import { prisma } from '../../db/prisma.js';
 import { NotFoundError } from '../../utils/errors.js';
@@ -448,7 +448,7 @@ export async function generateAdminRoadmapWithAi(
     model?: string;
   },
 ) {
-  const systemInstruction = `You are Zuno AI, an expert curriculum architect for the ZUNO learning platform.
+  const systemInstruction = `You are Zuno AI, an expert curriculum architect for the ROADCODE learning platform.
 An administrator is creating a curated PUBLIC roadmap by pasting their own roadmap outline, syllabus, markdown, or topic prompt.
 Return ONLY valid JSON matching this exact schema (no markdown fences, no commentary):
 {

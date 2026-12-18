@@ -293,7 +293,7 @@ describe('Document Extractor & Import Roadmap Pipeline', () => {
     expect(confirmRes.body.data.title).toBe('Machine Learning Roadmap (Edited)');
 
     // Verify temp directory has no leftover files
-    const tmpDir = path.join(os.tmpdir(), 'zuno-roadmap-imports');
+    const tmpDir = path.join(os.tmpdir(), 'roadcode-roadmap-imports');
     const leftover = await fs.readdir(tmpDir).catch(() => []);
     expect(leftover.length).toBe(0);
   });

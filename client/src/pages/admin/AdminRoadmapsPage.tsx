@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import type { Difficulty, GeneratedRoadmap } from '@zuno/shared';
+import type { Difficulty, GeneratedRoadmap } from '@roadcode/shared';
 import {
   CheckCircle2,
   Eye,

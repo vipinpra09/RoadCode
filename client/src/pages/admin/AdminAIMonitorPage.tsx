@@ -1,4 +1,4 @@
-import type { AdminDateRange } from '@zuno/shared';
+import type { AdminDateRange } from '@roadcode/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Activity, AlertTriangle, CheckCircle2, Clock, Coins } from 'lucide-react';
 import { useState } from 'react';

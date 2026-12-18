@@ -1,4 +1,4 @@
-import type { AdminDateRange } from '@zuno/shared';
+import type { AdminDateRange } from '@roadcode/shared';
 import { prisma } from '../../db/prisma.js';
 import { resolveRangeStart } from './dashboard.service.js';
 

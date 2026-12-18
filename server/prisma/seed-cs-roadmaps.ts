@@ -13,7 +13,7 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 const prisma = new PrismaClient();
 
 async function main() {
-  const curatorUsername = 'zuno_curated';
+  const curatorUsername = 'roadcode_curated';
   let curator = await prisma.user.findUnique({
     where: { usernameLower: curatorUsername },
     select: { id: true },
@@ -142,7 +142,7 @@ async function main() {
           for (const res of top.resources) {
             if (
               res.url === 'https://zuno.study/explore' ||
-              res.title.startsWith('ZUNO Study Guide —')
+              res.title.startsWith('ROADCODE Study Guide —')
             ) {
               continue;
             }
@@ -233,7 +233,7 @@ async function main() {
       userId: curator.id,
       OR: [
         { url: 'https://zuno.study/explore' },
-        { title: { startsWith: 'ZUNO Study Guide —' } },
+        { title: { startsWith: 'ROADCODE Study Guide —' } },
       ],
     },
   });

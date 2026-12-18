@@ -1,10 +1,10 @@
-import { DPDP_NOTICE_VERSION } from '@zuno/shared';
+import { DPDP_NOTICE_VERSION } from '@roadcode/shared';
 import { ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../ui/button';
 
-const STORAGE_KEY = `zuno_dpdp_banner_${DPDP_NOTICE_VERSION}`;
+const STORAGE_KEY = `roadcode_dpdp_banner_${DPDP_NOTICE_VERSION}`;
 
 export function ConsentBanner() {
   const [visible, setVisible] = useState(false);
@@ -48,7 +48,7 @@ export function ConsentBanner() {
             <span>DPDP Act 2023 — Privacy &amp; Cookie Notice</span>
           </div>
           <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-            ZUNO uses only <strong>strictly necessary</strong> session and CSRF cookies for login
+            ROADCODE uses only <strong>strictly necessary</strong> session and CSRF cookies for login
             security. We use <strong>zero advertising or behavioural tracking cookies</strong>. Read
             our bilingual{' '}
             <Link to="/privacy" className="font-semibold text-blue-600 underline dark:text-blue-400">

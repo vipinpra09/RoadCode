@@ -3,7 +3,7 @@ import {
   confirmImportedRoadmapSchema,
   IMPORT_ALLOWED_EXTENSIONS,
   IMPORT_MAX_FILE_SIZE_BYTES,
-} from '@zuno/shared';
+} from '@roadcode/shared';
 import { Router, type NextFunction, type Response } from 'express';
 import multer from 'multer';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';

@@ -2,7 +2,7 @@ import type {
   CreateStudyPlanInput,
   CreateStudySessionInput,
   UpdateStudyPlanInput,
-} from '@zuno/shared';
+} from '@roadcode/shared';
 import { prisma } from '../db/prisma.js';
 import { AppError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 

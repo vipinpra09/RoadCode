@@ -5,7 +5,7 @@ import type {
   RoadmapProgressSummary,
   SubtopicItem,
   TopicStatus,
-} from '@zuno/shared';
+} from '@roadcode/shared';
 import { ArrowLeft, Copy, Download, Edit3, FileText, GitFork, Sparkles } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';

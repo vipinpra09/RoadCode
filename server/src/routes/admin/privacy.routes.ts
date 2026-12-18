@@ -1,4 +1,4 @@
-import { updateAdminPrivacyRequestSchema } from '@zuno/shared';
+import { updateAdminPrivacyRequestSchema } from '@roadcode/shared';
 import { Router } from 'express';
 import type { AuthenticatedRequest } from '../../middleware/auth.js';
 import { paramUuid, validateBody } from '../../middleware/validate.js';
