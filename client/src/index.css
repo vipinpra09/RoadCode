@@ -96,6 +96,12 @@ html.dark .roadcode-studio-grid {
     linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
 }
 
+.mlh-navy-panel {
+  background-color: #08203e;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.075) 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+
 /* Night Mode harmonization (0,1,0 specificity: beats light utilities, yields to explicit dark:* 0,2,0) */
 :where(html.dark) .bg-white {
   background-color: #0F172A;
