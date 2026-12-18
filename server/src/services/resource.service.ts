@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import { AppError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+import { hasUnlimitedUserQuotas } from '../utils/quotas.js';
 import { getPlatformSettings } from './admin/settings.service.js';
 import { CURATED_PUBLIC_RESOURCES } from './curated-resources.js';
 
@@ -105,15 +106,23 @@ export async function createResource(userId: string, input: CreateResourceInput)
     if (topic.userId !== userId) throw new ForbiddenError('Access denied');
   }
 
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true, username: true },
+  });
+  const unlimited = hasUnlimitedUserQuotas(user);
+
   return prisma.$transaction(
     async (tx) => {
-      const existingCount = await tx.resource.count({ where: { userId } });
-      if (existingCount >= env.maxResourcesPerUser) {
-        throw new AppError(
-          `Maximum limit of ${env.maxResourcesPerUser} resources reached`,
-          400,
-          'RESOURCE_LIMIT_REACHED',
-        );
+      if (!unlimited) {
+        const existingCount = await tx.resource.count({ where: { userId } });
+        if (existingCount >= env.maxResourcesPerUser) {
+          throw new AppError(
+            `Maximum limit of ${env.maxResourcesPerUser} resources reached`,
+            400,
+            'RESOURCE_LIMIT_REACHED',
+          );
+        }
       }
 
       return tx.resource.create({
@@ -212,15 +221,23 @@ export async function clonePublicResource(resourceId: string, userId: string) {
     throw new ForbiddenError('Cannot clone a private resource');
   }
 
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true, username: true },
+  });
+  const unlimited = hasUnlimitedUserQuotas(user);
+
   return prisma.$transaction(
     async (tx) => {
-      const existingCount = await tx.resource.count({ where: { userId } });
-      if (existingCount >= env.maxResourcesPerUser) {
-        throw new AppError(
-          `Maximum limit of ${env.maxResourcesPerUser} resources reached`,
-          400,
-          'RESOURCE_LIMIT_REACHED',
-        );
+      if (!unlimited) {
+        const existingCount = await tx.resource.count({ where: { userId } });
+        if (existingCount >= env.maxResourcesPerUser) {
+          throw new AppError(
+            `Maximum limit of ${env.maxResourcesPerUser} resources reached`,
+            400,
+            'RESOURCE_LIMIT_REACHED',
+          );
+        }
       }
 
       return tx.resource.create({

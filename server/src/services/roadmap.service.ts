@@ -16,6 +16,7 @@ import { Prisma } from '@prisma/client';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import { AppError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+import { hasUnlimitedUserQuotas } from '../utils/quotas.js';
 import { calculateRoadmapProgress } from '../utils/progress.js';
 import { getPlatformSettings } from './admin/settings.service.js';
 
@@ -238,6 +239,13 @@ export async function assertRoadmapLimitNotReached(
   userId: string,
   client: Pick<Prisma.TransactionClient, 'roadmap'> = prisma,
 ): Promise<void> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true, username: true },
+  });
+  if (hasUnlimitedUserQuotas(user)) {
+    return;
+  }
   const existingCount = await client.roadmap.count({ where: { userId } });
   if (existingCount >= env.maxRoadmapsPerUser) {
     throw new AppError(

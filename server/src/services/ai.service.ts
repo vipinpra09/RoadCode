@@ -13,6 +13,7 @@ import type { z } from 'zod';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { prisma } from '../db/prisma.js';
+import { hasUnlimitedUserQuotas } from '../utils/quotas.js';
 import {
   AppError,
   ForbiddenError,
@@ -118,9 +119,9 @@ export async function assertAiConsentGranted(userId: string): Promise<void> {
 async function isAdminUser(userId: string): Promise<boolean> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { role: true },
+    select: { role: true, username: true },
   });
-  return user?.role === 'ADMIN';
+  return hasUnlimitedUserQuotas(user);
 }
 
 export async function consumeAiQuota(
@@ -794,10 +795,13 @@ Include 3 to 6 well-structured learning phases (sections), each with 3 to 6 conc
 
 export async function saveGeneratedRoadmap(userId: string, draft: GeneratedRoadmap) {
   await assertRoadmapLimitNotReached(userId);
+  const unlimited = await isAdminUser(userId);
 
   return prisma.$transaction(async (tx) => {
     const existingResourceCount = await tx.resource.count({ where: { userId } });
-    let remainingResourceSlots = Math.max(0, env.maxResourcesPerUser - existingResourceCount);
+    let remainingResourceSlots = unlimited
+      ? Number.MAX_SAFE_INTEGER
+      : Math.max(0, env.maxResourcesPerUser - existingResourceCount);
 
     const roadmap = await tx.roadmap.create({
       data: {

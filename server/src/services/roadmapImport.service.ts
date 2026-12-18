@@ -8,6 +8,7 @@ import {
 import { logger } from '../config/logger.js';
 import { prisma } from '../db/prisma.js';
 import { AppError, ForbiddenError } from '../utils/errors.js';
+import { hasUnlimitedUserQuotas } from '../utils/quotas.js';
 import { getPlatformSettings } from './admin/settings.service.js';
 import {
   assertAiConsentGranted,
@@ -250,9 +251,9 @@ export async function getMonthlyImportUsage(userId: string): Promise<{
 }> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { role: true },
+    select: { role: true, username: true },
   });
-  if (user?.role === 'ADMIN') {
+  if (hasUnlimitedUserQuotas(user)) {
     return { used: 0, limit: null, remaining: null, unlimited: true };
   }
 
