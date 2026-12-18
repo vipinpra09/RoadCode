@@ -25,7 +25,8 @@ const ARGON_MEMORY = 65536; // 64 MiB
 const ARGON_PASSES = 3;
 const ARGON_PARALLELISM = 1;
 const ARGON_TAG_LENGTH = 32;
-const PBKDF2_ITERATIONS = 600_000;
+// Cloudflare Workers WebCrypto PBKDF2 caps iterations at 100,000.
+const PBKDF2_ITERATIONS = 100_000;
 const PBKDF2_KEY_LENGTH = 32;
 
 /**
