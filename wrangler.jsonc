@@ -1,0 +1,35 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "zuno",
+  "main": "server/src/worker.ts",
+  "compatibility_date": "2026-03-01",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "nodejs_compat_populate_process_env"
+  ],
+  "assets": {
+    "directory": "client/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": [
+      "/api/*",
+      "/health",
+      "/health/*"
+    ]
+  },
+  "vars": {
+    "NODE_ENV": "production",
+    "PORT": "4000",
+    "SESSION_TTL_DAYS": "14",
+    "GEMINI_MODEL": "gemini-3.5-flash-lite",
+    "GEMINI_MODELS": "gemini-3.5-flash-lite,gemini-3.1-flash-lite",
+    "AI_MAX_OUTPUT_TOKENS": "8192",
+    "AI_DAILY_REQUEST_LIMIT": "5",
+    "TINYFISH_USER_LIMIT": "5",
+    "MAX_ROADMAPS_PER_USER": "5",
+    "MAX_RESOURCES_PER_USER": "5"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

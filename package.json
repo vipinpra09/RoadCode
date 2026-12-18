@@ -17,20 +17,28 @@
     "lint": "eslint shared/src server/src server/tests client/src",
     "format": "prettier --write \"shared/src/**/*.{ts,tsx}\" \"server/src/**/*.{ts,tsx}\" \"server/tests/**/*.ts\" \"client/src/**/*.{ts,tsx}\"",
     "vercel-build": "npm run build:shared && npm --workspace=server run prisma:generate && npm --workspace=server run build && npm --workspace=client run build",
+    "cf:build": "npm run build:shared && npm --workspace=server run prisma:generate && npm --workspace=server run build && npm --workspace=client run build",
+    "cf:dev": "wrangler dev",
+    "cf:deploy": "npm run cf:build && wrangler deploy",
     "seed:cs": "npm --workspace=server run seed:cs",
     "test": "npm --workspace=server run test && npm --workspace=client run test",
     "prisma:generate": "npm --workspace=server run prisma:generate",
     "prisma:migrate": "npm --workspace=server run prisma:migrate"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261216.1",
     "@eslint/js": "^10.0.1",
     "concurrently": "^9.1.2",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "prettier": "^3.10.3",
-    "typescript-eslint": "^8.76.0"
+    "typescript-eslint": "^8.76.0",
+    "wrangler": "^4.176.0"
   },
   "engines": {
     "node": ">=20.0.0"
+  },
+  "overrides": {
+    "iconv-lite": "^0.6.3"
   }
 }

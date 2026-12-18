@@ -4,7 +4,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
-import { ensureRemediationSchema } from './db/prisma.js';
+import { ensureRemediationSchema, runWithRequestPrisma } from './db/prisma.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { globalRateLimiter } from './middleware/rateLimit.js';
 import { getPlatformSettings } from './services/admin/settings.service.js';
@@ -75,6 +75,15 @@ export function createApp() {
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: false, limit: '1mb' }));
   app.use(cookieParser());
+  app.use((_req, res, next) => {
+    runWithRequestPrisma(
+      () => next(),
+      (cleanup) => {
+        res.once('finish', cleanup);
+        res.once('close', cleanup);
+      },
+    );
+  });
   app.use(globalRateLimiter);
 
   app.use((req, res, next) => {

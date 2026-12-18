@@ -1,6 +1,3 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs/promises';
-import os from 'node:os';
 import path from 'node:path';
 import {
   confirmImportedRoadmapSchema,
@@ -15,23 +12,7 @@ import { importRateLimiter } from '../middleware/rateLimit.js';
 import { validateBody } from '../middleware/validate.js';
 import { AppError } from '../utils/errors.js';
 
-const TEMP_IMPORT_DIR = path.join(os.tmpdir(), 'zuno-roadmap-imports');
-
-const storage = multer.diskStorage({
-  destination: async (_req, _file, cb) => {
-    try {
-      await fs.mkdir(TEMP_IMPORT_DIR, { recursive: true });
-      cb(null, TEMP_IMPORT_DIR);
-    } catch (err) {
-      cb(err as Error, TEMP_IMPORT_DIR);
-    }
-  },
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname || '').toLowerCase();
-    const safeExt = IMPORT_ALLOWED_EXTENSIONS.includes(ext as '.pdf' | '.docx') ? ext : '.bin';
-    cb(null, `${crypto.randomUUID()}${safeExt}`);
-  },
-});
+const storage = multer.memoryStorage();
 
 const upload = multer({
   storage,
@@ -108,7 +89,7 @@ roadmapImportRouter.post(
     }
 
     try {
-      const buffer = await fs.readFile(uploadedFile.path);
+      const buffer = uploadedFile.buffer;
       const model =
         typeof req.body?.model === 'string' && req.body.model.trim()
           ? req.body.model.trim()
@@ -125,8 +106,6 @@ roadmapImportRouter.post(
       res.json({ success: true, data: preview });
     } catch (err) {
       next(err);
-    } finally {
-      await fs.unlink(uploadedFile.path).catch(() => undefined);
     }
   },
 );

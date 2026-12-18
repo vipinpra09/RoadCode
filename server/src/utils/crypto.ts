@@ -11,44 +11,60 @@ type Argon2Params = {
   tagLength: number;
 };
 
-const argon2Async = promisify(
-  (crypto as unknown as {
-    argon2: (
-      algorithm: 'argon2d' | 'argon2i' | 'argon2id',
-      parameters: Argon2Params,
-      callback: (err: Error | null, derivedKey: Buffer) => void,
-    ) => void;
-  }).argon2,
-);
+type Argon2Fn = (
+  algorithm: 'argon2d' | 'argon2i' | 'argon2id',
+  parameters: Argon2Params,
+  callback: (err: Error | null, derivedKey: Buffer) => void,
+) => void;
+
+const rawArgon2 = (crypto as unknown as { argon2?: Argon2Fn }).argon2;
+const argon2Async = typeof rawArgon2 === 'function' ? promisify(rawArgon2) : null;
+const pbkdf2Async = promisify(crypto.pbkdf2);
 
 const ARGON_MEMORY = 65536; // 64 MiB
 const ARGON_PASSES = 3;
 const ARGON_PARALLELISM = 1;
 const ARGON_TAG_LENGTH = 32;
+const PBKDF2_ITERATIONS = 100_000;
+const PBKDF2_KEY_LENGTH = 32;
 
 /**
- * Asynchronously hash a secret (password or recovery code) using Argon2id
- * via Node's OpenSSL crypto.argon2 so the event loop is never blocked.
- * Encoded in standard PHC string format: $argon2id$v=19$m=65536,t=3,p=1$<saltB64>$<hashB64>
+ * Asynchronously hash a secret (password or recovery code).
+ * Uses Argon2id via Node's OpenSSL crypto.argon2 when available,
+ * and falls back to PBKDF2-SHA256 in runtimes without crypto.argon2 (e.g. Cloudflare Workers).
  */
 export async function hashSecretArgon2id(secret: string): Promise<string> {
   const salt = crypto.randomBytes(16);
-  const derived = await argon2Async('argon2id', {
-    message: secret,
-    nonce: salt,
-    parallelism: ARGON_PARALLELISM,
-    memory: ARGON_MEMORY,
-    passes: ARGON_PASSES,
-    tagLength: ARGON_TAG_LENGTH,
-  });
 
+  if (argon2Async) {
+    const derived = await argon2Async('argon2id', {
+      message: secret,
+      nonce: salt,
+      parallelism: ARGON_PARALLELISM,
+      memory: ARGON_MEMORY,
+      passes: ARGON_PASSES,
+      tagLength: ARGON_TAG_LENGTH,
+    });
+
+    const saltB64 = salt.toString('base64url');
+    const hashB64 = derived.toString('base64url');
+    return `$argon2id$v=19$m=${ARGON_MEMORY},t=${ARGON_PASSES},p=${ARGON_PARALLELISM}$${saltB64}$${hashB64}`;
+  }
+
+  const derived = await pbkdf2Async(
+    secret,
+    salt,
+    PBKDF2_ITERATIONS,
+    PBKDF2_KEY_LENGTH,
+    'sha256',
+  );
   const saltB64 = salt.toString('base64url');
   const hashB64 = derived.toString('base64url');
-  return `$argon2id$v=19$m=${ARGON_MEMORY},t=${ARGON_PASSES},p=${ARGON_PARALLELISM}$${saltB64}$${hashB64}`;
+  return `$pbkdf2-sha256$i=${PBKDF2_ITERATIONS}$${saltB64}$${hashB64}`;
 }
 
 /**
- * Asynchronously verify a secret against a PHC-formatted Argon2id hash using constant-time comparison.
+ * Asynchronously verify a secret against a stored Argon2id or PBKDF2-SHA256 hash using constant-time comparison.
  */
 export async function verifySecretArgon2id(
   secret: string,
@@ -56,7 +72,19 @@ export async function verifySecretArgon2id(
 ): Promise<boolean> {
   try {
     const parts = storedHash.split('$');
-    if (parts.length !== 6 || parts[1] !== 'argon2id') {
+    if (parts.length === 5 && parts[1] === 'pbkdf2-sha256') {
+      const iterPart = parts[2];
+      const iterations = Number(iterPart.replace(/^i=/, '')) || PBKDF2_ITERATIONS;
+      const salt = Buffer.from(parts[3], 'base64url');
+      const expected = Buffer.from(parts[4], 'base64url');
+      const actual = await pbkdf2Async(secret, salt, iterations, expected.length, 'sha256');
+      if (actual.length !== expected.length) {
+        return false;
+      }
+      return crypto.timingSafeEqual(actual, expected);
+    }
+
+    if (parts.length !== 6 || parts[1] !== 'argon2id' || !argon2Async) {
       return false;
     }
 

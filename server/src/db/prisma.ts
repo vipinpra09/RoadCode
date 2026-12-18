@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { PrismaNeon } from '@prisma/adapter-neon';
 import { PrismaClient } from '@prisma/client';
 import { env } from '../config/env.js';
 
@@ -5,14 +7,61 @@ const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
 };
 
-export const prisma =
-  globalForPrisma.prisma ??
-  new PrismaClient({
-    log: env.nodeEnv === 'development' ? ['warn', 'error'] : ['error'],
-  });
+const isWorkersRuntime = () =>
+  typeof (globalThis as { WebSocketPair?: unknown }).WebSocketPair !== 'undefined';
+
+function createPrismaClient(): PrismaClient {
+  const log: ('warn' | 'error')[] =
+    env.nodeEnv === 'development' ? ['warn', 'error'] : ['error'];
+
+  const useNeonAdapter =
+    isWorkersRuntime() || (Boolean(env.databaseUrl) && env.databaseUrl.includes('neon.tech'));
+
+  if (useNeonAdapter && env.databaseUrl) {
+    const adapter = new PrismaNeon({ connectionString: env.databaseUrl });
+    return new PrismaClient({ adapter, log });
+  }
+
+  return new PrismaClient({ log });
+}
+
+const defaultPrisma = globalForPrisma.prisma ?? createPrismaClient();
+const requestPrismaStorage = new AsyncLocalStorage<PrismaClient>();
+
+export function getActivePrisma(): PrismaClient {
+  return requestPrismaStorage.getStore() ?? defaultPrisma;
+}
+
+export function runWithRequestPrisma(
+  fn: () => void,
+  onDone?: (cleanup: () => void) => void,
+): void {
+  if (!isWorkersRuntime()) {
+    fn();
+    return;
+  }
+
+  const client = createPrismaClient();
+  let disconnected = false;
+  const cleanup = () => {
+    if (disconnected) return;
+    disconnected = true;
+    void client.$disconnect().catch(() => undefined);
+  };
+  onDone?.(cleanup);
+  requestPrismaStorage.run(client, fn);
+}
+
+export const prisma = new Proxy(defaultPrisma, {
+  get(target, prop) {
+    const active = requestPrismaStorage.getStore() ?? target;
+    const value = Reflect.get(active, prop, active);
+    return typeof value === 'function' ? value.bind(active) : value;
+  },
+});
 
 if (env.nodeEnv !== 'production') {
-  globalForPrisma.prisma = prisma;
+  globalForPrisma.prisma = defaultPrisma;
 }
 
 let schemaReadyPromise: Promise<void> | null = null;
