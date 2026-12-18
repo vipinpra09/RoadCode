@@ -12,6 +12,7 @@ const AdminLayout = lazy(() =>
 const DashboardPage = lazy(() =>
   import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
 );
+const DocsPage = lazy(() => import('./pages/DocsPage').then((m) => ({ default: m.DocsPage })));
 const LandingPage = lazy(() =>
   import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })),
 );
@@ -177,6 +178,7 @@ export function App() {
       <Suspense fallback={<FullScreenLoader />}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
+          <Route path="/docs" element={<DocsPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/roadmaps/public/:id" element={<PublicRoadmapChartPage />} />
           <Route

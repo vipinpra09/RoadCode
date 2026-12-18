@@ -44,6 +44,16 @@ export function LandingFooter() {
                     Plans
                   </a>
                 </li>
+                <li>
+                  <a
+                    href="/docs"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="transition-colors hover:text-[var(--rc-text)]"
+                  >
+                    Documentation
+                  </a>
+                </li>
               </ul>
             </div>
 

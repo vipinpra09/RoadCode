@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   BarChart3,
   BookMarked,
+  BookOpen,
   CalendarClock,
   Compass,
   CreditCard,
@@ -234,6 +235,18 @@ export function AppShell() {
         </div>
 
         <div className={cn('mt-2 flex gap-1.5', collapsed && !isMobile && 'flex-col')}>
+          <a
+            href="/docs"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(
+              'flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-navy-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100',
+            )}
+            title="Documentation (opens in new tab)"
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            {(!collapsed || isMobile) && <span>Docs</span>}
+          </a>
           <Link
             to="/settings"
             onClick={() => setMobileOpen(false)}

@@ -1,4 +1,4 @@
-import { Menu, Moon, Sun, X } from 'lucide-react';
+import { ExternalLink, Menu, Moon, Sun, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
@@ -67,6 +67,15 @@ export function LandingNavbar() {
               {item.label}
             </a>
           ))}
+          <a
+            href="/docs"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-md px-1 py-1 transition-colors hover:text-[var(--rc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
+          >
+            <span>Docs</span>
+            <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
+          </a>
         </nav>
 
         <div className="flex items-center gap-2">
@@ -150,6 +159,16 @@ export function LandingNavbar() {
                 {item.label}
               </a>
             ))}
+            <a
+              href="/docs"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileOpen(false)}
+              className="flex min-h-[44px] items-center justify-between rounded-xl px-3 text-sm font-medium text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-bg-secondary)] hover:text-[var(--rc-text)]"
+            >
+              <span>Docs</span>
+              <ExternalLink className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
+            </a>
           </nav>
 
           <div className="mt-4 flex flex-col gap-2.5 border-t border-[var(--rc-border)] pt-4">
