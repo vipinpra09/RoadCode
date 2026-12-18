@@ -99,6 +99,15 @@ describe('Authentication & Session Security', () => {
     expect(login.status).toBe(403);
     expect(login.body.error.code).toBe('UNTRUSTED_ORIGIN');
     expect(login.headers['set-cookie']).toBeUndefined();
+
+    // Same-origin requests (e.g. production Workers domain) must be allowed
+    const sameOriginLogin = await request(app)
+      .post('/api/v1/auth/login')
+      .set('Host', 'roadcode.zunoweb.workers.dev')
+      .set('X-Forwarded-Proto', 'https')
+      .set('Origin', 'https://roadcode.zunoweb.workers.dev')
+      .send({ username: 'AttackerAccount', password: 'StrongPass123!' });
+    expect(sameOriginLogin.status).toBe(200);
   });
 
   it('logs in, accesses /auth/me, enforces CSRF on logout, and revokes session on logout', async () => {

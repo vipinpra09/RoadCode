@@ -9,7 +9,7 @@ const trustedOrigins = new Set(
   [env.clientUrl, env.allowedOrigins]
     .join(',')
     .split(',')
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean),
 );
 if (!env.isProd) {
@@ -17,15 +17,27 @@ if (!env.isProd) {
   trustedOrigins.add('http://127.0.0.1:5173');
 }
 
+function getRequestOrigin(req: Request): string | null {
+  const rawHost = (req.get('x-forwarded-host') || req.get('host') || '').split(',')[0].trim();
+  if (!rawHost) return null;
+  const rawProto = (req.get('x-forwarded-proto') || req.protocol || 'https').split(',')[0].trim();
+  return `${rawProto}://${rawHost}`;
+}
+
 export function requireTrustedOrigin(
   req: Request,
   _res: Response,
   next: NextFunction,
 ): void {
-  const origin = req.get('origin');
-  if (origin && !trustedOrigins.has(origin)) {
-    next(new ForbiddenError('Request origin is not trusted', 'UNTRUSTED_ORIGIN'));
-    return;
+  const rawOrigin = req.get('origin');
+  if (rawOrigin) {
+    const origin = rawOrigin.trim().replace(/\/+$/, '');
+    const requestOrigin = getRequestOrigin(req);
+    const isSameOrigin = requestOrigin !== null && origin === requestOrigin;
+    if (!isSameOrigin && !trustedOrigins.has(origin)) {
+      next(new ForbiddenError('Request origin is not trusted', 'UNTRUSTED_ORIGIN'));
+      return;
+    }
   }
   next();
 }
