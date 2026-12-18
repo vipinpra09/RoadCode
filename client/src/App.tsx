@@ -1,5 +1,5 @@
-import React, { Suspense, lazy } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import React, { Suspense, lazy, useEffect } from 'react';
+import { Navigate, Route, Routes, matchPath, useLocation } from 'react-router-dom';
 import { ConsentBanner } from './components/privacy/ConsentBanner';
 import { useAuth } from './hooks/useAuth';
 
@@ -172,9 +172,56 @@ class AppErrorBoundary extends React.Component<
   }
 }
 
+const ROUTE_TITLES: Array<{ pattern: string; title: string }> = [
+  { pattern: '/', title: 'RoadCode — Your journey. Your progress.' },
+  { pattern: '/docs', title: 'Docs · RoadCode' },
+  { pattern: '/privacy', title: 'Privacy Notice · RoadCode' },
+  { pattern: '/login', title: 'Login · RoadCode' },
+  { pattern: '/register', title: 'Register · RoadCode' },
+  { pattern: '/dashboard', title: 'Dashboard · RoadCode' },
+  { pattern: '/roadmaps', title: 'My Roadmaps · RoadCode' },
+  { pattern: '/roadmaps/import', title: 'Import Roadmap · RoadCode' },
+  { pattern: '/roadmaps/builder', title: 'Visual Builder · RoadCode' },
+  { pattern: '/roadmaps/public/:id', title: 'Public Roadmap · RoadCode' },
+  { pattern: '/roadmaps/:id/builder', title: 'Visual Builder · RoadCode' },
+  { pattern: '/roadmaps/:id/edit', title: 'Edit Roadmap · RoadCode' },
+  { pattern: '/roadmaps/:id', title: 'Roadmap · RoadCode' },
+  { pattern: '/explore', title: 'Explore Roadmaps · RoadCode' },
+  { pattern: '/ai', title: 'Zuno AI · RoadCode' },
+  { pattern: '/planner', title: 'Study Planner · RoadCode' },
+  { pattern: '/analytics', title: 'Progress Analytics · RoadCode' },
+  { pattern: '/leaderboard', title: 'Leaderboard · RoadCode' },
+  { pattern: '/resources', title: 'Resources · RoadCode' },
+  { pattern: '/plans', title: 'Plans · RoadCode' },
+  { pattern: '/settings', title: 'Settings · RoadCode' },
+  { pattern: '/admin', title: 'Admin Overview · RoadCode' },
+  { pattern: '/admin/users', title: 'Admin Users · RoadCode' },
+  { pattern: '/admin/roadmaps', title: 'Admin Roadmaps · RoadCode' },
+  { pattern: '/admin/resources', title: 'Admin Resources · RoadCode' },
+  { pattern: '/admin/ai-monitor', title: 'Admin AI Monitor · RoadCode' },
+  { pattern: '/admin/analytics', title: 'Admin Analytics · RoadCode' },
+  { pattern: '/admin/security', title: 'Admin Security · RoadCode' },
+  { pattern: '/admin/privacy', title: 'Admin Privacy · RoadCode' },
+  { pattern: '/admin/settings', title: 'Admin Settings · RoadCode' },
+];
+
+function DocumentTitleSync() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const matched = ROUTE_TITLES.find((entry) =>
+      matchPath({ path: entry.pattern, end: true }, pathname),
+    );
+    document.title = matched ? matched.title : 'RoadCode';
+  }, [pathname]);
+
+  return null;
+}
+
 export function App() {
   return (
     <AppErrorBoundary>
+      <DocumentTitleSync />
       <Suspense fallback={<FullScreenLoader />}>
         <Routes>
           <Route path="/" element={<LandingPage />} />

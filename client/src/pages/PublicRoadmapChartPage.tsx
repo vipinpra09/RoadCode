@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, GitFork, Lock, Moon, Sun } from 'lucide-react';
+import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
 import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
@@ -27,6 +28,12 @@ export function PublicRoadmapChartPage() {
     queryFn: () => apiRequest<RoadmapFull>(`/roadmaps/public/${id}`),
     enabled: Boolean(id),
   });
+
+  useEffect(() => {
+    if (query.data?.title) {
+      document.title = `${query.data.title} · RoadCode`;
+    }
+  }, [query.data?.title]);
 
   const promptAuth = (actionLabel: string) => {
     toast({

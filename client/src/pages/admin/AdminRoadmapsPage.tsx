@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import type { Difficulty, GeneratedRoadmap } from '@roadcode/shared';
+import type { Difficulty, GeneratedRoadmap, ResourceType } from '@roadcode/shared';
 import {
   CheckCircle2,
   Eye,
@@ -324,6 +324,14 @@ export function AdminRoadmapsPage() {
             prerequisites: string[];
             learningObjectives: string[];
             subtopics: Array<{ title?: string } | string>;
+            resources?: Array<{
+              id: string;
+              title: string;
+              type: ResourceType;
+              url: string | null;
+              description: string;
+              verified: boolean;
+            }>;
           }>;
         }>;
       }>(`/admin/roadmaps/${rm.id}`);
@@ -360,7 +368,17 @@ export function AdminRoadmapsPage() {
                               .map((st) => (typeof st === 'string' ? st : st.title || ''))
                               .filter(Boolean)
                           : [],
-                        recommendedResources: [],
+                        recommendedResources: Array.isArray(top.resources)
+                          ? top.resources
+                              .filter((r) => Boolean(r.url))
+                              .map((r) => ({
+                                title: r.title,
+                                type: r.type,
+                                url: r.url ?? '',
+                                description: r.description || '',
+                                verified: r.verified,
+                              }))
+                          : [],
                       }))
                     : [
                         {

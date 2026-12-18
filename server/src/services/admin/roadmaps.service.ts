@@ -134,6 +134,17 @@ export async function getAdminRoadmapDetail(roadmapId: string) {
               priority: true,
               estimatedMinutes: true,
               status: true,
+              resources: {
+                orderBy: { createdAt: 'asc' },
+                select: {
+                  id: true,
+                  title: true,
+                  type: true,
+                  url: true,
+                  description: true,
+                  verified: true,
+                },
+              },
             },
           },
         },
@@ -791,8 +802,10 @@ async function replaceAdminRoadmapContent(
             orderIndex: tIdx,
           };
 
+          let targetTopicId: string;
           if (preserved) {
             keptTopicIds.add(preserved.id);
+            targetTopicId = preserved.id;
             await tx.topic.update({
               where: { id: preserved.id },
               data,
@@ -807,7 +820,33 @@ async function replaceAdminRoadmapContent(
                 actualMinutes: 0,
               },
             });
+            targetTopicId = created.id;
             keptTopicIds.add(created.id);
+          }
+
+          const validResources = (topic.recommendedResources ?? []).filter(
+            (res): res is typeof res & { url: string } =>
+              typeof res.url === 'string' && res.url.trim().length > 0,
+          );
+          await tx.resource.deleteMany({ where: { topicId: targetTopicId } });
+          if (validResources.length > 0) {
+            const isPublicRoadmap = existing.visibility === 'PUBLIC';
+            await tx.resource.createMany({
+              data: validResources.map((res) => ({
+                userId: existing.userId,
+                roadmapId,
+                topicId: targetTopicId,
+                title: res.title.trim() || topic.title,
+                type: res.type ?? 'DOCUMENTATION',
+                url: res.url.trim(),
+                description: res.description ?? '',
+                visibility: existing.visibility,
+                moderationStatus: isPublicRoadmap ? 'APPROVED' : 'NONE',
+                moderatedById: isPublicRoadmap ? actorId : null,
+                moderatedAt: isPublicRoadmap ? new Date() : null,
+                verified: true,
+              })),
+            });
           }
         }
       }

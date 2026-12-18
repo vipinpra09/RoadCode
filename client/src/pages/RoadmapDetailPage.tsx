@@ -7,6 +7,7 @@ import type {
   TopicStatus,
 } from '@roadcode/shared';
 import { ArrowLeft, Copy, Download, Edit3, FileText, GitFork, Sparkles } from 'lucide-react';
+import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
 import { Badge, statusBadgeVariant } from '../components/ui/badge';
@@ -83,6 +84,12 @@ export function RoadmapDetailPage() {
     queryFn: () => apiRequest<RoadmapFull>(`/roadmaps/${id}`),
     enabled: Boolean(id),
   });
+
+  useEffect(() => {
+    if (query.data?.title) {
+      document.title = `${query.data.title} · RoadCode`;
+    }
+  }, [query.data?.title]);
 
   const statusMutation = useMutation({
     mutationFn: ({ topicId, status }: { topicId: string; status: TopicStatus }) =>
