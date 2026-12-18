@@ -12,7 +12,7 @@ import {
   requireAuth,
   type AuthenticatedRequest,
 } from '../middleware/auth.js';
-import { requireCsrf } from '../middleware/csrf.js';
+import { requireCsrf, requireTrustedOrigin } from '../middleware/csrf.js';
 import { authRateLimiter } from '../middleware/rateLimit.js';
 import { validateBody } from '../middleware/validate.js';
 import {
@@ -65,6 +65,7 @@ function clearAuthCookies(res: Response): void {
 
 authRouter.post(
   '/register',
+  requireTrustedOrigin,
   authRateLimiter,
   validateBody(registerSchema),
   async (req, res, next) => {
@@ -99,6 +100,7 @@ authRouter.post(
 
 authRouter.post(
   '/login',
+  requireTrustedOrigin,
   authRateLimiter,
   validateBody(loginSchema),
   async (req, res, next) => {
@@ -201,6 +203,7 @@ authRouter.post(
 
 authRouter.post(
   '/recover',
+  requireTrustedOrigin,
   authRateLimiter,
   validateBody(recoverAccountSchema),
   async (req, res, next) => {

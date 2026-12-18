@@ -9,7 +9,7 @@ ROADCODE is a full-stack personal learning operating system built with React, Ty
 
 ## Core Features
 
-- **Username + Password Authentication Only**: No email address, phone number, OTP, or OAuth login required. Passwords and one-time recovery codes are hashed with **Argon2id**. Sessions use HTTP-only cookies, CSRF protection, Helmet headers, and rate limiting.
+- **Username + Password Authentication Only**: No email address, phone number, OTP, or OAuth login required. Passwords and one-time recovery codes use **Argon2id** when available, with a **PBKDF2-SHA256 (600,000 iterations)** fallback. Sessions use HTTP-only cookies, CSRF protection, Helmet headers, and rate limiting.
 - **Hierarchical Roadmap Management**: Roadmaps → Sections/Phases → Topics → Subtopics, Notes, & Resources, with `@dnd-kit` drag-and-drop reordering and dynamically derived completion percentages.
 - **Zuno AI Workspace (Gemini API)**:
   - **Roadmap Generator** with Zod-validated structured JSON and an editable preview before saving.

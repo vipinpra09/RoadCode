@@ -44,10 +44,18 @@ export const createResourceSchema = z.object({
   roadmapId: z.string().uuid().optional().nullable(),
   topicId: z.string().uuid().optional().nullable(),
   notes: z.string().max(5000).optional().default(''),
-  verified: z.boolean().optional().default(true),
 });
 
-export const updateResourceSchema = createResourceSchema.partial();
+export const updateResourceSchema = z.object({
+  title: z.string().trim().min(1, 'Title is required').max(200).optional(),
+  url: safeResourceUrlSchema,
+  description: z.string().trim().max(2000).optional(),
+  type: ResourceTypeEnum.optional(),
+  visibility: z.enum(['PRIVATE', 'PUBLIC']).optional(),
+  roadmapId: z.string().uuid().optional().nullable(),
+  topicId: z.string().uuid().optional().nullable(),
+  notes: z.string().max(5000).optional(),
+});
 
 export type CreateResourceInput = z.infer<typeof createResourceSchema>;
 export type UpdateResourceInput = z.infer<typeof updateResourceSchema>;

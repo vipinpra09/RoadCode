@@ -448,10 +448,21 @@ describe('Roadmaps, Topics, Progress Calculation & User Isolation', () => {
         description: 'Official React documentation',
         notes: 'Alice private study note',
         visibility: 'PUBLIC',
+        verified: true,
       });
     expect(pubCreate.status).toBe(201);
     expect(pubCreate.body.data.visibility).toBe('PUBLIC');
+    expect(pubCreate.body.data.verified).toBe(false);
     const publicId = pubCreate.body.data.id;
+
+    const forgeVerification = await request(app)
+      .put(`/api/v1/resources/${publicId}`)
+      .set('Cookie', alice.cookies)
+      .set('X-CSRF-Token', alice.csrf)
+      .send({ verified: true });
+    expect(forgeVerification.status).toBe(200);
+    expect(forgeVerification.body.data.verified).toBe(false);
+    expect(forgeVerification.body.data.visibility).toBe('PUBLIC');
 
     const privCreate = await request(app)
       .post('/api/v1/resources')

@@ -81,6 +81,26 @@ describe('Authentication & Session Security', () => {
     expect(mismatch.status).toBe(400);
   });
 
+  it('rejects cross-origin form submissions to public auth endpoints', async () => {
+    await request(app).post('/api/v1/auth/register').send({
+      username: 'AttackerAccount',
+      password: 'StrongPass123!',
+      confirmPassword: 'StrongPass123!',
+      consentAccepted: true,
+      isAdultConfirmed: true,
+    });
+
+    const login = await request(app)
+      .post('/api/v1/auth/login')
+      .set('Origin', 'https://attacker.example')
+      .type('form')
+      .send({ username: 'AttackerAccount', password: 'StrongPass123!' });
+
+    expect(login.status).toBe(403);
+    expect(login.body.error.code).toBe('UNTRUSTED_ORIGIN');
+    expect(login.headers['set-cookie']).toBeUndefined();
+  });
+
   it('logs in, accesses /auth/me, enforces CSRF on logout, and revokes session on logout', async () => {
     await request(app).post('/api/v1/auth/register').send({
       username: 'LearnerOne',

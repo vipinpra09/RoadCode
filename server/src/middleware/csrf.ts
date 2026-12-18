@@ -1,9 +1,34 @@
 import crypto from 'node:crypto';
-import type { NextFunction, Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
+import { env } from '../config/env.js';
 import { ForbiddenError } from '../utils/errors.js';
 import { CSRF_COOKIE_NAME, type AuthenticatedRequest } from './auth.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+const trustedOrigins = new Set(
+  [env.clientUrl, env.allowedOrigins]
+    .join(',')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+);
+if (!env.isProd) {
+  trustedOrigins.add('http://localhost:5173');
+  trustedOrigins.add('http://127.0.0.1:5173');
+}
+
+export function requireTrustedOrigin(
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+): void {
+  const origin = req.get('origin');
+  if (origin && !trustedOrigins.has(origin)) {
+    next(new ForbiddenError('Request origin is not trusted', 'UNTRUSTED_ORIGIN'));
+    return;
+  }
+  next();
+}
 
 function safeEqual(a: string, b: string): boolean {
   const bufA = Buffer.from(a);

@@ -5,6 +5,7 @@ import {
   generateOpaqueToken,
   generateRecoveryCode,
   hashSecretArgon2id,
+  needsSecretRehash,
   hashSessionToken,
   verifySecretArgon2id,
 } from '../utils/crypto.js';
@@ -217,6 +218,14 @@ export async function loginUser(input: {
       'This account has been suspended by an administrator.',
       'ACCOUNT_SUSPENDED',
     );
+  }
+
+  if (needsSecretRehash(user.passwordHash)) {
+    const upgradedPasswordHash = await hashSecretArgon2id(input.password);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash: upgradedPasswordHash },
+    });
   }
 
   const rawToken = generateOpaqueToken(32);

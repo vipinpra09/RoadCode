@@ -136,7 +136,7 @@ export async function createResource(userId: string, input: CreateResourceInput)
           type: input.type,
           visibility: input.visibility ?? 'PRIVATE',
           notes: input.notes ?? '',
-          verified: input.verified ?? true,
+          verified: false,
         },
         include: {
           roadmap: { select: { id: true, title: true } },
@@ -189,7 +189,6 @@ export async function updateResource(
       ...(input.roadmapId !== undefined ? { roadmapId: input.roadmapId } : {}),
       ...(input.topicId !== undefined ? { topicId: input.topicId } : {}),
       ...(input.notes !== undefined ? { notes: input.notes } : {}),
-      ...(input.verified !== undefined ? { verified: input.verified } : {}),
     },
     include: {
       roadmap: { select: { id: true, title: true } },

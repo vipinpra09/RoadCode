@@ -273,7 +273,7 @@ model Resource {
   type             ResourceType     @default(OTHER)
   visibility       Visibility       @default(PRIVATE)
   notes            String           @default("")
-  verified         Boolean          @default(true)
+  verified         Boolean          @default(false)
   moderationStatus ModerationStatus @default(NONE)
   moderationReason String           @default("")
   moderatedAt      DateTime?

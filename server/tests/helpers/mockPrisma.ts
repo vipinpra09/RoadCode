@@ -346,6 +346,15 @@ export function createMockPrisma() {
         if (!row) return null;
         return hydrate(model, row, args.include, args.select);
       },
+      async findUniqueOrThrow(args: AnyRecord) {
+        const row = db[model].find((r) => matchesWhere(r, args.where));
+        if (!row) {
+          const error = new Error('Record not found') as Error & { code: string };
+          error.code = 'P2025';
+          throw error;
+        }
+        return hydrate(model, row, args.include, args.select);
+      },
       async findFirst(args: AnyRecord = {}) {
         let rows = db[model].filter((r) => matchesWhere(r, args.where));
         rows = applyOrderBy(rows, args.orderBy);
@@ -395,6 +404,7 @@ export function createMockPrisma() {
           defaults.clonedFromId = data.clonedFromId ?? null;
         }
         if (model === 'resource') {
+          defaults.verified = data.verified ?? false;
           defaults.moderationStatus = data.moderationStatus ?? 'NONE';
           defaults.moderationReason = data.moderationReason ?? '';
         }

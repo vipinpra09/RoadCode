@@ -25,7 +25,7 @@ const ARGON_MEMORY = 65536; // 64 MiB
 const ARGON_PASSES = 3;
 const ARGON_PARALLELISM = 1;
 const ARGON_TAG_LENGTH = 32;
-const PBKDF2_ITERATIONS = 100_000;
+const PBKDF2_ITERATIONS = 600_000;
 const PBKDF2_KEY_LENGTH = 32;
 
 /**
@@ -66,6 +66,14 @@ export async function hashSecretArgon2id(secret: string): Promise<string> {
 /**
  * Asynchronously verify a secret against a stored Argon2id or PBKDF2-SHA256 hash using constant-time comparison.
  */
+export function needsSecretRehash(storedHash: string): boolean {
+  const parts = storedHash.split('$');
+  if (parts.length !== 5 || parts[1] !== 'pbkdf2-sha256') return false;
+
+  const iterations = Number(parts[2].replace(/^i=/, ''));
+  return !Number.isFinite(iterations) || iterations < PBKDF2_ITERATIONS;
+}
+
 export async function verifySecretArgon2id(
   secret: string,
   storedHash: string,
