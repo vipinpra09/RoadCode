@@ -104,28 +104,48 @@ export async function listRoadmaps(
     }),
   ]);
 
-  const items = roadmaps.map((rm) => ({
-    id: rm.id,
-    userId: rm.userId,
-    ownerUsername: rm.user.username,
-    title: rm.title,
-    description: rm.description,
-    category: rm.category,
-    difficulty: rm.difficulty,
-    targetDurationDays: rm.targetDurationDays,
-    targetCompletionDate: rm.targetCompletionDate,
-    dailyStudyMinutes: rm.dailyStudyMinutes,
-    visibility: rm.visibility,
-    isFeatured: rm.isFeatured,
-    status: rm.status,
-    lastActivityAt: rm.lastActivityAt,
-    createdAt: rm.createdAt,
-    updatedAt: rm.updatedAt,
-    sectionCount: rm._count.sections,
-    resourceCount: rm._count.resources,
-    sectionPreviews: rm.sections,
-    progress: calculateRoadmapProgress(rm.topics),
-  }));
+  const items = roadmaps.map((rm) => {
+    const isPublicScope = scope === 'public';
+    const sectionPreviews = isPublicScope
+      ? rm.sections.map((sec) => ({
+          ...sec,
+          topics: sec.topics.map((t) => ({
+            ...t,
+            status: 'NOT_STARTED' as const,
+          })),
+        }))
+      : rm.sections;
+    const progressTopics = isPublicScope
+      ? rm.topics.map((t) => ({
+          ...t,
+          status: 'NOT_STARTED' as const,
+          actualMinutes: 0,
+        }))
+      : rm.topics;
+
+    return {
+      id: rm.id,
+      userId: rm.userId,
+      ownerUsername: rm.user.username,
+      title: rm.title,
+      description: rm.description,
+      category: rm.category,
+      difficulty: rm.difficulty,
+      targetDurationDays: rm.targetDurationDays,
+      targetCompletionDate: rm.targetCompletionDate,
+      dailyStudyMinutes: rm.dailyStudyMinutes,
+      visibility: rm.visibility,
+      isFeatured: rm.isFeatured,
+      status: isPublicScope && rm.status === 'COMPLETED' ? ('ACTIVE' as const) : rm.status,
+      lastActivityAt: rm.lastActivityAt,
+      createdAt: rm.createdAt,
+      updatedAt: rm.updatedAt,
+      sectionCount: rm._count.sections,
+      resourceCount: rm._count.resources,
+      sectionPreviews,
+      progress: calculateRoadmapProgress(progressTopics),
+    };
+  });
 
   return {
     items,
@@ -206,6 +226,18 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
         ...sec,
         topics: sec.topics.map((topic) => ({
           ...topic,
+          status: 'NOT_STARTED' as const,
+          actualMinutes: 0,
+          completedAt: null,
+          lastRevisedAt: null,
+          revisionCount: 0,
+          isBookmarked: false,
+          notes: '',
+          subtopics: Array.isArray(topic.subtopics)
+            ? (topic.subtopics as Array<{ id: string; title: string; completed: boolean }>).map(
+                (st) => ({ ...st, completed: false }),
+              )
+            : [],
           resources: topic.resources.filter(isVisibleResource).map(sanitizePublicResource),
         })),
       }));
@@ -220,6 +252,7 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
     ? roadmap
     : {
         ...roadmap,
+        status: roadmap.status === 'COMPLETED' ? ('ACTIVE' as const) : roadmap.status,
         moderatedById: null,
         moderationReason: null,
       };

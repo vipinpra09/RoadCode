@@ -526,4 +526,96 @@ describe('Roadmaps, Topics, Progress Calculation & User Isolation', () => {
     expect(cloneCurated.body.data.url).toBe('/resources/dsa/striver-a2z-dsa-sheet.xlsx');
     expect(cloneCurated.body.data.visibility).toBe('PRIVATE');
   });
+
+  it('hides owner/admin topic completion and progress from other users viewing public roadmaps', async () => {
+    const author = await registerUser('PubAuthorProg');
+    const viewer = await registerUser('PubViewerProg');
+
+    // Author creates a PUBLIC roadmap with one section and one topic
+    const createRm = await request(app)
+      .post('/api/v1/roadmaps')
+      .set('Cookie', author.cookies)
+      .set('X-CSRF-Token', author.csrf)
+      .send({
+        title: 'Public Systems Track',
+        category: 'Systems',
+        visibility: 'PUBLIC',
+      });
+    expect(createRm.status).toBe(201);
+    const roadmapId = createRm.body.data.id as string;
+
+    const createSec = await request(app)
+      .post(`/api/v1/roadmaps/${roadmapId}/sections`)
+      .set('Cookie', author.cookies)
+      .set('X-CSRF-Token', author.csrf)
+      .send({ title: 'Phase 1', phaseLabel: 'Phase 1' });
+    expect(createSec.status).toBe(201);
+    const sectionId = createSec.body.data.id as string;
+
+    const createTop = await request(app)
+      .post(`/api/v1/sections/${sectionId}/topics`)
+      .set('Cookie', author.cookies)
+      .set('X-CSRF-Token', author.csrf)
+      .send({
+        title: 'Memory Management',
+        estimatedMinutes: 60,
+        subtopics: [{ id: 'st-1', title: 'Paging', completed: false }],
+      });
+    expect(createTop.status).toBe(201);
+    const topicId = createTop.body.data.id as string;
+
+    // Author completes the topic, checks subtopic, and adds personal notes
+    const patchTopic = await request(app)
+      .put(`/api/v1/topics/${topicId}`)
+      .set('Cookie', author.cookies)
+      .set('X-CSRF-Token', author.csrf)
+      .send({
+        notes: 'Author private note',
+        subtopics: [{ id: 'st-1', title: 'Paging', completed: true }],
+      });
+    expect(patchTopic.status).toBe(200);
+
+    const completeTopic = await request(app)
+      .patch(`/api/v1/topics/${topicId}/status`)
+      .set('Cookie', author.cookies)
+      .set('X-CSRF-Token', author.csrf)
+      .send({ status: 'COMPLETED' });
+    expect(completeTopic.status).toBe(200);
+
+    // Owner still sees their own completion
+    const ownerView = await request(app)
+      .get(`/api/v1/roadmaps/${roadmapId}`)
+      .set('Cookie', author.cookies);
+    expect(ownerView.status).toBe(200);
+    expect(ownerView.body.data.progress.percentage).toBe(100);
+    expect(ownerView.body.data.sections[0].topics[0].status).toBe('COMPLETED');
+    expect(ownerView.body.data.sections[0].topics[0].notes).toBe('Author private note');
+
+    // Another user viewing the public roadmap sees 0% progress and NOT_STARTED topics
+    const viewerDetail = await request(app)
+      .get(`/api/v1/roadmaps/${roadmapId}`)
+      .set('Cookie', viewer.cookies);
+    expect(viewerDetail.status).toBe(200);
+    expect(viewerDetail.body.data.isOwner).toBe(false);
+    expect(viewerDetail.body.data.status).toBe('ACTIVE');
+    expect(viewerDetail.body.data.progress.percentage).toBe(0);
+    expect(viewerDetail.body.data.progress.completedTopics).toBe(0);
+    expect(viewerDetail.body.data.sections[0].topics[0].status).toBe('NOT_STARTED');
+    expect(viewerDetail.body.data.sections[0].topics[0].notes).toBe('');
+    expect(viewerDetail.body.data.sections[0].topics[0].subtopics[0].completed).toBe(false);
+
+    // Unauthenticated public detail and public catalog also hide owner progress
+    const guestDetail = await request(app).get(`/api/v1/roadmaps/public/${roadmapId}`);
+    expect(guestDetail.status).toBe(200);
+    expect(guestDetail.body.data.progress.percentage).toBe(0);
+    expect(guestDetail.body.data.sections[0].topics[0].status).toBe('NOT_STARTED');
+
+    const guestCatalog = await request(app).get('/api/v1/roadmaps/public?search=Public%20Systems%20Track');
+    expect(guestCatalog.status).toBe(200);
+    const listed = guestCatalog.body.data.items.find((r: { id: string }) => r.id === roadmapId);
+    expect(listed).toBeTruthy();
+    expect(listed.status).toBe('ACTIVE');
+    expect(listed.progress.percentage).toBe(0);
+    expect(listed.sectionPreviews[0].topics[0].status).toBe('NOT_STARTED');
+  });
 });
