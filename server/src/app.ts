@@ -4,7 +4,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
-import { createPrismaClient, ensureRemediationSchema } from './db/prisma.js';
+import { createPrismaClient } from './db/prisma.js';
 import { isWorkersRuntime, requestPrismaStorage } from './db/requestContext.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { globalRateLimiter } from './middleware/rateLimit.js';
@@ -109,12 +109,6 @@ export function createApp() {
   app.get('/health', readinessHandler);
 
   app.use('/api/v1', async (req, res, next) => {
-    try {
-      await ensureRemediationSchema();
-    } catch {
-      // The health endpoints remain available when remediation setup cannot reach the database.
-    }
-
     const isHealthRoute = req.path === '/health' || req.path.startsWith('/health/');
     const isAdminRoute = req.path === '/admin' || req.path.startsWith('/admin/');
     const isAuthSessionRoute = ['/auth/login', '/auth/logout', '/auth/me'].includes(req.path);
@@ -140,18 +134,7 @@ export function createApp() {
   });
 
   app.use('/api/v1', apiV1Router);
-  app.use(
-    '/api/admin',
-    async (_req, _res, next) => {
-      try {
-        await ensureRemediationSchema();
-      } catch {
-        // Handled downstream if DB is unavailable
-      }
-      next();
-    },
-    adminRouter,
-  );
+  app.use('/api/admin', adminRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
