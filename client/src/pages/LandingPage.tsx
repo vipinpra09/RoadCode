@@ -35,7 +35,7 @@ export function LandingPage() {
   const mlDetailQuery = useQuery({
     queryKey: ['public-roadmap-detail', mlRoadmap?.id],
     queryFn: () => apiRequest<RoadmapFull>(`/roadmaps/public/${mlRoadmap!.id}`),
-    enabled: Boolean(mlRoadmap?.id && showMlChart),
+    enabled: Boolean(mlRoadmap?.id),
   });
 
   const isAuthenticated = Boolean(user);
@@ -45,7 +45,13 @@ export function LandingPage() {
       <LandingNavbar />
 
       <main>
-        <HeroSection isAuthenticated={isAuthenticated} />
+        <HeroSection
+          isAuthenticated={isAuthenticated}
+          mlRoadmap={mlRoadmap}
+          mlDetail={mlDetailQuery.data}
+          mlDetailLoading={mlDetailQuery.isLoading}
+          onToast={toast}
+        />
 
         <ProductShowcaseSection
           isAuthenticated={isAuthenticated}
