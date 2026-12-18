@@ -233,11 +233,11 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
           revisionCount: 0,
           isBookmarked: false,
           notes: '',
-          subtopics: Array.isArray(topic.subtopics)
+          subtopics: (Array.isArray(topic.subtopics)
             ? (topic.subtopics as Array<{ id: string; title: string; completed: boolean }>).map(
                 (st) => ({ ...st, completed: false }),
               )
-            : [],
+            : []) as Prisma.JsonValue,
           resources: topic.resources.filter(isVisibleResource).map(sanitizePublicResource),
         })),
       }));
@@ -246,7 +246,15 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
     ? roadmap.resources
     : roadmap.resources.filter(isVisibleResource).map(sanitizePublicResource);
 
-  const allTopics = sections.flatMap((s) => s.topics);
+  const allTopics = isOwner
+    ? roadmap.sections.flatMap((s) => s.topics)
+    : roadmap.sections.flatMap((s) =>
+        s.topics.map((t) => ({
+          ...t,
+          status: 'NOT_STARTED' as const,
+          actualMinutes: 0,
+        })),
+      );
 
   const safeRoadmap = isOwner
     ? roadmap
