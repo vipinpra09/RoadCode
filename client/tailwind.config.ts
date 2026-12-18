@@ -17,10 +17,6 @@ const config: Config = {
           800: '#14224A',
           700: '#1E3166',
         },
-        zuno: {
-          blue: '#2563EB',
-          violet: '#7C3AED',
-        },
       },
       boxShadow: {
         soft: '0 2px 12px -2px rgba(11, 21, 48, 0.06), 0 1px 4px -1px rgba(11, 21, 48, 0.04)',
