@@ -108,9 +108,12 @@ export function PrivacyPolicyPage() {
               <strong>{lang === 'en' ? 'Data Fiduciary:' : 'डेटा न्यासी:'}</strong> RoadCode — Your True Study Companion
             </p>
             <p>
-              <strong>{lang === 'en' ? 'Grievance Officer / DPO:' : 'शिकायत अधिकारी:'}</strong> Vipin —{' '}
-              <a href="mailto:privacy@roadcode.app" className="font-semibold text-blue-600 hover:underline">
-                privacy@roadcode.app
+              <strong>{lang === 'en' ? 'Support & Grievance Officer:' : 'सहायता और शिकायत अधिकारी:'}</strong> Vipin —{' '}
+              <a
+                href="mailto:roadcode.support@gmail.com"
+                className="font-semibold text-blue-600 hover:underline"
+              >
+                roadcode.support@gmail.com
               </a>
             </p>
             <p>

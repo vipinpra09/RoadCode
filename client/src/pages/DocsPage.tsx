@@ -434,6 +434,13 @@ export function DocsPage() {
                 <Link to="/privacy" className="font-semibold text-[var(--rc-primary)] underline">
                   Privacy Notice (DPDP)
                 </Link>
+                . For any support or issues, contact{' '}
+                <a
+                  href="mailto:roadcode.support@gmail.com"
+                  className="font-semibold text-[var(--rc-primary)] underline"
+                >
+                  roadcode.support@gmail.com
+                </a>
                 .
               </p>
             </section>

@@ -82,13 +82,21 @@ export function LandingFooter() {
 
             <div>
               <h3 className="font-display text-xs font-bold uppercase tracking-wider text-[var(--rc-text)]">
-                Privacy &amp; Compliance
+                Support &amp; Legal
               </h3>
               <ul className="mt-3 space-y-2.5 text-xs text-[var(--rc-text-secondary)]">
                 <li>
                   <Link to="/privacy" className="transition-colors hover:text-[var(--rc-text)]">
                     Privacy Notice (DPDP)
                   </Link>
+                </li>
+                <li>
+                  <a
+                    href="mailto:roadcode.support@gmail.com"
+                    className="transition-colors hover:text-[var(--rc-text)]"
+                  >
+                    Support: roadcode.support@gmail.com
+                  </a>
                 </li>
               </ul>
             </div>

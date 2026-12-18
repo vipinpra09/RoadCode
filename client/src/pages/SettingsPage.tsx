@@ -674,6 +674,19 @@ export function SettingsPage() {
 
       {/* Privacy & DPDP Rights */}
       {showPrivacy && <DpdpRightsCenter />}
+
+      {/* Support & Issues */}
+      <Card>
+        <CardContent className="flex flex-wrap items-center justify-between gap-2 py-4 text-xs text-slate-600 dark:text-slate-300">
+          <span>For any support or issues, reach out to our team:</span>
+          <a
+            href="mailto:roadcode.support@gmail.com"
+            className="font-semibold text-blue-600 hover:underline dark:text-blue-400"
+          >
+            roadcode.support@gmail.com
+          </a>
+        </CardContent>
+      </Card>
     </div>
   );
 }
