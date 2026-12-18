@@ -48,6 +48,23 @@ export const graphNodeSchema = z.object({
   kind: z.enum(['PHASE', 'TOPIC']).default('TOPIC'),
   title: z.string().trim().min(1, 'Node title is required').max(180),
   description: z.string().trim().max(2000).optional().default(''),
+  url: z
+    .string()
+    .trim()
+    .max(2000)
+    .refine(
+      (val) => {
+        if (!val) return true;
+        try {
+          const parsed = new URL(val);
+          return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+        } catch {
+          return false;
+        }
+      },
+      { message: 'Link URL must start with http:// or https://' },
+    )
+    .optional(),
   difficulty: DifficultyEnum.optional().default('BEGINNER'),
   priority: PriorityEnum.optional().default('MEDIUM'),
   estimatedMinutes: z.number().int().min(5).max(10000).optional().default(60),

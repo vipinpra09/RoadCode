@@ -113,10 +113,19 @@ function CircularRing({ pct }: { pct: number }) {
   );
 }
 
+function formatLinkHost(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return 'Open Link';
+  }
+}
+
 function GraphTopicNodeCard({
   topic,
   nodeTitle,
   nodeDescription,
+  nodeUrl,
   nodeDifficulty,
   nodePriority,
   estimatedMinutes,
@@ -135,6 +144,7 @@ function GraphTopicNodeCard({
   topic: TopicDetail | null;
   nodeTitle: string;
   nodeDescription?: string;
+  nodeUrl?: string;
   nodeDifficulty?: string;
   nodePriority?: string;
   estimatedMinutes: number;
@@ -159,6 +169,7 @@ function GraphTopicNodeCard({
   const isInProgress = status === 'IN_PROGRESS';
   const isPositioned = left !== undefined && top !== undefined && width !== undefined;
   const subtopics = topic?.subtopics || [];
+  const safeNodeUrl = getSafeUrl(nodeUrl, false);
 
   return (
     <div
@@ -329,17 +340,34 @@ function GraphTopicNodeCard({
 
       {/* Bottom Footer */}
       <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800/80">
-        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-          {status === 'COMPLETED'
-            ? completedDate
-              ? `Finished ${completedDate}`
-              : 'Completed'
-            : isInProgress
-              ? remainingMins > 0
-                ? `${formatMinutes(remainingMins)} left`
-                : `${formatMinutes(actualMins)} logged`
-              : `${subtopics.length || 0} subtopics`}
-        </span>
+        <div className="flex min-w-0 items-center gap-1.5">
+          {safeNodeUrl ? (
+            <a
+              href={safeNodeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => e.stopPropagation()}
+              title={safeNodeUrl}
+              className="inline-flex max-w-[130px] items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 transition-colors hover:border-blue-400 hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-500/25"
+            >
+              <ExternalLink className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{formatLinkHost(safeNodeUrl)}</span>
+            </a>
+          ) : (
+            <span className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              {status === 'COMPLETED'
+                ? completedDate
+                  ? `Finished ${completedDate}`
+                  : 'Completed'
+                : isInProgress
+                  ? remainingMins > 0
+                    ? `${formatMinutes(remainingMins)} left`
+                    : `${formatMinutes(actualMins)} logged`
+                  : `${subtopics.length || 0} subtopics`}
+            </span>
+          )}
+        </div>
 
         {topic && (
           <button
@@ -1963,6 +1991,7 @@ export function RoadmapVisualizer({
                       {customGraph.nodes.map((node) => {
                         const topic = node.topic;
                         if (node.kind === 'PHASE') {
+                          const safePhaseUrl = getSafeUrl(node.url, false);
                           return (
                             <div
                               key={node.id}
@@ -1976,9 +2005,24 @@ export function RoadmapVisualizer({
                               }}
                               className="absolute rounded-2xl border border-slate-200 bg-white p-4 text-navy-900 shadow-elevated dark:border-slate-700/80 dark:bg-[#0D1424] dark:text-white"
                             >
-                              <span className="rounded-md bg-blue-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-                                Phase Node
-                              </span>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="rounded-md bg-blue-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                                  Phase Node
+                                </span>
+                                {safePhaseUrl && (
+                                  <a
+                                    href={safePhaseUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={(e) => e.stopPropagation()}
+                                    title={safePhaseUrl}
+                                    className="inline-flex max-w-[140px] items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 transition-colors hover:border-blue-400 hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-500/25"
+                                  >
+                                    <ExternalLink className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                                    <span className="truncate">{formatLinkHost(safePhaseUrl)}</span>
+                                  </a>
+                                )}
+                              </div>
                               <h4 className="mt-2 font-display text-sm font-bold line-clamp-1">
                                 {node.title}
                               </h4>
@@ -1999,6 +2043,7 @@ export function RoadmapVisualizer({
                             topic={topic}
                             nodeTitle={node.title}
                             nodeDescription={node.description}
+                            nodeUrl={node.url}
                             nodeDifficulty={node.difficulty}
                             nodePriority={node.priority}
                             estimatedMinutes={node.estimatedMinutes ?? 60}

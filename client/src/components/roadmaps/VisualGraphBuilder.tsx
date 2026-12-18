@@ -3,6 +3,7 @@ import {
   ArrowRight,
   GitBranch,
   Layers,
+  Link2,
   MousePointerClick,
   Plus,
   Save,
@@ -13,7 +14,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { cn } from '../../lib/utils';
+import { cn, getSafeUrl } from '../../lib/utils';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
@@ -589,14 +590,30 @@ export function VisualGraphBuilder({
                       >
                         {isPhase ? 'Phase' : 'Topic'}
                       </span>
-                      <span
-                        className={cn(
-                          'text-[10px] font-medium',
-                          isPhase ? 'text-slate-300' : 'text-slate-500',
+                      <div className="flex items-center gap-1.5">
+                        {Boolean(node.url?.trim()) && (
+                          <span
+                            title={node.url}
+                            className={cn(
+                              'inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-[10px] font-semibold',
+                              isPhase
+                                ? 'bg-white/15 text-blue-200'
+                                : 'bg-blue-50 text-blue-700',
+                            )}
+                          >
+                            <Link2 className="h-2.5 w-2.5" aria-hidden="true" />
+                            <span>Link</span>
+                          </span>
                         )}
-                      >
-                        {node.estimatedMinutes}m
-                      </span>
+                        <span
+                          className={cn(
+                            'text-[10px] font-medium',
+                            isPhase ? 'text-slate-300' : 'text-slate-500',
+                          )}
+                        >
+                          {node.estimatedMinutes}m
+                        </span>
+                      </div>
                     </div>
 
                     <p
@@ -690,6 +707,28 @@ export function VisualGraphBuilder({
                     }
                     placeholder="What should be mastered here?"
                   />
+                </div>
+
+                <div>
+                  <Label htmlFor="gn-url">Link URL (optional)</Label>
+                  <Input
+                    id="gn-url"
+                    type="url"
+                    value={selectedNode.url || ''}
+                    onChange={(e) =>
+                      updateSelectedNode({ url: e.target.value })
+                    }
+                    placeholder="https://docs.example.com/guide"
+                  />
+                  {selectedNode.url?.trim() && !getSafeUrl(selectedNode.url, false) ? (
+                    <p className="mt-1 text-[11px] font-medium text-red-600">
+                      Enter a valid URL starting with https:// or http://
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      Clicking the link tag on the flowchart redirects to this URL.
+                    </p>
+                  )}
                 </div>
 
                 {selectedNode.kind === 'TOPIC' && (
