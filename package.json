@@ -16,7 +16,6 @@
     "build": "npm run build:shared && npm --workspace=server run build && npm --workspace=client run build",
     "lint": "eslint shared/src server/src server/tests client/src",
     "format": "prettier --write \"shared/src/**/*.{ts,tsx}\" \"server/src/**/*.{ts,tsx}\" \"server/tests/**/*.ts\" \"client/src/**/*.{ts,tsx}\"",
-    "vercel-build": "npm run build:shared && npm --workspace=server run prisma:generate && npm --workspace=server run build && npm --workspace=client run build",
     "cf:build": "npm run build:shared && npm --workspace=server run prisma:generate && npm --workspace=server run build && npm --workspace=client run build",
     "cf:dev": "wrangler dev",
     "cf:deploy": "npm run cf:build && wrangler deploy",

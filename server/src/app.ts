@@ -4,7 +4,8 @@ import express from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
-import { ensureRemediationSchema, runWithRequestPrisma } from './db/prisma.js';
+import { createPrismaClient, ensureRemediationSchema } from './db/prisma.js';
+import { isWorkersRuntime, requestPrismaStorage } from './db/requestContext.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { globalRateLimiter } from './middleware/rateLimit.js';
 import { getPlatformSettings } from './services/admin/settings.service.js';
@@ -24,12 +25,6 @@ export function createApp() {
       .map((u) => u.trim())
       .filter(Boolean),
   );
-  if (process.env.VERCEL_URL) {
-    allowedOrigins.add(`https://${process.env.VERCEL_URL}`);
-  }
-  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
-    allowedOrigins.add(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
-  }
   if (!env.isProd) {
     allowedOrigins.add('http://localhost:5173');
     allowedOrigins.add('http://127.0.0.1:5173');
@@ -75,15 +70,20 @@ export function createApp() {
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: false, limit: '1mb' }));
   app.use(cookieParser());
-  app.use((_req, res, next) => {
-    runWithRequestPrisma(
-      () => next(),
-      (cleanup) => {
-        res.once('finish', cleanup);
-        res.once('close', cleanup);
-      },
-    );
-  });
+  if (isWorkersRuntime()) {
+    app.use((_req, res, next) => {
+      const client = createPrismaClient();
+      let disconnected = false;
+      const cleanup = () => {
+        if (disconnected) return;
+        disconnected = true;
+        void client.$disconnect().catch(() => undefined);
+      };
+      res.once('finish', cleanup);
+      res.once('close', cleanup);
+      requestPrismaStorage.run(client, () => next());
+    });
+  }
   app.use(globalRateLimiter);
 
   app.use((req, res, next) => {

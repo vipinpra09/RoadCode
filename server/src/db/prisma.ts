@@ -1,16 +1,13 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
 import { PrismaNeon } from '@prisma/adapter-neon';
 import { PrismaClient } from '@prisma/client';
 import { env } from '../config/env.js';
+import { isWorkersRuntime, requestPrismaStorage } from './requestContext.js';
 
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
 };
 
-const isWorkersRuntime = () =>
-  typeof (globalThis as { WebSocketPair?: unknown }).WebSocketPair !== 'undefined';
-
-function createPrismaClient(): PrismaClient {
+export function createPrismaClient(): PrismaClient {
   const log: ('warn' | 'error')[] =
     env.nodeEnv === 'development' ? ['warn', 'error'] : ['error'];
 
@@ -26,31 +23,6 @@ function createPrismaClient(): PrismaClient {
 }
 
 const defaultPrisma = globalForPrisma.prisma ?? createPrismaClient();
-const requestPrismaStorage = new AsyncLocalStorage<PrismaClient>();
-
-export function getActivePrisma(): PrismaClient {
-  return requestPrismaStorage.getStore() ?? defaultPrisma;
-}
-
-export function runWithRequestPrisma(
-  fn: () => void,
-  onDone?: (cleanup: () => void) => void,
-): void {
-  if (!isWorkersRuntime()) {
-    fn();
-    return;
-  }
-
-  const client = createPrismaClient();
-  let disconnected = false;
-  const cleanup = () => {
-    if (disconnected) return;
-    disconnected = true;
-    void client.$disconnect().catch(() => undefined);
-  };
-  onDone?.(cleanup);
-  requestPrismaStorage.run(client, fn);
-}
 
 export const prisma = new Proxy(defaultPrisma, {
   get(target, prop) {
