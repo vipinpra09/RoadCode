@@ -6,11 +6,53 @@
   :root {
     --background: 210 40% 98%;
     --foreground: 222 63% 11%;
+
+    /* Midnight Developer Design Tokens (Light) */
+    --rc-bg: #F8FAFC;
+    --rc-bg-secondary: #F1F5F9;
+    --rc-surface: #FFFFFF;
+    --rc-surface-elevated: #F8FAFC;
+    --rc-primary: #2563EB;
+    --rc-primary-hover: #1D4ED8;
+    --rc-ai: #7C3AED;
+    --rc-cyan: #0891B2;
+    --rc-text: #0F172A;
+    --rc-text-secondary: #475569;
+    --rc-text-muted: #64748B;
+    --rc-border: #E2E8F0;
+    --rc-success: #22C55E;
+    --rc-warning: #F59E0B;
+    --rc-error: #EF4444;
+    --rc-info: #3B82F6;
   }
 
   .dark {
     --background: 222 47% 5%;
     --foreground: 210 40% 96%;
+
+    /* Midnight Developer Design Tokens (Dark) */
+    --rc-bg: #080D1A;
+    --rc-bg-secondary: #0D1424;
+    --rc-surface: #111827;
+    --rc-surface-elevated: #182235;
+    --rc-primary: #3B82F6;
+    --rc-primary-hover: #2563EB;
+    --rc-ai: #8B5CF6;
+    --rc-cyan: #22D3EE;
+    --rc-text: #F8FAFC;
+    --rc-text-secondary: #94A3B8;
+    --rc-text-muted: #64748B;
+    --rc-border: #263449;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
   }
 
   body {
