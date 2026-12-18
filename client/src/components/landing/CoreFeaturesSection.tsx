@@ -6,20 +6,20 @@ export function CoreFeaturesSection() {
     <section
       id="features"
       aria-labelledby="features-heading"
-      className="border-b border-[var(--rc-border)] bg-[var(--rc-bg)] py-16 sm:py-24 lg:py-28"
+      className="border-b border-slate-200/80 bg-white py-16 sm:py-24 lg:py-28 dark:border-slate-800/80 dark:bg-[#080D1A]"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <span className="font-mono text-xs font-semibold uppercase tracking-widest text-[var(--rc-primary)]">
+          <span className="font-mono text-xs font-semibold uppercase tracking-widest text-[#2563EB] dark:text-blue-400">
             Core Capabilities
           </span>
           <h2
             id="features-heading"
-            className="mt-2.5 font-display text-3xl font-bold tracking-tight text-[var(--rc-text)] sm:text-4xl lg:text-[2.65rem]"
+            className="mt-2.5 font-condensed text-4xl font-extrabold uppercase tracking-[0.01em] text-[#081C3A] sm:text-5xl dark:text-white"
           >
             Built for structured technical mastery
           </h2>
-          <p className="mt-3 text-[15px] leading-relaxed text-[var(--rc-text-secondary)] sm:text-base">
+          <p className="mt-3 font-mono text-[14px] leading-relaxed text-[#334155] sm:text-[15px] dark:text-slate-300">
             Every pillar of RoadCode is engineered to keep your curriculum, sessions, and metrics
             tightly connected.
           </p>

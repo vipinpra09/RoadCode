@@ -3,7 +3,7 @@ import { RoadcodeLogo } from '../layout/RoadcodeLogo';
 
 export function LandingFooter() {
   return (
-    <footer className="border-t border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] py-12">
+    <footer className="border-t border-slate-200/80 bg-[#F8FAFC] py-12 font-mono dark:border-slate-800/80 dark:bg-[#0B1120]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-8 md:grid-cols-12">
           <div className="md:col-span-5">
@@ -13,14 +13,14 @@ export function LandingFooter() {
             >
               <RoadcodeLogo />
             </Link>
-            <p className="mt-3 max-w-sm text-xs leading-relaxed text-[var(--rc-text-secondary)]">
+            <p className="mt-3 max-w-sm text-xs leading-relaxed text-[#475569] dark:text-slate-400">
               RoadCode — Your journey. Your progress. Learn smarter. Build faster.
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 md:col-span-7">
             <div>
-              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-[var(--rc-text)]">
+              <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-[#081C3A] dark:text-white">
                 Platform
               </h3>
               <ul className="mt-3 space-y-2.5 text-xs text-[var(--rc-text-secondary)]">

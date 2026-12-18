@@ -28,16 +28,16 @@ export function FaqSection() {
     <section
       id="faq"
       aria-labelledby="faq-heading"
-      className="border-t border-[var(--rc-border)] bg-[var(--rc-bg)] py-16 sm:py-24 lg:py-28"
+      className="border-t border-slate-200/80 bg-white py-16 sm:py-24 lg:py-28 dark:border-slate-800/80 dark:bg-[#080D1A]"
     >
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <div className="text-center">
-          <span className="font-mono text-xs font-semibold uppercase tracking-widest text-[var(--rc-primary)]">
+          <span className="font-mono text-xs font-semibold uppercase tracking-widest text-[#2563EB] dark:text-blue-400">
             FAQ
           </span>
           <h2
             id="faq-heading"
-            className="mt-2.5 font-display text-3xl font-bold tracking-tight text-[var(--rc-text)] sm:text-4xl"
+            className="mt-2.5 font-condensed text-4xl font-extrabold uppercase tracking-[0.01em] text-[#081C3A] sm:text-5xl dark:text-white"
           >
             Frequently Asked Questions
           </h2>
@@ -51,7 +51,7 @@ export function FaqSection() {
             return (
               <div
                 key={item.q}
-                className="overflow-hidden rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-2xs transition-colors"
+                className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs transition-colors dark:border-slate-800 dark:bg-[#0F172A]"
               >
                 <button
                   id={buttonId}
@@ -59,14 +59,14 @@ export function FaqSection() {
                   aria-expanded={isOpen}
                   aria-controls={panelId}
                   onClick={() => setOpenFaq(isOpen ? null : idx)}
-                  className="flex min-h-[56px] w-full items-center justify-between gap-4 px-6 py-4 text-left text-sm font-semibold text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-bg-secondary)]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--rc-primary)] sm:text-[15px]"
+                  className="flex min-h-[56px] w-full items-center justify-between gap-4 px-6 py-4 text-left font-mono text-sm font-semibold text-[#081C3A] transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2563EB] sm:text-[15px] dark:text-white dark:hover:bg-slate-800/60"
                 >
                   <span>{item.q}</span>
                   <ChevronDown
                     aria-hidden="true"
                     className={cn(
-                      'h-4 w-4 shrink-0 text-[var(--rc-text-muted)] transition-transform duration-200',
-                      isOpen && 'rotate-180 text-[var(--rc-primary)]',
+                      'h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200',
+                      isOpen && 'rotate-180 text-[#2563EB] dark:text-blue-400',
                     )}
                   />
                 </button>
@@ -75,7 +75,7 @@ export function FaqSection() {
                     id={panelId}
                     role="region"
                     aria-labelledby={buttonId}
-                    className="border-t border-[var(--rc-border)] px-6 py-4 text-sm leading-relaxed text-[var(--rc-text-secondary)]"
+                    className="border-t border-slate-200 px-6 py-4 font-mono text-[13.5px] leading-relaxed text-[#334155] dark:border-slate-800 dark:text-slate-300"
                   >
                     {item.a}
                   </div>

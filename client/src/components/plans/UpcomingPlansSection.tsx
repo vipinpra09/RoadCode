@@ -20,23 +20,23 @@ export function UpcomingPlansSection({
       className={cn(
         compact
           ? 'space-y-6'
-          : 'bg-[var(--rc-bg-secondary)] py-16 sm:py-24 lg:py-28',
+          : 'bg-[#F8FAFC] py-16 sm:py-24 lg:py-28 dark:bg-[#0B1120]',
         className,
       )}
     >
       <div className={cn(compact ? '' : 'mx-auto max-w-5xl px-4 sm:px-6 lg:px-8')}>
         <div className={cn(compact ? 'text-left' : 'mx-auto max-w-2xl text-center')}>
-          <Badge variant="violet" className="gap-1.5">
+          <Badge variant="blue" className="gap-1.5 font-mono uppercase">
             <Clock className="h-3 w-3" aria-hidden="true" />
             Upcoming Plans
           </Badge>
           <h2
             id={`${id}-heading`}
-            className="mt-3 font-display text-3xl font-bold tracking-tight text-[var(--rc-text)] sm:text-4xl"
+            className="mt-3 font-condensed text-4xl font-extrabold uppercase tracking-[0.01em] text-[#081C3A] sm:text-5xl dark:text-white"
           >
             Planned Lite &amp; Pro Tiers
           </h2>
-          <p className="mt-3 text-sm leading-relaxed text-[var(--rc-text-secondary)] sm:text-base">
+          <p className="mt-3 font-mono text-[14px] leading-relaxed text-[#334155] sm:text-[15px] dark:text-slate-300">
             {UPCOMING_PLANS_NOTICE}
           </p>
         </div>

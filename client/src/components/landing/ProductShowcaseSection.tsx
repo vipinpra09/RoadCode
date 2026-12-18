@@ -61,31 +61,31 @@ export function ProductShowcaseSection({
   return (
     <section
       aria-labelledby="showcase-heading"
-      className="border-b border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] py-16 sm:py-24 lg:py-28"
+      className="border-b border-slate-200/80 bg-[#F8FAFC] py-16 sm:py-24 lg:py-28 dark:border-slate-800/80 dark:bg-[#0B1120]"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <span className="font-mono text-xs font-semibold uppercase tracking-widest text-[var(--rc-primary)]">
+          <span className="font-mono text-xs font-semibold uppercase tracking-widest text-[#2563EB] dark:text-blue-400">
             Inside the Workspace
           </span>
           <h2
             id="showcase-heading"
-            className="mt-2.5 font-display text-3xl font-bold tracking-tight text-[var(--rc-text)] sm:text-4xl lg:text-[2.65rem]"
+            className="mt-2.5 font-condensed text-4xl font-extrabold uppercase tracking-[0.01em] text-[#081C3A] sm:text-5xl dark:text-white"
           >
             One workspace from curriculum to mastery
           </h2>
-          <p className="mt-3 text-[15px] leading-relaxed text-[var(--rc-text-secondary)] sm:text-base">
+          <p className="mt-3 font-mono text-[14px] leading-relaxed text-[#334155] sm:text-[15px] dark:text-slate-300">
             Switch between structured roadmaps, daily study timers, real-data analytics, and
             Zuno AI assistance without leaving your flow.
           </p>
         </div>
 
         {/* Interactive Workspace Tab Preview */}
-        <div className="mt-10 rounded-3xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4 shadow-elevated sm:p-6">
+        <div className="mlh-navy-panel mt-10 rounded-2xl border border-[#12325B] p-4 shadow-elevated sm:p-6">
           <div
             role="tablist"
             aria-label="Product workspace views"
-            className="flex flex-wrap gap-2 border-b border-[var(--rc-border)] pb-4"
+            className="flex flex-wrap gap-2 border-b border-white/10 pb-4"
           >
             {SHOWCASE_TABS.map((tab) => {
               const Icon = tab.icon;
@@ -98,10 +98,10 @@ export function ProductShowcaseSection({
                   aria-selected={selected}
                   onClick={() => setActiveTab(tab.id)}
                   className={cn(
-                    'inline-flex min-h-[40px] items-center gap-2 rounded-[10px] px-3.5 py-2 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)] sm:text-sm',
+                    'inline-flex min-h-[40px] items-center gap-2 rounded-[8px] px-3.5 py-2 font-mono text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 sm:text-[13px]',
                     selected
-                      ? 'bg-[var(--rc-primary)] text-white shadow-2xs'
-                      : 'bg-[var(--rc-bg-secondary)] text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]',
+                      ? 'bg-white text-[#081C3A] shadow-2xs'
+                      : 'bg-white/10 text-blue-100/80 hover:bg-white/15 hover:text-white',
                   )}
                 >
                   <Icon className="h-4 w-4" aria-hidden="true" />
@@ -111,7 +111,7 @@ export function ProductShowcaseSection({
             })}
           </div>
 
-          <div className="mt-5 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-bg)] p-4 sm:p-6">
+          <div className="mt-5 rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-[#080D1A]">
             {activeTab === 'roadmap' && (
               <div className="grid gap-4 md:grid-cols-3">
                 {[

@@ -45,31 +45,29 @@ export function ZunoAiSection({ isAuthenticated }: { isAuthenticated: boolean })
     <section
       id="zuno-ai"
       aria-labelledby="zuno-ai-heading"
-      className="relative overflow-hidden border-b border-slate-800 bg-[#080D1A] py-16 text-slate-100 sm:py-24 lg:py-28"
+      className="mlh-navy-panel relative overflow-hidden border-b border-[#12325B] py-16 text-slate-100 sm:py-24 lg:py-28"
     >
-      <div className="pointer-events-none absolute -top-24 left-1/3 h-80 w-80 rounded-full bg-[#8B5CF6]/15 blur-3xl" />
-
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-violet-500/35 bg-violet-500/15 px-3.5 py-1 text-xs font-semibold text-violet-300">
+            <div className="inline-flex items-center gap-2 rounded-[6px] border border-blue-400/30 bg-blue-500/15 px-3 py-1 font-mono text-xs font-semibold uppercase tracking-wider text-blue-200">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Zuno AI · Powered by Server-Side Gemini</span>
             </div>
             <h2
               id="zuno-ai-heading"
-              className="mt-4 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.65rem]"
+              className="mt-4 font-condensed text-4xl font-extrabold uppercase tracking-[0.01em] text-white sm:text-5xl"
             >
               AI that respects your curriculum and your real metrics
             </h2>
-            <p className="mt-3 text-[15px] leading-relaxed text-slate-300 sm:text-base">
+            <p className="mt-3 font-mono text-[14px] leading-relaxed text-blue-100/80 sm:text-[15px]">
               Zuno AI runs server-side with strict Zod JSON validation and never overwrites your
               roadmaps without your confirmation.
             </p>
           </div>
 
           <Link to={isAuthenticated ? '/ai' : '/register'} className="shrink-0">
-            <Button className="h-11 rounded-[10px] bg-[#8B5CF6] px-5 text-sm font-semibold text-white hover:bg-[#7C3AED]">
+            <Button className="h-11 rounded-[8px] bg-white px-5 font-mono text-sm font-semibold text-[#081C3A] hover:bg-blue-50">
               {isAuthenticated ? 'Open Zuno AI Workspace' : 'Try Zuno AI Free'}
             </Button>
           </Link>
