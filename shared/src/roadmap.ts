@@ -11,6 +11,24 @@ export type Priority = z.infer<typeof PriorityEnum>;
 export type TopicStatus = z.infer<typeof TopicStatusEnum>;
 export type Visibility = z.infer<typeof VisibilityEnum>;
 
+export const optionalHttpUrlSchema = z
+  .string()
+  .trim()
+  .max(2000)
+  .refine(
+    (val) => {
+      if (!val) return true;
+      try {
+        const parsed = new URL(val);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+      } catch {
+        return false;
+      }
+    },
+    { message: 'Link URL must start with http:// or https://' },
+  )
+  .optional();
+
 export const subtopicSchema = z.object({
   id: z.string().min(1),
   title: z.string().trim().min(1).max(200),
@@ -22,6 +40,7 @@ export type SubtopicItem = z.infer<typeof subtopicSchema>;
 export const createRoadmapSchema = z.object({
   title: z.string().trim().min(2, 'Title must be at least 2 characters').max(140),
   description: z.string().trim().max(2000).optional().default(''),
+  url: optionalHttpUrlSchema,
   category: z.string().trim().min(1, 'Category is required').max(60),
   difficulty: DifficultyEnum.default('BEGINNER'),
   targetDurationDays: z.number().int().min(1).max(1825).optional().nullable(),
@@ -48,23 +67,7 @@ export const graphNodeSchema = z.object({
   kind: z.enum(['PHASE', 'TOPIC']).default('TOPIC'),
   title: z.string().trim().min(1, 'Node title is required').max(180),
   description: z.string().trim().max(2000).optional().default(''),
-  url: z
-    .string()
-    .trim()
-    .max(2000)
-    .refine(
-      (val) => {
-        if (!val) return true;
-        try {
-          const parsed = new URL(val);
-          return parsed.protocol === 'http:' || parsed.protocol === 'https:';
-        } catch {
-          return false;
-        }
-      },
-      { message: 'Link URL must start with http:// or https://' },
-    )
-    .optional(),
+  url: optionalHttpUrlSchema,
   difficulty: DifficultyEnum.optional().default('BEGINNER'),
   priority: PriorityEnum.optional().default('MEDIUM'),
   estimatedMinutes: z.number().int().min(5).max(10000).optional().default(60),
@@ -116,6 +119,7 @@ export const reorderSectionsSchema = z.object({
 export const createTopicSchema = z.object({
   title: z.string().trim().min(1, 'Topic title is required').max(180),
   description: z.string().trim().max(3000).optional().default(''),
+  url: optionalHttpUrlSchema,
   notes: z.string().max(20000).optional().default(''),
   learningObjectives: z.array(z.string().trim().min(1).max(300)).max(20).optional().default([]),
   subtopics: z.array(subtopicSchema).max(50).optional().default([]),
@@ -131,6 +135,7 @@ export const createTopicSchema = z.object({
 export const updateTopicSchema = z.object({
   title: z.string().trim().min(1).max(180).optional(),
   description: z.string().trim().max(3000).optional(),
+  url: optionalHttpUrlSchema,
   notes: z.string().max(20000).optional(),
   learningObjectives: z.array(z.string().trim().min(1).max(300)).max(20).optional(),
   subtopics: z.array(subtopicSchema).max(50).optional(),

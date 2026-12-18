@@ -121,6 +121,34 @@ function formatLinkHost(url: string): string {
   }
 }
 
+function NodeUrlTag({
+  url,
+  className,
+}: {
+  url?: string | null;
+  className?: string;
+}) {
+  const safeUrl = getSafeUrl(url, false);
+  if (!safeUrl) return null;
+  return (
+    <a
+      href={safeUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.stopPropagation()}
+      title={safeUrl}
+      className={cn(
+        'inline-flex max-w-[140px] shrink-0 items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 transition-colors hover:border-blue-400 hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-500/25',
+        className,
+      )}
+    >
+      <ExternalLink className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+      <span className="truncate">{formatLinkHost(safeUrl)}</span>
+    </a>
+  );
+}
+
 function GraphTopicNodeCard({
   topic,
   nodeTitle,
@@ -342,18 +370,7 @@ function GraphTopicNodeCard({
       <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800/80">
         <div className="flex min-w-0 items-center gap-1.5">
           {safeNodeUrl ? (
-            <a
-              href={safeNodeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              onKeyDown={(e) => e.stopPropagation()}
-              title={safeNodeUrl}
-              className="inline-flex max-w-[130px] items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 transition-colors hover:border-blue-400 hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-500/25"
-            >
-              <ExternalLink className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{formatLinkHost(safeNodeUrl)}</span>
-            </a>
+            <NodeUrlTag url={safeNodeUrl} className="max-w-[130px]" />
           ) : (
             <span className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
               {status === 'COMPLETED'
@@ -449,6 +466,44 @@ export function RoadmapVisualizer({
   }, []);
 
   const allTopics = (roadmap.sections || []).flatMap((s) => s.topics || []);
+
+  const { topicUrlMap, sectionUrlMap } = useMemo(() => {
+    const tMap = new Map<string, string>();
+    const sMap = new Map<string, string>();
+    const raw = roadmap.graphData;
+
+    allTopics.forEach((t) => {
+      const resUrl = t.resources?.find((r) => Boolean(getSafeUrl(r.url, false)))?.url;
+      if (resUrl) tMap.set(t.id, resUrl);
+    });
+
+    if (raw?.nodes) {
+      const topicNodeMap = raw.topicNodeMap || {};
+      const byTitle = new Map(
+        allTopics.map((t) => [t.title.trim().toLowerCase(), t.id]),
+      );
+      const secByTitle = new Map(
+        roadmap.sections.map((s) => [s.title.trim().toLowerCase(), s.id]),
+      );
+
+      raw.nodes.forEach((n) => {
+        const safe = getSafeUrl(n.url, false);
+        if (!safe) return;
+        if (n.kind === 'PHASE') {
+          const secId = secByTitle.get(n.title.trim().toLowerCase());
+          if (secId) sMap.set(secId, safe);
+        } else {
+          const mappedTopicId =
+            topicNodeMap[n.id] || byTitle.get(n.title.trim().toLowerCase());
+          if (mappedTopicId && !tMap.has(mappedTopicId)) {
+            tMap.set(mappedTopicId, safe);
+          }
+        }
+      });
+    }
+
+    return { topicUrlMap: tMap, sectionUrlMap: sMap };
+  }, [allTopics, roadmap.graphData, roadmap.sections]);
   const inspectedTopic = allTopics.find((t) => t.id === inspectedTopicId) || null;
   const totalEstimatedMinutes = allTopics.reduce((sum, t) => sum + (t.estimatedMinutes || 0), 0);
   const totalActualMinutes = allTopics.reduce((sum, t) => sum + (t.actualMinutes || 0), 0);
@@ -2043,7 +2098,7 @@ export function RoadmapVisualizer({
                             topic={topic}
                             nodeTitle={node.title}
                             nodeDescription={node.description}
-                            nodeUrl={node.url}
+                            nodeUrl={node.url || (topic ? topicUrlMap.get(topic.id) : undefined)}
                             nodeDifficulty={node.difficulty}
                             nodePriority={node.priority}
                             estimatedMinutes={node.estimatedMinutes ?? 60}
@@ -2083,6 +2138,7 @@ export function RoadmapVisualizer({
                               key={topic.id}
                               topic={topic}
                               nodeTitle={topic.title}
+                              nodeUrl={topicUrlMap.get(topic.id)}
                               estimatedMinutes={topic.estimatedMinutes}
                               onOpen={() => openInspector(topic)}
                               onToggleSubtopic={roadmap.isOwner ? onToggleSubtopic : undefined}
@@ -2605,6 +2661,7 @@ export function RoadmapVisualizer({
                                 <span className="font-display text-xs font-bold truncate">
                                   {phase.meta.section.title}
                                 </span>
+                                <NodeUrlTag url={sectionUrlMap.get(phase.meta.section.id)} />
                               </div>
                               <span
                                 className={cn(
@@ -2683,12 +2740,15 @@ export function RoadmapVisualizer({
                                           style={{ width: `${Math.max(pct, 12)}%` }}
                                         />
                                       </div>
-                                      <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
-                                        <span>
-                                          {tp.topic.subtopics.length > 0
-                                            ? `${tp.topic.subtopics.filter((s) => s.completed).length}/${tp.topic.subtopics.length} subtopics`
-                                            : formatMinutes(tp.topic.estimatedMinutes)}
-                                        </span>
+                                      <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-slate-400">
+                                        <NodeUrlTag url={topicUrlMap.get(tp.topic.id)} />
+                                        {!topicUrlMap.has(tp.topic.id) && (
+                                          <span>
+                                            {tp.topic.subtopics.length > 0
+                                              ? `${tp.topic.subtopics.filter((s) => s.completed).length}/${tp.topic.subtopics.length} subtopics`
+                                              : formatMinutes(tp.topic.estimatedMinutes)}
+                                          </span>
+                                        )}
                                         <span className="font-semibold text-blue-600 dark:text-blue-400">
                                           Inspect &rarr;
                                         </span>
@@ -2696,11 +2756,15 @@ export function RoadmapVisualizer({
                                     </div>
                                   ) : (
                                     <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-slate-400">
-                                      <span className="truncate">
-                                        {tp.topic.subtopics.length > 0
-                                          ? `${tp.topic.subtopics.filter((s) => s.completed).length}/${tp.topic.subtopics.length} subtopics`
-                                          : tp.topic.description || 'Click to open notes & quiz'}
-                                      </span>
+                                      {topicUrlMap.has(tp.topic.id) ? (
+                                        <NodeUrlTag url={topicUrlMap.get(tp.topic.id)} />
+                                      ) : (
+                                        <span className="truncate">
+                                          {tp.topic.subtopics.length > 0
+                                            ? `${tp.topic.subtopics.filter((s) => s.completed).length}/${tp.topic.subtopics.length} subtopics`
+                                            : tp.topic.description || 'Click to open notes & quiz'}
+                                        </span>
+                                      )}
                                       <span className="shrink-0 font-semibold text-slate-600 dark:text-slate-300">
                                         {formatMinutes(tp.topic.estimatedMinutes)}
                                       </span>
@@ -2774,6 +2838,7 @@ export function RoadmapVisualizer({
                               key={topic.id}
                               topic={topic}
                               nodeTitle={topic.title}
+                              nodeUrl={topicUrlMap.get(topic.id)}
                               estimatedMinutes={topic.estimatedMinutes}
                               labelPrefix={`${sIdx + 1}.${idx + 1}`}
                               selected={topic.id === companionTopic?.id}
@@ -2883,9 +2948,12 @@ export function RoadmapVisualizer({
                               <p className="font-display text-sm font-bold truncate">
                                 {node.title}
                               </p>
-                              {node.completed && (
-                                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
-                              )}
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                {topic && <NodeUrlTag url={topicUrlMap.get(topic.id)} />}
+                                {node.completed && (
+                                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                                )}
+                              </div>
                             </div>
                             <p
                               className={cn(
@@ -3127,11 +3195,19 @@ export function RoadmapVisualizer({
                                     <span className="truncate text-xs font-bold">
                                       {tp.labelPrefix} {tp.topic.title}
                                     </span>
-                                    {status === 'COMPLETED' ? (
-                                      <Check className="h-3.5 w-3.5 shrink-0 stroke-[3]" />
-                                    ) : status === 'IN_PROGRESS' ? (
-                                      <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-white ring-2 ring-current animate-pulse" />
-                                    ) : null}
+                                    <div className="flex shrink-0 items-center gap-1.5">
+                                      {topicUrlMap.has(tp.topic.id) && (
+                                        <NodeUrlTag
+                                          url={topicUrlMap.get(tp.topic.id)}
+                                          className="max-w-[78px] px-1.5 py-0 text-[9px]"
+                                        />
+                                      )}
+                                      {status === 'COMPLETED' ? (
+                                        <Check className="h-3.5 w-3.5 shrink-0 stroke-[3]" />
+                                      ) : status === 'IN_PROGRESS' ? (
+                                        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-white ring-2 ring-current animate-pulse" />
+                                      ) : null}
+                                    </div>
                                   </button>
 
                                   {/* Layer 3: Subtopic Leaf Pills */}
@@ -3206,6 +3282,7 @@ export function RoadmapVisualizer({
                               key={topic.id}
                               topic={topic}
                               nodeTitle={topic.title}
+                              nodeUrl={topicUrlMap.get(topic.id)}
                               estimatedMinutes={topic.estimatedMinutes}
                               labelPrefix={`${sIdx + 1}.${idx + 1}`}
                               selected={topic.id === companionTopic?.id}
@@ -3267,10 +3344,13 @@ export function RoadmapVisualizer({
                         <StatusIcon status={topic.status} />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-semibold text-navy-900">{topic.title}</p>
-                          <p className="mt-1 text-[11px] text-slate-500">
-                            {formatMinutes(topic.estimatedMinutes)} · {topic.subtopics?.length || 0}{' '}
-                            subtopics
-                          </p>
+                          <div className="mt-1 flex flex-wrap items-center gap-2">
+                            <p className="text-[11px] text-slate-500">
+                              {formatMinutes(topic.estimatedMinutes)} · {topic.subtopics?.length || 0}{' '}
+                              subtopics
+                            </p>
+                            <NodeUrlTag url={topicUrlMap.get(topic.id)} />
+                          </div>
                         </div>
                       </div>
                     </div>

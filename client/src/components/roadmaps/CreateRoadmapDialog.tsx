@@ -38,6 +38,7 @@ export function CreateRoadmapDialog({
     defaultValues: {
       title: '',
       description: '',
+      url: '',
       category: 'Software Engineering',
       difficulty: 'BEGINNER',
       targetDurationDays: 60,
@@ -55,6 +56,7 @@ export function CreateRoadmapDialog({
       reset({
         title: initialValues?.title || '',
         description: initialValues?.description || '',
+        url: initialValues?.url || '',
         category: initialValues?.category || 'Software Engineering',
         difficulty: initialValues?.difficulty || 'BEGINNER',
         targetDurationDays: initialValues?.targetDurationDays ?? 60,
@@ -89,6 +91,19 @@ export function CreateRoadmapDialog({
             placeholder="What is the goal and scope of this roadmap?"
             {...register('description')}
           />
+        </div>
+
+        <div>
+          <Label htmlFor="rm-url">Link URL (optional)</Label>
+          <Input
+            id="rm-url"
+            type="url"
+            placeholder="https://docs.example.com/roadmap"
+            {...register('url')}
+          />
+          {errors.url && (
+            <p className="mt-1 text-xs text-red-600">{errors.url.message}</p>
+          )}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">

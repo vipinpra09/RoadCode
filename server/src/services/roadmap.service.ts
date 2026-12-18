@@ -272,7 +272,7 @@ export async function createRoadmap(userId: string, input: CreateRoadmapInput) {
   const roadmap = await prisma.$transaction(
     async (tx) => {
       await assertRoadmapLimitNotReached(userId, tx);
-      return tx.roadmap.create({
+      const created = await tx.roadmap.create({
         data: {
           userId,
           title: input.title,
@@ -293,6 +293,19 @@ export async function createRoadmap(userId: string, input: CreateRoadmapInput) {
           topics: true,
         },
       });
+      if (input.url?.trim()) {
+        await tx.resource.create({
+          data: {
+            userId,
+            roadmapId: created.id,
+            title: input.title,
+            url: input.url.trim(),
+            type: 'OTHER',
+            visibility: input.visibility,
+          },
+        });
+      }
+      return created;
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
   );
@@ -607,8 +620,8 @@ export async function createTopic(sectionId: string, userId: string, input: Crea
   const count = await prisma.topic.count({ where: { sectionId } });
   const now = new Date();
 
-  const [topic] = await prisma.$transaction([
-    prisma.topic.create({
+  const topic = await prisma.$transaction(async (tx) => {
+    const created = await tx.topic.create({
       data: {
         sectionId,
         roadmapId: section.roadmap.id,
@@ -628,12 +641,28 @@ export async function createTopic(sectionId: string, userId: string, input: Crea
         startedAt: input.status === 'IN_PROGRESS' ? now : null,
         completedAt: input.status === 'COMPLETED' ? now : null,
       },
-    }),
-    prisma.roadmap.update({
+    });
+    if (input.url?.trim()) {
+      await tx.resource.create({
+        data: {
+          userId,
+          roadmapId: section.roadmap.id,
+          topicId: created.id,
+          title: input.title,
+          url: input.url.trim(),
+          type: 'OTHER',
+        },
+      });
+    }
+    await tx.roadmap.update({
       where: { id: section.roadmap.id },
       data: { lastActivityAt: now },
-    }),
-  ]);
+    });
+    return tx.topic.findUniqueOrThrow({
+      where: { id: created.id },
+      include: { resources: true },
+    });
+  });
 
   return topic;
 }
@@ -672,8 +701,40 @@ export async function updateTopic(topicId: string, userId: string, input: Update
     }
   }
 
-  const [updated] = await prisma.$transaction([
-    prisma.topic.update({
+  const updated = await prisma.$transaction(async (tx) => {
+    if (input.url !== undefined) {
+      const trimmedUrl = input.url.trim();
+      const firstResource = await tx.resource.findFirst({
+        where: { topicId, userId },
+        orderBy: { createdAt: 'asc' },
+      });
+      if (trimmedUrl) {
+        if (firstResource) {
+          await tx.resource.update({
+            where: { id: firstResource.id },
+            data: { url: trimmedUrl },
+          });
+        } else {
+          await tx.resource.create({
+            data: {
+              userId,
+              roadmapId: existing.roadmapId,
+              topicId,
+              title: input.title ?? 'Topic Link',
+              url: trimmedUrl,
+              type: 'OTHER',
+            },
+          });
+        }
+      } else if (firstResource) {
+        await tx.resource.update({
+          where: { id: firstResource.id },
+          data: { url: null },
+        });
+      }
+    }
+
+    const saved = await tx.topic.update({
       where: { id: topicId },
       data: {
         ...(input.sectionId !== undefined ? { sectionId: input.sectionId } : {}),
@@ -697,12 +758,15 @@ export async function updateTopic(topicId: string, userId: string, input: Update
         ...(completedAtUpdate !== undefined ? { completedAt: completedAtUpdate } : {}),
       },
       include: { resources: true },
-    }),
-    prisma.roadmap.update({
+    });
+
+    await tx.roadmap.update({
       where: { id: existing.roadmapId },
       data: { lastActivityAt: now },
-    }),
-  ]);
+    });
+
+    return saved;
+  });
 
   return updated;
 }
