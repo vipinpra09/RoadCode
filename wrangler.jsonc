@@ -30,7 +30,7 @@
     "CLIENT_URL": "https://roadcode.zunoweb.workers.dev",
     "SESSION_TTL_DAYS": "14",
     "GEMINI_MODEL": "gemini-3.5-flash-lite",
-    "GEMINI_MODELS": "gemini-3.5-flash-lite,gemini-3.1-flash-lite",
+    "GEMINI_MODELS": "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-4-hydrogen,gemma-4-26b-a4b-it,gemma-4-31b-it",
     "AI_MAX_OUTPUT_TOKENS": "8192",
     "AI_DAILY_REQUEST_LIMIT": "5",
     "TINYFISH_USER_LIMIT": "5",

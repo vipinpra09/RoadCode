@@ -60,6 +60,9 @@ const MODEL_LABELS: Record<string, string> = {
   'gemini-2.5-flash-lite': 'Gemini 2.5 Flash Lite',
   'gemini-3.1-flash-lite': 'Gemini 3.1 Flash Lite',
   'gemini-3.5-flash-lite': 'Gemini 3.5 Flash Lite',
+  'gemini-4-hydrogen': 'Gemini 4 Hydrogen',
+  'gemma-4-26b-a4b-it': 'Gemma 4 26B A4B',
+  'gemma-4-31b-it': 'Gemma 4 31B',
 };
 
 function formatModelLabel(modelId: string): string {

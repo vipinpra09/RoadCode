@@ -32,7 +32,7 @@ export const env = {
   geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
   geminiModels: (
     process.env.GEMINI_MODELS ||
-    'gemini-3.5-flash-lite,gemini-3.1-flash-lite'
+    'gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-4-hydrogen,gemma-4-26b-a4b-it,gemma-4-31b-it'
   )
     .split(',')
     .map((m) => m.trim())

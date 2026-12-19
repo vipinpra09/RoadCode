@@ -7,12 +7,14 @@ vi.mock('../src/db/prisma.js', () => ({ prisma: mockPrisma }));
 
 let app: ReturnType<(typeof import('../src/app.js'))['createApp']>;
 let envObj: (typeof import('../src/config/env.js'))['env'];
+let defaultGeminiModels: string[] = [];
 const originalFetch = globalThis.fetch;
 
 beforeAll(async () => {
   process.env.NODE_ENV = 'test';
   const envMod = await import('../src/config/env.js');
   envObj = envMod.env;
+  defaultGeminiModels = [...envObj.geminiModels];
   const appMod = await import('../src/app.js');
   app = appMod.createApp();
 });
@@ -24,6 +26,7 @@ beforeEach(() => {
 afterEach(() => {
   globalThis.fetch = originalFetch;
   envObj.geminiApiKey = '';
+  envObj.geminiModels = [...defaultGeminiModels];
 });
 
 async function registerUser(username: string) {
@@ -418,5 +421,44 @@ describe('Zuno AI Structured Output Validation & Quiz Grading', () => {
     for (const id of createdIds.slice(2)) {
       expect(remainingIds).toContain(id);
     }
+  });
+
+  it('exposes Gemini 4 Hydrogen and Gemma 4 26B/31B models with labels by default', async () => {
+    envObj.geminiApiKey = 'test-gemini-key';
+    const user = await registerUser('NewModelsUser');
+
+    const statusRes = await request(app)
+      .get('/api/v1/ai/status')
+      .set('Cookie', user.cookies);
+
+    expect(statusRes.status).toBe(200);
+    expect(statusRes.body.data.availableModels).toEqual(
+      expect.arrayContaining([
+        { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen' },
+        { id: 'gemma-4-26b-a4b-it', label: 'Gemma 4 26B A4B' },
+        { id: 'gemma-4-31b-it', label: 'Gemma 4 31B' },
+      ]),
+    );
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: 'Model reply' }] } }],
+      }),
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    for (const model of ['gemini-4-hydrogen', 'gemma-4-26b-a4b-it', 'gemma-4-31b-it']) {
+      const chatRes = await request(app)
+        .post('/api/v1/ai/chat')
+        .set('Cookie', user.cookies)
+        .set('X-CSRF-Token', user.csrf)
+        .send({ message: `Hello ${model}`, model });
+      expect(chatRes.status).toBe(200);
+    }
+
+    expect(String(fetchMock.mock.calls[0][0])).toContain('models/gemini-4-hydrogen:generateContent');
+    expect(String(fetchMock.mock.calls[1][0])).toContain('models/gemma-4-26b-a4b-it:generateContent');
+    expect(String(fetchMock.mock.calls[2][0])).toContain('models/gemma-4-31b-it:generateContent');
   });
 });
