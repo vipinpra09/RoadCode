@@ -34,7 +34,7 @@ export const createStudyPlanSchema = z
     roadmapId: z.string().uuid().optional().nullable(),
     startDate: z.string().datetime(),
     endDate: z.string().datetime(),
-    notes: z.string().max(2000).optional().default(''),
+    notes: z.string().max(10000).optional().default(''),
     items: z.array(studyPlanItemInputSchema).min(1).max(100),
   })
   .superRefine((plan, ctx) => {
@@ -50,7 +50,7 @@ export const createStudyPlanSchema = z
 export const updateStudyPlanSchema = z
   .object({
     title: z.string().trim().min(2).max(140).optional(),
-    notes: z.string().max(2000).optional(),
+    notes: z.string().max(10000).optional(),
     startDate: z.string().datetime().optional(),
     endDate: z.string().datetime().optional(),
     items: z.array(studyPlanItemInputSchema).optional(),

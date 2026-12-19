@@ -38,7 +38,7 @@ export const safeResourceUrlSchema = z
 export const createResourceSchema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(200),
   url: safeResourceUrlSchema,
-  description: z.string().trim().max(2000).optional().default(''),
+  description: z.string().trim().max(10000).optional().default(''),
   type: ResourceTypeEnum.default('OTHER'),
   visibility: z.enum(['PRIVATE', 'PUBLIC']).default('PRIVATE'),
   roadmapId: z.string().uuid().optional().nullable(),
@@ -49,7 +49,7 @@ export const createResourceSchema = z.object({
 export const updateResourceSchema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(200).optional(),
   url: safeResourceUrlSchema,
-  description: z.string().trim().max(2000).optional(),
+  description: z.string().trim().max(10000).optional(),
   type: ResourceTypeEnum.optional(),
   visibility: z.enum(['PRIVATE', 'PUBLIC']).optional(),
   roadmapId: z.string().uuid().optional().nullable(),

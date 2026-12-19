@@ -46,7 +46,7 @@ export const moderateResourceSchema = z.object({
 export const updateAdminResourceSchema = z.object({
   title: z.string().trim().min(1).max(200).optional(),
   url: safeResourceUrlSchema,
-  description: z.string().trim().max(2000).optional(),
+  description: z.string().trim().max(10000).optional(),
   type: z
     .enum(['DOCUMENTATION', 'YOUTUBE', 'COURSE', 'ARTICLE', 'GITHUB', 'BOOK', 'OTHER'])
     .optional(),
@@ -57,7 +57,7 @@ export const updateAdminResourceSchema = z.object({
 export const createAdminResourceSchema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(200),
   url: safeResourceUrlSchema,
-  description: z.string().trim().max(2000).optional().default(''),
+  description: z.string().trim().max(10000).optional().default(''),
   type: ResourceTypeEnum.default('OTHER'),
   visibility: z.enum(['PUBLIC', 'PRIVATE']).default('PUBLIC'),
   verified: z.boolean().optional().default(true),
@@ -70,7 +70,7 @@ export const bulkDeleteAdminResourcesSchema = z.object({
 
 export const adminRoadmapTopicInputSchema = z.object({
   title: z.string().trim().min(1, 'Topic title is required').max(180),
-  description: z.string().trim().max(2000).optional().default(''),
+  description: z.string().trim().max(10000).optional().default(''),
   estimatedMinutes: z.number().int().min(5).max(10000).optional().default(60),
   difficulty: DifficultyEnum.optional().default('BEGINNER'),
 });
@@ -84,7 +84,7 @@ export const adminRoadmapSectionInputSchema = z.object({
 
 export const createAdminRoadmapSchema = z.object({
   title: z.string().trim().min(2, 'Title must be at least 2 characters').max(140),
-  description: z.string().trim().max(2000).optional().default(''),
+  description: z.string().trim().max(10000).optional().default(''),
   category: z.string().trim().min(1, 'Category is required').max(60),
   difficulty: DifficultyEnum.default('BEGINNER'),
   dailyStudyMinutes: z.number().int().min(10).max(960).optional().nullable(),
@@ -141,7 +141,7 @@ export const updateAdminRoadmapSchema = z.object({
 
 export const updateAdminPrivacyRequestSchema = z.object({
   status: z.enum(['ACKNOWLEDGED', 'IN_REVIEW', 'RESOLVED', 'CLOSED']),
-  resolutionNotes: z.string().trim().max(2000).optional(),
+  resolutionNotes: z.string().trim().max(10000).optional(),
   assignToSelf: z.boolean().optional(),
 });
 

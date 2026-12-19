@@ -232,7 +232,7 @@ function normalizeImportAiPayload(raw: unknown, fallbackTitle: string) {
   return {
     roadmap: {
       title,
-      description: clampString(rmRaw.description, 2000),
+      description: clampString(rmRaw.description, 10000),
       category: clampString(rmRaw.category, 60, 'General') || 'General',
       difficulty: defaultDifficulty,
       targetDurationDays: clampInt(rmRaw.targetDurationDays, 1, 1825, 60),

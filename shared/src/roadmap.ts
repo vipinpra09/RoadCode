@@ -39,7 +39,7 @@ export type SubtopicItem = z.infer<typeof subtopicSchema>;
 
 export const createRoadmapSchema = z.object({
   title: z.string().trim().min(2, 'Title must be at least 2 characters').max(140),
-  description: z.string().trim().max(2000).optional().default(''),
+  description: z.string().trim().max(10000).optional().default(''),
   url: optionalHttpUrlSchema,
   category: z.string().trim().min(1, 'Category is required').max(60),
   difficulty: DifficultyEnum.default('BEGINNER'),
@@ -52,7 +52,7 @@ export const createRoadmapSchema = z.object({
 
 export const updateRoadmapSchema = z.object({
   title: z.string().trim().min(2).max(140).optional(),
-  description: z.string().trim().max(2000).optional(),
+  description: z.string().trim().max(10000).optional(),
   category: z.string().trim().min(1).max(60).optional(),
   difficulty: DifficultyEnum.optional(),
   targetDurationDays: z.number().int().min(1).max(1825).optional().nullable(),
@@ -66,7 +66,7 @@ export const graphNodeSchema = z.object({
   id: z.string().min(1).max(100),
   kind: z.enum(['PHASE', 'TOPIC']).default('TOPIC'),
   title: z.string().trim().min(1, 'Node title is required').max(180),
-  description: z.string().trim().max(2000).optional().default(''),
+  description: z.string().trim().max(10000).optional().default(''),
   url: optionalHttpUrlSchema,
   difficulty: DifficultyEnum.optional().default('BEGINNER'),
   priority: PriorityEnum.optional().default('MEDIUM'),
@@ -84,7 +84,7 @@ export const graphEdgeSchema = z.object({
 
 export const createRoadmapFromGraphSchema = z.object({
   title: z.string().trim().min(2, 'Title must be at least 2 characters').max(140),
-  description: z.string().trim().max(2000).optional().default(''),
+  description: z.string().trim().max(10000).optional().default(''),
   category: z.string().trim().min(1, 'Category is required').max(60),
   difficulty: DifficultyEnum.default('BEGINNER'),
   visibility: VisibilityEnum.default('PRIVATE'),

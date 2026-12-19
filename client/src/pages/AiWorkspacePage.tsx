@@ -628,7 +628,7 @@ export function AiWorkspacePage() {
         trimmedTitle.length > 200
           ? `${trimmedTitle.slice(0, 197).trimEnd()}...`
           : trimmedTitle;
-      const safeDescription = `${r.description}\nSearch hint: ${r.searchHint}`.slice(0, 2000);
+      const safeDescription = `${r.description}\nSearch hint: ${r.searchHint}`.slice(0, 10000);
       return apiRequest('/resources', {
         method: 'POST',
         body: JSON.stringify({

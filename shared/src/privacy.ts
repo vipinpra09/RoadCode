@@ -42,7 +42,7 @@ export const upsertNomineeSchema = z.object({
 export const createGrievanceSchema = z.object({
   category: z.enum(GRIEVANCE_CATEGORIES),
   subject: z.string().trim().min(4, 'Subject must be at least 4 characters').max(160),
-  description: z.string().trim().min(10, 'Please describe your grievance in at least 10 characters').max(2000),
+  description: z.string().trim().min(10, 'Please describe your grievance in at least 10 characters').max(10000),
 });
 
 export const eraseAccountSchema = z.object({

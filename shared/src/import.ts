@@ -15,7 +15,7 @@ export const importedSectionSchema = z.object({
 
 export const importedRoadmapDataSchema = z.object({
   title: z.string().min(2).max(140),
-  description: z.string().max(2000).default(''),
+  description: z.string().max(10000).default(''),
   category: z.string().min(1).max(60).default('General'),
   difficulty: DifficultyEnum.default('BEGINNER'),
   targetDurationDays: z.number().int().min(1).max(1825).default(60),

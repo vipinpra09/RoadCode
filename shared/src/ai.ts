@@ -5,7 +5,7 @@ import { isSafeResourceUrl, ResourceTypeEnum } from './resource.js';
 export const aiModelSchema = z.string().trim().max(80).optional();
 
 export const generateRoadmapRequestSchema = z.object({
-  prompt: z.string().trim().min(8, 'Describe what you want to learn').max(2000),
+  prompt: z.string().trim().min(8, 'Describe what you want to learn').max(10000),
   subject: z.string().trim().max(120).optional(),
   currentLevel: DifficultyEnum.optional(),
   learningGoal: z.string().trim().max(400).optional(),
@@ -52,7 +52,7 @@ export const generatedSectionSchema = z.object({
 
 export const generatedRoadmapSchema = z.object({
   title: z.string().min(2).max(140),
-  description: z.string().max(2000),
+  description: z.string().max(10000),
   category: z.string().min(1).max(60),
   difficulty: DifficultyEnum.default('BEGINNER'),
   targetDurationDays: z.number().int().min(1).max(1825).default(60),
