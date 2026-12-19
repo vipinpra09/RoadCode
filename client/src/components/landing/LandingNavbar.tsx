@@ -8,9 +8,9 @@ import { RoadcodeLogo } from '../layout/RoadcodeLogo';
 import { Button } from '../ui/button';
 
 const UTILITY_LINKS = [
-  { to: '/roadmaps/explore', label: 'Explore' },
+  { to: '/explore', label: 'Explore' },
   { to: '/roadmaps', label: 'Roadmaps' },
-  { to: '/study-planner', label: 'Study Planner' },
+  { to: '/planner', label: 'Study Planner' },
   { to: '/analytics', label: 'Analytics' },
   { to: '/ai', label: 'Zuno AI' },
   { to: '/plans', label: 'Plans' },
@@ -200,7 +200,7 @@ export function LandingNavbar() {
               </a>
             ))}
             <Link
-              to="/roadmaps/explore"
+              to="/explore"
               onClick={() => setMobileOpen(false)}
               className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-[#081C3A] dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
             >
