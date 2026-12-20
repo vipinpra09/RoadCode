@@ -569,16 +569,19 @@ export async function clonePublicRoadmap(roadmapId: string, userId: string) {
 }
 
 export async function createSection(roadmapId: string, userId: string, input: CreateSectionInput) {
-  const roadmap = await prisma.roadmap.findUnique({
-    where: { id: roadmapId },
-    select: { id: true, userId: true },
-  });
+  const [roadmap, count] = await Promise.all([
+    prisma.roadmap.findUnique({
+      where: { id: roadmapId },
+      select: { id: true, userId: true },
+    }),
+    input.orderIndex !== undefined
+      ? Promise.resolve(0)
+      : prisma.section.count({ where: { roadmapId } }),
+  ]);
   if (!roadmap) throw new NotFoundError('Roadmap not found');
   if (roadmap.userId !== userId) throw new ForbiddenError('Access denied');
 
-  const count = await prisma.section.count({ where: { roadmapId } });
-
-  const [section] = await prisma.$transaction([
+  const [section] = await Promise.all([
     prisma.section.create({
       data: {
         roadmapId,
@@ -639,6 +642,21 @@ export async function reorderSections(
   });
   if (!roadmap) throw new NotFoundError('Roadmap not found');
   if (roadmap.userId !== userId) throw new ForbiddenError('Access denied');
+
+  if (sectionIds.length === 0) return;
+
+  if (typeof prisma.$executeRaw === 'function') {
+    const values = Prisma.join(
+      sectionIds.map((id, index) => Prisma.sql`(${id}::uuid, ${index}::int)`),
+    );
+    await prisma.$executeRaw`
+      UPDATE "Section" AS s
+      SET "orderIndex" = v.ord, "updatedAt" = NOW()
+      FROM (VALUES ${values}) AS v(id, ord)
+      WHERE s."id" = v.id AND s."roadmapId" = ${roadmapId}::uuid
+    `;
+    return;
+  }
 
   await prisma.$transaction(
     sectionIds.map((id, index) =>
@@ -709,21 +727,23 @@ export async function createTopic(sectionId: string, userId: string, input: Crea
 }
 
 export async function updateTopic(topicId: string, userId: string, input: UpdateTopicInput) {
-  const existing = await prisma.topic.findUnique({
-    where: { id: topicId },
-    select: { id: true, userId: true, roadmapId: true, status: true, startedAt: true },
-  });
+  const [existing, targetSection] = await Promise.all([
+    prisma.topic.findUnique({
+      where: { id: topicId },
+      select: { id: true, userId: true, roadmapId: true, status: true, startedAt: true },
+    }),
+    input.sectionId
+      ? prisma.section.findUnique({
+          where: { id: input.sectionId },
+          select: { roadmapId: true },
+        })
+      : Promise.resolve(null),
+  ]);
   if (!existing) throw new NotFoundError('Topic not found');
   if (existing.userId !== userId) throw new ForbiddenError('Access denied');
 
-  if (input.sectionId) {
-    const targetSection = await prisma.section.findUnique({
-      where: { id: input.sectionId },
-      select: { roadmapId: true },
-    });
-    if (!targetSection || targetSection.roadmapId !== existing.roadmapId) {
-      throw new AppError('Target section does not belong to this roadmap', 400);
-    }
+  if (input.sectionId && (!targetSection || targetSection.roadmapId !== existing.roadmapId)) {
+    throw new AppError('Target section does not belong to this roadmap', 400);
   }
 
   const now = new Date();
@@ -742,62 +762,77 @@ export async function updateTopic(topicId: string, userId: string, input: Update
     }
   }
 
+  const topicData: Prisma.TopicUncheckedUpdateInput = {
+    ...(input.sectionId !== undefined ? { sectionId: input.sectionId } : {}),
+    ...(input.title !== undefined ? { title: input.title } : {}),
+    ...(input.description !== undefined ? { description: input.description } : {}),
+    ...(input.notes !== undefined ? { notes: input.notes } : {}),
+    ...(input.learningObjectives !== undefined
+      ? { learningObjectives: input.learningObjectives }
+      : {}),
+    ...(input.subtopics !== undefined ? { subtopics: input.subtopics } : {}),
+    ...(input.prerequisites !== undefined ? { prerequisites: input.prerequisites } : {}),
+    ...(input.difficulty !== undefined ? { difficulty: input.difficulty } : {}),
+    ...(input.priority !== undefined ? { priority: input.priority } : {}),
+    ...(input.estimatedMinutes !== undefined
+      ? { estimatedMinutes: input.estimatedMinutes }
+      : {}),
+    ...(input.actualMinutes !== undefined ? { actualMinutes: input.actualMinutes } : {}),
+    ...(input.status !== undefined ? { status: input.status } : {}),
+    ...(input.orderIndex !== undefined ? { orderIndex: input.orderIndex } : {}),
+    ...(startedAtUpdate !== undefined ? { startedAt: startedAtUpdate } : {}),
+    ...(completedAtUpdate !== undefined ? { completedAt: completedAtUpdate } : {}),
+  };
+
+  if (input.url === undefined) {
+    const [saved] = await Promise.all([
+      prisma.topic.update({
+        where: { id: topicId },
+        data: topicData,
+        include: { resources: true },
+      }),
+      prisma.roadmap.update({
+        where: { id: existing.roadmapId },
+        data: { lastActivityAt: now },
+      }),
+    ]);
+    return saved;
+  }
+
   const updated = await prisma.$transaction(async (tx) => {
-    if (input.url !== undefined) {
-      const trimmedUrl = input.url.trim();
-      const firstResource = await tx.resource.findFirst({
-        where: { topicId, userId },
-        orderBy: { createdAt: 'asc' },
-      });
-      if (trimmedUrl) {
-        if (firstResource) {
-          await tx.resource.update({
-            where: { id: firstResource.id },
-            data: { url: trimmedUrl },
-          });
-        } else {
-          await tx.resource.create({
-            data: {
-              userId,
-              roadmapId: existing.roadmapId,
-              topicId,
-              title: input.title ?? 'Topic Link',
-              url: trimmedUrl,
-              type: 'OTHER',
-            },
-          });
-        }
-      } else if (firstResource) {
+    const trimmedUrl = input.url!.trim();
+    const firstResource = await tx.resource.findFirst({
+      where: { topicId, userId },
+      orderBy: { createdAt: 'asc' },
+    });
+    if (trimmedUrl) {
+      if (firstResource) {
         await tx.resource.update({
           where: { id: firstResource.id },
-          data: { url: null },
+          data: { url: trimmedUrl },
+        });
+      } else {
+        await tx.resource.create({
+          data: {
+            userId,
+            roadmapId: existing.roadmapId,
+            topicId,
+            title: input.title ?? 'Topic Link',
+            url: trimmedUrl,
+            type: 'OTHER',
+          },
         });
       }
+    } else if (firstResource) {
+      await tx.resource.update({
+        where: { id: firstResource.id },
+        data: { url: null },
+      });
     }
 
     const saved = await tx.topic.update({
       where: { id: topicId },
-      data: {
-        ...(input.sectionId !== undefined ? { sectionId: input.sectionId } : {}),
-        ...(input.title !== undefined ? { title: input.title } : {}),
-        ...(input.description !== undefined ? { description: input.description } : {}),
-        ...(input.notes !== undefined ? { notes: input.notes } : {}),
-        ...(input.learningObjectives !== undefined
-          ? { learningObjectives: input.learningObjectives }
-          : {}),
-        ...(input.subtopics !== undefined ? { subtopics: input.subtopics } : {}),
-        ...(input.prerequisites !== undefined ? { prerequisites: input.prerequisites } : {}),
-        ...(input.difficulty !== undefined ? { difficulty: input.difficulty } : {}),
-        ...(input.priority !== undefined ? { priority: input.priority } : {}),
-        ...(input.estimatedMinutes !== undefined
-          ? { estimatedMinutes: input.estimatedMinutes }
-          : {}),
-        ...(input.actualMinutes !== undefined ? { actualMinutes: input.actualMinutes } : {}),
-        ...(input.status !== undefined ? { status: input.status } : {}),
-        ...(input.orderIndex !== undefined ? { orderIndex: input.orderIndex } : {}),
-        ...(startedAtUpdate !== undefined ? { startedAt: startedAtUpdate } : {}),
-        ...(completedAtUpdate !== undefined ? { completedAt: completedAtUpdate } : {}),
-      },
+      data: topicData,
       include: { resources: true },
     });
 
@@ -840,7 +875,7 @@ export async function recordTopicRevision(topicId: string, userId: string) {
   if (existing.userId !== userId) throw new ForbiddenError('Access denied');
 
   const now = new Date();
-  const [updated] = await prisma.$transaction([
+  const [updated] = await Promise.all([
     prisma.topic.update({
       where: { id: topicId },
       data: {
@@ -897,7 +932,7 @@ export async function deleteTopic(topicId: string, userId: string): Promise<void
   if (!existing) throw new NotFoundError('Topic not found');
   if (existing.userId !== userId) throw new ForbiddenError('Access denied');
 
-  await prisma.$transaction([
+  await Promise.all([
     prisma.topic.delete({ where: { id: topicId } }),
     prisma.roadmap.update({
       where: { id: existing.roadmapId },
@@ -911,23 +946,48 @@ export async function reorderTopics(
   roadmapId: string,
   items: Array<{ id: string; sectionId: string; orderIndex: number }>,
 ): Promise<void> {
-  const roadmap = await prisma.roadmap.findUnique({
-    where: { id: roadmapId },
-    select: { id: true, userId: true },
-  });
+  const [roadmap, validSections] = await Promise.all([
+    prisma.roadmap.findUnique({
+      where: { id: roadmapId },
+      select: { id: true, userId: true },
+    }),
+    prisma.section.findMany({
+      where: { roadmapId },
+      select: { id: true },
+    }),
+  ]);
   if (!roadmap) throw new NotFoundError('Roadmap not found');
   if (roadmap.userId !== userId) throw new ForbiddenError('Access denied');
 
-  const validSections = await prisma.section.findMany({
-    where: { roadmapId },
-    select: { id: true },
-  });
   const validSectionSet = new Set(validSections.map((s) => s.id));
 
   for (const item of items) {
     if (!validSectionSet.has(item.sectionId)) {
       throw new AppError('Invalid target section for reorder', 400);
     }
+  }
+
+  if (items.length === 0) return;
+
+  if (typeof prisma.$executeRaw === 'function') {
+    const values = Prisma.join(
+      items.map(
+        (item) => Prisma.sql`(${item.id}::uuid, ${item.sectionId}::uuid, ${item.orderIndex}::int)`,
+      ),
+    );
+    await Promise.all([
+      prisma.$executeRaw`
+        UPDATE "Topic" AS t
+        SET "sectionId" = v.section_id, "orderIndex" = v.ord, "updatedAt" = NOW()
+        FROM (VALUES ${values}) AS v(id, section_id, ord)
+        WHERE t."id" = v.id AND t."roadmapId" = ${roadmapId}::uuid AND t."userId" = ${userId}::uuid
+      `,
+      prisma.roadmap.update({
+        where: { id: roadmapId },
+        data: { lastActivityAt: new Date() },
+      }),
+    ]);
+    return;
   }
 
   await prisma.$transaction([
@@ -1217,7 +1277,10 @@ export async function updateRoadmapGraph(
 ) {
   const existing = await prisma.roadmap.findUnique({
     where: { id: roadmapId },
-    include: { topics: true },
+    include: {
+      topics: true,
+      sections: { select: { id: true } },
+    },
   });
   if (!existing) throw new NotFoundError('Roadmap not found');
   if (existing.userId !== userId) throw new ForbiddenError('Access denied');
@@ -1228,28 +1291,34 @@ export async function updateRoadmapGraph(
     } | null) || {};
   const prevMap = prevGraph.topicNodeMap || {};
   const existingTopicsById = new Map(existing.topics.map((t) => [t.id, t]));
+  const existingSectionIds = existing.sections.map((s) => s.id);
   const organized = organizeGraphIntoSections(input.nodes, input.edges);
 
   await prisma.$transaction(
     async (tx) => {
       const keptTopicIds = new Set<string>();
       const nextTopicNodeMap: Record<string, string> = {};
+      const canBatch =
+        typeof tx.section.createMany === 'function' && typeof tx.topic.createMany === 'function';
 
-      // Replace sections cleanly while preserving matched topics' progress & notes
-      const newSections: Array<{ id: string; topics: (typeof organized)[number]['topics'] }> = [];
+      const sectionRows = organized.map((grp, sIdx) => ({
+        id: crypto.randomUUID(),
+        roadmapId,
+        title: grp.phase.title,
+        phaseLabel: grp.phaseLabel,
+        description: grp.phase.description ?? '',
+        orderIndex: sIdx,
+      }));
+
+      const newTopicRows: Prisma.TopicCreateManyInput[] = [];
+      const matchedTopicUpdates: Array<{
+        id: string;
+        data: Prisma.TopicUncheckedUpdateInput;
+      }> = [];
 
       for (let sIdx = 0; sIdx < organized.length; sIdx++) {
         const grp = organized[sIdx];
-        const sec = await tx.section.create({
-          data: {
-            roadmapId,
-            title: grp.phase.title,
-            phaseLabel: grp.phaseLabel,
-            description: grp.phase.description ?? '',
-            orderIndex: sIdx,
-          },
-        });
-        newSections.push({ id: sec.id, topics: grp.topics });
+        const secId = sectionRows[sIdx].id;
 
         for (let tIdx = 0; tIdx < grp.topics.length; tIdx++) {
           const item = grp.topics[tIdx];
@@ -1264,10 +1333,10 @@ export async function updateRoadmapGraph(
 
           if (matchedTopic) {
             keptTopicIds.add(matchedTopic.id);
-            await tx.topic.update({
-              where: { id: matchedTopic.id },
+            matchedTopicUpdates.push({
+              id: matchedTopic.id,
               data: {
-                sectionId: sec.id,
+                sectionId: secId,
                 title: item.node.title,
                 description: item.node.description ?? '',
                 prerequisites: item.prerequisites,
@@ -1285,29 +1354,52 @@ export async function updateRoadmapGraph(
             });
             nextTopicNodeMap[item.node.id] = matchedTopic.id;
           } else {
-            const created = await tx.topic.create({
-              data: {
-                sectionId: sec.id,
-                roadmapId,
-                userId,
-                title: item.node.title,
-                description: item.node.description ?? '',
-                prerequisites: item.prerequisites,
-                difficulty: item.node.difficulty ?? existing.difficulty,
-                priority: item.node.priority ?? 'MEDIUM',
-                estimatedMinutes: item.node.estimatedMinutes ?? 60,
-                status: 'NOT_STARTED',
-                orderIndex: tIdx,
-              },
+            const newId = crypto.randomUUID();
+            newTopicRows.push({
+              id: newId,
+              sectionId: secId,
+              roadmapId,
+              userId,
+              title: item.node.title,
+              description: item.node.description ?? '',
+              prerequisites: item.prerequisites,
+              difficulty: item.node.difficulty ?? existing.difficulty,
+              priority: item.node.priority ?? 'MEDIUM',
+              estimatedMinutes: item.node.estimatedMinutes ?? 60,
+              status: 'NOT_STARTED',
+              orderIndex: tIdx,
             });
-            keptTopicIds.add(created.id);
-            nextTopicNodeMap[item.node.id] = created.id;
+            keptTopicIds.add(newId);
+            nextTopicNodeMap[item.node.id] = newId;
+          }
+        }
+      }
+
+      if (sectionRows.length > 0) {
+        if (canBatch) {
+          await tx.section.createMany({ data: sectionRows });
+        } else {
+          for (const data of sectionRows) {
+            await tx.section.create({ data });
+          }
+        }
+      }
+
+      for (const upd of matchedTopicUpdates) {
+        await tx.topic.update({ where: { id: upd.id }, data: upd.data });
+      }
+
+      if (newTopicRows.length > 0) {
+        if (canBatch) {
+          await tx.topic.createMany({ data: newTopicRows });
+        } else {
+          for (const data of newTopicRows) {
+            await tx.topic.create({ data });
           }
         }
       }
 
       // Delete topics removed from the graph and old sections in batches
-      const newSectionIdSet = new Set(newSections.map((s) => s.id));
       const removedTopicIds = existing.topics
         .filter((t) => !keptTopicIds.has(t.id))
         .map((t) => t.id);
@@ -1316,15 +1408,8 @@ export async function updateRoadmapGraph(
         await tx.topic.deleteMany({ where: { id: { in: removedTopicIds } } });
       }
 
-      const allSections = await tx.section.findMany({
-        where: { roadmapId },
-        select: { id: true },
-      });
-      const removedSectionIds = allSections
-        .filter((s) => !newSectionIdSet.has(s.id))
-        .map((s) => s.id);
-      if (removedSectionIds.length > 0) {
-        await tx.section.deleteMany({ where: { id: { in: removedSectionIds } } });
+      if (existingSectionIds.length > 0) {
+        await tx.section.deleteMany({ where: { id: { in: existingSectionIds } } });
       }
 
       await tx.roadmap.update({

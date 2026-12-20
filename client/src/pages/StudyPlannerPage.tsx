@@ -394,14 +394,56 @@ export function StudyPlannerPage() {
 
   const updatePlanItemMutation = useMutation({
     mutationFn: ({ planId, payload }: { planId: string; payload: Record<string, unknown> }) =>
-      apiRequest(`/study-plans/${planId}`, {
+      apiRequest<StudyPlanRecord>(`/study-plans/${planId}`, {
         method: 'PUT',
         body: JSON.stringify(payload),
       }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['study-plans'] });
+    onMutate: async ({ planId, payload }) => {
+      await queryClient.cancelQueries({ queryKey: ['study-plans'] });
+      const previous = queryClient.getQueryData<StudyPlanRecord[]>(['study-plans']);
+      if (previous) {
+        queryClient.setQueryData<StudyPlanRecord[]>(
+          ['study-plans'],
+          previous.map((plan) => {
+            if (plan.id !== planId) return plan;
+            const nextItems = plan.items.map((item) => {
+              if (payload.toggleItemId === item.id) {
+                const nextCompleted =
+                  typeof payload.toggleCompleted === 'boolean'
+                    ? payload.toggleCompleted
+                    : !item.completed;
+                return {
+                  ...item,
+                  completed: nextCompleted,
+                  missed: nextCompleted ? false : item.missed,
+                };
+              }
+              if (payload.markMissedItemId === item.id) {
+                return { ...item, missed: true, completed: false };
+              }
+              if (
+                payload.rescheduleItemId === item.id &&
+                typeof payload.newScheduledDate === 'string'
+              ) {
+                return { ...item, scheduledDate: payload.newScheduledDate, missed: false };
+              }
+              return item;
+            });
+            return { ...plan, items: nextItems };
+          }),
+        );
+      }
+      return { previous };
     },
-    onError: (err) => {
+    onSuccess: (updatedPlan, { planId }) => {
+      queryClient.setQueryData<StudyPlanRecord[]>(['study-plans'], (current) =>
+        current ? current.map((plan) => (plan.id === planId ? updatedPlan : plan)) : current,
+      );
+    },
+    onError: (err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['study-plans'], context.previous);
+      }
       toast({
         variant: 'error',
         title: 'Could not update study plan item',

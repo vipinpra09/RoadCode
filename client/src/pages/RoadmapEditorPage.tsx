@@ -452,8 +452,8 @@ export function RoadmapEditorPage() {
         method: 'PATCH',
         body: JSON.stringify({ roadmapId: id, sectionIds }),
       }),
-    onSuccess: invalidate,
     onError: (err) => {
+      queryClient.invalidateQueries({ queryKey: ['roadmap', id] });
       toast({
         variant: 'error',
         title: 'Could not reorder sections',
@@ -468,8 +468,8 @@ export function RoadmapEditorPage() {
         method: 'PATCH',
         body: JSON.stringify({ roadmapId: id, items }),
       }),
-    onSuccess: invalidate,
     onError: (err) => {
+      queryClient.invalidateQueries({ queryKey: ['roadmap', id] });
       toast({
         variant: 'error',
         title: 'Could not reorder topics',

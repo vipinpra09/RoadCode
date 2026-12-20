@@ -1,5 +1,6 @@
 import type { PlatformSettingsPayload } from '@roadcode/shared';
 import type { Prisma } from '@prisma/client';
+import { env } from '../../config/env.js';
 import { prisma } from '../../db/prisma.js';
 import { recordAdminAuditLog } from './audit.service.js';
 
@@ -22,6 +23,20 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettingsState = {
 };
 
 const SETTINGS_KEY = 'global_platform_settings';
+const SETTINGS_CACHE_TTL_MS = 60_000;
+
+let cachedSettings: {
+  value: { settings: PlatformSettingsState; updatedAt: string | null };
+  expiresAt: number;
+} | null = null;
+let inFlightSettingsPromise: Promise<{
+  settings: PlatformSettingsState;
+  updatedAt: string | null;
+}> | null = null;
+
+export function invalidatePlatformSettingsCache(): void {
+  cachedSettings = null;
+}
 
 export async function getPlatformSettings(): Promise<{
   settings: PlatformSettingsState;
@@ -33,41 +48,76 @@ export async function getPlatformSettings(): Promise<{
     return { settings: { ...DEFAULT_PLATFORM_SETTINGS }, updatedAt: null };
   }
 
-  const row = await model.findUnique({ where: { key: SETTINGS_KEY } });
-  if (!row || typeof row.value !== 'object' || row.value === null) {
-    return { settings: { ...DEFAULT_PLATFORM_SETTINGS }, updatedAt: null };
+  const useCache = env.nodeEnv !== 'test';
+  const now = Date.now();
+  if (useCache && cachedSettings && cachedSettings.expiresAt > now) {
+    return {
+      settings: { ...cachedSettings.value.settings },
+      updatedAt: cachedSettings.value.updatedAt,
+    };
   }
 
-  const raw = row.value as Partial<PlatformSettingsState>;
-  return {
-    settings: {
-      maintenanceMode:
-        typeof raw.maintenanceMode === 'boolean'
-          ? raw.maintenanceMode
-          : DEFAULT_PLATFORM_SETTINGS.maintenanceMode,
-      allowPublicRoadmapSubmissions:
-        typeof raw.allowPublicRoadmapSubmissions === 'boolean'
-          ? raw.allowPublicRoadmapSubmissions
-          : DEFAULT_PLATFORM_SETTINGS.allowPublicRoadmapSubmissions,
-      allowResourceSubmissions:
-        typeof raw.allowResourceSubmissions === 'boolean'
-          ? raw.allowResourceSubmissions
-          : DEFAULT_PLATFORM_SETTINGS.allowResourceSubmissions,
-      requireModerationForPublicRoadmaps:
-        typeof raw.requireModerationForPublicRoadmaps === 'boolean'
-          ? raw.requireModerationForPublicRoadmaps
-          : DEFAULT_PLATFORM_SETTINGS.requireModerationForPublicRoadmaps,
-      aiAssistantEnabled:
-        typeof raw.aiAssistantEnabled === 'boolean'
-          ? raw.aiAssistantEnabled
-          : DEFAULT_PLATFORM_SETTINGS.aiAssistantEnabled,
-      platformAnnouncement:
-        typeof raw.platformAnnouncement === 'string'
-          ? raw.platformAnnouncement
-          : DEFAULT_PLATFORM_SETTINGS.platformAnnouncement,
-    },
-    updatedAt: row.updatedAt.toISOString(),
-  };
+  if (useCache && inFlightSettingsPromise) {
+    const result = await inFlightSettingsPromise;
+    return { settings: { ...result.settings }, updatedAt: result.updatedAt };
+  }
+
+  const loadPromise = (async () => {
+    const row = await model.findUnique({ where: { key: SETTINGS_KEY } });
+    if (!row || typeof row.value !== 'object' || row.value === null) {
+      return { settings: { ...DEFAULT_PLATFORM_SETTINGS }, updatedAt: null };
+    }
+
+    const raw = row.value as Partial<PlatformSettingsState>;
+    return {
+      settings: {
+        maintenanceMode:
+          typeof raw.maintenanceMode === 'boolean'
+            ? raw.maintenanceMode
+            : DEFAULT_PLATFORM_SETTINGS.maintenanceMode,
+        allowPublicRoadmapSubmissions:
+          typeof raw.allowPublicRoadmapSubmissions === 'boolean'
+            ? raw.allowPublicRoadmapSubmissions
+            : DEFAULT_PLATFORM_SETTINGS.allowPublicRoadmapSubmissions,
+        allowResourceSubmissions:
+          typeof raw.allowResourceSubmissions === 'boolean'
+            ? raw.allowResourceSubmissions
+            : DEFAULT_PLATFORM_SETTINGS.allowResourceSubmissions,
+        requireModerationForPublicRoadmaps:
+          typeof raw.requireModerationForPublicRoadmaps === 'boolean'
+            ? raw.requireModerationForPublicRoadmaps
+            : DEFAULT_PLATFORM_SETTINGS.requireModerationForPublicRoadmaps,
+        aiAssistantEnabled:
+          typeof raw.aiAssistantEnabled === 'boolean'
+            ? raw.aiAssistantEnabled
+            : DEFAULT_PLATFORM_SETTINGS.aiAssistantEnabled,
+        platformAnnouncement:
+          typeof raw.platformAnnouncement === 'string'
+            ? raw.platformAnnouncement
+            : DEFAULT_PLATFORM_SETTINGS.platformAnnouncement,
+      },
+      updatedAt: row.updatedAt.toISOString(),
+    };
+  })();
+
+  if (useCache) {
+    inFlightSettingsPromise = loadPromise;
+  }
+
+  try {
+    const result = await loadPromise;
+    if (useCache) {
+      cachedSettings = {
+        value: { settings: { ...result.settings }, updatedAt: result.updatedAt },
+        expiresAt: Date.now() + SETTINGS_CACHE_TTL_MS,
+      };
+    }
+    return { settings: { ...result.settings }, updatedAt: result.updatedAt };
+  } finally {
+    if (inFlightSettingsPromise === loadPromise) {
+      inFlightSettingsPromise = null;
+    }
+  }
 }
 
 export async function updatePlatformSettings(
@@ -109,6 +159,8 @@ export async function updatePlatformSettings(
 
     return row;
   });
+
+  invalidatePlatformSettingsCache();
 
   return {
     settings: nextSettings,

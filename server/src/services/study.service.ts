@@ -502,21 +502,25 @@ export async function updateStudyPlan(planId: string, userId: string, input: Upd
 
     if (input.items) {
       await tx.studyPlanItem.deleteMany({ where: { studyPlanId: planId } });
-      for (let idx = 0; idx < input.items.length; idx++) {
-        const item = input.items[idx];
-        await tx.studyPlanItem.create({
-          data: {
-            studyPlanId: planId,
-            topicId: item.topicId ?? null,
-            title: item.title,
-            scheduledDate: new Date(item.scheduledDate),
-            plannedMinutes: item.plannedMinutes,
-            completed: item.completed ?? false,
-            missed: item.missed ?? false,
-            notes: item.notes ?? '',
-            orderIndex: idx,
-          },
-        });
+      const rows = input.items.map((item, idx) => ({
+        studyPlanId: planId,
+        topicId: item.topicId ?? null,
+        title: item.title,
+        scheduledDate: new Date(item.scheduledDate),
+        plannedMinutes: item.plannedMinutes,
+        completed: item.completed ?? false,
+        missed: item.missed ?? false,
+        notes: item.notes ?? '',
+        orderIndex: idx,
+      }));
+      if (rows.length > 0) {
+        if (typeof tx.studyPlanItem.createMany === 'function') {
+          await tx.studyPlanItem.createMany({ data: rows });
+        } else {
+          for (const data of rows) {
+            await tx.studyPlanItem.create({ data });
+          }
+        }
       }
     }
 

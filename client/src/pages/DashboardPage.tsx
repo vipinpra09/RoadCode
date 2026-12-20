@@ -136,15 +136,42 @@ export function DashboardPage() {
       itemId: string;
       completed: boolean;
     }) =>
-      apiRequest(`/study-plans/${planId}`, {
+      apiRequest<StudyPlanDto>(`/study-plans/${planId}`, {
         method: 'PUT',
         body: JSON.stringify({ toggleItemId: itemId, toggleCompleted: completed }),
       }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['study-plans'] });
-      queryClient.invalidateQueries({ queryKey: ['analytics'] });
+    onMutate: async ({ planId, itemId, completed }) => {
+      await queryClient.cancelQueries({ queryKey: ['study-plans'] });
+      const previous = queryClient.getQueryData<StudyPlanDto[]>(['study-plans']);
+      if (previous) {
+        queryClient.setQueryData<StudyPlanDto[]>(
+          ['study-plans'],
+          previous.map((plan) =>
+            plan.id !== planId
+              ? plan
+              : {
+                  ...plan,
+                  items: plan.items.map((item) =>
+                    item.id === itemId
+                      ? { ...item, completed, missed: completed ? false : item.missed }
+                      : item,
+                  ),
+                },
+          ),
+        );
+      }
+      return { previous };
     },
-    onError: (err) => {
+    onSuccess: (updatedPlan, { planId }) => {
+      queryClient.setQueryData<StudyPlanDto[]>(['study-plans'], (current) =>
+        current ? current.map((plan) => (plan.id === planId ? updatedPlan : plan)) : current,
+      );
+      queryClient.invalidateQueries({ queryKey: ['analytics'], refetchType: 'none' });
+    },
+    onError: (err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['study-plans'], context.previous);
+      }
       toast({
         variant: 'error',
         title: 'Could not update agenda item',

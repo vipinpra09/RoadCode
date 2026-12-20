@@ -1,4 +1,4 @@
-import { PrismaNeon } from '@prisma/adapter-neon';
+import { PrismaNeon, PrismaNeonHTTP } from '@prisma/adapter-neon';
 import { PrismaClient } from '@prisma/client';
 import { env } from '../config/env.js';
 import { isWorkersRuntime, requestPrismaStorage } from './requestContext.js';
@@ -7,7 +7,9 @@ const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
 };
 
-export function createPrismaClient(): PrismaClient {
+export type PrismaClientMode = 'ws' | 'http';
+
+export function createPrismaClient(mode: PrismaClientMode = 'ws'): PrismaClient {
   const log: ('warn' | 'error')[] =
     env.nodeEnv === 'development' ? ['warn', 'error'] : ['error'];
 
@@ -15,7 +17,10 @@ export function createPrismaClient(): PrismaClient {
     isWorkersRuntime() || (Boolean(env.databaseUrl) && env.databaseUrl.includes('neon.tech'));
 
   if (useNeonAdapter && env.databaseUrl) {
-    const adapter = new PrismaNeon({ connectionString: env.databaseUrl });
+    const adapter =
+      mode === 'http'
+        ? new PrismaNeonHTTP(env.databaseUrl, {})
+        : new PrismaNeon({ connectionString: env.databaseUrl });
     return new PrismaClient({ adapter, log });
   }
 

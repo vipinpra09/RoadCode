@@ -3,6 +3,9 @@
   "name": "roadcode",
   "main": "server/src/worker.ts",
   "compatibility_date": "2026-03-01",
+  "placement": {
+    "mode": "smart"
+  },
   "compatibility_flags": [
     "nodejs_compat",
     "nodejs_compat_populate_process_env"

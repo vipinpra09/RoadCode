@@ -71,8 +71,29 @@ export function createApp() {
   app.use(express.urlencoded({ extended: false, limit: '1mb' }));
   app.use(cookieParser());
   if (isWorkersRuntime()) {
-    app.use((_req, res, next) => {
-      const client = createPrismaClient();
+    const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+    const canUseHttpPrisma = (req: express.Request): boolean => {
+      if (SAFE_METHODS.has(req.method)) return true;
+      const p = req.path;
+      if (req.method === 'PATCH') {
+        if (p === '/api/v1/topics/reorder' || p === '/api/v1/sections/reorder') return true;
+        if (/^\/api\/v1\/topics\/[^/]+\/(status|bookmark)$/.test(p)) return true;
+      }
+      if (req.method === 'POST') {
+        if (/^\/api\/v1\/topics\/[^/]+\/revision$/.test(p)) return true;
+        if (/^\/api\/v1\/roadmaps\/[^/]+\/sections$/.test(p)) return true;
+      }
+      if (req.method === 'DELETE' && /^\/api\/v1\/topics\/[^/]+$/.test(p)) {
+        return true;
+      }
+      if (req.method === 'PUT' && /^\/api\/v1\/topics\/[^/]+$/.test(p)) {
+        return (req.body as Record<string, unknown> | undefined)?.url === undefined;
+      }
+      return false;
+    };
+
+    app.use((req, res, next) => {
+      const client = createPrismaClient(canUseHttpPrisma(req) ? 'http' : 'ws');
       let disconnected = false;
       const cleanup = () => {
         if (disconnected) return;

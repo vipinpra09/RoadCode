@@ -74,6 +74,68 @@ export interface RoadmapFull {
   }>;
 }
 
+function recomputeRoadmapProgress(
+  roadmap: RoadmapFull,
+  sections: RoadmapFull['sections'],
+): RoadmapFull {
+  const topics = sections.flatMap((s) => s.topics);
+  let completedTopics = 0;
+  let inProgressTopics = 0;
+  let onHoldTopics = 0;
+  let notStartedTopics = 0;
+  let totalEstimatedMinutes = 0;
+  let totalActualMinutes = 0;
+
+  for (const t of topics) {
+    totalEstimatedMinutes += t.estimatedMinutes || 0;
+    totalActualMinutes += t.actualMinutes || 0;
+    switch (t.status) {
+      case 'COMPLETED':
+        completedTopics += 1;
+        break;
+      case 'IN_PROGRESS':
+        inProgressTopics += 1;
+        break;
+      case 'ON_HOLD':
+        onHoldTopics += 1;
+        break;
+      default:
+        notStartedTopics += 1;
+        break;
+    }
+  }
+
+  const totalTopics = topics.length;
+  return {
+    ...roadmap,
+    sections,
+    progress: {
+      totalTopics,
+      completedTopics,
+      inProgressTopics,
+      onHoldTopics,
+      notStartedTopics,
+      percentage: totalTopics === 0 ? 0 : Math.round((completedTopics / totalTopics) * 100),
+      totalEstimatedMinutes,
+      totalActualMinutes,
+    },
+  };
+}
+
+function patchTopicInRoadmap(
+  roadmap: RoadmapFull,
+  topicId: string,
+  patch: Partial<TopicDetail>,
+): RoadmapFull {
+  const nextSections = roadmap.sections.map((section) => ({
+    ...section,
+    topics: section.topics.map((topic) =>
+      topic.id === topicId ? { ...topic, ...patch } : topic,
+    ),
+  }));
+  return recomputeRoadmapProgress(roadmap, nextSections);
+}
+
 export function RoadmapDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -93,16 +155,46 @@ export function RoadmapDetailPage() {
 
   const statusMutation = useMutation({
     mutationFn: ({ topicId, status }: { topicId: string; status: TopicStatus }) =>
-      apiRequest(`/topics/${topicId}/status`, {
+      apiRequest<TopicDetail>(`/topics/${topicId}/status`, {
         method: 'PATCH',
         body: JSON.stringify({ status }),
       }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['roadmap', id] });
-      queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
-      queryClient.invalidateQueries({ queryKey: ['analytics'] });
+    onMutate: async ({ topicId, status }) => {
+      await queryClient.cancelQueries({ queryKey: ['roadmap', id] });
+      const previous = queryClient.getQueryData<RoadmapFull>(['roadmap', id]);
+      if (previous) {
+        const nowIso = new Date().toISOString();
+        const existingTopic = previous.sections
+          .flatMap((s) => s.topics)
+          .find((t) => t.id === topicId);
+        const patch: Partial<TopicDetail> = { status };
+        if (status === 'IN_PROGRESS' && !existingTopic?.startedAt) {
+          patch.startedAt = nowIso;
+        }
+        if (status === 'COMPLETED') {
+          if (!existingTopic?.startedAt) patch.startedAt = nowIso;
+          patch.completedAt = nowIso;
+        } else if (existingTopic?.status === 'COMPLETED') {
+          patch.completedAt = null;
+        }
+        queryClient.setQueryData<RoadmapFull>(
+          ['roadmap', id],
+          patchTopicInRoadmap(previous, topicId, patch),
+        );
+      }
+      return { previous };
     },
-    onError: (err) => {
+    onSuccess: (updatedTopic, { topicId }) => {
+      queryClient.setQueryData<RoadmapFull>(['roadmap', id], (current) =>
+        current ? patchTopicInRoadmap(current, topicId, updatedTopic) : current,
+      );
+      queryClient.invalidateQueries({ queryKey: ['roadmaps'], refetchType: 'none' });
+      queryClient.invalidateQueries({ queryKey: ['analytics'], refetchType: 'none' });
+    },
+    onError: (err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['roadmap', id], context.previous);
+      }
       toast({
         variant: 'error',
         title: 'Could not update topic status',
@@ -119,15 +211,35 @@ export function RoadmapDetailPage() {
       topicId: string;
       body: Record<string, unknown>;
     }) =>
-      apiRequest(`/topics/${topicId}`, {
+      apiRequest<TopicDetail>(`/topics/${topicId}`, {
         method: 'PUT',
         body: JSON.stringify(body),
       }),
-    onSuccess: () => {
-      toast({ variant: 'success', title: 'Topic updated' });
-      queryClient.invalidateQueries({ queryKey: ['roadmap', id] });
+    onMutate: async ({ topicId, body }) => {
+      await queryClient.cancelQueries({ queryKey: ['roadmap', id] });
+      const previous = queryClient.getQueryData<RoadmapFull>(['roadmap', id]);
+      if (previous) {
+        queryClient.setQueryData<RoadmapFull>(
+          ['roadmap', id],
+          patchTopicInRoadmap(previous, topicId, body as Partial<TopicDetail>),
+        );
+      }
+      return { previous };
     },
-    onError: (err) => {
+    onSuccess: (updatedTopic, { topicId, body }) => {
+      queryClient.setQueryData<RoadmapFull>(['roadmap', id], (current) =>
+        current ? patchTopicInRoadmap(current, topicId, updatedTopic) : current,
+      );
+      if ('status' in body) {
+        queryClient.invalidateQueries({ queryKey: ['roadmaps'], refetchType: 'none' });
+        queryClient.invalidateQueries({ queryKey: ['analytics'], refetchType: 'none' });
+      }
+      toast({ variant: 'success', title: 'Topic updated' });
+    },
+    onError: (err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['roadmap', id], context.previous);
+      }
       toast({
         variant: 'error',
         title: 'Could not update topic',
