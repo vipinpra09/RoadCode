@@ -129,8 +129,9 @@ roadmapRouter.get('/public', async (req, res, next) => {
       search: typeof req.query.search === 'string' ? req.query.search : undefined,
       category: typeof req.query.category === 'string' ? req.query.category : undefined,
       page: req.query.page ? Number(req.query.page) : 1,
-      limit: req.query.limit ? Number(req.query.limit) : 30,
+      limit: req.query.limit ? Number(req.query.limit) : 50,
     });
+    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
     res.json({ success: true, data });
   } catch (err) {
     next(err);
@@ -141,6 +142,7 @@ roadmapRouter.get('/public', async (req, res, next) => {
 roadmapRouter.get('/public/:id', async (req, res, next) => {
   try {
     const roadmap = await getRoadmapById(paramUuid(req.params.id), '');
+    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
     res.json({ success: true, data: roadmap });
   } catch (err) {
     next(err);

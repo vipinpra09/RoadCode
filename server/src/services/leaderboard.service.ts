@@ -36,6 +36,106 @@ export async function getXpLeaderboard(
 ): Promise<LeaderboardResponse> {
   const safeLimit = Math.min(50, Math.max(1, Math.floor(Number(limit) || 10)));
 
+  const xpRules = {
+    perCompletedTopic: XP_PER_COMPLETED_TOPIC,
+    perStudyMinute: XP_PER_STUDY_MINUTE,
+    perQuizCorrect: XP_PER_QUIZ_CORRECT,
+    perLevel: XP_PER_LEVEL,
+  };
+
+  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+    type RankedRow = {
+      userId: string;
+      username: string;
+      name: string;
+      completedTopics: number;
+      studyMinutes: number;
+      quizCorrectAnswers: number;
+      xp: number;
+      rank: number;
+      totalRankedUsers: number;
+    };
+
+    const rows = await prisma.$queryRaw<RankedRow[]>`
+      WITH user_stats AS (
+        SELECT
+          u."id" AS "userId",
+          u."username",
+          u."name",
+          u."createdAt",
+          COALESCE(tc."completedTopics", 0)::int AS "completedTopics",
+          COALESCE(sc."studyMinutes", 0)::int AS "studyMinutes",
+          COALESCE(qc."quizCorrectAnswers", 0)::int AS "quizCorrectAnswers",
+          (
+            COALESCE(tc."completedTopics", 0)::int * ${XP_PER_COMPLETED_TOPIC} +
+            COALESCE(sc."studyMinutes", 0)::int * ${XP_PER_STUDY_MINUTE} +
+            COALESCE(qc."quizCorrectAnswers", 0)::int * ${XP_PER_QUIZ_CORRECT}
+          )::int AS "xp"
+        FROM "User" u
+        LEFT JOIN (
+          SELECT "userId", COUNT(*)::int AS "completedTopics"
+          FROM "Topic"
+          WHERE "status" = 'COMPLETED'
+          GROUP BY "userId"
+        ) tc ON tc."userId" = u."id"
+        LEFT JOIN (
+          SELECT "userId", COALESCE(SUM(GREATEST(0, COALESCE("durationMinutes", 0))), 0)::int AS "studyMinutes"
+          FROM "StudySession"
+          WHERE "completed" = true
+          GROUP BY "userId"
+        ) sc ON sc."userId" = u."id"
+        LEFT JOIN (
+          SELECT "userId", COALESCE(SUM(GREATEST(0, COALESCE("score", 0))), 0)::int AS "quizCorrectAnswers"
+          FROM "QuizAttempt"
+          GROUP BY "userId"
+        ) qc ON qc."userId" = u."id"
+        WHERE u."status" = 'ACTIVE'
+      ),
+      ranked AS (
+        SELECT
+          *,
+          ROW_NUMBER() OVER (
+            ORDER BY "xp" DESC, "completedTopics" DESC, "createdAt" ASC, "username" ASC
+          )::int AS "rank",
+          COUNT(*) OVER()::int AS "totalRankedUsers"
+        FROM user_stats
+      )
+      SELECT
+        "userId",
+        "username",
+        "name",
+        "completedTopics",
+        "studyMinutes",
+        "quizCorrectAnswers",
+        "xp",
+        "rank",
+        "totalRankedUsers"
+      FROM ranked
+      WHERE "rank" <= ${safeLimit} OR "userId" = ${currentUserId}::uuid
+      ORDER BY "rank" ASC
+    `;
+
+    const mapped: LeaderboardEntry[] = rows.map((row) => ({
+      rank: Number(row.rank),
+      userId: row.userId,
+      username: row.username,
+      name: row.name || '',
+      xp: Number(row.xp) || 0,
+      level: Math.floor((Number(row.xp) || 0) / XP_PER_LEVEL) + 1,
+      completedTopics: Number(row.completedTopics) || 0,
+      studyMinutes: Number(row.studyMinutes) || 0,
+      quizCorrectAnswers: Number(row.quizCorrectAnswers) || 0,
+      isCurrentUser: row.userId === currentUserId,
+    }));
+
+    return {
+      topUsers: mapped.filter((entry) => entry.rank <= safeLimit),
+      currentUser: mapped.find((entry) => entry.isCurrentUser) ?? null,
+      totalRankedUsers: rows.length > 0 ? Number(rows[0].totalRankedUsers) : 0,
+      xpRules,
+    };
+  }
+
   const [activeUsers, completedTopics, completedSessions, quizAttempts] = await Promise.all([
     prisma.user.findMany({
       where: { status: 'ACTIVE' },
@@ -117,11 +217,6 @@ export async function getXpLeaderboard(
     topUsers: ranked.slice(0, safeLimit),
     currentUser: ranked.find((entry) => entry.isCurrentUser) ?? null,
     totalRankedUsers: ranked.length,
-    xpRules: {
-      perCompletedTopic: XP_PER_COMPLETED_TOPIC,
-      perStudyMinute: XP_PER_STUDY_MINUTE,
-      perQuizCorrect: XP_PER_QUIZ_CORRECT,
-      perLevel: XP_PER_LEVEL,
-    },
+    xpRules,
   };
 }

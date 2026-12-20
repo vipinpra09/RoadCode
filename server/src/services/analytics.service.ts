@@ -310,10 +310,93 @@ export async function getAnalyticsActivity(
 }
 
 export async function getAnalyticsRoadmaps(userId: string) {
+  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+    type AnalyticsRoadmapRow = {
+      id: string;
+      title: string;
+      category: string;
+      difficulty: string;
+      status: string;
+      lastActivityAt: Date;
+      totalTopics: number;
+      completedTopics: number;
+      inProgressTopics: number;
+      onHoldTopics: number;
+      totalEstimatedMinutes: number;
+      totalActualMinutes: number;
+    };
+
+    const rows = await prisma.$queryRaw<AnalyticsRoadmapRow[]>`
+      SELECT
+        r."id",
+        r."title",
+        r."category",
+        r."difficulty"::text AS "difficulty",
+        r."status"::text AS "status",
+        r."lastActivityAt",
+        COALESCE(tp."totalTopics", 0)::int AS "totalTopics",
+        COALESCE(tp."completedTopics", 0)::int AS "completedTopics",
+        COALESCE(tp."inProgressTopics", 0)::int AS "inProgressTopics",
+        COALESCE(tp."onHoldTopics", 0)::int AS "onHoldTopics",
+        COALESCE(tp."totalEstimatedMinutes", 0)::int AS "totalEstimatedMinutes",
+        COALESCE(tp."totalActualMinutes", 0)::int AS "totalActualMinutes"
+      FROM "Roadmap" r
+      LEFT JOIN LATERAL (
+        SELECT
+          COUNT(*)::int AS "totalTopics",
+          COUNT(*) FILTER (WHERE t."status" = 'COMPLETED')::int AS "completedTopics",
+          COUNT(*) FILTER (WHERE t."status" = 'IN_PROGRESS')::int AS "inProgressTopics",
+          COUNT(*) FILTER (WHERE t."status" = 'ON_HOLD')::int AS "onHoldTopics",
+          COALESCE(SUM(t."estimatedMinutes"), 0)::int AS "totalEstimatedMinutes",
+          COALESCE(SUM(t."actualMinutes"), 0)::int AS "totalActualMinutes"
+        FROM "Topic" t
+        WHERE t."roadmapId" = r."id"
+      ) tp ON true
+      WHERE r."userId" = ${userId}::uuid
+      ORDER BY r."lastActivityAt" DESC
+    `;
+
+    return rows.map((rm) => {
+      const totalTopics = Number(rm.totalTopics) || 0;
+      const completedTopics = Number(rm.completedTopics) || 0;
+      const inProgressTopics = Number(rm.inProgressTopics) || 0;
+      const onHoldTopics = Number(rm.onHoldTopics) || 0;
+      const notStartedTopics = Math.max(
+        0,
+        totalTopics - completedTopics - inProgressTopics - onHoldTopics,
+      );
+      return {
+        id: rm.id,
+        title: rm.title,
+        category: rm.category,
+        difficulty: rm.difficulty,
+        status: rm.status,
+        lastActivityAt: rm.lastActivityAt,
+        progress: {
+          totalTopics,
+          completedTopics,
+          inProgressTopics,
+          onHoldTopics,
+          notStartedTopics,
+          percentage:
+            totalTopics === 0 ? 0 : Math.round((completedTopics / totalTopics) * 100),
+          totalEstimatedMinutes: Number(rm.totalEstimatedMinutes) || 0,
+          totalActualMinutes: Number(rm.totalActualMinutes) || 0,
+        },
+      };
+    });
+  }
+
   const roadmaps = await prisma.roadmap.findMany({
     where: { userId },
     orderBy: { lastActivityAt: 'desc' },
-    include: {
+    select: {
+      id: true,
+      title: true,
+      category: true,
+      difficulty: true,
+      status: true,
+      lastActivityAt: true,
       topics: {
         select: {
           status: true,

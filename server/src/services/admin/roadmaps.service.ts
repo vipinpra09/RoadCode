@@ -1,4 +1,4 @@
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import {
   generatedRoadmapSchema,
   improvedRoadmapResponseSchema,
@@ -9,6 +9,10 @@ import { prisma } from '../../db/prisma.js';
 import { NotFoundError } from '../../utils/errors.js';
 import { callGeminiStructured } from '../ai.service.js';
 import { recordAdminAuditLog } from './audit.service.js';
+
+function escapeLikePattern(raw: string): string {
+  return raw.replace(/[\\%_]/g, '\\$&');
+}
 
 export async function listAdminRoadmaps(opts: {
   page?: number;
@@ -26,22 +30,141 @@ export async function listAdminRoadmaps(opts: {
   if (opts.visibility === 'PUBLIC' || opts.visibility === 'PRIVATE') {
     where.visibility = opts.visibility;
   }
-  if (
+  const hasModFilter =
     opts.moderationStatus &&
-    ['NONE', 'PENDING_REVIEW', 'APPROVED', 'REJECTED', 'REPORTED'].includes(opts.moderationStatus)
-  ) {
+    ['NONE', 'PENDING_REVIEW', 'APPROVED', 'REJECTED', 'REPORTED'].includes(opts.moderationStatus);
+  if (hasModFilter) {
     where.moderationStatus = opts.moderationStatus as Prisma.EnumModerationStatusFilter;
   }
   if (opts.category && opts.category !== 'ALL') {
     where.category = opts.category;
   }
-  if (opts.search?.trim()) {
-    const q = opts.search.trim();
+  const q = opts.search?.trim() || '';
+  if (q) {
     where.OR = [
       { title: { contains: q, mode: 'insensitive' } },
       { category: { contains: q, mode: 'insensitive' } },
       { user: { username: { contains: q, mode: 'insensitive' } } },
     ];
+  }
+
+  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+    const conditions: Prisma.Sql[] = [];
+    if (opts.visibility === 'PUBLIC' || opts.visibility === 'PRIVATE') {
+      conditions.push(Prisma.sql`r."visibility"::text = ${opts.visibility}`);
+    }
+    if (hasModFilter) {
+      conditions.push(Prisma.sql`r."moderationStatus"::text = ${opts.moderationStatus}`);
+    }
+    if (opts.category && opts.category !== 'ALL') {
+      conditions.push(Prisma.sql`r."category" = ${opts.category}`);
+    }
+    if (q) {
+      const like = `%${escapeLikePattern(q)}%`;
+      conditions.push(
+        Prisma.sql`(r."title" ILIKE ${like} ESCAPE '\\' OR r."category" ILIKE ${like} ESCAPE '\\' OR u."username" ILIKE ${like} ESCAPE '\\')`,
+      );
+    }
+
+    const whereSql =
+      conditions.length > 0 ? Prisma.sql`WHERE ${Prisma.join(conditions, ' AND ')}` : Prisma.empty;
+
+    type AdminRoadmapRow = {
+      id: string;
+      title: string;
+      category: string;
+      difficulty: string;
+      visibility: string;
+      status: string;
+      isFeatured: boolean;
+      moderationStatus: string;
+      moderationReason: string;
+      moderatedAt: Date | null;
+      createdAt: Date;
+      updatedAt: Date;
+      creatorId: string;
+      creatorUsername: string;
+      creatorName: string;
+      phaseCount: number;
+      topicCount: number;
+      cloneCount: number;
+      totalCount: number;
+    };
+
+    const rows = await prisma.$queryRaw<AdminRoadmapRow[]>`
+      SELECT
+        r."id",
+        r."title",
+        r."category",
+        r."difficulty"::text AS "difficulty",
+        r."visibility"::text AS "visibility",
+        r."status"::text AS "status",
+        r."isFeatured",
+        r."moderationStatus"::text AS "moderationStatus",
+        r."moderationReason",
+        r."moderatedAt",
+        r."createdAt",
+        r."updatedAt",
+        u."id" AS "creatorId",
+        u."username" AS "creatorUsername",
+        u."name" AS "creatorName",
+        COALESCE(sc."phaseCount", 0)::int AS "phaseCount",
+        COALESCE(tc."topicCount", 0)::int AS "topicCount",
+        COALESCE(cc."cloneCount", 0)::int AS "cloneCount",
+        COUNT(*) OVER()::int AS "totalCount"
+      FROM "Roadmap" r
+      INNER JOIN "User" u ON u."id" = r."userId"
+      LEFT JOIN LATERAL (
+        SELECT COUNT(*)::int AS "phaseCount" FROM "Section" s WHERE s."roadmapId" = r."id"
+      ) sc ON true
+      LEFT JOIN LATERAL (
+        SELECT COUNT(*)::int AS "topicCount" FROM "Topic" t WHERE t."roadmapId" = r."id"
+      ) tc ON true
+      LEFT JOIN LATERAL (
+        SELECT COUNT(*)::int AS "cloneCount" FROM "Roadmap" c WHERE c."clonedFromId" = r."id"
+      ) cc ON true
+      ${whereSql}
+      ORDER BY r."updatedAt" DESC
+      LIMIT ${limit} OFFSET ${skip}
+    `;
+
+    const total =
+      rows.length > 0
+        ? Number(rows[0].totalCount)
+        : skip > 0
+          ? await prisma.roadmap.count({ where })
+          : 0;
+
+    return {
+      items: rows.map((r) => ({
+        id: r.id,
+        title: r.title,
+        category: r.category,
+        difficulty: r.difficulty,
+        visibility: r.visibility,
+        status: r.status,
+        isFeatured: r.isFeatured,
+        moderationStatus: r.moderationStatus,
+        moderationReason: r.moderationReason,
+        moderatedAt: r.moderatedAt,
+        createdAt: r.createdAt,
+        updatedAt: r.updatedAt,
+        creator: {
+          id: r.creatorId,
+          username: r.creatorUsername,
+          name: r.creatorName,
+        },
+        phaseCount: Number(r.phaseCount) || 0,
+        topicCount: Number(r.topicCount) || 0,
+        cloneCount: Number(r.cloneCount) || 0,
+      })),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
+    };
   }
 
   const [total, roadmaps] = await Promise.all([
@@ -752,87 +875,95 @@ async function replaceAdminRoadmapContent(
       });
 
       const keptTopicIds = new Set<string>();
-      const newSectionIds: string[] = [];
+      const newSectionRows = nextRoadmap.sections.map((section, sIdx) => ({
+        id: crypto.randomUUID(),
+        roadmapId,
+        title: section.title,
+        phaseLabel: section.phaseLabel || `Phase ${sIdx + 1}`,
+        description: section.description ?? '',
+        orderIndex: sIdx,
+      }));
+      const newSectionIds = new Set<string>(newSectionRows.map((row) => row.id));
 
-      for (let sIdx = 0; sIdx < nextRoadmap.sections.length; sIdx++) {
-        const section = nextRoadmap.sections[sIdx];
-        const sectionId = crypto.randomUUID();
-        newSectionIds.push(sectionId);
-        await tx.section.create({
-          data: {
-            id: sectionId,
-            roadmapId,
-            title: section.title,
-            phaseLabel: section.phaseLabel || `Phase ${sIdx + 1}`,
-            description: section.description ?? '',
-            orderIndex: sIdx,
-          },
-        });
+      const canBatch =
+        typeof tx.section.createMany === 'function' &&
+        typeof tx.topic.createMany === 'function' &&
+        typeof tx.resource.createMany === 'function';
 
-        for (let tIdx = 0; tIdx < section.topics.length; tIdx++) {
-          const topic = section.topics[tIdx];
-          const topicKey = normalize(topic.title);
-          const scopedKey = `${normalize(section.title)}\u0000${topicKey}`;
-          const scopedQueue = sectionTopicQueues.get(scopedKey);
-          const fallbackQueue = topicQueues.get(topicKey);
-          const preserved =
-            scopedQueue?.shift() ??
-            fallbackQueue?.find((candidate) => !keptTopicIds.has(candidate.id));
-          const subtopicCompletion = new Map(
-            (Array.isArray(preserved?.subtopics)
-              ? (preserved.subtopics as Array<{ title?: string; completed?: boolean }>)
-              : []
-            ).map((item) => [normalize(item.title ?? ''), item.completed ?? false]),
-          );
-          const subtopics = (topic.subtopics ?? []).map((title, idx) => ({
-            id: `st-${sIdx}-${tIdx}-${idx}-${crypto.randomBytes(3).toString('hex')}`,
-            title,
-            completed: subtopicCompletion.get(normalize(title)) ?? false,
-          }));
-          const data = {
-            sectionId,
-            title: topic.title,
-            description: topic.description ?? '',
-            learningObjectives: topic.learningObjectives ?? [],
-            subtopics,
-            prerequisites: topic.prerequisites ?? [],
-            difficulty: topic.difficulty ?? nextRoadmap.difficulty,
-            priority: topic.priority ?? 'MEDIUM',
-            estimatedMinutes: topic.estimatedMinutes ?? 60,
-            orderIndex: tIdx,
-          };
+      if (canBatch) {
+        if (newSectionRows.length > 0) {
+          await tx.section.createMany({ data: newSectionRows });
+        }
 
-          let targetTopicId: string;
-          if (preserved) {
-            keptTopicIds.add(preserved.id);
-            targetTopicId = preserved.id;
-            await tx.topic.update({
-              where: { id: preserved.id },
-              data,
-            });
-          } else {
-            const created = await tx.topic.create({
-              data: {
-                ...data,
+        const topicsToCreate: Prisma.TopicCreateManyInput[] = [];
+        const topicsToUpdate: Array<{ id: string; data: Prisma.TopicUncheckedUpdateInput }> = [];
+        const touchedTopicIds: string[] = [];
+        const resourcesToCreate: Prisma.ResourceCreateManyInput[] = [];
+        const isPublicRoadmap = existing.visibility === 'PUBLIC';
+        const now = new Date();
+
+        for (let sIdx = 0; sIdx < nextRoadmap.sections.length; sIdx++) {
+          const section = nextRoadmap.sections[sIdx];
+          const sectionId = newSectionRows[sIdx].id;
+
+          for (let tIdx = 0; tIdx < section.topics.length; tIdx++) {
+            const topic = section.topics[tIdx];
+            const topicKey = normalize(topic.title);
+            const scopedKey = `${normalize(section.title)}\u0000${topicKey}`;
+            const scopedQueue = sectionTopicQueues.get(scopedKey);
+            const fallbackQueue = topicQueues.get(topicKey);
+            const preserved =
+              scopedQueue?.shift() ??
+              fallbackQueue?.find((candidate) => !keptTopicIds.has(candidate.id));
+            const subtopicCompletion = new Map(
+              (Array.isArray(preserved?.subtopics)
+                ? (preserved.subtopics as Array<{ title?: string; completed?: boolean }>)
+                : []
+              ).map((item) => [normalize(item.title ?? ''), item.completed ?? false]),
+            );
+            const subtopics = (topic.subtopics ?? []).map((title, idx) => ({
+              id: `st-${sIdx}-${tIdx}-${idx}-${crypto.randomBytes(3).toString('hex')}`,
+              title,
+              completed: subtopicCompletion.get(normalize(title)) ?? false,
+            }));
+            const baseData = {
+              sectionId,
+              title: topic.title,
+              description: topic.description ?? '',
+              learningObjectives: topic.learningObjectives ?? [],
+              subtopics,
+              prerequisites: topic.prerequisites ?? [],
+              difficulty: topic.difficulty ?? nextRoadmap.difficulty,
+              priority: topic.priority ?? 'MEDIUM',
+              estimatedMinutes: topic.estimatedMinutes ?? 60,
+              orderIndex: tIdx,
+            };
+
+            let targetTopicId: string;
+            if (preserved) {
+              keptTopicIds.add(preserved.id);
+              targetTopicId = preserved.id;
+              topicsToUpdate.push({ id: preserved.id, data: baseData });
+            } else {
+              targetTopicId = crypto.randomUUID();
+              keptTopicIds.add(targetTopicId);
+              topicsToCreate.push({
+                id: targetTopicId,
+                ...baseData,
                 userId: existing.userId,
                 roadmapId,
                 status: 'NOT_STARTED',
                 actualMinutes: 0,
-              },
-            });
-            targetTopicId = created.id;
-            keptTopicIds.add(created.id);
-          }
+              });
+            }
 
-          const validResources = (topic.recommendedResources ?? []).filter(
-            (res): res is typeof res & { url: string } =>
-              typeof res.url === 'string' && res.url.trim().length > 0,
-          );
-          await tx.resource.deleteMany({ where: { topicId: targetTopicId } });
-          if (validResources.length > 0) {
-            const isPublicRoadmap = existing.visibility === 'PUBLIC';
-            await tx.resource.createMany({
-              data: validResources.map((res) => ({
+            touchedTopicIds.push(targetTopicId);
+            const validResources = (topic.recommendedResources ?? []).filter(
+              (res): res is typeof res & { url: string } =>
+                typeof res.url === 'string' && res.url.trim().length > 0,
+            );
+            for (const res of validResources) {
+              resourcesToCreate.push({
                 userId: existing.userId,
                 roadmapId,
                 topicId: targetTopicId,
@@ -843,10 +974,114 @@ async function replaceAdminRoadmapContent(
                 visibility: existing.visibility,
                 moderationStatus: isPublicRoadmap ? 'APPROVED' : 'NONE',
                 moderatedById: isPublicRoadmap ? actorId : null,
-                moderatedAt: isPublicRoadmap ? new Date() : null,
+                moderatedAt: isPublicRoadmap ? now : null,
                 verified: true,
-              })),
-            });
+              });
+            }
+          }
+        }
+
+        if (topicsToCreate.length > 0) {
+          await tx.topic.createMany({ data: topicsToCreate });
+        }
+        if (topicsToUpdate.length > 0) {
+          await Promise.all(
+            topicsToUpdate.map((entry) =>
+              tx.topic.update({ where: { id: entry.id }, data: entry.data }),
+            ),
+          );
+        }
+        if (touchedTopicIds.length > 0) {
+          await tx.resource.deleteMany({ where: { topicId: { in: touchedTopicIds } } });
+        }
+        if (resourcesToCreate.length > 0) {
+          await tx.resource.createMany({ data: resourcesToCreate });
+        }
+      } else {
+        for (let sIdx = 0; sIdx < nextRoadmap.sections.length; sIdx++) {
+          const section = nextRoadmap.sections[sIdx];
+          const sectionId = newSectionRows[sIdx].id;
+          await tx.section.create({ data: newSectionRows[sIdx] });
+
+          for (let tIdx = 0; tIdx < section.topics.length; tIdx++) {
+            const topic = section.topics[tIdx];
+            const topicKey = normalize(topic.title);
+            const scopedKey = `${normalize(section.title)}\u0000${topicKey}`;
+            const scopedQueue = sectionTopicQueues.get(scopedKey);
+            const fallbackQueue = topicQueues.get(topicKey);
+            const preserved =
+              scopedQueue?.shift() ??
+              fallbackQueue?.find((candidate) => !keptTopicIds.has(candidate.id));
+            const subtopicCompletion = new Map(
+              (Array.isArray(preserved?.subtopics)
+                ? (preserved.subtopics as Array<{ title?: string; completed?: boolean }>)
+                : []
+              ).map((item) => [normalize(item.title ?? ''), item.completed ?? false]),
+            );
+            const subtopics = (topic.subtopics ?? []).map((title, idx) => ({
+              id: `st-${sIdx}-${tIdx}-${idx}-${crypto.randomBytes(3).toString('hex')}`,
+              title,
+              completed: subtopicCompletion.get(normalize(title)) ?? false,
+            }));
+            const data = {
+              sectionId,
+              title: topic.title,
+              description: topic.description ?? '',
+              learningObjectives: topic.learningObjectives ?? [],
+              subtopics,
+              prerequisites: topic.prerequisites ?? [],
+              difficulty: topic.difficulty ?? nextRoadmap.difficulty,
+              priority: topic.priority ?? 'MEDIUM',
+              estimatedMinutes: topic.estimatedMinutes ?? 60,
+              orderIndex: tIdx,
+            };
+
+            let targetTopicId: string;
+            if (preserved) {
+              keptTopicIds.add(preserved.id);
+              targetTopicId = preserved.id;
+              await tx.topic.update({
+                where: { id: preserved.id },
+                data,
+              });
+            } else {
+              const created = await tx.topic.create({
+                data: {
+                  ...data,
+                  userId: existing.userId,
+                  roadmapId,
+                  status: 'NOT_STARTED',
+                  actualMinutes: 0,
+                },
+              });
+              targetTopicId = created.id;
+              keptTopicIds.add(created.id);
+            }
+
+            const validResources = (topic.recommendedResources ?? []).filter(
+              (res): res is typeof res & { url: string } =>
+                typeof res.url === 'string' && res.url.trim().length > 0,
+            );
+            await tx.resource.deleteMany({ where: { topicId: targetTopicId } });
+            if (validResources.length > 0) {
+              const isPublicRoadmap = existing.visibility === 'PUBLIC';
+              await tx.resource.createMany({
+                data: validResources.map((res) => ({
+                  userId: existing.userId,
+                  roadmapId,
+                  topicId: targetTopicId,
+                  title: res.title.trim() || topic.title,
+                  type: res.type ?? 'DOCUMENTATION',
+                  url: res.url.trim(),
+                  description: res.description ?? '',
+                  visibility: existing.visibility,
+                  moderationStatus: isPublicRoadmap ? 'APPROVED' : 'NONE',
+                  moderatedById: isPublicRoadmap ? actorId : null,
+                  moderatedAt: isPublicRoadmap ? new Date() : null,
+                  verified: true,
+                })),
+              });
+            }
           }
         }
       }
@@ -857,7 +1092,7 @@ async function replaceAdminRoadmapContent(
         .map((topic) => topic.id);
       const removedSectionIds = existing.sections
         .map((section) => section.id)
-        .filter((id) => !newSectionIds.includes(id));
+        .filter((id) => !newSectionIds.has(id));
       if (removedTopicIds.length > 0) {
         await tx.topic.deleteMany({ where: { id: { in: removedTopicIds } } });
       }

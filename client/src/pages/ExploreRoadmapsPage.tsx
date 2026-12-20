@@ -39,12 +39,14 @@ export function ExploreRoadmapsPage() {
   const query = useQuery({
     queryKey: ['roadmaps', 'public'],
     queryFn: () =>
-      apiRequest<{ items: RoadmapListItem[] }>('/roadmaps?scope=public&limit=50'),
+      apiRequest<{ items: RoadmapListItem[]; pagination?: { total: number; totalPages: number } }>(
+        '/roadmaps/public?limit=100',
+      ),
   });
 
   const previewQuery = useQuery({
     queryKey: ['roadmap', previewRoadmapId],
-    queryFn: () => apiRequest<RoadmapFull>(`/roadmaps/${previewRoadmapId}`),
+    queryFn: () => apiRequest<RoadmapFull>(`/roadmaps/public/${previewRoadmapId}`),
     enabled: Boolean(previewRoadmapId),
   });
 

@@ -20,6 +20,32 @@ import { hasUnlimitedUserQuotas } from '../utils/quotas.js';
 import { calculateRoadmapProgress } from '../utils/progress.js';
 import { getPlatformSettings } from './admin/settings.service.js';
 
+function escapeLikePattern(raw: string): string {
+  return raw.replace(/[\\%_]/g, '\\$&');
+}
+
+function buildSectionPreviewsFromRows(raw: unknown, isPublicScope: boolean) {
+  const arr = Array.isArray(raw) ? raw : [];
+  return arr.map((sec) => {
+    const s = sec as {
+      id: string;
+      title: string;
+      phaseLabel: string | null;
+      topics?: Array<{ id: string; title: string; status: string }>;
+    };
+    return {
+      id: s.id,
+      title: s.title,
+      phaseLabel: s.phaseLabel,
+      topics: (Array.isArray(s.topics) ? s.topics : []).map((t) => ({
+        id: t.id,
+        title: t.title,
+        status: isPublicScope ? ('NOT_STARTED' as const) : (t.status as TopicStatus),
+      })),
+    };
+  });
+}
+
 export async function listRoadmaps(
   userId: string,
   opts: {
@@ -33,9 +59,16 @@ export async function listRoadmaps(
 ) {
   const scope = opts.scope === 'public' ? 'public' : 'mine';
   const page = Math.min(10000, Math.max(1, Math.floor(Number(opts.page) || 1)));
-  const limit = Math.min(50, Math.max(1, Math.floor(Number(opts.limit) || 20)));
+  const limit = Math.min(100, Math.max(1, Math.floor(Number(opts.limit) || 20)));
   const skip = (page - 1) * limit;
 
+  if (scope === 'mine' && opts.status && opts.status !== 'ALL') {
+    if (!['ACTIVE', 'COMPLETED', 'PAUSED', 'ARCHIVED'].includes(opts.status)) {
+      throw new AppError(`Invalid roadmap status filter: ${opts.status}`, 400, 'INVALID_STATUS');
+    }
+  }
+
+  const trimmedSearch = opts.search?.trim() || '';
   const where: Record<string, unknown> =
     scope === 'public'
       ? {
@@ -49,18 +82,215 @@ export async function listRoadmaps(
     where.category = opts.category;
   }
   if (scope === 'mine' && opts.status && opts.status !== 'ALL') {
-    if (['ACTIVE', 'COMPLETED', 'PAUSED', 'ARCHIVED'].includes(opts.status)) {
-      where.status = opts.status;
-    } else {
-      throw new AppError(`Invalid roadmap status filter: ${opts.status}`, 400, 'INVALID_STATUS');
-    }
+    where.status = opts.status;
   }
-  if (opts.search?.trim()) {
+  if (trimmedSearch) {
     where.OR = [
-      { title: { contains: opts.search.trim(), mode: 'insensitive' } },
-      { description: { contains: opts.search.trim(), mode: 'insensitive' } },
-      { category: { contains: opts.search.trim(), mode: 'insensitive' } },
+      { title: { contains: trimmedSearch, mode: 'insensitive' } },
+      { description: { contains: trimmedSearch, mode: 'insensitive' } },
+      { category: { contains: trimmedSearch, mode: 'insensitive' } },
     ];
+  }
+
+  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+    const conditions: Prisma.Sql[] =
+      scope === 'public'
+        ? [
+            Prisma.sql`r."visibility" = 'PUBLIC'`,
+            Prisma.sql`r."moderationStatus" IN ('NONE', 'APPROVED')`,
+            Prisma.sql`r."status" IN ('ACTIVE', 'COMPLETED', 'PAUSED')`,
+          ]
+        : [Prisma.sql`r."userId" = ${userId}::uuid`];
+
+    if (opts.category && opts.category !== 'ALL') {
+      conditions.push(Prisma.sql`r."category" = ${opts.category}`);
+    }
+    if (scope === 'mine' && opts.status && opts.status !== 'ALL') {
+      conditions.push(Prisma.sql`r."status"::text = ${opts.status}`);
+    }
+    if (trimmedSearch) {
+      const like = `%${escapeLikePattern(trimmedSearch)}%`;
+      conditions.push(
+        Prisma.sql`(r."title" ILIKE ${like} ESCAPE '\\' OR r."description" ILIKE ${like} ESCAPE '\\' OR r."category" ILIKE ${like} ESCAPE '\\')`,
+      );
+    }
+
+    const whereSql = Prisma.join(conditions, ' AND ');
+    const orderBySql =
+      scope === 'public'
+        ? Prisma.sql`r."isFeatured" DESC, r."lastActivityAt" DESC, r."updatedAt" DESC`
+        : Prisma.sql`r."lastActivityAt" DESC, r."updatedAt" DESC`;
+
+    type RoadmapSummaryRow = {
+      id: string;
+      userId: string;
+      ownerUsername: string;
+      title: string;
+      description: string;
+      category: string;
+      difficulty: string;
+      targetDurationDays: number | null;
+      targetCompletionDate: Date | null;
+      dailyStudyMinutes: number | null;
+      visibility: string;
+      isFeatured: boolean;
+      status: string;
+      lastActivityAt: Date;
+      createdAt: Date;
+      updatedAt: Date;
+      sectionCount: number;
+      resourceCount: number;
+      totalTopics: number;
+      completedTopics: number;
+      inProgressTopics: number;
+      onHoldTopics: number;
+      totalEstimatedMinutes: number;
+      totalActualMinutes: number;
+      sectionPreviews: unknown;
+      totalCount: number;
+    };
+
+    const rows = await prisma.$queryRaw<RoadmapSummaryRow[]>`
+      SELECT
+        r."id",
+        r."userId",
+        u."username" AS "ownerUsername",
+        r."title",
+        r."description",
+        r."category",
+        r."difficulty"::text AS "difficulty",
+        r."targetDurationDays",
+        r."targetCompletionDate",
+        r."dailyStudyMinutes",
+        r."visibility"::text AS "visibility",
+        r."isFeatured",
+        r."status"::text AS "status",
+        r."lastActivityAt",
+        r."createdAt",
+        r."updatedAt",
+        COALESCE(sc."sectionCount", 0)::int AS "sectionCount",
+        COALESCE(rc."resourceCount", 0)::int AS "resourceCount",
+        COALESCE(tp."totalTopics", 0)::int AS "totalTopics",
+        COALESCE(tp."completedTopics", 0)::int AS "completedTopics",
+        COALESCE(tp."inProgressTopics", 0)::int AS "inProgressTopics",
+        COALESCE(tp."onHoldTopics", 0)::int AS "onHoldTopics",
+        COALESCE(tp."totalEstimatedMinutes", 0)::int AS "totalEstimatedMinutes",
+        COALESCE(tp."totalActualMinutes", 0)::int AS "totalActualMinutes",
+        COALESCE(sp."sectionPreviews", '[]'::json) AS "sectionPreviews",
+        COUNT(*) OVER()::int AS "totalCount"
+      FROM "Roadmap" r
+      INNER JOIN "User" u ON u."id" = r."userId"
+      LEFT JOIN LATERAL (
+        SELECT COUNT(*)::int AS "sectionCount"
+        FROM "Section" s
+        WHERE s."roadmapId" = r."id"
+      ) sc ON true
+      LEFT JOIN LATERAL (
+        SELECT COUNT(*)::int AS "resourceCount"
+        FROM "Resource" res
+        WHERE res."roadmapId" = r."id"
+      ) rc ON true
+      LEFT JOIN LATERAL (
+        SELECT
+          COUNT(*)::int AS "totalTopics",
+          COUNT(*) FILTER (WHERE t."status" = 'COMPLETED')::int AS "completedTopics",
+          COUNT(*) FILTER (WHERE t."status" = 'IN_PROGRESS')::int AS "inProgressTopics",
+          COUNT(*) FILTER (WHERE t."status" = 'ON_HOLD')::int AS "onHoldTopics",
+          COALESCE(SUM(t."estimatedMinutes"), 0)::int AS "totalEstimatedMinutes",
+          COALESCE(SUM(t."actualMinutes"), 0)::int AS "totalActualMinutes"
+        FROM "Topic" t
+        WHERE t."roadmapId" = r."id"
+      ) tp ON true
+      LEFT JOIN LATERAL (
+        SELECT json_agg(sec_json ORDER BY sec_json."orderIndex") AS "sectionPreviews"
+        FROM (
+          SELECT
+            s."id",
+            s."title",
+            s."phaseLabel",
+            s."orderIndex",
+            COALESCE((
+              SELECT json_agg(top_json ORDER BY top_json."orderIndex")
+              FROM (
+                SELECT t."id", t."title", t."status"::text AS "status", t."orderIndex"
+                FROM "Topic" t
+                WHERE t."sectionId" = s."id"
+                ORDER BY t."orderIndex" ASC
+                LIMIT 4
+              ) top_json
+            ), '[]'::json) AS "topics"
+          FROM "Section" s
+          WHERE s."roadmapId" = r."id"
+          ORDER BY s."orderIndex" ASC
+          LIMIT 4
+        ) sec_json
+      ) sp ON true
+      WHERE ${whereSql}
+      ORDER BY ${orderBySql}
+      LIMIT ${limit} OFFSET ${skip}
+    `;
+
+    const isPublicScope = scope === 'public';
+    const total =
+      rows.length > 0
+        ? Number(rows[0].totalCount)
+        : skip > 0
+          ? await prisma.roadmap.count({ where })
+          : 0;
+
+    const items = rows.map((rm) => {
+      const totalTopics = Number(rm.totalTopics) || 0;
+      const completedTopics = isPublicScope ? 0 : Number(rm.completedTopics) || 0;
+      const inProgressTopics = isPublicScope ? 0 : Number(rm.inProgressTopics) || 0;
+      const onHoldTopics = isPublicScope ? 0 : Number(rm.onHoldTopics) || 0;
+      const notStartedTopics = isPublicScope
+        ? totalTopics
+        : Math.max(0, totalTopics - completedTopics - inProgressTopics - onHoldTopics);
+      const percentage =
+        totalTopics === 0 ? 0 : Math.round((completedTopics / totalTopics) * 100);
+
+      return {
+        id: rm.id,
+        userId: rm.userId,
+        ownerUsername: rm.ownerUsername,
+        title: rm.title,
+        description: rm.description,
+        category: rm.category,
+        difficulty: rm.difficulty,
+        targetDurationDays: rm.targetDurationDays,
+        targetCompletionDate: rm.targetCompletionDate,
+        dailyStudyMinutes: rm.dailyStudyMinutes,
+        visibility: rm.visibility,
+        isFeatured: rm.isFeatured,
+        status: isPublicScope && rm.status === 'COMPLETED' ? ('ACTIVE' as const) : rm.status,
+        lastActivityAt: rm.lastActivityAt,
+        createdAt: rm.createdAt,
+        updatedAt: rm.updatedAt,
+        sectionCount: Number(rm.sectionCount) || 0,
+        resourceCount: Number(rm.resourceCount) || 0,
+        sectionPreviews: buildSectionPreviewsFromRows(rm.sectionPreviews, isPublicScope),
+        progress: {
+          totalTopics,
+          completedTopics,
+          inProgressTopics,
+          onHoldTopics,
+          notStartedTopics,
+          percentage,
+          totalEstimatedMinutes: Number(rm.totalEstimatedMinutes) || 0,
+          totalActualMinutes: isPublicScope ? 0 : Number(rm.totalActualMinutes) || 0,
+        },
+      };
+    });
+
+    return {
+      items,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
+    };
   }
 
   const [total, roadmaps] = await Promise.all([
@@ -73,7 +303,22 @@ export async function listRoadmaps(
         scope === 'public'
           ? [{ isFeatured: 'desc' }, { lastActivityAt: 'desc' }, { updatedAt: 'desc' }]
           : [{ lastActivityAt: 'desc' }, { updatedAt: 'desc' }],
-      include: {
+      select: {
+        id: true,
+        userId: true,
+        title: true,
+        description: true,
+        category: true,
+        difficulty: true,
+        targetDurationDays: true,
+        targetCompletionDate: true,
+        dailyStudyMinutes: true,
+        visibility: true,
+        isFeatured: true,
+        status: true,
+        lastActivityAt: true,
+        createdAt: true,
+        updatedAt: true,
         user: { select: { id: true, username: true } },
         sections: {
           orderBy: { orderIndex: 'asc' },
@@ -159,38 +404,332 @@ export async function listRoadmaps(
 }
 
 export async function getRoadmapById(roadmapId: string, userId: string) {
-  const roadmap = await prisma.roadmap.findUnique({
-    where: { id: roadmapId },
-    include: {
-      user: { select: { id: true, username: true } },
-      sections: {
-        orderBy: { orderIndex: 'asc' },
-        include: {
-          topics: {
-            orderBy: { orderIndex: 'asc' },
-            include: {
-              resources: true,
+  type FullRoadmapRow = {
+    id: string;
+    userId: string;
+    title: string;
+    description: string;
+    category: string;
+    difficulty: string;
+    targetDurationDays: number | null;
+    targetCompletionDate: Date | null;
+    dailyStudyMinutes: number | null;
+    visibility: string;
+    status: string;
+    isFeatured: boolean;
+    moderationStatus: string;
+    moderationReason: string;
+    moderatedAt: Date | null;
+    moderatedById: string | null;
+    clonedFromId: string | null;
+    graphData: Prisma.JsonValue | null;
+    lastActivityAt: Date;
+    createdAt: Date;
+    updatedAt: Date;
+    ownerId: string;
+    ownerUsername: string;
+    sections: unknown;
+    resources: unknown;
+    attachments: unknown;
+  };
+
+  let roadmap: {
+    id: string;
+    userId: string;
+    title: string;
+    description: string;
+    category: string;
+    difficulty: string;
+    targetDurationDays: number | null;
+    targetCompletionDate: Date | null;
+    dailyStudyMinutes: number | null;
+    visibility: string;
+    status: string;
+    isFeatured: boolean;
+    moderationStatus: string;
+    moderationReason: string;
+    moderatedAt: Date | null;
+    moderatedById: string | null;
+    clonedFromId: string | null;
+    graphData: Prisma.JsonValue | null;
+    lastActivityAt: Date;
+    createdAt: Date;
+    updatedAt: Date;
+    user: { id: string; username: string };
+    sections: Array<{
+      id: string;
+      roadmapId: string;
+      title: string;
+      description: string;
+      phaseLabel: string | null;
+      orderIndex: number;
+      createdAt: Date | string;
+      updatedAt: Date | string;
+      topics: Array<{
+        id: string;
+        sectionId: string;
+        roadmapId: string;
+        userId: string;
+        title: string;
+        description: string;
+        notes: string;
+        learningObjectives: Prisma.JsonValue;
+        subtopics: Prisma.JsonValue;
+        prerequisites: Prisma.JsonValue;
+        difficulty: string;
+        priority: string;
+        estimatedMinutes: number;
+        actualMinutes: number;
+        status: string;
+        orderIndex: number;
+        isBookmarked: boolean;
+        revisionCount: number;
+        lastReviewedAt: Date | string | null;
+        startedAt: Date | string | null;
+        completedAt: Date | string | null;
+        createdAt: Date | string;
+        updatedAt: Date | string;
+        resources: Array<{
+          id: string;
+          userId: string;
+          roadmapId: string | null;
+          topicId: string | null;
+          title: string;
+          url: string | null;
+          description: string;
+          type: string;
+          visibility: string;
+          notes: string;
+          verified: boolean;
+          moderationStatus: string;
+          moderationReason: string;
+          moderatedAt: Date | string | null;
+          moderatedById: string | null;
+          createdAt: Date | string;
+          updatedAt: Date | string;
+        }>;
+      }>;
+    }>;
+    resources: Array<{
+      id: string;
+      userId: string;
+      roadmapId: string | null;
+      topicId: string | null;
+      title: string;
+      url: string | null;
+      description: string;
+      type: string;
+      visibility: string;
+      notes: string;
+      verified: boolean;
+      moderationStatus: string;
+      moderationReason: string;
+      moderatedAt: Date | string | null;
+      moderatedById: string | null;
+      createdAt: Date | string;
+      updatedAt: Date | string;
+    }>;
+    attachments: Array<{
+      id: string;
+      roadmapId: string;
+      fileName: string;
+      fileType: string;
+      mimeType: string;
+      sizeBytes: number;
+      createdAt: Date | string;
+    }>;
+  } | null = null;
+
+  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+    const rows = await prisma.$queryRaw<FullRoadmapRow[]>`
+      SELECT
+        r."id",
+        r."userId",
+        r."title",
+        r."description",
+        r."category",
+        r."difficulty"::text AS "difficulty",
+        r."targetDurationDays",
+        r."targetCompletionDate",
+        r."dailyStudyMinutes",
+        r."visibility"::text AS "visibility",
+        r."status"::text AS "status",
+        r."isFeatured",
+        r."moderationStatus"::text AS "moderationStatus",
+        r."moderationReason",
+        r."moderatedAt",
+        r."moderatedById",
+        r."clonedFromId",
+        r."graphData",
+        r."lastActivityAt",
+        r."createdAt",
+        r."updatedAt",
+        u."id" AS "ownerId",
+        u."username" AS "ownerUsername",
+        COALESCE((
+          SELECT json_agg(sec_json ORDER BY sec_json."orderIndex" ASC)
+          FROM (
+            SELECT
+              s."id",
+              s."roadmapId",
+              s."title",
+              s."description",
+              s."phaseLabel",
+              s."orderIndex",
+              to_char(s."createdAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "createdAt",
+              to_char(s."updatedAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "updatedAt",
+              COALESCE((
+                SELECT json_agg(top_json ORDER BY top_json."orderIndex" ASC)
+                FROM (
+                  SELECT
+                    t."id",
+                    t."sectionId",
+                    t."roadmapId",
+                    t."userId",
+                    t."title",
+                    t."description",
+                    t."notes",
+                    t."learningObjectives",
+                    t."subtopics",
+                    t."prerequisites",
+                    t."difficulty"::text AS "difficulty",
+                    t."priority"::text AS "priority",
+                    t."estimatedMinutes",
+                    t."actualMinutes",
+                    t."status"::text AS "status",
+                    t."orderIndex",
+                    t."isBookmarked",
+                    t."revisionCount",
+                    CASE WHEN t."lastReviewedAt" IS NULL THEN NULL ELSE to_char(t."lastReviewedAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') END AS "lastReviewedAt",
+                    CASE WHEN t."startedAt" IS NULL THEN NULL ELSE to_char(t."startedAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') END AS "startedAt",
+                    CASE WHEN t."completedAt" IS NULL THEN NULL ELSE to_char(t."completedAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') END AS "completedAt",
+                    to_char(t."createdAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "createdAt",
+                    to_char(t."updatedAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "updatedAt",
+                    COALESCE((
+                      SELECT json_agg(
+                        json_build_object(
+                          'id', tr."id",
+                          'userId', tr."userId",
+                          'roadmapId', tr."roadmapId",
+                          'topicId', tr."topicId",
+                          'title', tr."title",
+                          'url', tr."url",
+                          'description', tr."description",
+                          'type', tr."type"::text,
+                          'visibility', tr."visibility"::text,
+                          'notes', tr."notes",
+                          'verified', tr."verified",
+                          'moderationStatus', tr."moderationStatus"::text,
+                          'moderationReason', tr."moderationReason",
+                          'moderatedAt', CASE WHEN tr."moderatedAt" IS NULL THEN NULL ELSE to_char(tr."moderatedAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') END,
+                          'moderatedById', tr."moderatedById",
+                          'createdAt', to_char(tr."createdAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+                          'updatedAt', to_char(tr."updatedAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+                        )
+                      )
+                      FROM "Resource" tr
+                      WHERE tr."topicId" = t."id"
+                    ), '[]'::json) AS "resources"
+                  FROM "Topic" t
+                  WHERE t."sectionId" = s."id"
+                  ORDER BY t."orderIndex" ASC
+                ) top_json
+              ), '[]'::json) AS "topics"
+            FROM "Section" s
+            WHERE s."roadmapId" = r."id"
+            ORDER BY s."orderIndex" ASC
+          ) sec_json
+        ), '[]'::json) AS "sections",
+        COALESCE((
+          SELECT json_agg(
+            json_build_object(
+              'id', rr."id",
+              'userId', rr."userId",
+              'roadmapId', rr."roadmapId",
+              'topicId', rr."topicId",
+              'title', rr."title",
+              'url', rr."url",
+              'description', rr."description",
+              'type', rr."type"::text,
+              'visibility', rr."visibility"::text,
+              'notes', rr."notes",
+              'verified', rr."verified",
+              'moderationStatus', rr."moderationStatus"::text,
+              'moderationReason', rr."moderationReason",
+              'moderatedAt', CASE WHEN rr."moderatedAt" IS NULL THEN NULL ELSE to_char(rr."moderatedAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') END,
+              'moderatedById', rr."moderatedById",
+              'createdAt', to_char(rr."createdAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+              'updatedAt', to_char(rr."updatedAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+            ) ORDER BY rr."createdAt" DESC
+          )
+          FROM "Resource" rr
+          WHERE rr."roadmapId" = r."id"
+        ), '[]'::json) AS "resources",
+        COALESCE((
+          SELECT json_agg(
+            json_build_object(
+              'id', att."id",
+              'roadmapId', att."roadmapId",
+              'fileName', att."fileName",
+              'fileType', att."fileType",
+              'mimeType', att."mimeType",
+              'sizeBytes', att."sizeBytes",
+              'createdAt', to_char(att."createdAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+            ) ORDER BY att."createdAt" DESC
+          )
+          FROM "RoadmapAttachment" att
+          WHERE att."roadmapId" = r."id"
+        ), '[]'::json) AS "attachments"
+      FROM "Roadmap" r
+      INNER JOIN "User" u ON u."id" = r."userId"
+      WHERE r."id" = ${roadmapId}::uuid
+      LIMIT 1
+    `;
+
+    const row = rows[0];
+    if (row) {
+      roadmap = {
+        ...row,
+        user: { id: row.ownerId, username: row.ownerUsername },
+        sections: Array.isArray(row.sections) ? row.sections : [],
+        resources: Array.isArray(row.resources) ? row.resources : [],
+        attachments: Array.isArray(row.attachments) ? row.attachments : [],
+      };
+    }
+  } else {
+    roadmap = await prisma.roadmap.findUnique({
+      where: { id: roadmapId },
+      include: {
+        user: { select: { id: true, username: true } },
+        sections: {
+          orderBy: { orderIndex: 'asc' },
+          include: {
+            topics: {
+              orderBy: { orderIndex: 'asc' },
+              include: {
+                resources: true,
+              },
             },
           },
         },
-      },
-      resources: {
-        orderBy: { createdAt: 'desc' },
-      },
-      attachments: {
-        orderBy: { createdAt: 'desc' },
-        select: {
-          id: true,
-          roadmapId: true,
-          fileName: true,
-          fileType: true,
-          mimeType: true,
-          sizeBytes: true,
-          createdAt: true,
+        resources: {
+          orderBy: { createdAt: 'desc' },
+        },
+        attachments: {
+          orderBy: { createdAt: 'desc' },
+          select: {
+            id: true,
+            roadmapId: true,
+            fileName: true,
+            fileType: true,
+            mimeType: true,
+            sizeBytes: true,
+            createdAt: true,
+          },
         },
       },
-    },
-  });
+    });
+  }
 
   if (!roadmap) {
     throw new NotFoundError('Roadmap not found');

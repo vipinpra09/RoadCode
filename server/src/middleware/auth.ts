@@ -57,24 +57,104 @@ export async function requireAuth(
     }
 
     const tokenHash = hashSessionToken(rawToken);
-    const session = await prisma.session.findUnique({
-      where: { tokenHash },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            course: true,
-            department: true,
-            username: true,
-            role: true,
-            status: true,
-            createdAt: true,
-            updatedAt: true,
+    let session: {
+      id: string;
+      csrfToken: string;
+      expiresAt: Date;
+      revokedAt: Date | null;
+      user: {
+        id: string;
+        name: string;
+        course: string;
+        department: string;
+        username: string;
+        role: string;
+        status: string;
+        createdAt: Date;
+        updatedAt: Date;
+      };
+    } | null = null;
+
+    if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+      type SessionUserRow = {
+        sessionId: string;
+        csrfToken: string;
+        expiresAt: Date;
+        revokedAt: Date | null;
+        userId: string;
+        name: string;
+        course: string;
+        department: string;
+        username: string;
+        role: string;
+        status: string;
+        createdAt: Date;
+        updatedAt: Date;
+      };
+      const rows = await prisma.$queryRaw<SessionUserRow[]>`
+        SELECT
+          s."id" AS "sessionId",
+          s."csrfToken",
+          s."expiresAt",
+          s."revokedAt",
+          u."id" AS "userId",
+          u."name",
+          u."course",
+          u."department",
+          u."username",
+          u."role"::text AS "role",
+          u."status"::text AS "status",
+          u."createdAt",
+          u."updatedAt"
+        FROM "Session" s
+        INNER JOIN "User" u ON u."id" = s."userId"
+        WHERE s."tokenHash" = ${tokenHash}
+        LIMIT 1
+      `;
+      const row = rows[0];
+      if (row) {
+        session = {
+          id: row.sessionId,
+          csrfToken: row.csrfToken,
+          expiresAt: row.expiresAt instanceof Date ? row.expiresAt : new Date(row.expiresAt),
+          revokedAt: row.revokedAt
+            ? row.revokedAt instanceof Date
+              ? row.revokedAt
+              : new Date(row.revokedAt)
+            : null,
+          user: {
+            id: row.userId,
+            name: row.name,
+            course: row.course,
+            department: row.department,
+            username: row.username,
+            role: row.role,
+            status: row.status,
+            createdAt: row.createdAt instanceof Date ? row.createdAt : new Date(row.createdAt),
+            updatedAt: row.updatedAt instanceof Date ? row.updatedAt : new Date(row.updatedAt),
+          },
+        };
+      }
+    } else {
+      session = await prisma.session.findUnique({
+        where: { tokenHash },
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              course: true,
+              department: true,
+              username: true,
+              role: true,
+              status: true,
+              createdAt: true,
+              updatedAt: true,
+            },
           },
         },
-      },
-    });
+      });
+    }
 
     if (!session || session.revokedAt || session.expiresAt <= new Date()) {
       throw new UnauthorizedError('Session expired or invalid');
