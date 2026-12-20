@@ -177,6 +177,18 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
       resources: {
         orderBy: { createdAt: 'desc' },
       },
+      attachments: {
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          roadmapId: true,
+          fileName: true,
+          fileType: true,
+          mimeType: true,
+          sizeBytes: true,
+          createdAt: true,
+        },
+      },
     },
   });
 
@@ -269,6 +281,11 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
     ...safeRoadmap,
     sections,
     resources,
+    attachments: (roadmap.attachments ?? []).map((att) => ({
+      ...att,
+      fileType: att.fileType === 'xlsx' ? ('xlsx' as const) : ('pdf' as const),
+      createdAt: att.createdAt instanceof Date ? att.createdAt.toISOString() : String(att.createdAt),
+    })),
     ownerUsername: roadmap.user.username,
     isOwner,
     progress: calculateRoadmapProgress(allTopics),
@@ -590,7 +607,6 @@ export async function createSection(roadmapId: string, userId: string, input: Cr
         phaseLabel: input.phaseLabel ?? null,
         orderIndex: input.orderIndex ?? count,
       },
-      include: { topics: true },
     }),
     prisma.roadmap.update({
       where: { id: roadmapId },
@@ -598,7 +614,7 @@ export async function createSection(roadmapId: string, userId: string, input: Cr
     }),
   ]);
 
-  return section;
+  return { ...section, topics: [] };
 }
 
 export async function updateSection(sectionId: string, userId: string, input: UpdateSectionInput) {
@@ -785,18 +801,18 @@ export async function updateTopic(topicId: string, userId: string, input: Update
   };
 
   if (input.url === undefined) {
-    const [saved] = await Promise.all([
+    const [saved, resources] = await Promise.all([
       prisma.topic.update({
         where: { id: topicId },
         data: topicData,
-        include: { resources: true },
       }),
+      prisma.resource.findMany({ where: { topicId } }),
       prisma.roadmap.update({
         where: { id: existing.roadmapId },
         data: { lastActivityAt: now },
       }),
     ]);
-    return saved;
+    return { ...saved, resources };
   }
 
   const updated = await prisma.$transaction(async (tx) => {
@@ -859,11 +875,14 @@ export async function toggleTopicBookmark(topicId: string, userId: string) {
   if (!existing) throw new NotFoundError('Topic not found');
   if (existing.userId !== userId) throw new ForbiddenError('Access denied');
 
-  return prisma.topic.update({
-    where: { id: topicId },
-    data: { isBookmarked: !existing.isBookmarked },
-    include: { resources: true },
-  });
+  const [updated, resources] = await Promise.all([
+    prisma.topic.update({
+      where: { id: topicId },
+      data: { isBookmarked: !existing.isBookmarked },
+    }),
+    prisma.resource.findMany({ where: { topicId } }),
+  ]);
+  return { ...updated, resources };
 }
 
 export async function recordTopicRevision(topicId: string, userId: string) {
@@ -875,21 +894,21 @@ export async function recordTopicRevision(topicId: string, userId: string) {
   if (existing.userId !== userId) throw new ForbiddenError('Access denied');
 
   const now = new Date();
-  const [updated] = await Promise.all([
+  const [updated, resources] = await Promise.all([
     prisma.topic.update({
       where: { id: topicId },
       data: {
         revisionCount: (existing.revisionCount ?? 0) + 1,
         lastReviewedAt: now,
       },
-      include: { resources: true },
     }),
+    prisma.resource.findMany({ where: { topicId } }),
     prisma.roadmap.update({
       where: { id: existing.roadmapId },
       data: { lastActivityAt: now },
     }),
   ]);
-  return updated;
+  return { ...updated, resources };
 }
 
 export async function exportRoadmapData(roadmapId: string, userId: string) {
