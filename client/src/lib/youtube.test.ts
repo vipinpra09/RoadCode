@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  YOUTUBE_PLAYER_STATE,
   buildYouTubeEmbedUrl,
   buildYouTubeSearchUrl,
+  formatPlaybackDuration,
+  parseYouTubePlayerState,
   parseYouTubeUrl,
 } from './youtube';
 
@@ -86,5 +89,33 @@ describe('YouTube URL utilities', () => {
     expect(parseYouTubeUrl('https://www.youtube.com/playlist?list=bad')).toBeNull();
     expect(parseYouTubeUrl('https://www.youtube.com/channel/UC123456')).toBeNull();
     expect(buildYouTubeEmbedUrl('invalid', 'bad')).toBeNull();
+  });
+
+  it('appends enablejsapi and origin when requested for official postMessage tracking', () => {
+    expect(
+      buildYouTubeEmbedUrl('dQw4w9WgXcQ', null, {
+        enableJsApi: true,
+        origin: 'https://roadcode.zunoweb.workers.dev',
+      }),
+    ).toBe(
+      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&enablejsapi=1&origin=https%3A%2F%2Froadcode.zunoweb.workers.dev',
+    );
+  });
+
+  it('parses official YouTube playerState postMessage payloads safely', () => {
+    expect(parseYouTubePlayerState(JSON.stringify({ event: 'onStateChange', info: 1 }))).toBe(
+      YOUTUBE_PLAYER_STATE.PLAYING,
+    );
+    expect(
+      parseYouTubePlayerState({ event: 'infoDelivery', info: { playerState: 2 } }),
+    ).toBe(YOUTUBE_PLAYER_STATE.PAUSED);
+    expect(parseYouTubePlayerState('not-json')).toBeNull();
+    expect(parseYouTubePlayerState({ event: 'initialDelivery', info: {} })).toBeNull();
+  });
+
+  it('formats playback durations cleanly', () => {
+    expect(formatPlaybackDuration(0)).toBe('00:00');
+    expect(formatPlaybackDuration(65)).toBe('01:05');
+    expect(formatPlaybackDuration(3723)).toBe('01:02:03');
   });
 });

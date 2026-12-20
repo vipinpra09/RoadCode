@@ -35,21 +35,89 @@ export function buildYouTubeSearchUrl(query: string): string {
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(query.trim())}`;
 }
 
+export interface YouTubeEmbedOptions {
+  enableJsApi?: boolean;
+  origin?: string;
+}
+
+export const YOUTUBE_PLAYER_STATE = {
+  UNSTARTED: -1,
+  ENDED: 0,
+  PLAYING: 1,
+  PAUSED: 2,
+  BUFFERING: 3,
+  CUED: 5,
+} as const;
+
+export const YOUTUBE_MESSAGE_ORIGINS = new Set([
+  'https://www.youtube-nocookie.com',
+  'https://www.youtube.com',
+]);
+
+export function parseYouTubePlayerState(rawData: unknown): number | null {
+  let payload: unknown = rawData;
+  if (typeof rawData === 'string') {
+    if (!rawData.startsWith('{')) return null;
+    try {
+      payload = JSON.parse(rawData);
+    } catch {
+      return null;
+    }
+  }
+  if (!payload || typeof payload !== 'object') return null;
+  const record = payload as { event?: unknown; info?: unknown };
+  if (record.event === 'onStateChange' && typeof record.info === 'number') {
+    return record.info;
+  }
+  if (
+    record.event === 'infoDelivery' &&
+    record.info &&
+    typeof record.info === 'object' &&
+    typeof (record.info as { playerState?: unknown }).playerState === 'number'
+  ) {
+    return (record.info as { playerState: number }).playerState;
+  }
+  return null;
+}
+
+export function formatPlaybackDuration(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(safe / 3600);
+  const mins = Math.floor((safe % 3600) / 60);
+  const secs = safe % 60;
+  if (hours > 0) {
+    return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
 export function buildYouTubeEmbedUrl(
   videoId: string | null,
   playlistId: string | null,
+  options?: YouTubeEmbedOptions,
 ): string | null {
+  const appendCommon = (params: URLSearchParams) => {
+    if (options?.enableJsApi) {
+      params.set('enablejsapi', '1');
+      if (options.origin && /^https?:\/\//.test(options.origin)) {
+        params.set('origin', options.origin);
+      }
+    }
+  };
+
   if (isValidYouTubeVideoId(videoId)) {
     const base = `https://www.youtube-nocookie.com/embed/${videoId}`;
     const params = new URLSearchParams({ rel: '0' });
     if (isValidYouTubePlaylistId(playlistId)) {
       params.set('list', playlistId);
     }
+    appendCommon(params);
     return `${base}?${params.toString()}`;
   }
 
   if (isValidYouTubePlaylistId(playlistId)) {
     const params = new URLSearchParams({ list: playlistId, rel: '0' });
+    appendCommon(params);
     return `https://www.youtube-nocookie.com/embed/videoseries?${params.toString()}`;
   }
 

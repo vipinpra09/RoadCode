@@ -536,7 +536,11 @@ export function RoadmapDetailPage() {
         roadmapId={roadmap.id}
         roadmapTitle={roadmap.title}
         isOwner={roadmap.isOwner}
+        trackStudyTime
         topicTitles={roadmap.sections.flatMap((s) => s.topics.map((t) => t.title))}
+        topics={roadmap.sections.flatMap((s) =>
+          s.topics.map((t) => ({ id: t.id, title: t.title })),
+        )}
         resources={[
           ...(roadmap.resources || []),
           ...roadmap.sections.flatMap((s) => s.topics.flatMap((t) => t.resources || [])),

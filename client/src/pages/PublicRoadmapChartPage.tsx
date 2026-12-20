@@ -165,6 +165,7 @@ export function PublicRoadmapChartPage() {
               roadmapId={query.data.id}
               roadmapTitle={query.data.title}
               isOwner={false}
+              trackStudyTime={Boolean(user)}
               topicTitles={query.data.sections.flatMap((s) => s.topics.map((t) => t.title))}
               resources={[
                 ...(query.data.resources || []),

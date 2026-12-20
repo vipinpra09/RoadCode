@@ -1,22 +1,30 @@
 import { useMutation } from '@tanstack/react-query';
 import {
   BookmarkPlus,
+  CheckCircle2,
+  Clock,
   ExternalLink,
   Link2,
   ListVideo,
+  Pause,
   Play,
   Search,
   ShieldCheck,
   X,
   Youtube,
 } from 'lucide-react';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useToast } from '../../hooks/useToast';
 import { apiRequest } from '../../lib/api';
 import { queryClient } from '../../lib/queryClient';
 import { cn } from '../../lib/utils';
 import {
+  YOUTUBE_MESSAGE_ORIGINS,
+  YOUTUBE_PLAYER_STATE,
+  buildYouTubeEmbedUrl,
   buildYouTubeSearchUrl,
+  formatPlaybackDuration,
+  parseYouTubePlayerState,
   parseYouTubeUrl,
   type ParsedYouTubeResource,
 } from '../../lib/youtube';
@@ -24,7 +32,7 @@ import type { RoadmapFull } from '../../pages/RoadmapDetailPage';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Card, CardContent } from '../ui/card';
-import { Input, Label } from '../ui/input';
+import { Input, Label, Select } from '../ui/input';
 
 export interface YouTubeRoadmapResource {
   id: string;
@@ -33,11 +41,18 @@ export interface YouTubeRoadmapResource {
   type: string;
 }
 
+export interface YouTubeRoadmapTopicOption {
+  id: string;
+  title: string;
+}
+
 interface YouTubeLearningSectionProps {
   roadmapId: string;
   roadmapTitle: string;
   isOwner?: boolean;
+  trackStudyTime?: boolean;
   topicTitles?: string[];
+  topics?: YouTubeRoadmapTopicOption[];
   resources?: YouTubeRoadmapResource[];
 }
 
@@ -51,7 +66,9 @@ export function YouTubeLearningSection({
   roadmapId,
   roadmapTitle,
   isOwner = false,
+  trackStudyTime = true,
   topicTitles = [],
+  topics = [],
   resources = [],
 }: YouTubeLearningSectionProps) {
   const { toast } = useToast();
@@ -61,6 +78,226 @@ export function YouTubeLearningSection({
   const [urlError, setUrlError] = useState<string | null>(null);
   const [activePreview, setActivePreview] = useState<ActivePreview | null>(null);
   const [isPlayerLoaded, setIsPlayerLoaded] = useState(false);
+
+  // Study time tracking for official YouTube playback events
+  const [trackingEnabled, setTrackingEnabled] = useState(true);
+  const [selectedTopicId, setSelectedTopicId] = useState('');
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [sessionSeconds, setSessionSeconds] = useState(0);
+  const [unsyncedSeconds, setUnsyncedSeconds] = useState(0);
+  const [savedMinutes, setSavedMinutes] = useState(0);
+  const [isSavingTime, setIsSavingTime] = useState(false);
+
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const handshakeTimerRef = useRef<number | null>(null);
+  const lastTickRef = useRef<number | null>(null);
+  const sessionStartedAtRef = useRef<string | null>(null);
+  const unsyncedSecondsRef = useRef(0);
+  const isFlushingRef = useRef(false);
+  const activePreviewRef = useRef<ActivePreview | null>(null);
+  const selectedTopicIdRef = useRef('');
+  const trackingActive = trackStudyTime && trackingEnabled;
+  const trackingActiveRef = useRef(trackingActive);
+
+  useEffect(() => {
+    activePreviewRef.current = activePreview;
+  }, [activePreview]);
+
+  useEffect(() => {
+    selectedTopicIdRef.current = selectedTopicId;
+  }, [selectedTopicId]);
+
+  useEffect(() => {
+    trackingActiveRef.current = trackingActive;
+  }, [trackingActive]);
+
+  const flushStudyTime = useCallback(
+    async (minSeconds = 60, keepalive = false) => {
+      if (!trackingActiveRef.current || isFlushingRef.current) return;
+      const pending = unsyncedSecondsRef.current;
+      if (pending < minSeconds) return;
+
+      const minutesToLog = Math.max(1, Math.floor(pending >= 60 ? pending / 60 : 1));
+      const secondsConsumed = pending >= 60 ? minutesToLog * 60 : pending;
+      const preview = activePreviewRef.current;
+      const startedAt =
+        sessionStartedAtRef.current || new Date(Date.now() - secondsConsumed * 1000).toISOString();
+      const endedAt = new Date().toISOString();
+
+      isFlushingRef.current = true;
+      setIsSavingTime(true);
+      unsyncedSecondsRef.current = Math.max(0, pending - secondsConsumed);
+      setUnsyncedSeconds(unsyncedSecondsRef.current);
+      sessionStartedAtRef.current = unsyncedSecondsRef.current > 0 ? endedAt : null;
+
+      try {
+        const payload = {
+          roadmapId: isOwner ? roadmapId : null,
+          topicId: isOwner && selectedTopicIdRef.current ? selectedTopicIdRef.current : null,
+          startedAt,
+          endedAt,
+          durationMinutes: minutesToLog,
+          notes: preview
+            ? `YouTube study: ${preview.title} (${preview.parsed.canonicalWatchUrl})`
+            : `YouTube study: ${roadmapTitle}`,
+          completed: true,
+        };
+        await apiRequest('/study-sessions', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+          ...(keepalive ? { keepalive: true } : {}),
+        });
+        setSavedMinutes((prev) => prev + minutesToLog);
+        queryClient.invalidateQueries({ queryKey: ['study-sessions'], refetchType: 'none' });
+        queryClient.invalidateQueries({ queryKey: ['analytics'], refetchType: 'none' });
+        if (isOwner) {
+          queryClient.invalidateQueries({ queryKey: ['roadmaps'], refetchType: 'none' });
+        }
+      } catch {
+        // Restore unsynced seconds so playback time can retry on the next sync
+        unsyncedSecondsRef.current += secondsConsumed;
+        setUnsyncedSeconds(unsyncedSecondsRef.current);
+      } finally {
+        isFlushingRef.current = false;
+        setIsSavingTime(false);
+      }
+    },
+    [isOwner, roadmapId, roadmapTitle],
+  );
+
+  // Stop handshake timer helper
+  const clearHandshakeTimer = useCallback(() => {
+    if (handshakeTimerRef.current !== null) {
+      window.clearInterval(handshakeTimerRef.current);
+      handshakeTimerRef.current = null;
+    }
+  }, []);
+
+  // Listen to official YouTube IFrame postMessage state changes
+  useEffect(() => {
+    if (!isPlayerLoaded) {
+      setIsPlaying(false);
+      lastTickRef.current = null;
+      clearHandshakeTimer();
+      return;
+    }
+
+    const handleMessage = (event: MessageEvent) => {
+      if (!YOUTUBE_MESSAGE_ORIGINS.has(event.origin)) return;
+      if (iframeRef.current?.contentWindow && event.source !== iframeRef.current.contentWindow) {
+        return;
+      }
+
+      const state = parseYouTubePlayerState(event.data);
+      if (state === null) return;
+
+      clearHandshakeTimer();
+      if (state === YOUTUBE_PLAYER_STATE.PLAYING) {
+        setIsPlaying(true);
+        if (!lastTickRef.current) lastTickRef.current = Date.now();
+        if (!sessionStartedAtRef.current) sessionStartedAtRef.current = new Date().toISOString();
+      } else {
+        setIsPlaying(false);
+        lastTickRef.current = null;
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    return () => {
+      window.removeEventListener('message', handleMessage);
+      clearHandshakeTimer();
+    };
+  }, [isPlayerLoaded, clearHandshakeTimer]);
+
+  // Accumulate active watch time while video is playing
+  useEffect(() => {
+    if (!isPlayerLoaded || !isPlaying || !trackingActive) {
+      lastTickRef.current = null;
+      return;
+    }
+
+    if (!lastTickRef.current) lastTickRef.current = Date.now();
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      const prev = lastTickRef.current ?? now;
+      lastTickRef.current = now;
+      const deltaSec = Math.min(5, Math.max(0, (now - prev) / 1000));
+      if (deltaSec <= 0) return;
+
+      unsyncedSecondsRef.current += deltaSec;
+      setUnsyncedSeconds(unsyncedSecondsRef.current);
+      setSessionSeconds((s) => s + deltaSec);
+
+      if (unsyncedSecondsRef.current >= 60) {
+        void flushStudyTime(60, false);
+      }
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [isPlayerLoaded, isPlaying, trackingActive, flushStudyTime]);
+
+  // Flush remaining watch time when hiding tab, closing window, or unmounting
+  useEffect(() => {
+    const flushOnExit = () => {
+      if (unsyncedSecondsRef.current >= 30) {
+        void flushStudyTime(30, true);
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flushOnExit();
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', flushOnExit);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', flushOnExit);
+      flushOnExit();
+    };
+  }, [flushStudyTime]);
+
+  const sendYouTubeListeningHandshake = useCallback(() => {
+    const target = iframeRef.current?.contentWindow;
+    if (!target) return;
+    target.postMessage(
+      JSON.stringify({ event: 'listening', id: 'roadcode-yt-player', channel: 'widget' }),
+      'https://www.youtube-nocookie.com',
+    );
+    target.postMessage(
+      JSON.stringify({
+        event: 'command',
+        func: 'addEventListener',
+        args: ['onStateChange'],
+        id: 'roadcode-yt-player',
+        channel: 'widget',
+      }),
+      'https://www.youtube-nocookie.com',
+    );
+  }, []);
+
+  const handleIframeLoad = useCallback(() => {
+    sendYouTubeListeningHandshake();
+    clearHandshakeTimer();
+    let attempts = 0;
+    handshakeTimerRef.current = window.setInterval(() => {
+      attempts += 1;
+      sendYouTubeListeningHandshake();
+      if (attempts >= 6) {
+        clearHandshakeTimer();
+      }
+    }, 500);
+  }, [sendYouTubeListeningHandshake, clearHandshakeTimer]);
+
+  const trackedEmbedUrl = useMemo(() => {
+    if (!activePreview) return null;
+    const origin = typeof window !== 'undefined' ? window.location.origin : undefined;
+    return (
+      buildYouTubeEmbedUrl(activePreview.parsed.videoId, activePreview.parsed.playlistId, {
+        enableJsApi: true,
+        origin,
+      }) ?? activePreview.parsed.embedUrl
+    );
+  }, [activePreview]);
 
   const suggestions = useMemo(() => {
     const unique = new Set<string>();
@@ -177,8 +414,12 @@ export function YouTubeLearningSection({
     const alreadySaved = savedVideos.some(
       (item) => item.parsed.canonicalWatchUrl === parsed.canonicalWatchUrl,
     );
+    if (unsyncedSecondsRef.current >= 30) {
+      void flushStudyTime(30, false);
+    }
     setUrlError(null);
     setIsPlayerLoaded(false);
+    setIsPlaying(false);
     setActivePreview({
       title:
         parsed.kind === 'playlist'
@@ -193,8 +434,12 @@ export function YouTubeLearningSection({
     title: string;
     parsed: ParsedYouTubeResource;
   }) => {
+    if (unsyncedSecondsRef.current >= 30) {
+      void flushStudyTime(30, false);
+    }
     setUrlError(null);
     setIsPlayerLoaded(false);
+    setIsPlaying(false);
     setActivePreview({
       title: item.title,
       parsed: item.parsed,
@@ -202,13 +447,24 @@ export function YouTubeLearningSection({
     });
   };
 
-  const handleClearPreview = () => {
+  const handleUnloadPlayer = () => {
+    setIsPlaying(false);
     setIsPlayerLoaded(false);
+    if (unsyncedSecondsRef.current >= 30) {
+      void flushStudyTime(30, false);
+    }
+  };
+
+  const handleClearPreview = () => {
+    handleUnloadPlayer();
     setActivePreview(null);
   };
 
   return (
-    <Card className="overflow-hidden border-slate-200/90 dark:border-slate-800/80">
+    <Card
+      id="roadmap-videos-section"
+      className="scroll-mt-24 overflow-hidden border-slate-200/90 dark:border-slate-800/80"
+    >
       <div className="h-1 w-full bg-gradient-to-r from-red-500 via-rose-500 to-blue-600" />
       <CardContent className="p-5 sm:p-7 space-y-6">
         {/* Section Header */}
@@ -452,8 +708,10 @@ export function YouTubeLearningSection({
             <div className="relative aspect-video w-full bg-[#060A14]">
               {isPlayerLoaded ? (
                 <iframe
-                  src={activePreview.parsed.embedUrl}
+                  ref={iframeRef}
+                  src={trackedEmbedUrl ?? activePreview.parsed.embedUrl}
                   title={activePreview.title}
+                  onLoad={handleIframeLoad}
                   className="h-full w-full border-0"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen
@@ -506,7 +764,83 @@ export function YouTubeLearningSection({
               )}
             </div>
 
-            {/* Fallback Footer Bar */}
+            {/* Study Time Tracker & Fallback Footer Bar */}
+            {trackStudyTime && (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 bg-slate-900/95 px-4 py-2.5 text-xs text-slate-200">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setTrackingEnabled((v) => !v)}
+                    aria-pressed={trackingEnabled}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                      trackingEnabled
+                        ? isPlaying
+                          ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
+                          : 'border-blue-500/40 bg-blue-500/15 text-blue-200'
+                        : 'border-slate-700 bg-slate-800 text-slate-400',
+                    )}
+                  >
+                    {trackingEnabled ? (
+                      isPlaying ? (
+                        <Clock className="h-3 w-3 animate-pulse" aria-hidden="true" />
+                      ) : (
+                        <Pause className="h-3 w-3" aria-hidden="true" />
+                      )
+                    ) : (
+                      <Clock className="h-3 w-3" aria-hidden="true" />
+                    )}
+                    {trackingEnabled
+                      ? isPlaying
+                        ? `Counting ${formatPlaybackDuration(sessionSeconds)}`
+                        : sessionSeconds > 0
+                          ? `Paused ${formatPlaybackDuration(sessionSeconds)}`
+                          : 'Auto-track Study Time'
+                      : 'Tracking Off'}
+                  </button>
+
+                  {savedMinutes > 0 && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-300">
+                      <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                      {savedMinutes}m logged
+                    </span>
+                  )}
+
+                  {trackingEnabled && unsyncedSeconds >= 30 && (
+                    <button
+                      type="button"
+                      disabled={isSavingTime}
+                      onClick={() => void flushStudyTime(30, false)}
+                      className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 transition-colors hover:bg-emerald-500/25 disabled:opacity-50"
+                    >
+                      {isSavingTime ? 'Saving…' : 'Save now'}
+                    </button>
+                  )}
+                </div>
+
+                {isOwner && topics.length > 0 && trackingEnabled && (
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="yt-topic-select" className="text-[11px] text-slate-400">
+                      Topic:
+                    </label>
+                    <Select
+                      id="yt-topic-select"
+                      value={selectedTopicId}
+                      onChange={(e) => setSelectedTopicId(e.target.value)}
+                      className="h-8 w-auto max-w-[200px] border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-100"
+                    >
+                      <option value="">General roadmap time</option>
+                      {topics.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.title}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 bg-slate-900/95 px-4 py-2.5 text-xs text-slate-300">
               <p>
                 If playback is unavailable due to embedding or age restrictions, open it directly
@@ -516,7 +850,7 @@ export function YouTubeLearningSection({
                 {isPlayerLoaded && (
                   <button
                     type="button"
-                    onClick={() => setIsPlayerLoaded(false)}
+                    onClick={handleUnloadPlayer}
                     className="rounded-lg border border-slate-700 px-2.5 py-1 font-medium text-slate-200 transition-colors hover:bg-slate-800"
                   >
                     Unload Player

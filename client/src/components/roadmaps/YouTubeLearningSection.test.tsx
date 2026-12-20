@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as apiModule from '../../lib/api';
 import { ToastProvider } from '../../hooks/useToast';
 import { YouTubeLearningSection } from './YouTubeLearningSection';
 
@@ -22,6 +23,7 @@ function renderSection(props?: Partial<React.ComponentProps<typeof YouTubeLearni
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -80,8 +82,8 @@ describe('YouTubeLearningSection', () => {
     fireEvent.click(screen.getByRole('button', { name: /Load Player/i }));
     const iframe = container.querySelector('iframe');
     expect(iframe).not.toBeNull();
-    expect(iframe?.getAttribute('src')).toBe(
-      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0',
+    expect(iframe?.getAttribute('src')).toContain(
+      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&enablejsapi=1',
     );
 
     // Unload Player removes iframe
@@ -119,8 +121,86 @@ describe('YouTubeLearningSection', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Load Player/i }));
     const iframe = container.querySelector('iframe');
-    expect(iframe?.getAttribute('src')).toBe(
-      'https://www.youtube-nocookie.com/embed/videoseries?list=PLillGF-RfqbY3c2r0htQyVbDJJoBFE6Rb&rel=0',
+    expect(iframe?.getAttribute('src')).toContain(
+      'https://www.youtube-nocookie.com/embed/videoseries?list=PLillGF-RfqbY3c2r0htQyVbDJJoBFE6Rb&rel=0&enablejsapi=1',
     );
+  });
+
+  it('tracks YouTube playback time via official postMessage events and logs to study-sessions', async () => {
+    vi.useFakeTimers();
+    const apiSpy = vi.spyOn(apiModule, 'apiRequest').mockResolvedValue({});
+
+    const { container } = renderSection({
+      isOwner: true,
+      trackStudyTime: true,
+      topics: [{ id: 'topic-1', title: 'Generics' }],
+    });
+
+    fireEvent.change(screen.getByLabelText(/Paste Video or Playlist URL/i), {
+      target: { value: 'https://youtu.be/dQw4w9WgXcQ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Load Preview/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Load Player/i }));
+
+    // Select a topic to credit watch time toward
+    fireEvent.change(screen.getByLabelText(/Topic:/i), { target: { value: 'topic-1' } });
+
+    const iframe = container.querySelector('iframe')!;
+    const source = iframe.contentWindow;
+
+    // Untrusted origin must be ignored
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: 'https://evil.example.com',
+          source,
+          data: JSON.stringify({ event: 'onStateChange', info: 1 }),
+        }),
+      );
+      vi.advanceTimersByTime(65_000);
+    });
+    expect(apiSpy).not.toHaveBeenCalled();
+
+    // Official PLAYING event starts counting
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: 'https://www.youtube-nocookie.com',
+          source,
+          data: JSON.stringify({ event: 'onStateChange', info: 1 }),
+        }),
+      );
+    });
+    expect(screen.getByText(/Counting 00:00/i)).toBeTruthy();
+
+    // Advance 61 seconds -> auto-logs 1 minute to /study-sessions
+    await act(async () => {
+      vi.advanceTimersByTime(61_000);
+      await Promise.resolve();
+    });
+
+    expect(apiSpy).toHaveBeenCalledTimes(1);
+    const [path, opts] = apiSpy.mock.calls[0];
+    expect(path).toBe('/study-sessions');
+    const body = JSON.parse(String(opts?.body));
+    expect(body).toMatchObject({
+      roadmapId: 'rm-1',
+      topicId: 'topic-1',
+      durationMinutes: 1,
+      completed: true,
+    });
+    expect(body.notes).toContain('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+
+    // Pause stops counting
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: 'https://www.youtube-nocookie.com',
+          source,
+          data: JSON.stringify({ event: 'onStateChange', info: 2 }),
+        }),
+      );
+    });
+    expect(screen.getByText(/Paused/i)).toBeTruthy();
   });
 });
