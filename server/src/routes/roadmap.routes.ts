@@ -1,14 +1,26 @@
+import path from 'node:path';
 import {
+  ATTACHMENT_ALLOWED_EXTENSIONS,
+  ATTACHMENT_MAX_FILE_SIZE_BYTES,
   createRoadmapFromGraphSchema,
   createRoadmapSchema,
   createSectionSchema,
   updateRoadmapGraphSchema,
   updateRoadmapSchema,
 } from '@roadcode/shared';
-import { Router } from 'express';
+import { Router, type NextFunction, type Response } from 'express';
+import multer from 'multer';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { requireCsrf } from '../middleware/csrf.js';
 import { paramUuid, validateBody } from '../middleware/validate.js';
+import { AppError } from '../utils/errors.js';
+import {
+  buildContentDisposition,
+  deleteRoadmapAttachment,
+  getRoadmapAttachmentFile,
+  listRoadmapAttachments,
+  uploadRoadmapAttachment,
+} from '../services/roadmapAttachment.service.js';
 import {
   clonePublicRoadmap,
   createRoadmap,
@@ -21,6 +33,91 @@ import {
   updateRoadmap,
   updateRoadmapGraph,
 } from '../services/roadmap.service.js';
+
+const attachmentUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: ATTACHMENT_MAX_FILE_SIZE_BYTES - 1,
+    files: 1,
+  },
+  fileFilter: (_req, file, cb) => {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    if (
+      !ATTACHMENT_ALLOWED_EXTENSIONS.includes(
+        ext as (typeof ATTACHMENT_ALLOWED_EXTENSIONS)[number],
+      )
+    ) {
+      cb(
+        new AppError(
+          'Unsupported file format. Please attach a .pdf or .xlsx file.',
+          400,
+          'UNSUPPORTED_FILE_TYPE',
+        ),
+      );
+      return;
+    }
+    cb(null, true);
+  },
+});
+
+function handleAttachmentUpload(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  attachmentUpload.single('file')(req, res, (err: unknown) => {
+    if (!err) {
+      next();
+      return;
+    }
+    if (err instanceof multer.MulterError) {
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        next(
+          new AppError(
+            `File is too large. Each attachment must be smaller than ${Math.round(
+              ATTACHMENT_MAX_FILE_SIZE_BYTES / 1024,
+            )} KB.`,
+            413,
+            'FILE_TOO_LARGE',
+          ),
+        );
+        return;
+      }
+      next(new AppError(`Upload error: ${err.message}`, 400, 'UPLOAD_ERROR'));
+      return;
+    }
+    next(err);
+  });
+}
+
+function sendAttachmentResponse(
+  res: Response,
+  file: {
+    fileName: string;
+    fileType: 'pdf' | 'xlsx';
+    mimeType: string;
+    sizeBytes: number;
+    data: Buffer;
+    isPublic: boolean;
+  },
+  inlineRequested: boolean,
+) {
+  const mode: 'inline' | 'attachment' =
+    inlineRequested && file.fileType === 'pdf' ? 'inline' : 'attachment';
+  res.setHeader('Content-Type', file.mimeType);
+  res.setHeader('Content-Length', String(file.data.length));
+  res.setHeader('Content-Disposition', buildContentDisposition(file.fileName, mode));
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader(
+    'Cache-Control',
+    file.isPublic ? 'public, max-age=300' : 'private, max-age=300',
+  );
+  if (mode === 'inline') {
+    // Allow same-origin iframe preview beside the roadmap card for PDFs
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'none'; frame-ancestors 'self'; object-src 'self'",
+    );
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  }
+  res.send(file.data);
+}
 
 export const roadmapRouter = Router();
 
@@ -45,6 +142,29 @@ roadmapRouter.get('/public/:id', async (req, res, next) => {
   try {
     const roadmap = await getRoadmapById(paramUuid(req.params.id), '');
     res.json({ success: true, data: roadmap });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Public unauthenticated attachment listing & download for public roadmaps
+roadmapRouter.get('/public/:id/attachments', async (req, res, next) => {
+  try {
+    const attachments = await listRoadmapAttachments(paramUuid(req.params.id), '');
+    res.json({ success: true, data: attachments });
+  } catch (err) {
+    next(err);
+  }
+});
+
+roadmapRouter.get('/public/:id/attachments/:attachmentId/download', async (req, res, next) => {
+  try {
+    const file = await getRoadmapAttachmentFile(
+      paramUuid(req.params.id),
+      paramUuid(req.params.attachmentId),
+      '',
+    );
+    sendAttachmentResponse(res, file, req.query.inline === '1');
   } catch (err) {
     next(err);
   }
@@ -105,6 +225,68 @@ roadmapRouter.put(
         req.body,
       );
       res.json({ success: true, data: roadmap });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+roadmapRouter.get('/:id/attachments', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const attachments = await listRoadmapAttachments(paramUuid(req.params.id), req.user!.id);
+    res.json({ success: true, data: attachments });
+  } catch (err) {
+    next(err);
+  }
+});
+
+roadmapRouter.post(
+  '/:id/attachments',
+  handleAttachmentUpload,
+  async (req: AuthenticatedRequest, res, next) => {
+    const uploadedFile = req.file;
+    if (!uploadedFile) {
+      next(new AppError('Please select a PDF or XLSX file to attach.', 400, 'FILE_REQUIRED'));
+      return;
+    }
+    try {
+      const attachment = await uploadRoadmapAttachment(paramUuid(req.params.id), req.user!.id, {
+        buffer: uploadedFile.buffer,
+        originalname: uploadedFile.originalname,
+      });
+      res.status(201).json({ success: true, data: attachment });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+roadmapRouter.get(
+  '/:id/attachments/:attachmentId/download',
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const file = await getRoadmapAttachmentFile(
+        paramUuid(req.params.id),
+        paramUuid(req.params.attachmentId),
+        req.user!.id,
+      );
+      sendAttachmentResponse(res, file, req.query.inline === '1');
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+roadmapRouter.delete(
+  '/:id/attachments/:attachmentId',
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      await deleteRoadmapAttachment(
+        paramUuid(req.params.id),
+        paramUuid(req.params.attachmentId),
+        req.user!.id,
+      );
+      res.json({ success: true, data: { deleted: true } });
     } catch (err) {
       next(err);
     }

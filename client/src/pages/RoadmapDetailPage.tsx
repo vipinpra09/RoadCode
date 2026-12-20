@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
   GraphEdgeInput,
   GraphNodeInput,
+  RoadmapAttachmentItem,
   RoadmapProgressSummary,
   SubtopicItem,
   TopicStatus,
@@ -59,6 +60,7 @@ export interface RoadmapFull {
   ownerUsername: string;
   isOwner: boolean;
   progress: RoadmapProgressSummary;
+  attachments?: RoadmapAttachmentItem[];
   graphData?: {
     nodes: GraphNodeInput[];
     edges: GraphEdgeInput[];

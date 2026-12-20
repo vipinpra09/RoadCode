@@ -82,6 +82,18 @@ export function AppShell() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  useEffect(() => {
+    const onSidebarControl = (e: Event) => {
+      const detail = (e as CustomEvent<{ collapsed?: boolean }>).detail;
+      if (typeof detail?.collapsed === 'boolean') {
+        setCollapsed(detail.collapsed);
+      }
+      setMobileOpen(false);
+    };
+    window.addEventListener('roadcode:sidebar-collapsed', onSidebarControl);
+    return () => window.removeEventListener('roadcode:sidebar-collapsed', onSidebarControl);
+  }, []);
+
   // Contextual quick AI panel state
   const [quickMessages, setQuickMessages] = useState<
     Array<{ role: 'USER' | 'ASSISTANT'; content: string }>

@@ -1,4 +1,4 @@
-import type { TopicStatus } from '@roadcode/shared';
+import type { RoadmapAttachmentItem, TopicStatus } from '@roadcode/shared';
 import {
   BookOpen,
   Check,
@@ -12,13 +12,15 @@ import {
   Kanban,
   ListChecks,
   Maximize2,
+  Paperclip,
   PauseCircle,
   Play,
   Sparkles,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAuth } from '../../hooks/useAuth';
 import {
   DIFFICULTY_LABELS,
   RESOURCE_TYPE_LABELS,
@@ -34,6 +36,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Dialog } from '../ui/dialog';
 import { Select, Textarea } from '../ui/input';
 import { Progress } from '../ui/progress';
+import { RoadmapAttachmentsModal } from './RoadmapAttachmentsModal';
+import { RoadmapAttachmentViewerPanel } from './RoadmapAttachmentViewerPanel';
 
 type RoadmapViewMode = 'graph' | 'timeline' | 'kanban' | 'list';
 
@@ -454,8 +458,57 @@ export function RoadmapVisualizer({
   const [focusedTopicId, setFocusedTopicId] = useState<string | null>(null);
   const [inspectedTopicId, setInspectedTopicId] = useState<string | null>(null);
   const [expandedListTopicId, setExpandedListTopicId] = useState<string | null>(null);
+  const { user } = useAuth();
   const [notesDraft, setNotesDraft] = useState('');
   const [editingNotes, setEditingNotes] = useState(false);
+  const [attachmentsOpen, setAttachmentsOpen] = useState(false);
+  const [attachmentsList, setAttachmentsList] = useState<RoadmapAttachmentItem[]>(
+    roadmap.attachments ?? [],
+  );
+  const [viewedAttachment, setViewedAttachment] = useState<RoadmapAttachmentItem | null>(null);
+  const [attachmentCount, setAttachmentCount] = useState<number>(
+    roadmap.attachments?.length ?? 0,
+  );
+
+  useEffect(() => {
+    const next = roadmap.attachments ?? [];
+    setAttachmentsList(next);
+    setAttachmentCount(next.length);
+  }, [roadmap.id, roadmap.attachments]);
+
+  const handleAttachmentsChange = useCallback((items: RoadmapAttachmentItem[]) => {
+    setAttachmentsList((prev) => {
+      if (
+        prev.length === items.length &&
+        prev.every((p, idx) => p.id === items[idx]?.id)
+      ) {
+        return prev;
+      }
+      return items;
+    });
+    setViewedAttachment((current) =>
+      current && items.some((i) => i.id === current.id) ? current : null,
+    );
+  }, []);
+
+  const getAttachmentDownloadUrl = useCallback(
+    (att: RoadmapAttachmentItem, inline = false) => {
+      const basePath =
+        roadmap.isOwner || user
+          ? `/api/v1/roadmaps/${roadmap.id}/attachments/${att.id}/download`
+          : `/api/v1/roadmaps/public/${roadmap.id}/attachments/${att.id}/download`;
+      return inline ? `${basePath}?inline=1` : basePath;
+    },
+    [roadmap.id, roadmap.isOwner, user],
+  );
+
+  const handleOpenAttachmentFile = useCallback((att: RoadmapAttachmentItem) => {
+    setAttachmentsOpen(false);
+    setViewedAttachment(att);
+    window.dispatchEvent(
+      new CustomEvent('roadcode:sidebar-collapsed', { detail: { collapsed: true } }),
+    );
+  }, []);
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -1633,6 +1686,20 @@ export function RoadmapVisualizer({
               </button>
             );
           })}
+
+          <button
+            type="button"
+            onClick={() => setAttachmentsOpen(true)}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition-all hover:border-blue-300 hover:bg-blue-50/70 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-blue-500/50 dark:hover:bg-blue-950/40 dark:hover:text-blue-300"
+          >
+            <Paperclip className="h-3.5 w-3.5" />
+            <span>Attachment</span>
+            {attachmentCount > 0 && (
+              <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+                {attachmentCount}
+              </span>
+            )}
+          </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 px-1">
@@ -1826,6 +1893,12 @@ export function RoadmapVisualizer({
         </div>
       </div>
 
+      <div
+        className={cn(
+          viewedAttachment ? 'grid grid-cols-1 items-start gap-4 lg:grid-cols-12' : 'block',
+        )}
+      >
+        <div className={cn('min-w-0', viewedAttachment && 'lg:col-span-7')}>
       {/* 1. FULL-WIDTH INTERACTIVE 2D NODE-AND-EDGE CANVAS */}
       {viewMode === 'graph' && (
         <div className="w-full">
@@ -3555,6 +3628,20 @@ export function RoadmapVisualizer({
           ))}
         </div>
       )}
+        </div>
+
+        {viewedAttachment && (
+          <div className="min-w-0 lg:sticky lg:top-20 lg:col-span-5">
+            <RoadmapAttachmentViewerPanel
+              attachment={viewedAttachment}
+              attachments={attachmentsList}
+              getDownloadUrl={getAttachmentDownloadUrl}
+              onSelect={setViewedAttachment}
+              onClose={() => setViewedAttachment(null)}
+            />
+          </div>
+        )}
+      </div>
 
       {/* TOPIC NODE INSPECTOR DIALOG */}
       <Dialog
@@ -3741,6 +3828,18 @@ export function RoadmapVisualizer({
           </div>
         )}
       </Dialog>
+
+      <RoadmapAttachmentsModal
+        open={attachmentsOpen}
+        onClose={() => setAttachmentsOpen(false)}
+        roadmapId={roadmap.id}
+        roadmapTitle={roadmap.title}
+        isOwner={roadmap.isOwner}
+        initialAttachments={attachmentsList}
+        onCountChange={setAttachmentCount}
+        onAttachmentsChange={handleAttachmentsChange}
+        onOpenFile={handleOpenAttachmentFile}
+      />
     </div>
   );
 }

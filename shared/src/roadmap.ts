@@ -183,3 +183,23 @@ export interface RoadmapProgressSummary {
   totalEstimatedMinutes: number;
   totalActualMinutes: number;
 }
+
+export const ATTACHMENT_MAX_FILE_SIZE_BYTES = 50 * 1024; // strictly less than 50 KB
+export const ATTACHMENT_MAX_PER_ROADMAP = 2;
+export const ATTACHMENT_ALLOWED_EXTENSIONS = ['.pdf', '.xlsx'] as const;
+export type AttachmentFileType = 'pdf' | 'xlsx';
+
+export const ATTACHMENT_MIME_BY_EXT: Record<(typeof ATTACHMENT_ALLOWED_EXTENSIONS)[number], string> = {
+  '.pdf': 'application/pdf',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+};
+
+export interface RoadmapAttachmentItem {
+  id: string;
+  roadmapId: string;
+  fileName: string;
+  fileType: AttachmentFileType;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+}

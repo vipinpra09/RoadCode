@@ -116,6 +116,7 @@ model User {
   grievanceTickets GrievanceTicket[]
   auditLogs        AdminAuditLog[]
   aiUsageLogs      AIUsageLog[]
+  roadmapAttachments RoadmapAttachment[]
 
   @@index([createdAt])
   @@index([role, status])
@@ -199,6 +200,7 @@ model Roadmap {
   studyPlans    StudyPlan[]
   quizzes       Quiz[]
   conversations ChatConversation[]
+  attachments   RoadmapAttachment[]
 
   @@index([userId])
   @@index([visibility, status])
@@ -552,4 +554,22 @@ model PlatformSetting {
   value       Json
   updatedById String?  @db.Uuid
   updatedAt   DateTime @updatedAt
+}
+
+model RoadmapAttachment {
+  id        String   @id @default(uuid()) @db.Uuid
+  roadmapId String   @db.Uuid
+  userId    String   @db.Uuid
+  fileName  String   @db.VarChar(255)
+  fileType  String   @db.VarChar(16)
+  mimeType  String   @db.VarChar(120)
+  sizeBytes Int
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  roadmap Roadmap @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([roadmapId, createdAt])
+  @@index([userId])
 }
