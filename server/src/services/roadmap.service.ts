@@ -493,6 +493,7 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
           id: string;
           userId: string;
           roadmapId: string | null;
+          sectionId?: string | null;
           topicId: string | null;
           title: string;
           url: string | null;
@@ -514,6 +515,7 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
       id: string;
       userId: string;
       roadmapId: string | null;
+      sectionId?: string | null;
       topicId: string | null;
       title: string;
       url: string | null;
@@ -611,6 +613,7 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
                           'id', tr."id",
                           'userId', tr."userId",
                           'roadmapId', tr."roadmapId",
+                          'sectionId', tr."sectionId",
                           'topicId', tr."topicId",
                           'title', tr."title",
                           'url', tr."url",
@@ -646,6 +649,7 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
               'id', rr."id",
               'userId', rr."userId",
               'roadmapId', rr."roadmapId",
+              'sectionId', rr."sectionId",
               'topicId', rr."topicId",
               'title', rr."title",
               'url', rr."url",
@@ -1256,18 +1260,6 @@ export async function createTopic(sectionId: string, userId: string, input: Crea
         completedAt: input.status === 'COMPLETED' ? now : null,
       },
     });
-    if (input.url?.trim()) {
-      await tx.resource.create({
-        data: {
-          userId,
-          roadmapId: section.roadmap.id,
-          topicId: created.id,
-          title: input.title,
-          url: input.url.trim(),
-          type: 'OTHER',
-        },
-      });
-    }
     await tx.roadmap.update({
       where: { id: section.roadmap.id },
       data: { lastActivityAt: now },
@@ -1339,67 +1331,18 @@ export async function updateTopic(topicId: string, userId: string, input: Update
     ...(completedAtUpdate !== undefined ? { completedAt: completedAtUpdate } : {}),
   };
 
-  if (input.url === undefined) {
-    const [saved, resources] = await Promise.all([
-      prisma.topic.update({
-        where: { id: topicId },
-        data: topicData,
-      }),
-      prisma.resource.findMany({ where: { topicId } }),
-      prisma.roadmap.update({
-        where: { id: existing.roadmapId },
-        data: { lastActivityAt: now },
-      }),
-    ]);
-    return { ...saved, resources };
-  }
-
-  const updated = await prisma.$transaction(async (tx) => {
-    const trimmedUrl = input.url!.trim();
-    const firstResource = await tx.resource.findFirst({
-      where: { topicId, userId },
-      orderBy: { createdAt: 'asc' },
-    });
-    if (trimmedUrl) {
-      if (firstResource) {
-        await tx.resource.update({
-          where: { id: firstResource.id },
-          data: { url: trimmedUrl },
-        });
-      } else {
-        await tx.resource.create({
-          data: {
-            userId,
-            roadmapId: existing.roadmapId,
-            topicId,
-            title: input.title ?? 'Topic Link',
-            url: trimmedUrl,
-            type: 'OTHER',
-          },
-        });
-      }
-    } else if (firstResource) {
-      await tx.resource.update({
-        where: { id: firstResource.id },
-        data: { url: null },
-      });
-    }
-
-    const saved = await tx.topic.update({
+  const [saved, resources] = await Promise.all([
+    prisma.topic.update({
       where: { id: topicId },
       data: topicData,
-      include: { resources: true },
-    });
-
-    await tx.roadmap.update({
+    }),
+    prisma.resource.findMany({ where: { topicId } }),
+    prisma.roadmap.update({
       where: { id: existing.roadmapId },
       data: { lastActivityAt: now },
-    });
-
-    return saved;
-  });
-
-  return updated;
+    }),
+  ]);
+  return { ...saved, resources };
 }
 
 export async function updateTopicStatus(topicId: string, userId: string, status: TopicStatus) {

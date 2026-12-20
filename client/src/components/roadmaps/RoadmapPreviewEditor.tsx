@@ -20,7 +20,6 @@ import {
   ArrowDown,
   ArrowUp,
   GripVertical,
-  Link2,
   Plus,
   RefreshCw,
   Save,
@@ -115,40 +114,6 @@ function SortableTopicCard({
             placeholder="Topic description"
             className="text-xs text-slate-600"
           />
-          <div className="relative">
-            <Link2
-              className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
-              aria-hidden="true"
-            />
-            <Input
-              type="url"
-              value={topic.recommendedResources?.[0]?.url ?? ''}
-              onChange={(e) => {
-                const nextUrl = e.target.value;
-                const rest = (topic.recommendedResources ?? []).slice(1);
-                if (!nextUrl.trim()) {
-                  onUpdate({ recommendedResources: rest });
-                  return;
-                }
-                const existingFirst = topic.recommendedResources?.[0];
-                onUpdate({
-                  recommendedResources: [
-                    {
-                      title: existingFirst?.title || topic.title || 'Reference',
-                      type: existingFirst?.type || 'DOCUMENTATION',
-                      url: nextUrl,
-                      description: existingFirst?.description || '',
-                      verified: existingFirst?.verified ?? true,
-                    },
-                    ...rest,
-                  ],
-                });
-              }}
-              placeholder="Resource link (https://...)"
-              aria-label={`Resource link for ${topic.title}`}
-              className="pl-8 text-xs text-slate-600"
-            />
-          </div>
           {sections.length > 1 && (
             <div className="flex items-center gap-2 text-xs text-slate-500">
               <span>Phase:</span>

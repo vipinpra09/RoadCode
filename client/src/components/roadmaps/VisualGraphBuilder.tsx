@@ -14,7 +14,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { cn, getSafeUrl } from '../../lib/utils';
+import { cn } from '../../lib/utils';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
@@ -707,28 +707,6 @@ export function VisualGraphBuilder({
                     }
                     placeholder="What should be mastered here?"
                   />
-                </div>
-
-                <div>
-                  <Label htmlFor="gn-url">Link URL (optional)</Label>
-                  <Input
-                    id="gn-url"
-                    type="url"
-                    value={selectedNode.url || ''}
-                    onChange={(e) =>
-                      updateSelectedNode({ url: e.target.value })
-                    }
-                    placeholder="https://docs.example.com/guide"
-                  />
-                  {selectedNode.url?.trim() && !getSafeUrl(selectedNode.url, false) ? (
-                    <p className="mt-1 text-[11px] font-medium text-red-600">
-                      Enter a valid URL starting with https:// or http://
-                    </p>
-                  ) : (
-                    <p className="mt-1 text-[11px] text-slate-500">
-                      Clicking the link tag on the flowchart redirects to this URL.
-                    </p>
-                  )}
                 </div>
 
                 {selectedNode.kind === 'TOPIC' && (

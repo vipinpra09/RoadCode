@@ -43,6 +43,8 @@ export interface TopicDetail {
   completedAt?: string | null;
   resources: Array<{
     id: string;
+    sectionId?: string | null;
+    topicId?: string | null;
     title: string;
     url: string | null;
     type: string;
@@ -80,6 +82,8 @@ export interface RoadmapFull {
   }>;
   resources?: Array<{
     id: string;
+    sectionId?: string | null;
+    topicId?: string | null;
     title: string;
     url: string | null;
     type: string;

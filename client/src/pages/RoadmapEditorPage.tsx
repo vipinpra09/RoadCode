@@ -45,7 +45,7 @@ import { Skeleton } from '../components/ui/skeleton';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
-import { STATUS_LABELS, getSafeUrl } from '../lib/utils';
+import { STATUS_LABELS } from '../lib/utils';
 import type { RoadmapFull, TopicDetail } from './RoadmapDetailPage';
 
 function SortableTopicRow({
@@ -260,7 +260,6 @@ export function RoadmapEditorPage() {
 
   const [topTitle, setTopTitle] = useState('');
   const [topDesc, setTopDesc] = useState('');
-  const [topUrl, setTopUrl] = useState('');
   const [topNotes, setTopNotes] = useState('');
   const [topDifficulty, setTopDifficulty] = useState<Difficulty>('BEGINNER');
   const [topPriority, setTopPriority] = useState<Priority>('MEDIUM');
@@ -391,7 +390,6 @@ export function RoadmapEditorPage() {
       const payload = {
         title: topTitle,
         description: topDesc,
-        url: topUrl.trim(),
         notes: topNotes,
         difficulty: topDifficulty,
         priority: topPriority,
@@ -501,7 +499,6 @@ export function RoadmapEditorPage() {
     setTargetSectionId(sectionId);
     setTopTitle('');
     setTopDesc('');
-    setTopUrl('');
     setTopNotes('');
     setTopDifficulty((roadmap?.difficulty as Difficulty) || 'BEGINNER');
     setTopPriority('MEDIUM');
@@ -517,7 +514,6 @@ export function RoadmapEditorPage() {
     setTargetSectionId(topic.sectionId);
     setTopTitle(topic.title);
     setTopDesc(topic.description || '');
-    setTopUrl(topic.resources?.find((r) => Boolean(getSafeUrl(r.url, false)))?.url || '');
     setTopNotes(topic.notes || '');
     setTopDifficulty(topic.difficulty as Difficulty);
     setTopPriority(topic.priority as Priority);
@@ -776,26 +772,6 @@ export function RoadmapEditorPage() {
               onChange={(e) => setTopDesc(e.target.value)}
               placeholder="Summarize what you will learn in this topic"
             />
-          </div>
-
-          <div>
-            <Label htmlFor="top-url">Link URL (optional)</Label>
-            <Input
-              id="top-url"
-              type="url"
-              value={topUrl}
-              onChange={(e) => setTopUrl(e.target.value)}
-              placeholder="https://docs.example.com/topic-guide"
-            />
-            {topUrl.trim() && !getSafeUrl(topUrl, false) ? (
-              <p className="mt-1 text-[11px] font-medium text-red-600">
-                Enter a valid URL starting with https:// or http://
-              </p>
-            ) : (
-              <p className="mt-1 text-[11px] text-slate-500">
-                Clicking the link tag on the flowchart redirects to this URL.
-              </p>
-            )}
           </div>
 
           <div className="grid gap-3 sm:grid-cols-4">
