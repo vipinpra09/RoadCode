@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Clock,
   KeyRound,
+  LogOut,
   Moon,
   Palette,
   Save,
@@ -15,6 +16,7 @@ import {
   User,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { DpdpRightsCenter } from '../components/privacy/DpdpRightsCenter';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
@@ -45,11 +47,13 @@ function getInitials(name?: string | null, username?: string | null) {
 }
 
 export function SettingsPage() {
-  const { user, setUser } = useAuth();
+  const { user, setUser, logout } = useAuth();
   const { theme, setTheme } = useTheme();
   const { toast } = useToast();
+  const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('all');
+  const [loggingOut, setLoggingOut] = useState(false);
 
   // Preferences state
   const [dailyGoalMinutes, setDailyGoalMinutes] = useState(60);
@@ -181,6 +185,23 @@ export function SettingsPage() {
         description: err instanceof Error ? err.message : undefined,
       }),
   });
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await logout();
+      toast({ title: 'Signed out', description: 'Your session has been revoked.' });
+    } catch {
+      toast({
+        variant: 'error',
+        title: 'Signed out locally',
+        description: 'Could not reach the server to revoke your session.',
+      });
+    } finally {
+      setLoggingOut(false);
+      navigate('/login');
+    }
+  };
 
   const displayName = user?.name?.trim() || user?.username || 'Learner';
   const initials = getInitials(user?.name, user?.username);
@@ -674,6 +695,35 @@ export function SettingsPage() {
 
       {/* Privacy & DPDP Rights */}
       {showPrivacy && <DpdpRightsCenter />}
+
+      {/* Account Session / Logout */}
+      <Card className="border-slate-200/90 shadow-soft dark:border-slate-800">
+        <CardContent className="flex flex-col gap-4 py-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400">
+              <LogOut className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-navy-900 dark:text-slate-100">
+                Account Session
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Sign out of your current session on this device.
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            loading={loggingOut}
+            onClick={handleLogout}
+            className="border-red-200 text-red-600 hover:border-red-300 hover:bg-red-50 dark:border-red-500/30 dark:text-red-400 dark:hover:border-red-500/50 dark:hover:bg-red-500/10"
+          >
+            <LogOut className="h-4 w-4" />
+            Log Out
+          </Button>
+        </CardContent>
+      </Card>
 
       {/* Support & Issues */}
       <Card>

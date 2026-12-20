@@ -1,0 +1,132 @@
+// @vitest-environment jsdom
+
+import { QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SettingsPage } from './SettingsPage';
+import { queryClient } from '../lib/queryClient';
+
+const mocks = vi.hoisted(() => ({
+  logout: vi.fn(),
+  navigate: vi.fn(),
+  toast: vi.fn(),
+  apiRequest: vi.fn(),
+  setUser: vi.fn(),
+}));
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
+  return {
+    ...actual,
+    useNavigate: () => mocks.navigate,
+  };
+});
+
+vi.mock('../hooks/useAuth', () => ({
+  useAuth: () => ({
+    user: {
+      id: 'user-1',
+      name: 'Test User',
+      username: 'testuser',
+      role: 'USER',
+      status: 'ACTIVE',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    },
+    setUser: mocks.setUser,
+    logout: mocks.logout,
+  }),
+}));
+
+vi.mock('../hooks/useTheme', () => ({
+  useTheme: () => ({
+    theme: 'light',
+    setTheme: vi.fn(),
+  }),
+}));
+
+vi.mock('../hooks/useToast', () => ({
+  useToast: () => ({
+    toast: mocks.toast,
+  }),
+}));
+
+vi.mock('../lib/api', () => ({
+  apiRequest: mocks.apiRequest,
+}));
+
+vi.mock('../components/privacy/DpdpRightsCenter', () => ({
+  DpdpRightsCenter: () => <div data-testid="dpdp-center" />,
+}));
+
+describe('SettingsPage logout', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  beforeEach(() => {
+    queryClient.clear();
+    mocks.logout.mockReset();
+    mocks.navigate.mockReset();
+    mocks.toast.mockReset();
+    mocks.apiRequest.mockReset();
+    mocks.apiRequest.mockImplementation((path: string) => {
+      if (path === '/users/preferences') {
+        return Promise.resolve({
+          dailyGoalMinutes: 60,
+          preferredDifficulty: 'INTERMEDIATE',
+          learningStyle: 'Project-first',
+        });
+      }
+      return Promise.resolve({});
+    });
+  });
+
+  it('logs out the user and redirects to /login on success', async () => {
+    mocks.logout.mockResolvedValue(undefined);
+
+    render(
+      <MemoryRouter>
+        <QueryClientProvider client={queryClient}>
+          <SettingsPage />
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /log out/i }));
+
+    await waitFor(() => {
+      expect(mocks.logout).toHaveBeenCalledTimes(1);
+      expect(mocks.toast).toHaveBeenCalledWith({
+        title: 'Signed out',
+        description: 'Your session has been revoked.',
+      });
+      expect(mocks.navigate).toHaveBeenCalledWith('/login');
+    });
+  });
+
+  it('shows an error toast and redirects to /login when logout request fails', async () => {
+    mocks.logout.mockRejectedValue(new Error('Network error'));
+
+    render(
+      <MemoryRouter>
+        <QueryClientProvider client={queryClient}>
+          <SettingsPage />
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /log out/i }));
+
+    await waitFor(() => {
+      expect(mocks.logout).toHaveBeenCalledTimes(1);
+      expect(mocks.toast).toHaveBeenCalledWith({
+        variant: 'error',
+        title: 'Signed out locally',
+        description: 'Could not reach the server to revoke your session.',
+      });
+      expect(mocks.navigate).toHaveBeenCalledWith('/login');
+    });
+  });
+});
