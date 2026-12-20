@@ -220,4 +220,39 @@ describe('YouTubeLearningSection', () => {
       'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&enablejsapi=1',
     );
   });
+
+  it('shows the saved videos playlist beside the player with Previous/Next controls', () => {
+    const { container } = renderSection({
+      resources: [
+        {
+          id: 'res-1',
+          title: 'Part 1: Basics',
+          url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+          type: 'YOUTUBE',
+        },
+        {
+          id: 'res-2',
+          title: 'Part 2: Advanced',
+          url: 'https://youtu.be/9bZkp7q19f0',
+          type: 'YOUTUBE',
+        },
+      ],
+    });
+
+    fireEvent.click(screen.getByText('Part 1: Basics'));
+    expect(screen.getByLabelText('Roadmap video playlist')).toBeTruthy();
+    expect(screen.getByText('1 / 2 videos')).toBeTruthy();
+
+    // Load player, then step Next -> auto-loads next item while keeping iframe mounted
+    fireEvent.click(screen.getByRole('button', { name: /Load Player/i }));
+    expect(container.querySelector('iframe')?.getAttribute('src')).toContain('dQw4w9WgXcQ');
+
+    fireEvent.click(screen.getByRole('button', { name: /Next video/i }));
+    expect(screen.getByText('2 / 2 videos')).toBeTruthy();
+    expect(container.querySelector('iframe')?.getAttribute('src')).toContain('9bZkp7q19f0');
+
+    fireEvent.click(screen.getByRole('button', { name: /Previous video/i }));
+    expect(screen.getByText('1 / 2 videos')).toBeTruthy();
+    expect(container.querySelector('iframe')?.getAttribute('src')).toContain('dQw4w9WgXcQ');
+  });
 });

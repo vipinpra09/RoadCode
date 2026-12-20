@@ -10,6 +10,8 @@ import {
   Play,
   Search,
   ShieldCheck,
+  SkipBack,
+  SkipForward,
   X,
   Youtube,
 } from 'lucide-react';
@@ -440,21 +442,40 @@ export function YouTubeLearningSection({
     });
   };
 
-  const handleSelectSaved = (item: {
-    title: string;
-    parsed: ParsedYouTubeResource;
-  }) => {
+  const activeSavedIndex = useMemo(() => {
+    if (!activePreview) return -1;
+    return savedVideos.findIndex(
+      (item) => item.parsed.canonicalWatchUrl === activePreview.parsed.canonicalWatchUrl,
+    );
+  }, [activePreview, savedVideos]);
+
+  const handleSelectSaved = (
+    item: {
+      title: string;
+      parsed: ParsedYouTubeResource;
+    },
+    autoLoad = false,
+  ) => {
     if (unsyncedSecondsRef.current >= 30) {
       void flushStudyTime(30, false);
     }
     setUrlError(null);
-    setIsPlayerLoaded(false);
+    setIsPlayerLoaded(autoLoad);
     setIsPlaying(false);
     setActivePreview({
       title: item.title,
       parsed: item.parsed,
       isSaved: true,
     });
+  };
+
+  const handleStepSaved = (delta: -1 | 1) => {
+    if (savedVideos.length === 0) return;
+    const nextIndex =
+      activeSavedIndex === -1
+        ? 0
+        : (activeSavedIndex + delta + savedVideos.length) % savedVideos.length;
+    handleSelectSaved(savedVideos[nextIndex], isPlayerLoaded);
   };
 
   const handleUnloadPlayer = () => {
@@ -653,66 +674,68 @@ export function YouTubeLearningSection({
           </form>
         </div>
 
-        {/* Saved YouTube Resources from Roadmap */}
-        {savedVideos.length > 0 && (
+        {/* Saved YouTube Resources from Roadmap (shown as grid until player opens) */}
+        {savedVideos.length > 0 && !activePreview && (
           <div className="space-y-2.5">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Attached Roadmap Videos ({savedVideos.length})
             </p>
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {savedVideos.map((item) => {
-                const isSelected =
-                  activePreview?.parsed.canonicalWatchUrl === item.parsed.canonicalWatchUrl;
-                return (
-                  <div
-                    key={item.id}
-                    className={cn(
-                      'flex items-center justify-between gap-2 rounded-xl border p-3 transition-colors',
-                      isSelected
-                        ? 'border-red-400 bg-red-50/60 dark:border-red-500/50 dark:bg-red-500/10'
-                        : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-[#11192C]/80 dark:hover:border-slate-700',
-                    )}
+              {savedVideos.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3 transition-colors hover:border-slate-300 dark:border-slate-800 dark:bg-[#11192C]/80 dark:hover:border-slate-700"
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleSelectSaved(item)}
+                    className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
                   >
-                    <button
-                      type="button"
-                      onClick={() => handleSelectSaved(item)}
-                      className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
-                    >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400">
-                        {item.parsed.kind === 'playlist' ? (
-                          <ListVideo className="h-4 w-4" aria-hidden="true" />
-                        ) : (
-                          <Play className="h-4 w-4" aria-hidden="true" />
-                        )}
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400">
+                      {item.parsed.kind === 'playlist' ? (
+                        <ListVideo className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Play className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-navy-900 dark:text-slate-100">
+                        {item.title}
                       </span>
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-navy-900 dark:text-slate-100">
-                          {item.title}
-                        </span>
-                        <span className="block text-[11px] capitalize text-slate-500 dark:text-slate-400">
-                          {item.parsed.kind}
-                        </span>
+                      <span className="block text-[11px] capitalize text-slate-500 dark:text-slate-400">
+                        {item.parsed.kind}
                       </span>
-                    </button>
-                    <a
-                      href={item.parsed.canonicalWatchUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Watch ${item.title} on YouTube`}
-                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-navy-900 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
-                  </div>
-                );
-              })}
+                    </span>
+                  </button>
+                  <a
+                    href={item.parsed.canonicalWatchUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Watch ${item.title} on YouTube`}
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-navy-900 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                </div>
+              ))}
             </div>
           </div>
         )}
 
-        {/* Lazy-Loaded Official YouTube Embed Area */}
+        {/* Lazy-Loaded Official YouTube Embed Area (+ Side Playlist when roadmap has saved videos) */}
         {activePreview && (
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-950/95 shadow-soft dark:border-slate-700/80">
+          <div
+            className={cn(
+              'grid gap-4 items-stretch',
+              savedVideos.length > 0 ? 'grid-cols-1 lg:grid-cols-12' : 'grid-cols-1',
+            )}
+          >
+          <div
+            className={cn(
+              'flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-950/95 shadow-soft dark:border-slate-700/80',
+              savedVideos.length > 0 && 'lg:col-span-8',
+            )}
+          >
             {/* Player Header Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900 px-4 py-2.5 text-slate-100">
               <div className="flex min-w-0 items-center gap-2">
@@ -912,6 +935,114 @@ export function YouTubeLearningSection({
                 </a>
               </div>
             </div>
+          </div>
+
+          {savedVideos.length > 0 && (
+            <aside
+              aria-label="Roadmap video playlist"
+              className="flex max-h-[540px] flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/95 text-slate-100 shadow-soft lg:col-span-4 lg:max-h-none"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-slate-800 bg-slate-900 px-3.5 py-2.5">
+                <div className="flex min-w-0 items-center gap-2">
+                  <ListVideo className="h-4 w-4 shrink-0 text-red-400" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold uppercase tracking-wider text-slate-100">
+                      Playlist
+                    </p>
+                    <p className="text-[11px] text-slate-400">
+                      {activeSavedIndex >= 0
+                        ? `${activeSavedIndex + 1} / ${savedVideos.length} videos`
+                        : `${savedVideos.length} saved`}
+                    </p>
+                  </div>
+                </div>
+
+                {savedVideos.length > 1 && (
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleStepSaved(-1)}
+                      aria-label="Previous video"
+                      title="Previous video"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 text-slate-200 transition-colors hover:bg-slate-700 hover:text-white"
+                    >
+                      <SkipBack className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleStepSaved(1)}
+                      aria-label="Next video"
+                      title="Next video"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 text-slate-200 transition-colors hover:bg-slate-700 hover:text-white"
+                    >
+                      <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="min-h-0 flex-1 divide-y divide-slate-800/80 overflow-y-auto p-2 lg:max-h-[420px]">
+                {savedVideos.map((item, idx) => {
+                  const isSelected = idx === activeSavedIndex;
+                  return (
+                    <div
+                      key={item.id}
+                      className={cn(
+                        'flex items-center gap-2 rounded-xl p-2 transition-colors',
+                        isSelected
+                          ? 'bg-red-500/15 ring-1 ring-red-500/40'
+                          : 'hover:bg-slate-800/80',
+                      )}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleSelectSaved(item, isPlayerLoaded)}
+                        aria-current={isSelected ? 'true' : undefined}
+                        className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                      >
+                        <span
+                          className={cn(
+                            'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold',
+                            isSelected
+                              ? 'bg-red-600 text-white'
+                              : 'bg-slate-800 text-slate-300',
+                          )}
+                        >
+                          {isSelected ? (
+                            <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                          ) : (
+                            idx + 1
+                          )}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span
+                            className={cn(
+                              'block truncate text-xs font-semibold',
+                              isSelected ? 'text-white' : 'text-slate-200',
+                            )}
+                          >
+                            {item.title}
+                          </span>
+                          <span className="mt-0.5 block text-[10px] capitalize text-slate-400">
+                            {isSelected ? `Now selected · ${item.parsed.kind}` : item.parsed.kind}
+                          </span>
+                        </span>
+                      </button>
+                      <a
+                        href={item.parsed.canonicalWatchUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Watch ${item.title} on YouTube`}
+                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-700 hover:text-white"
+                      >
+                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      </a>
+                    </div>
+                  );
+                })}
+              </div>
+            </aside>
+          )}
           </div>
         )}
       </CardContent>
