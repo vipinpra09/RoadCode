@@ -1,4 +1,12 @@
-import { BarChart3, CalendarClock, CheckCircle2, Layers, Sparkles } from 'lucide-react';
+import {
+  BarChart3,
+  CalendarClock,
+  CheckCircle2,
+  FileSpreadsheet,
+  Layers,
+  Sparkles,
+  Youtube,
+} from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 export function CoreFeaturesSection() {
@@ -194,6 +202,100 @@ export function CoreFeaturesSection() {
                   />
                 ))}
               </div>
+            </div>
+          </article>
+
+          {/* Feature 5: Learn with YouTube & Auto Study Time */}
+          <article className="group flex flex-col justify-between rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-7 shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:shadow-elevated sm:p-8">
+            <div>
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-500/10 text-red-600 dark:text-red-400">
+                <Youtube className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <h3 className="mt-5 font-display text-xl font-bold text-[var(--rc-text)] sm:text-2xl">
+                Learn with YouTube &amp; Auto Study Time
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
+                Every roadmap includes a built-in, privacy-enhanced YouTube player. Search
+                official tutorials, paste any video or playlist link, and watch on demand via{' '}
+                <span className="font-mono text-xs">youtube-nocookie.com</span>.
+              </p>
+              <ul className="mt-5 space-y-2.5 text-sm text-[var(--rc-text-secondary)]">
+                {[
+                  'Lazy-loaded player — nothing fetched until you press play',
+                  'Automatically counts active playback time into Study Time',
+                  'Credit watch time directly to any topic in your roadmap',
+                  'Zero YouTube API keys, scraping, or tracking overhead',
+                ].map((line) => (
+                  <li key={line} className="flex items-start gap-2.5">
+                    <CheckCircle2
+                      className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400"
+                      aria-hidden="true"
+                    />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3.5 text-xs">
+              <div>
+                <div className="font-semibold text-[var(--rc-text)]">
+                  Built-in Player · youtube-nocookie.com
+                </div>
+                <div className="mt-0.5 text-[11px] text-[var(--rc-text-muted)]">
+                  Auto-syncs watch time every 60s while playing
+                </div>
+              </div>
+              <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                Counting 12:40
+              </div>
+            </div>
+          </article>
+
+          {/* Feature 6: Inline Attachments & Instant Updates */}
+          <article className="group flex flex-col justify-between rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-7 shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:shadow-elevated sm:p-8">
+            <div>
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <h3 className="mt-5 font-display text-xl font-bold text-[var(--rc-text)] sm:text-2xl">
+                Inline Roadmap Attachments &amp; Fast Updates
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
+                View attached PDFs and Excel (.xlsx) study sheets right beside your roadmap
+                without leaving the page—and check off tasks instantaneously with optimistic UI
+                updates.
+              </p>
+              <ul className="mt-5 space-y-2.5 text-sm text-[var(--rc-text-secondary)]">
+                {[
+                  'Side-by-side inline preview for PDF & Excel (.xlsx) files',
+                  'Clickable YouTube links inside sheets & nodes open in-app',
+                  'Instant optimistic task, subtopic & agenda toggles',
+                  'Privacy-first signup (optional Course & Department fields)',
+                ].map((line) => (
+                  <li key={line} className="flex items-start gap-2.5">
+                    <CheckCircle2
+                      className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
+                      aria-hidden="true"
+                    />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3.5 text-xs">
+              <div>
+                <div className="font-semibold text-[var(--rc-text)]">
+                  Striver-A2Z-Sheet.xlsx · Inline View
+                </div>
+                <div className="mt-0.5 text-[11px] text-[var(--rc-text-muted)]">
+                  YouTube links launch directly in your roadmap player
+                </div>
+              </div>
+              <span className="rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-[var(--rc-text-muted)]">
+                View Only
+              </span>
             </div>
           </article>
         </div>

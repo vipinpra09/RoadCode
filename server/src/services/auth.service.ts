@@ -25,6 +25,8 @@ function getDummyArgon2Hash(): Promise<string> {
 function toAuthUser(user: {
   id: string;
   name?: string | null;
+  course?: string | null;
+  department?: string | null;
   username: string;
   role?: 'USER' | 'ADMIN' | null;
   status?: 'ACTIVE' | 'SUSPENDED' | null;
@@ -34,6 +36,8 @@ function toAuthUser(user: {
   return {
     id: user.id,
     name: user.name ?? '',
+    course: user.course ?? '',
+    department: user.department ?? '',
     username: user.username,
     role: user.role ?? 'USER',
     status: user.status ?? 'ACTIVE',
@@ -50,6 +54,8 @@ function buildSessionExpiry(): Date {
 
 export async function registerUser(input: {
   name?: string;
+  course?: string;
+  department?: string;
   username: string;
   password: string;
   userAgent?: string;
@@ -60,6 +66,8 @@ export async function registerUser(input: {
   parentalConsentToken?: string;
 }) {
   const name = (input.name ?? '').trim();
+  const course = (input.course ?? '').trim();
+  const department = (input.department ?? '').trim();
   const username = input.username.trim();
   const usernameLower = username.toLowerCase();
 
@@ -105,6 +113,8 @@ export async function registerUser(input: {
     const user = await tx.user.create({
       data: {
         name,
+        course,
+        department,
         username,
         usernameLower,
         passwordHash,
@@ -115,6 +125,8 @@ export async function registerUser(input: {
       select: {
         id: true,
         name: true,
+        course: true,
+        department: true,
         username: true,
         role: true,
         status: true,
@@ -197,6 +209,8 @@ export async function loginUser(input: {
     select: {
       id: true,
       name: true,
+      course: true,
+      department: true,
       username: true,
       passwordHash: true,
       role: true,

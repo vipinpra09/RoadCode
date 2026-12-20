@@ -25,6 +25,18 @@ export const passwordSchema = z
 export const registerSchema = z
   .object({
     name: z.string().trim().max(80, 'Name must be at most 80 characters').optional().default(''),
+    course: z
+      .string()
+      .trim()
+      .max(120, 'Course must be at most 120 characters')
+      .optional()
+      .default(''),
+    department: z
+      .string()
+      .trim()
+      .max(120, 'Department must be at most 120 characters')
+      .optional()
+      .default(''),
     username: usernameSchema,
     password: passwordSchema,
     confirmPassword: z.string(),
@@ -83,6 +95,8 @@ export type AccountStatus = 'ACTIVE' | 'SUSPENDED';
 export interface AuthUser {
   id: string;
   name: string;
+  course?: string;
+  department?: string;
   username: string;
   role: UserRole;
   status: AccountStatus;

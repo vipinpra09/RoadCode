@@ -89,17 +89,7 @@ export function UpcomingPlansSection({
                     </Badge>
                   </div>
 
-                  {/* Prominent Price */}
-                  <div className="mt-6 flex items-baseline gap-1.5 border-b border-[var(--rc-border)] pb-6">
-                    <span className="font-display text-4xl font-extrabold tracking-tight text-[var(--rc-text)] tabular-nums">
-                      ₹{plan.priceInr}
-                    </span>
-                    <span className="text-sm font-medium text-[var(--rc-text-muted)]">
-                      /{plan.billingCycle}
-                    </span>
-                  </div>
-
-                  <p className="mt-5 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
+                  <p className="mt-5 border-t border-[var(--rc-border)] pt-5 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
                     {plan.summary}
                   </p>
 

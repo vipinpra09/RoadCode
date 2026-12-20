@@ -90,6 +90,8 @@ export async function updateUsername(userId: string, input: UpdateUsernameInput)
     select: {
       id: true,
       name: true,
+      course: true,
+      department: true,
       username: true,
       createdAt: true,
       updatedAt: true,
@@ -102,10 +104,14 @@ export async function updateUserProfile(userId: string, input: UpdateProfileInpu
     where: { id: userId },
     data: {
       name: input.name.trim(),
+      ...(input.course !== undefined ? { course: input.course.trim() } : {}),
+      ...(input.department !== undefined ? { department: input.department.trim() } : {}),
     },
     select: {
       id: true,
       name: true,
+      course: true,
+      department: true,
       username: true,
       createdAt: true,
       updatedAt: true,

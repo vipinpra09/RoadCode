@@ -10,6 +10,8 @@ export interface AuthenticatedRequest extends Request {
   user?: {
     id: string;
     name: string;
+    course: string;
+    department: string;
     username: string;
     role: 'USER' | 'ADMIN';
     status: 'ACTIVE' | 'SUSPENDED';
@@ -62,6 +64,8 @@ export async function requireAuth(
           select: {
             id: true,
             name: true,
+            course: true,
+            department: true,
             username: true,
             role: true,
             status: true,
@@ -85,6 +89,8 @@ export async function requireAuth(
 
     req.user = {
       ...session.user,
+      course: session.user.course ?? '',
+      department: session.user.department ?? '',
       role: (session.user.role ?? 'USER') as 'USER' | 'ADMIN',
       status: (session.user.status ?? 'ACTIVE') as 'ACTIVE' | 'SUSPENDED',
     };

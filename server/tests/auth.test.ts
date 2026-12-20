@@ -282,5 +282,40 @@ describe('Authentication & Session Security', () => {
       .send({ name: 'Ananya S.' });
     expect(updateRes.status).toBe(200);
     expect(updateRes.body.data.user.name).toBe('Ananya S.');
+    expect(updateRes.body.data.user.course).toBe('');
+    expect(updateRes.body.data.user.department).toBe('');
+  });
+
+  it('stores optional course and department on registration and returns them on /auth/me', async () => {
+    const regRes = await request(app).post('/api/v1/auth/register').send({
+      name: 'Rohan Verma',
+      course: 'B.Tech',
+      department: 'Computer Science',
+      username: 'RohanCS',
+      password: 'StrongPass123!',
+      confirmPassword: 'StrongPass123!',
+      consentAccepted: true,
+      isAdultConfirmed: true,
+    });
+    expect(regRes.status).toBe(201);
+    expect(regRes.body.data.user.course).toBe('B.Tech');
+    expect(regRes.body.data.user.department).toBe('Computer Science');
+
+    const cookies = regRes.headers['set-cookie'] as unknown as string[];
+    const csrfToken = regRes.body.data.csrfToken;
+
+    const meRes = await request(app).get('/api/v1/auth/me').set('Cookie', cookies);
+    expect(meRes.status).toBe(200);
+    expect(meRes.body.data.user.course).toBe('B.Tech');
+    expect(meRes.body.data.user.department).toBe('Computer Science');
+
+    const updateRes = await request(app)
+      .put('/api/v1/users/profile')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ name: 'Rohan Verma', course: 'M.Tech', department: 'AI & ML' });
+    expect(updateRes.status).toBe(200);
+    expect(updateRes.body.data.user.course).toBe('M.Tech');
+    expect(updateRes.body.data.user.department).toBe('AI & ML');
   });
 });

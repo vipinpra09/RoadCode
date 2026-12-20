@@ -211,6 +211,8 @@ export async function exportUserData(userId: string) {
     select: {
       id: true,
       name: true,
+      course: true,
+      department: true,
       username: true,
       createdAt: true,
       updatedAt: true,

@@ -5,6 +5,7 @@ import {
   CalendarClock,
   CheckCircle2,
   Compass,
+  FileSpreadsheet,
   GitFork,
   Layers,
   Moon,
@@ -14,6 +15,7 @@ import {
   Sun,
   Upload,
   Workflow,
+  Youtube,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -30,7 +32,9 @@ const DOC_SECTIONS = [
   { id: 'study-planner', label: '4. Study Planner & Timers' },
   { id: 'zuno-ai', label: '5. Using Zuno AI' },
   { id: 'analytics', label: '6. Progress & Analytics' },
-  { id: 'privacy-recovery', label: '7. Recovery & DPDP Privacy' },
+  { id: 'youtube-learning', label: '7. Learn with YouTube' },
+  { id: 'attachments', label: '8. Inline Roadmap Attachments' },
+  { id: 'privacy-recovery', label: '9. Recovery & DPDP Privacy' },
 ] as const;
 
 export function DocsPage() {
@@ -44,14 +48,20 @@ export function DocsPage() {
     const check = (text: string) =>
       !normalizedQuery || text.toLowerCase().includes(normalizedQuery);
     return {
-      quickStart: check('quick start account register login username password recovery code'),
+      quickStart: check(
+        'quick start account register login username password course department recovery code',
+      ),
       createRoadmap: check(
         'create roadmap manual blank visual builder import ai generator clone explore',
       ),
       manageTopics: check('phases sections topics subtopics drag drop notes resources status'),
-      studyPlanner: check('study planner daily sessions live timer reschedule notes'),
+      studyPlanner: check('study planner daily sessions live timer reschedule notes youtube'),
       zunoAi: check('zuno ai gemini generator improver progress analyst knowledge tester quiz'),
       analytics: check('progress analytics dynamic completion heatmap streak hours'),
+      youtube: check(
+        'youtube video playlist embed nocookie search study time playback auto track',
+      ),
+      attachments: check('attachments pdf xlsx excel inline preview sheet viewer links'),
       privacyRecovery: check('privacy dpdp recovery code reset password settings'),
     };
   }, [normalizedQuery]);
@@ -164,7 +174,8 @@ export function DocsPage() {
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
                 RoadCode uses privacy-first authentication—only a username and password are
-                required. No email address, phone number, or OTP is collected.
+                required (no email address, phone number, or OTP is collected). You can also
+                optionally share your Course and Department during registration.
               </p>
               <ol className="mt-4 space-y-2.5 text-sm text-[var(--rc-text-secondary)]">
                 <li className="flex items-start gap-2.5">
@@ -330,7 +341,8 @@ export function DocsPage() {
                 Open <span className="font-semibold text-[var(--rc-text)]">Study Planner</span>{' '}
                 to turn roadmap topics into daily scheduled blocks. Start a live study timer from
                 any planned item or topic, write session notes as you learn, and reschedule missed
-                sessions cleanly.
+                sessions cleanly. Watching videos in the built-in YouTube player also logs your
+                active playback time automatically.
               </p>
             </section>
           )}
@@ -410,7 +422,74 @@ export function DocsPage() {
             </section>
           )}
 
-          {/* 7. Recovery & Privacy */}
+          {/* 7. Learn with YouTube */}
+          {matches.youtube && (
+            <section
+              id="youtube-learning"
+              className="scroll-mt-24 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 shadow-2xs sm:p-8"
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-500/10 text-red-600 dark:text-red-400">
+                  <Youtube className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <h2 className="font-display text-xl font-bold text-[var(--rc-text)] sm:text-2xl">
+                  7. Learn with YouTube &amp; Auto Study Time
+                </h2>
+              </div>
+              <p className="mt-3 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
+                Every roadmap includes a built-in{' '}
+                <strong className="text-[var(--rc-text)]">Learn with YouTube</strong> section at
+                the bottom (also accessible via the <strong className="text-[var(--rc-text)]">Videos</strong>{' '}
+                button). It works without any Google API keys or external tracking.
+              </p>
+              <ul className="mt-4 space-y-2.5 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
+                <li>
+                  • <strong className="text-[var(--rc-text)]">Search Tutorials:</strong> Type any
+                  topic (or click a topic chip) to open an official YouTube search in a new tab.
+                </li>
+                <li>
+                  • <strong className="text-[var(--rc-text)]">Lazy Privacy-Enhanced Player:</strong>{' '}
+                  Paste any YouTube video or playlist link (<span className="font-mono text-xs">watch?v=</span>,{' '}
+                  <span className="font-mono text-xs">youtu.be</span>, Shorts, Live, or playlists).
+                  The <span className="font-mono text-xs">youtube-nocookie.com</span> iframe loads
+                  only when you click <strong className="text-[var(--rc-text)]">Load Player</strong>,
+                  with a <strong className="text-[var(--rc-text)]">Watch on YouTube</strong> fallback.
+                </li>
+                <li>
+                  • <strong className="text-[var(--rc-text)]">Automatic Study Time Tracking:</strong>{' '}
+                  Active playback time is counted while the video plays, pauses when you pause,
+                  and auto-syncs every 60 seconds (or on exit for ≥ 30 seconds) directly to your
+                  Study Time—and optionally toward a specific roadmap topic.
+                </li>
+              </ul>
+            </section>
+          )}
+
+          {/* 8. Inline Roadmap Attachments */}
+          {matches.attachments && (
+            <section
+              id="attachments"
+              className="scroll-mt-24 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 shadow-2xs sm:p-8"
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                  <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <h2 className="font-display text-xl font-bold text-[var(--rc-text)] sm:text-2xl">
+                  8. Inline Roadmap Attachments
+                </h2>
+              </div>
+              <p className="mt-3 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
+                Roadmap owners can attach PDF and Excel (<span className="font-mono text-xs">.xlsx</span>)
+                study files for seamless side-by-side preview right inside the roadmap view.
+                Attachments are view-only directly in the app (no download buttons cluttering the
+                viewer). Clicking any YouTube link inside an attached sheet, topic node, or
+                resource opens and plays it straight inside the built-in YouTube player.
+              </p>
+            </section>
+          )}
+
+          {/* 9. Recovery & Privacy */}
           {matches.privacyRecovery && (
             <section
               id="privacy-recovery"
@@ -421,7 +500,7 @@ export function DocsPage() {
                   <ShieldCheck className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <h2 className="font-display text-xl font-bold text-[var(--rc-text)] sm:text-2xl">
-                  7. Account Recovery &amp; DPDP Privacy
+                  9. Account Recovery &amp; DPDP Privacy
                 </h2>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-[var(--rc-text-secondary)]">

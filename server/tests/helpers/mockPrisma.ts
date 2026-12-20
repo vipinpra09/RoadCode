@@ -390,6 +390,8 @@ export function createMockPrisma() {
         };
         if (model === 'user') {
           defaults.name = data.name ?? '';
+          defaults.course = data.course ?? '';
+          defaults.department = data.department ?? '';
           defaults.role = data.role ?? 'USER';
           defaults.status = data.status ?? 'ACTIVE';
           defaults.lastActiveAt = data.lastActiveAt ?? null;

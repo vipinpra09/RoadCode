@@ -40,6 +40,8 @@ export function RegisterPage() {
     resolver: zodResolver(registerSchema),
     defaultValues: {
       name: '',
+      course: '',
+      department: '',
       username: '',
       password: '',
       confirmPassword: '',
@@ -219,6 +221,40 @@ export function RegisterPage() {
                   )}
                 </div>
 
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <Label htmlFor="reg-course">
+                      Course <span className="font-normal text-slate-400">(optional)</span>
+                    </Label>
+                    <Input
+                      id="reg-course"
+                      placeholder="e.g. B.Tech"
+                      {...register('course')}
+                    />
+                    {errors.course && (
+                      <p className="mt-1 text-xs font-medium text-red-600">
+                        {errors.course.message}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <Label htmlFor="reg-department">
+                      Department <span className="font-normal text-slate-400">(optional)</span>
+                    </Label>
+                    <Input
+                      id="reg-department"
+                      placeholder="e.g. Computer Science"
+                      {...register('department')}
+                    />
+                    {errors.department && (
+                      <p className="mt-1 text-xs font-medium text-red-600">
+                        {errors.department.message}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
                 <div>
                   <Label htmlFor="reg-username">Username</Label>
                   <Input
@@ -288,9 +324,9 @@ export function RegisterPage() {
                     Privacy Notice (DPDP Act 2023 — Section 5)
                   </p>
                   <p className="leading-relaxed">
-                    We collect only your <strong>username</strong>, hashed password, and learning
-                    progress to operate your workspace. You can export or erase all data anytime in
-                    Settings.{' '}
+                    We collect only your <strong>username</strong>, hashed password, learning
+                    progress, and any optional Course/Department you choose to share. You can export
+                    or erase all data anytime in Settings.{' '}
                     <Link
                       to="/privacy"
                       target="_blank"

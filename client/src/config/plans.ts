@@ -1,8 +1,6 @@
 interface UpcomingPlanConfig {
   id: 'lite' | 'pro';
   name: string;
-  priceInr: number;
-  billingCycle: string;
   audience: string;
   summary: string;
   statusLabel: string;
@@ -18,8 +16,6 @@ export const UPCOMING_PLANS: UpcomingPlanConfig[] = [
   {
     id: 'lite',
     name: 'Lite',
-    priceInr: 99,
-    billingCycle: 'month',
     audience: 'Built for regular students',
     summary:
       'Extra AI study support, deeper analytics, and room for more active learning tracks.',
@@ -37,8 +33,6 @@ export const UPCOMING_PLANS: UpcomingPlanConfig[] = [
   {
     id: 'pro',
     name: 'Pro',
-    priceInr: 249,
-    billingCycle: 'month',
     audience: 'Built for intensive learners',
     summary:
       'Full AI mentorship, personalized paths, exports, and priority access for deep mastery.',

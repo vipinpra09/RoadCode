@@ -19,6 +19,12 @@ export const updateUsernameSchema = z.object({
 
 export const updateProfileSchema = z.object({
   name: nameSchema,
+  course: z.string().trim().max(120, 'Course must be at most 120 characters').optional(),
+  department: z
+    .string()
+    .trim()
+    .max(120, 'Department must be at most 120 characters')
+    .optional(),
 });
 
 export type UpdatePreferencesInput = z.infer<typeof updatePreferencesSchema>;
