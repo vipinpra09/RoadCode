@@ -16,6 +16,7 @@ import {
   PauseCircle,
   Play,
   Sparkles,
+  Youtube,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -29,6 +30,7 @@ import {
   formatMinutes,
   getSafeUrl,
 } from '../../lib/utils';
+import { buildYouTubeSearchUrl } from '../../lib/youtube';
 import type { RoadmapFull, TopicDetail } from '../../pages/RoadmapDetailPage';
 import { Badge, statusBadgeVariant } from '../ui/badge';
 import { Button } from '../ui/button';
@@ -428,6 +430,7 @@ export function RoadmapVisualizer({
   onSaveNotes,
   onStudyTopic,
   onQuizTopic,
+  onVideosClick,
   savingNotes = false,
 }: {
   roadmap: RoadmapFull;
@@ -436,6 +439,7 @@ export function RoadmapVisualizer({
   onSaveNotes: (topicId: string, notes: string) => void;
   onStudyTopic: (topicId: string) => void;
   onQuizTopic: (topicId: string) => void;
+  onVideosClick?: () => void;
   savingNotes?: boolean;
 }) {
   const [viewMode, setViewMode] = useState<RoadmapViewMode>('graph');
@@ -509,6 +513,23 @@ export function RoadmapVisualizer({
       new CustomEvent('roadcode:sidebar-collapsed', { detail: { collapsed: true } }),
     );
   }, []);
+
+  const handleVideosClick = useCallback(() => {
+    if (onVideosClick) {
+      onVideosClick();
+      return;
+    }
+    const target = document.getElementById('roadmap-videos-section');
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    window.open(
+      buildYouTubeSearchUrl(`${roadmap.title} tutorial`),
+      '_blank',
+      'noopener,noreferrer',
+    );
+  }, [onVideosClick, roadmap.title]);
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -1699,6 +1720,15 @@ export function RoadmapVisualizer({
                 {attachmentCount}
               </span>
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleVideosClick}
+            className="inline-flex items-center gap-2 rounded-xl border border-red-600 bg-red-600 px-3.5 py-2 text-xs font-semibold text-white shadow-2xs transition-all hover:border-red-700 hover:bg-red-700 active:scale-[0.98] dark:border-red-500 dark:bg-red-600 dark:hover:border-red-400 dark:hover:bg-red-500"
+          >
+            <Youtube className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Videos</span>
           </button>
         </div>
 
