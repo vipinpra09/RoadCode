@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import {
+  extractYtInitialDataJson,
+  isValidYouTubePlaylistId,
+  parsePlaylistAtomFeed,
+  parsePlaylistFromInitialData,
+} from '../src/services/youtube.service.js';
+
+describe('youtube.service playlist parsers', () => {
+  it('validates YouTube playlist IDs strictly', () => {
+    expect(isValidYouTubePlaylistId('PLillGF-RfqbY3c2r0htQyVbDJJoBFE6Rb')).toBe(true);
+    expect(isValidYouTubePlaylistId('short')).toBe(false);
+    expect(isValidYouTubePlaylistId('../evil?x=1')).toBe(false);
+  });
+
+  it('extracts ytInitialData JSON safely including braces inside strings', () => {
+    const html = `
+      <html><head><script>
+      var ytInitialData = {"metadata":{"playlistMetadataRenderer":{"title":"DSA {2026}"}},"contents":{}};
+      </script></head></html>
+    `;
+    const parsed = extractYtInitialDataJson(html) as {
+      metadata: { playlistMetadataRenderer: { title: string } };
+    };
+    expect(parsed.metadata.playlistMetadataRenderer.title).toBe('DSA {2026}');
+  });
+
+  it('parses unique videos, durations, and continuation truncation from ytInitialData', () => {
+    const data = {
+      header: {
+        playlistHeaderRenderer: {
+          title: { simpleText: 'Full TypeScript' },
+          ownerText: { runs: [{ text: 'Code Channel' }] },
+        },
+      },
+      contents: [
+        {
+          playlistVideoRenderer: {
+            videoId: 'dQw4w9WgXcQ',
+            title: { runs: [{ text: 'Lesson 1: Intro' }] },
+            lengthText: { simpleText: '12:34' },
+            shortBylineText: { runs: [{ text: 'Code Channel' }] },
+            thumbnail: { thumbnails: [{ url: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg' }] },
+          },
+        },
+        {
+          playlistVideoRenderer: {
+            videoId: 'dQw4w9WgXcQ',
+            title: { runs: [{ text: 'Duplicate Lesson 1' }] },
+          },
+        },
+        {
+          playlistVideoRenderer: {
+            videoId: '9bZkp7q19f0',
+            title: { simpleText: 'Lesson 2: Types' },
+            lengthText: { simpleText: '18:05' },
+          },
+        },
+        { continuationItemRenderer: {} },
+      ],
+    };
+
+    const result = parsePlaylistFromInitialData('PLillGF-RfqbY3c2r0htQyVbDJJoBFE6Rb', data);
+    expect(result.title).toBe('Full TypeScript');
+    expect(result.author).toBe('Code Channel');
+    expect(result.source).toBe('page');
+    expect(result.truncated).toBe(true);
+    expect(result.items).toHaveLength(2);
+    expect(result.items[0]).toMatchObject({
+      videoId: 'dQw4w9WgXcQ',
+      title: 'Lesson 1: Intro',
+      durationText: '12:34',
+      position: 0,
+    });
+    expect(result.items[1]).toMatchObject({
+      videoId: '9bZkp7q19f0',
+      title: 'Lesson 2: Types',
+      durationText: '18:05',
+      position: 1,
+    });
+  });
+
+  it('parses Atom RSS fallback feed and decodes XML entities', () => {
+    const xml = `
+      <feed>
+        <title>Systems &amp; Networking</title>
+        <author><name>Prof &apos;A&apos;</name></author>
+        <entry>
+          <yt:videoId>dQw4w9WgXcQ</yt:videoId>
+          <title>TCP/IP &amp; Sockets</title>
+          <author><name>Prof A</name></author>
+        </entry>
+        <entry>
+          <yt:videoId>bad-id</yt:videoId>
+          <title>Ignored</title>
+        </entry>
+      </feed>
+    `;
+
+    const result = parsePlaylistAtomFeed('PLillGF-RfqbY3c2r0htQyVbDJJoBFE6Rb', xml);
+    expect(result.source).toBe('feed');
+    expect(result.title).toBe('Systems & Networking');
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0].title).toBe('TCP/IP & Sockets');
+  });
+});

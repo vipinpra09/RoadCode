@@ -41,6 +41,7 @@ export const env = {
   aiDailyRequestLimit: Math.max(1, Number(process.env.AI_DAILY_REQUEST_LIMIT || 5)),
   tinyfishApiKey: process.env.TINYFISH_API_KEY || '',
   tinyfishUserLimit: Math.max(1, Number(process.env.TINYFISH_USER_LIMIT || 5)),
+  youtubeApiKey: process.env.YOUTUBE_API_KEY || '',
   maxRoadmapsPerUser: Math.max(1, Number(process.env.MAX_ROADMAPS_PER_USER || 5)),
   maxResourcesPerUser: Math.max(1, Number(process.env.MAX_RESOURCES_PER_USER || 5)),
 };

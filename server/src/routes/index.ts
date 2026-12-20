@@ -14,6 +14,7 @@ import { sectionRouter } from './section.routes.js';
 import { settingsRouter } from './settings.routes.js';
 import { studyPlansRouter, studySessionsRouter } from './study.routes.js';
 import { topicRouter } from './topic.routes.js';
+import { youtubeRouter } from './youtube.routes.js';
 
 export const apiV1Router = Router();
 
@@ -32,4 +33,5 @@ apiV1Router.use('/users', settingsRouter);
 apiV1Router.use('/integrations', integrationsRouter);
 apiV1Router.use('/leaderboard', leaderboardRouter);
 apiV1Router.use('/privacy', privacyRouter);
+apiV1Router.use('/youtube', youtubeRouter);
 apiV1Router.use('/admin', adminRouter);

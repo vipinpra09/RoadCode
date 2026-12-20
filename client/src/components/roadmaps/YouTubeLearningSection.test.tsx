@@ -255,4 +255,53 @@ describe('YouTubeLearningSection', () => {
     expect(screen.getByText('1 / 2 videos')).toBeTruthy();
     expect(container.querySelector('iframe')?.getAttribute('src')).toContain('dQw4w9WgXcQ');
   });
+
+  it('loads and displays all videos inside a selected attached playlist', async () => {
+    const apiSpy = vi.spyOn(apiModule, 'apiRequest').mockResolvedValue({
+      playlistId: 'PLillGF-RfqbY3c2r0htQyVbDJJoBFE6Rb',
+      title: 'Full TypeScript Playlist',
+      source: 'page',
+      truncated: false,
+      items: [
+        {
+          videoId: 'dQw4w9WgXcQ',
+          title: 'Episode 1: Setup',
+          durationText: '10:00',
+          thumbnailUrl: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg',
+          position: 0,
+        },
+        {
+          videoId: '9bZkp7q19f0',
+          title: 'Episode 2: Generics',
+          durationText: '15:20',
+          thumbnailUrl: 'https://i.ytimg.com/vi/9bZkp7q19f0/mqdefault.jpg',
+          position: 1,
+        },
+      ],
+    });
+
+    const { container } = renderSection({
+      resources: [
+        {
+          id: 'res-pl',
+          title: 'Full TypeScript Course',
+          url: 'https://www.youtube.com/playlist?list=PLillGF-RfqbY3c2r0htQyVbDJJoBFE6Rb',
+          type: 'YOUTUBE',
+        },
+      ],
+    });
+
+    fireEvent.click(screen.getByText('Full TypeScript Course'));
+    expect(apiSpy).toHaveBeenCalledWith('/youtube/playlist/PLillGF-RfqbY3c2r0htQyVbDJJoBFE6Rb');
+
+    expect(await screen.findByText('Episode 1: Setup')).toBeTruthy();
+    expect(screen.getByText('Episode 2: Generics')).toBeTruthy();
+    expect(screen.getByText('2 videos')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('Episode 2: Generics'));
+    expect(screen.getByText('2 / 2 videos')).toBeTruthy();
+    const iframe = container.querySelector('iframe');
+    expect(iframe?.getAttribute('src')).toContain('9bZkp7q19f0');
+    expect(iframe?.getAttribute('src')).toContain('list=PLillGF-RfqbY3c2r0htQyVbDJJoBFE6Rb');
+  });
 });
