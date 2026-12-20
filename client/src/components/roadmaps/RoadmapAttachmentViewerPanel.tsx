@@ -8,10 +8,93 @@ import {
   Loader2,
   X,
 } from 'lucide-react';
+import type React from 'react';
 import { useEffect, useState } from 'react';
-import { cn } from '../../lib/utils';
+import { cn, getSafeUrl } from '../../lib/utils';
 import { Badge } from '../ui/badge';
-import { columnIndexToLetters, parseXlsxWorkbook, type ParsedXlsxSheet } from './xlsxPreview';
+import {
+  columnIndexToLetters,
+  parseXlsxWorkbook,
+  type ParsedXlsxCell,
+  type ParsedXlsxSheet,
+} from './xlsxPreview';
+
+const URL_IN_TEXT_RE = /https?:\/\/[^\s<>"']+/gi;
+
+function splitUrlTrailingPunctuation(rawUrl: string): { url: string; trailing: string } {
+  let url = rawUrl;
+  let trailing = '';
+  while (url.length > 0 && /[.,;:!?)]$/.test(url)) {
+    const ch = url[url.length - 1];
+    if (ch === ')') {
+      const openCount = (url.match(/\(/g) || []).length;
+      const closeCount = (url.match(/\)/g) || []).length;
+      if (closeCount <= openCount) break;
+    }
+    trailing = ch + trailing;
+    url = url.slice(0, -1);
+  }
+  return { url, trailing };
+}
+
+function renderCellContent(cell: ParsedXlsxCell) {
+  const safeHref = getSafeUrl(cell.href, false);
+  if (safeHref) {
+    return (
+      <a
+        href={safeHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={safeHref}
+        className="inline-flex max-w-full items-center gap-1 text-blue-600 underline decoration-blue-400/70 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+      >
+        <span className="truncate">{cell.value || safeHref}</span>
+        <ExternalLink className="h-3 w-3 shrink-0 opacity-75" />
+      </a>
+    );
+  }
+
+  const text = cell.value;
+  if (!text || (!text.includes('http://') && !text.includes('https://'))) {
+    return text;
+  }
+
+  const parts: React.ReactNode[] = [];
+  let lastIndex = 0;
+  URL_IN_TEXT_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = URL_IN_TEXT_RE.exec(text)) !== null) {
+    const start = match.index;
+    if (start > lastIndex) {
+      parts.push(text.slice(lastIndex, start));
+    }
+    const { url, trailing } = splitUrlTrailingPunctuation(match[0]);
+    const safeUrl = getSafeUrl(url, false);
+    if (safeUrl) {
+      parts.push(
+        <a
+          key={`${start}-${safeUrl}`}
+          href={safeUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={safeUrl}
+          className="inline-flex items-center gap-1 text-blue-600 underline decoration-blue-400/70 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+        >
+          <span>{url}</span>
+          <ExternalLink className="h-3 w-3 shrink-0 opacity-75" />
+        </a>,
+      );
+    } else {
+      parts.push(url);
+    }
+    if (trailing) parts.push(trailing);
+    lastIndex = start + match[0].length;
+  }
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex));
+  }
+  return parts;
+}
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -268,10 +351,10 @@ export function RoadmapAttachmentViewerPanel({
                         {row.map((cell, colIdx) => (
                           <td
                             key={colIdx}
-                            className="max-w-[240px] truncate border-b border-r border-slate-200 px-3 py-1.5 text-slate-700 dark:border-slate-800 dark:text-slate-200"
-                            title={cell}
+                            className="max-w-[260px] truncate border-b border-r border-slate-200 px-3 py-1.5 text-slate-700 dark:border-slate-800 dark:text-slate-200"
+                            title={cell.href || cell.value}
                           >
-                            {cell}
+                            {renderCellContent(cell)}
                           </td>
                         ))}
                       </tr>

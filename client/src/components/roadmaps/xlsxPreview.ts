@@ -1,6 +1,13 @@
+import { getSafeUrl } from '../../lib/utils';
+
+export interface ParsedXlsxCell {
+  value: string;
+  href?: string;
+}
+
 export interface ParsedXlsxSheet {
   name: string;
-  rows: string[][];
+  rows: ParsedXlsxCell[][];
   colCount: number;
   truncated: boolean;
 }
@@ -18,6 +25,8 @@ const LOCAL_HEADER_SIG = 0x04034b50;
 const MAX_ENTRY_BYTES = 5 * 1024 * 1024; // zip-bomb protection
 const MAX_PREVIEW_ROWS = 500;
 const MAX_PREVIEW_COLS = 50;
+const HYPERLINK_FORMULA_RE = /^\s*HYPERLINK\s*\(\s*"([^"]+)"(?:\s*[,;]\s*"([^"]*)")?\s*\)\s*$/i;
+const OOXML_REL_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
 const textDecoder = new TextDecoder('utf-8');
 
@@ -97,11 +106,15 @@ async function readZipEntryText(bytes: Uint8Array, entry: ZipEntry): Promise<str
   }
 
   if (typeof DecompressionStream === 'undefined') {
-    throw new Error('Your browser does not support inline XLSX decompression. Please download the file instead.');
+    throw new Error(
+      'Your browser does not support inline XLSX decompression. Please download the file instead.',
+    );
   }
 
   const copyBuffer = compressedSlice.slice().buffer;
-  const stream = new Blob([copyBuffer]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  const stream = new Blob([copyBuffer])
+    .stream()
+    .pipeThrough(new DecompressionStream('deflate-raw'));
   const decompressed = new Uint8Array(await new Response(stream).arrayBuffer());
   if (decompressed.byteLength > MAX_ENTRY_BYTES) {
     throw new Error('Decompressed worksheet exceeds preview safety limit.');
@@ -137,6 +150,15 @@ export function columnIndexToLetters(index: number): string {
   return result;
 }
 
+function parseCellRef(ref: string): { row: number; col: number } | null {
+  const match = /^\$?([A-Za-z]+)\$?(\d+)$/.exec(ref.trim());
+  if (!match) return null;
+  const col = columnLettersToIndex(match[1].toUpperCase());
+  const row = Number(match[2]) - 1;
+  if (row < 0 || col < 0) return null;
+  return { row, col };
+}
+
 function getElementsByLocalName(parent: Document | Element, localName: string): Element[] {
   const all = parent.getElementsByTagName('*');
   const matches: Element[] = [];
@@ -159,6 +181,18 @@ function getDirectChildText(parent: Element, localName: string): string {
   return '';
 }
 
+function getRelationshipId(el: Element): string {
+  return el.getAttribute('r:id') || el.getAttributeNS(OOXML_REL_NS, 'id') || '';
+}
+
+function getSheetRelsPath(sheetPath: string): string {
+  const slashIdx = sheetPath.lastIndexOf('/');
+  if (slashIdx === -1) return `_rels/${sheetPath}.rels`;
+  const dir = sheetPath.slice(0, slashIdx);
+  const file = sheetPath.slice(slashIdx + 1);
+  return `${dir}/_rels/${file}.rels`;
+}
+
 function parseSharedStrings(xmlText: string): string[] {
   const doc = parseXml(xmlText);
   return getElementsByLocalName(doc, 'si').map((si) => {
@@ -167,20 +201,80 @@ function parseSharedStrings(xmlText: string): string[] {
   });
 }
 
+function parseHyperlinkRels(xmlText: string): Map<string, string> {
+  const doc = parseXml(xmlText);
+  const map = new Map<string, string>();
+  for (const rel of getElementsByLocalName(doc, 'Relationship')) {
+    const id = rel.getAttribute('Id');
+    const target = rel.getAttribute('Target');
+    if (!id || !target) continue;
+    const safe = getSafeUrl(target, false);
+    if (safe) {
+      map.set(id, safe);
+    }
+  }
+  return map;
+}
+
 function normalizeTargetPath(rawTarget: string): string {
   const cleaned = rawTarget.replace(/\\/g, '/').replace(/^\/+/, '');
   if (cleaned.startsWith('xl/')) return cleaned;
   return `xl/${cleaned}`;
 }
 
-function parseWorksheet(xmlText: string, sharedStrings: string[], name: string): ParsedXlsxSheet {
+function expandCellRefRange(ref: string): Array<{ row: number; col: number }> {
+  const parts = ref.split(':');
+  if (parts.length === 1) {
+    const single = parseCellRef(parts[0]);
+    return single ? [single] : [];
+  }
+  if (parts.length === 2) {
+    const start = parseCellRef(parts[0]);
+    const end = parseCellRef(parts[1]);
+    if (!start || !end) return [];
+    const rMin = Math.min(start.row, end.row);
+    const rMax = Math.min(Math.max(start.row, end.row), MAX_PREVIEW_ROWS - 1);
+    const cMin = Math.min(start.col, end.col);
+    const cMax = Math.min(Math.max(start.col, end.col), MAX_PREVIEW_COLS - 1);
+    const coords: Array<{ row: number; col: number }> = [];
+    for (let r = rMin; r <= rMax; r += 1) {
+      for (let c = cMin; c <= cMax; c += 1) {
+        coords.push({ row: r, col: c });
+      }
+    }
+    return coords;
+  }
+  return [];
+}
+
+function parseWorksheet(
+  xmlText: string,
+  sharedStrings: string[],
+  sheetRels: Map<string, string>,
+  name: string,
+): ParsedXlsxSheet {
   const doc = parseXml(xmlText);
   const rowElements = getElementsByLocalName(doc, 'row');
 
-  const rowsMap = new Map<number, Map<number, string>>();
+  const cellsMap = new Map<number, Map<number, ParsedXlsxCell>>();
   let maxRow = -1;
   let maxCol = -1;
   let truncated = false;
+
+  const setCell = (row: number, col: number, patch: Partial<ParsedXlsxCell>) => {
+    let rowCells = cellsMap.get(row);
+    if (!rowCells) {
+      rowCells = new Map<number, ParsedXlsxCell>();
+      cellsMap.set(row, rowCells);
+    }
+    const existing = rowCells.get(col) ?? { value: '' };
+    rowCells.set(col, {
+      value: patch.value !== undefined && patch.value !== '' ? patch.value : existing.value,
+      href: patch.href ?? existing.href,
+    });
+    if (row > maxRow) maxRow = row;
+    if (col > maxCol) maxCol = col;
+  };
 
   for (let rIdx = 0; rIdx < rowElements.length; rIdx += 1) {
     const rowEl = rowElements[rIdx];
@@ -196,8 +290,8 @@ function parseWorksheet(xmlText: string, sharedStrings: string[], name: string):
     for (let cIdx = 0; cIdx < cells.length; cIdx += 1) {
       const cellEl = cells[cIdx];
       const ref = cellEl.getAttribute('r') || '';
-      const refMatch = /^([A-Za-z]+)(\d+)$/.exec(ref);
-      const col = refMatch ? columnLettersToIndex(refMatch[1].toUpperCase()) : cIdx;
+      const parsedRef = parseCellRef(ref);
+      const col = parsedRef ? parsedRef.col : cIdx;
 
       if (col >= MAX_PREVIEW_COLS) {
         truncated = true;
@@ -208,7 +302,8 @@ function parseWorksheet(xmlText: string, sharedStrings: string[], name: string):
       let value: string;
       if (type === 's') {
         const idx = Number(getDirectChildText(cellEl, 'v'));
-        value = Number.isInteger(idx) && idx >= 0 && idx < sharedStrings.length ? sharedStrings[idx] : '';
+        value =
+          Number.isInteger(idx) && idx >= 0 && idx < sharedStrings.length ? sharedStrings[idx] : '';
       } else if (type === 'inlineStr') {
         value = getElementsByLocalName(cellEl, 't')
           .map((t) => t.textContent ?? '')
@@ -219,16 +314,45 @@ function parseWorksheet(xmlText: string, sharedStrings: string[], name: string):
         value = getDirectChildText(cellEl, 'v');
       }
 
-      if (value !== '') {
-        let rowCells = rowsMap.get(logicalRow);
-        if (!rowCells) {
-          rowCells = new Map<number, string>();
-          rowsMap.set(logicalRow, rowCells);
+      let formulaHref: string | undefined;
+      let formulaLabel: string | undefined;
+      const formula = getDirectChildText(cellEl, 'f');
+      if (formula) {
+        const match = HYPERLINK_FORMULA_RE.exec(formula);
+        if (match) {
+          const safe = getSafeUrl(match[1], false);
+          if (safe) {
+            formulaHref = safe;
+            formulaLabel = match[2] || safe;
+          }
         }
-        rowCells.set(col, value);
-        if (logicalRow > maxRow) maxRow = logicalRow;
-        if (col > maxCol) maxCol = col;
       }
+
+      const finalValue = value || formulaLabel || '';
+      if (finalValue !== '' || formulaHref) {
+        setCell(logicalRow, col, { value: finalValue, href: formulaHref });
+      }
+    }
+  }
+
+  // Merge Excel <hyperlinks> metadata linked via xl/worksheets/_rels/sheet*.xml.rels
+  for (const linkEl of getElementsByLocalName(doc, 'hyperlink')) {
+    const ref = linkEl.getAttribute('ref') || '';
+    const rId = getRelationshipId(linkEl);
+    const href = rId ? sheetRels.get(rId) : undefined;
+    if (!ref || !href) continue;
+
+    const display = linkEl.getAttribute('display') || '';
+    for (const coord of expandCellRefRange(ref)) {
+      if (coord.row >= MAX_PREVIEW_ROWS || coord.col >= MAX_PREVIEW_COLS) {
+        truncated = true;
+        continue;
+      }
+      const existingValue = cellsMap.get(coord.row)?.get(coord.col)?.value;
+      setCell(coord.row, coord.col, {
+        value: existingValue || display || href,
+        href,
+      });
     }
   }
 
@@ -237,12 +361,12 @@ function parseWorksheet(xmlText: string, sharedStrings: string[], name: string):
   }
 
   const colCount = maxCol + 1;
-  const rows: string[][] = [];
+  const rows: ParsedXlsxCell[][] = [];
   for (let r = 0; r <= maxRow; r += 1) {
-    const rowCells = rowsMap.get(r);
-    const out: string[] = [];
+    const rowCells = cellsMap.get(r);
+    const out: ParsedXlsxCell[] = [];
     for (let c = 0; c < colCount; c += 1) {
-      out.push(rowCells?.get(c) ?? '');
+      out.push(rowCells?.get(c) ?? { value: '' });
     }
     rows.push(out);
   }
@@ -278,13 +402,7 @@ export async function parseXlsxWorkbook(arrayBuffer: ArrayBuffer): Promise<Parse
     const wbDoc = parseXml(await readZipEntryText(bytes, workbookEntry));
     for (const sheet of getElementsByLocalName(wbDoc, 'sheet')) {
       const name = sheet.getAttribute('name') || `Sheet ${sheetsToLoad.length + 1}`;
-      const rId =
-        sheet.getAttribute('r:id') ||
-        sheet.getAttributeNS(
-          'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
-          'id',
-        ) ||
-        '';
+      const rId = getRelationshipId(sheet);
       const path = relsMap.get(rId);
       if (path && entries.has(path)) {
         sheetsToLoad.push({ name, path });
@@ -309,8 +427,12 @@ export async function parseXlsxWorkbook(arrayBuffer: ArrayBuffer): Promise<Parse
   for (const sheet of sheetsToLoad) {
     const entry = entries.get(sheet.path);
     if (!entry) continue;
+    const sheetRelsEntry = entries.get(getSheetRelsPath(sheet.path));
+    const sheetRels = sheetRelsEntry
+      ? parseHyperlinkRels(await readZipEntryText(bytes, sheetRelsEntry))
+      : new Map<string, string>();
     const xml = await readZipEntryText(bytes, entry);
-    results.push(parseWorksheet(xml, sharedStrings, sheet.name));
+    results.push(parseWorksheet(xml, sharedStrings, sheetRels, sheet.name));
   }
   return results;
 }
