@@ -11,6 +11,7 @@ import { ArrowLeft, Copy, Download, Edit3, FileText, GitFork, Sparkles } from 'l
 import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
+import { YouTubeLearningSection } from '../components/roadmaps/YouTubeLearningSection';
 import { Badge, statusBadgeVariant } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
@@ -73,6 +74,14 @@ export interface RoadmapFull {
     phaseLabel: string | null;
     orderIndex: number;
     topics: TopicDetail[];
+  }>;
+  resources?: Array<{
+    id: string;
+    title: string;
+    url: string | null;
+    type: string;
+    description: string;
+    verified: boolean;
   }>;
 }
 
@@ -522,6 +531,17 @@ export function RoadmapDetailPage() {
           onQuizTopic={(topicId) => navigate(`/ai?tab=quiz&topicId=${topicId}`)}
         />
       )}
+
+      <YouTubeLearningSection
+        roadmapId={roadmap.id}
+        roadmapTitle={roadmap.title}
+        isOwner={roadmap.isOwner}
+        topicTitles={roadmap.sections.flatMap((s) => s.topics.map((t) => t.title))}
+        resources={[
+          ...(roadmap.resources || []),
+          ...roadmap.sections.flatMap((s) => s.topics.flatMap((t) => t.resources || [])),
+        ]}
+      />
     </div>
   );
 }

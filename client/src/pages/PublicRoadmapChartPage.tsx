@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
 import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
+import { YouTubeLearningSection } from '../components/roadmaps/YouTubeLearningSection';
 import { RoadmapSubjectIllustration } from '../components/roadmaps/RoadmapSubjectIllustration';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
@@ -158,6 +159,17 @@ export function PublicRoadmapChartPage() {
               onSaveNotes={() => promptAuth('save study notes')}
               onStudyTopic={() => promptAuth('log study sessions')}
               onQuizTopic={() => promptAuth('take AI quizzes')}
+            />
+
+            <YouTubeLearningSection
+              roadmapId={query.data.id}
+              roadmapTitle={query.data.title}
+              isOwner={false}
+              topicTitles={query.data.sections.flatMap((s) => s.topics.map((t) => t.title))}
+              resources={[
+                ...(query.data.resources || []),
+                ...query.data.sections.flatMap((s) => s.topics.flatMap((t) => t.resources || [])),
+              ]}
             />
           </div>
         )}

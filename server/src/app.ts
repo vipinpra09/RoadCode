@@ -39,6 +39,11 @@ export function createApp() {
           styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
           fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
           imgSrc: ["'self'", 'data:', 'https:'],
+          frameSrc: [
+            "'self'",
+            'https://www.youtube-nocookie.com',
+            'https://www.youtube.com',
+          ],
           connectSrc: ["'self'", ...Array.from(allowedOrigins)],
           objectSrc: ["'none'"],
           frameAncestors: ["'none'"],
