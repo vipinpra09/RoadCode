@@ -1,10 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, GitFork, Lock, Moon, Sun } from 'lucide-react';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
 import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
-import { YouTubeLearningSection } from '../components/roadmaps/YouTubeLearningSection';
+import {
+  YouTubeLearningSection,
+  type YouTubeExternalSelection,
+} from '../components/roadmaps/YouTubeLearningSection';
 import { RoadmapSubjectIllustration } from '../components/roadmaps/RoadmapSubjectIllustration';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
@@ -23,6 +26,11 @@ export function PublicRoadmapChartPage() {
   const { isDark, toggleTheme } = useTheme();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const [externalYouTube, setExternalYouTube] = useState<YouTubeExternalSelection | null>(null);
+
+  const handleOpenYouTube = useCallback((url: string, title?: string) => {
+    setExternalYouTube({ url, title, nonce: Date.now() });
+  }, []);
 
   const query = useQuery({
     queryKey: ['public-roadmap-detail', id],
@@ -159,6 +167,7 @@ export function PublicRoadmapChartPage() {
               onSaveNotes={() => promptAuth('save study notes')}
               onStudyTopic={() => promptAuth('log study sessions')}
               onQuizTopic={() => promptAuth('take AI quizzes')}
+              onOpenYouTube={handleOpenYouTube}
             />
 
             <YouTubeLearningSection
@@ -166,6 +175,7 @@ export function PublicRoadmapChartPage() {
               roadmapTitle={query.data.title}
               isOwner={false}
               trackStudyTime={Boolean(user)}
+              externalSelection={externalYouTube}
               topicTitles={query.data.sections.flatMap((s) => s.topics.map((t) => t.title))}
               resources={[
                 ...(query.data.resources || []),

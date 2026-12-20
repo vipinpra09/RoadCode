@@ -203,4 +203,21 @@ describe('YouTubeLearningSection', () => {
     });
     expect(screen.getByText(/Paused/i)).toBeTruthy();
   });
+
+  it('opens and loads an attached roadmap YouTube link immediately via externalSelection', () => {
+    const { container } = renderSection({
+      externalSelection: {
+        url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        title: 'Attached Lecture',
+        nonce: 1,
+      },
+    });
+
+    expect(screen.getByText('Attached Lecture')).toBeTruthy();
+    const iframe = container.querySelector('iframe');
+    expect(iframe).not.toBeNull();
+    expect(iframe?.getAttribute('src')).toContain(
+      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&enablejsapi=1',
+    );
+  });
 });

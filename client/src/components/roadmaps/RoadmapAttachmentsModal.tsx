@@ -6,7 +6,6 @@ import {
   type RoadmapAttachmentItem,
 } from '@roadcode/shared';
 import {
-  Download,
   Eye,
   FileSpreadsheet,
   FileText,
@@ -208,11 +207,6 @@ export function RoadmapAttachmentsModal({
     uploadMutation.mutate(file);
   };
 
-  const getDownloadUrl = (att: RoadmapAttachmentItem, inline = false) => {
-    const base = `/api/v1${basePath}/${att.id}/download`;
-    return inline ? `${base}?inline=1` : base;
-  };
-
   return (
     <>
       <Dialog
@@ -367,14 +361,6 @@ export function RoadmapAttachmentsModal({
                         <Eye className="h-3.5 w-3.5" />
                         <span>View</span>
                       </button>
-                      <a
-                        href={getDownloadUrl(att, false)}
-                        download={att.fileName}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        <span>Download</span>
-                      </a>
                       {isOwner && (
                         <button
                           type="button"

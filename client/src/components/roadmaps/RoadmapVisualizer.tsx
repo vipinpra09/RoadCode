@@ -20,7 +20,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import {
   DIFFICULTY_LABELS,
@@ -30,6 +30,7 @@ import {
   formatMinutes,
   getSafeUrl,
 } from '../../lib/utils';
+import { parseYouTubeUrl } from '../../lib/youtube';
 import { buildYouTubeSearchUrl } from '../../lib/youtube';
 import type { RoadmapFull, TopicDetail } from '../../pages/RoadmapDetailPage';
 import { Badge, statusBadgeVariant } from '../ui/badge';
@@ -127,6 +128,10 @@ function formatLinkHost(url: string): string {
   }
 }
 
+const OpenYouTubeContext = createContext<((url: string, title?: string) => void) | undefined>(
+  undefined,
+);
+
 function NodeUrlTag({
   url,
   className,
@@ -134,8 +139,30 @@ function NodeUrlTag({
   url?: string | null;
   className?: string;
 }) {
+  const onOpenYouTube = useContext(OpenYouTubeContext);
   const safeUrl = getSafeUrl(url, false);
   if (!safeUrl) return null;
+  const isYouTube = Boolean(onOpenYouTube && parseYouTubeUrl(safeUrl));
+  if (isYouTube && onOpenYouTube) {
+    return (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onOpenYouTube(safeUrl);
+        }}
+        onKeyDown={(e) => e.stopPropagation()}
+        title={`Play in built-in YouTube player: ${safeUrl}`}
+        className={cn(
+          'inline-flex max-w-[140px] shrink-0 items-center gap-1 rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700 transition-colors hover:border-red-400 hover:bg-red-100 dark:border-red-500/40 dark:bg-red-500/15 dark:text-red-300 dark:hover:bg-red-500/25',
+          className,
+        )}
+      >
+        <Play className="h-2.5 w-2.5 shrink-0 fill-current" aria-hidden="true" />
+        <span className="truncate">{formatLinkHost(safeUrl)}</span>
+      </button>
+    );
+  }
   return (
     <a
       href={safeUrl}
@@ -431,6 +458,7 @@ export function RoadmapVisualizer({
   onStudyTopic,
   onQuizTopic,
   onVideosClick,
+  onOpenYouTube,
   savingNotes = false,
 }: {
   roadmap: RoadmapFull;
@@ -440,6 +468,7 @@ export function RoadmapVisualizer({
   onStudyTopic: (topicId: string) => void;
   onQuizTopic: (topicId: string) => void;
   onVideosClick?: () => void;
+  onOpenYouTube?: (url: string, title?: string) => void;
   savingNotes?: boolean;
 }) {
   const [viewMode, setViewMode] = useState<RoadmapViewMode>('graph');
@@ -1683,6 +1712,7 @@ export function RoadmapVisualizer({
   ];
 
   return (
+    <OpenYouTubeContext.Provider value={onOpenYouTube}>
     <div className="space-y-6">
       {/* View Switcher Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs dark:border-slate-800 dark:bg-[#0F172A]">
@@ -3668,6 +3698,7 @@ export function RoadmapVisualizer({
               getDownloadUrl={getAttachmentDownloadUrl}
               onSelect={setViewedAttachment}
               onClose={() => setViewedAttachment(null)}
+              onOpenYouTube={onOpenYouTube}
             />
           </div>
         )}
@@ -3839,16 +3870,30 @@ export function RoadmapVisualizer({
                             {RESOURCE_TYPE_LABELS[res.type] || res.type}
                           </span>
                         </div>
-                        {safeUrl && (
-                          <a
-                            href={safeUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="ml-2 text-blue-600 hover:text-blue-700"
-                          >
-                            <ExternalLink className="h-3.5 w-3.5" />
-                          </a>
-                        )}
+                        {safeUrl &&
+                          (onOpenYouTube && parseYouTubeUrl(safeUrl) ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onOpenYouTube(safeUrl, res.title);
+                                setInspectedTopicId(null);
+                              }}
+                              title={`Play in built-in YouTube player: ${safeUrl}`}
+                              className="ml-2 inline-flex items-center gap-1 rounded-md bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-600 transition hover:bg-red-100 dark:bg-red-500/15 dark:text-red-400 dark:hover:bg-red-500/25"
+                            >
+                              <Play className="h-3 w-3 fill-current" />
+                              Play
+                            </button>
+                          ) : (
+                            <a
+                              href={safeUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="ml-2 text-blue-600 hover:text-blue-700"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </a>
+                          ))}
                       </div>
                     );
                   })}
@@ -3871,5 +3916,6 @@ export function RoadmapVisualizer({
         onOpenFile={handleOpenAttachmentFile}
       />
     </div>
+    </OpenYouTubeContext.Provider>
   );
 }

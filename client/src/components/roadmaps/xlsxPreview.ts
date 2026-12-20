@@ -107,7 +107,7 @@ async function readZipEntryText(bytes: Uint8Array, entry: ZipEntry): Promise<str
 
   if (typeof DecompressionStream === 'undefined') {
     throw new Error(
-      'Your browser does not support inline XLSX decompression. Please download the file instead.',
+      'Your browser does not support inline XLSX decompression.',
     );
   }
 

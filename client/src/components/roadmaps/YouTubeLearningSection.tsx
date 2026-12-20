@@ -46,6 +46,12 @@ export interface YouTubeRoadmapTopicOption {
   title: string;
 }
 
+export interface YouTubeExternalSelection {
+  url: string;
+  title?: string;
+  nonce: number;
+}
+
 interface YouTubeLearningSectionProps {
   roadmapId: string;
   roadmapTitle: string;
@@ -54,6 +60,7 @@ interface YouTubeLearningSectionProps {
   topicTitles?: string[];
   topics?: YouTubeRoadmapTopicOption[];
   resources?: YouTubeRoadmapResource[];
+  externalSelection?: YouTubeExternalSelection | null;
 }
 
 interface ActivePreview {
@@ -70,8 +77,11 @@ export function YouTubeLearningSection({
   topicTitles = [],
   topics = [],
   resources = [],
+  externalSelection = null,
 }: YouTubeLearningSectionProps) {
   const { toast } = useToast();
+  const sectionRef = useRef<HTMLDivElement | null>(null);
+  const lastHandledNonceRef = useRef<number | null>(null);
   const defaultQuery = `${roadmapTitle} tutorial`;
   const [searchQuery, setSearchQuery] = useState(defaultQuery);
   const [urlInput, setUrlInput] = useState('');
@@ -460,8 +470,43 @@ export function YouTubeLearningSection({
     setActivePreview(null);
   };
 
+  useEffect(() => {
+    if (!externalSelection) return;
+    if (lastHandledNonceRef.current === externalSelection.nonce) return;
+    lastHandledNonceRef.current = externalSelection.nonce;
+
+    const parsed = parseYouTubeUrl(externalSelection.url);
+    if (!parsed) return;
+
+    if (unsyncedSecondsRef.current >= 30) {
+      void flushStudyTime(30, false);
+    }
+
+    const alreadySaved = savedVideos.some(
+      (item) => item.parsed.canonicalWatchUrl === parsed.canonicalWatchUrl,
+    );
+    setUrlError(null);
+    setUrlInput(parsed.canonicalWatchUrl);
+    setIsPlaying(false);
+    setActivePreview({
+      title:
+        externalSelection.title?.trim() ||
+        (parsed.kind === 'playlist'
+          ? `${roadmapTitle} — Playlist`
+          : `${roadmapTitle} — Video`),
+      parsed,
+      isSaved: alreadySaved,
+    });
+    setIsPlayerLoaded(true);
+
+    requestAnimationFrame(() => {
+      sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }, [externalSelection, flushStudyTime, roadmapTitle, savedVideos]);
+
   return (
     <Card
+      ref={sectionRef}
       id="roadmap-videos-section"
       className="scroll-mt-24 overflow-hidden border-slate-200/90 dark:border-slate-800/80"
     >

@@ -8,10 +8,13 @@ import type {
   TopicStatus,
 } from '@roadcode/shared';
 import { ArrowLeft, Copy, Download, Edit3, FileText, GitFork, Sparkles } from 'lucide-react';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
-import { YouTubeLearningSection } from '../components/roadmaps/YouTubeLearningSection';
+import {
+  YouTubeLearningSection,
+  type YouTubeExternalSelection,
+} from '../components/roadmaps/YouTubeLearningSection';
 import { Badge, statusBadgeVariant } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
@@ -151,6 +154,11 @@ export function RoadmapDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const [externalYouTube, setExternalYouTube] = useState<YouTubeExternalSelection | null>(null);
+
+  const handleOpenYouTube = useCallback((url: string, title?: string) => {
+    setExternalYouTube({ url, title, nonce: Date.now() });
+  }, []);
 
   const query = useQuery({
     queryKey: ['roadmap', id],
@@ -529,6 +537,7 @@ export function RoadmapDetailPage() {
             navigate(`/planner?roadmapId=${roadmap.id}&topicId=${topicId}`)
           }
           onQuizTopic={(topicId) => navigate(`/ai?tab=quiz&topicId=${topicId}`)}
+          onOpenYouTube={handleOpenYouTube}
         />
       )}
 
@@ -537,6 +546,7 @@ export function RoadmapDetailPage() {
         roadmapTitle={roadmap.title}
         isOwner={roadmap.isOwner}
         trackStudyTime
+        externalSelection={externalYouTube}
         topicTitles={roadmap.sections.flatMap((s) => s.topics.map((t) => t.title))}
         topics={roadmap.sections.flatMap((s) =>
           s.topics.map((t) => ({ id: t.id, title: t.title })),
