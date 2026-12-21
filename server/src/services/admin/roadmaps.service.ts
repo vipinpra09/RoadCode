@@ -1151,3 +1151,111 @@ export async function updateAdminRoadmap(
     ipAddress,
   });
 }
+
+export async function addAdminRoadmapResource(
+  roadmapId: string,
+  actorId: string,
+  input: {
+    sectionId?: string | null;
+    topicId?: string | null;
+    title: string;
+    url: string;
+    type?: 'DOCUMENTATION' | 'YOUTUBE' | 'COURSE' | 'ARTICLE' | 'GITHUB' | 'BOOK' | 'OTHER';
+    description?: string;
+  },
+  ipAddress?: string,
+) {
+  const roadmap = await prisma.roadmap.findUnique({
+    where: { id: roadmapId },
+    select: { id: true, userId: true, visibility: true },
+  });
+  if (!roadmap) {
+    throw new NotFoundError('Roadmap not found');
+  }
+
+  if (input.sectionId) {
+    const section = await prisma.section.findFirst({
+      where: { id: input.sectionId, roadmapId },
+      select: { id: true },
+    });
+    if (!section) {
+      throw new NotFoundError('Section not found on this roadmap');
+    }
+  }
+
+  if (input.topicId) {
+    const topic = await prisma.topic.findFirst({
+      where: { id: input.topicId, roadmapId },
+      select: { id: true },
+    });
+    if (!topic) {
+      throw new NotFoundError('Topic not found on this roadmap');
+    }
+  }
+
+  const created = await prisma.resource.create({
+    data: {
+      userId: roadmap.userId,
+      roadmapId,
+      sectionId: input.sectionId ?? null,
+      topicId: input.topicId ?? null,
+      title: input.title.trim(),
+      url: input.url.trim(),
+      description: input.description ?? '',
+      type: input.type ?? 'YOUTUBE',
+      visibility: roadmap.visibility,
+      verified: true,
+    },
+  });
+
+  await recordAdminAuditLog({
+    actorId,
+    action: 'ROADMAP_RESOURCE_ADDED',
+    targetType: 'Roadmap',
+    targetId: roadmapId,
+    metadata: {
+      resourceId: created.id,
+      sectionId: created.sectionId,
+      title: created.title,
+      type: created.type,
+    },
+    ipAddress: ipAddress ?? null,
+  });
+
+  return created;
+}
+
+export async function deleteAdminRoadmapResource(
+  roadmapId: string,
+  resourceId: string,
+  actorId: string,
+  ipAddress?: string,
+) {
+  const existing = await prisma.resource.findFirst({
+    where: {
+      id: resourceId,
+      OR: [{ roadmapId }, { topic: { roadmapId } }, { section: { roadmapId } }],
+    },
+    select: { id: true, title: true, type: true },
+  });
+  if (!existing) {
+    throw new NotFoundError('Resource not found on this roadmap');
+  }
+
+  await prisma.resource.delete({ where: { id: resourceId } });
+
+  await recordAdminAuditLog({
+    actorId,
+    action: 'ROADMAP_RESOURCE_DELETED',
+    targetType: 'Roadmap',
+    targetId: roadmapId,
+    metadata: {
+      resourceId: existing.id,
+      title: existing.title,
+      type: existing.type,
+    },
+    ipAddress: ipAddress ?? null,
+  });
+
+  return { deleted: true, id: existing.id };
+}

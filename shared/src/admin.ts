@@ -139,6 +139,18 @@ export const updateAdminRoadmapSchema = z.object({
   isFeatured: z.boolean().optional(),
 });
 
+export const addAdminRoadmapResourceSchema = z.object({
+  sectionId: z.string().uuid().optional().nullable(),
+  topicId: z.string().uuid().optional().nullable(),
+  title: z.string().trim().min(1).max(200),
+  url: z.string().trim().url().max(1000),
+  type: z
+    .enum(['DOCUMENTATION', 'YOUTUBE', 'COURSE', 'ARTICLE', 'GITHUB', 'BOOK', 'OTHER'])
+    .optional()
+    .default('YOUTUBE'),
+  description: z.string().trim().max(1000).optional().default(''),
+});
+
 export const updateAdminPrivacyRequestSchema = z.object({
   status: z.enum(['ACKNOWLEDGED', 'IN_REVIEW', 'RESOLVED', 'CLOSED']),
   resolutionNotes: z.string().trim().max(10000).optional(),

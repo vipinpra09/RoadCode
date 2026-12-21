@@ -2041,7 +2041,7 @@ export function RoadmapVisualizer({
               setIsPanning(false);
             }}
             className={cn(
-              'h-[72vh] min-h-[620px] w-full rounded-3xl border border-slate-200/90 p-4 sm:p-5 dark:border-slate-800/80 md:overflow-auto select-none fullscreen:h-screen fullscreen:min-h-0 fullscreen:rounded-none',
+              'w-full rounded-3xl border border-slate-200/90 p-4 sm:p-5 dark:border-slate-800/80 md:h-[72vh] md:min-h-[620px] md:overflow-auto md:select-none fullscreen:h-screen fullscreen:min-h-0 fullscreen:overflow-auto fullscreen:rounded-none',
               flowchartStyle === 'flow'
                 ? 'bg-slate-50/90 dark:bg-[#161412]'
                 : flowchartStyle === 'tree' || flowchartStyle === 'roadcode-flow'

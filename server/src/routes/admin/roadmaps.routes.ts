@@ -1,4 +1,5 @@
 import {
+  addAdminRoadmapResourceSchema,
   adminAiApplyRoadmapEditSchema,
   adminAiEditRoadmapSchema,
   adminAiGenerateRoadmapSchema,
@@ -16,8 +17,10 @@ import { importRateLimiter } from '../../middleware/rateLimit.js';
 import { extractDocumentContent } from '../../services/documentExtractor.service.js';
 import { AppError } from '../../utils/errors.js';
 import {
+  addAdminRoadmapResource,
   applyAdminRoadmapAiEdit,
   createAdminRoadmap,
+  deleteAdminRoadmapResource,
   generateAdminRoadmapWithAi,
   getAdminRoadmapDetail,
   listAdminRoadmaps,
@@ -198,6 +201,41 @@ adminRoadmapsRouter.patch(
       const data = await moderateAdminRoadmap(
         paramUuid(req.params.id),
         req.body,
+        req.user!.id,
+        req.ip,
+      );
+      res.json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+adminRoadmapsRouter.post(
+  '/:id/resources',
+  validateBody(addAdminRoadmapResourceSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const data = await addAdminRoadmapResource(
+        paramUuid(req.params.id),
+        req.user!.id,
+        req.body,
+        req.ip,
+      );
+      res.status(201).json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+adminRoadmapsRouter.delete(
+  '/:id/resources/:resourceId',
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const data = await deleteAdminRoadmapResource(
+        paramUuid(req.params.id),
+        paramUuid(req.params.resourceId),
         req.user!.id,
         req.ip,
       );
