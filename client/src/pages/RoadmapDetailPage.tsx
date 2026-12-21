@@ -7,8 +7,17 @@ import type {
   SubtopicItem,
   TopicStatus,
 } from '@roadcode/shared';
-import { ArrowLeft, Copy, Download, Edit3, FileText, GitFork, Sparkles } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  ChevronDown,
+  Copy,
+  Download,
+  Edit3,
+  FileText,
+  GitFork,
+  Sparkles,
+} from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
 import {
@@ -159,6 +168,19 @@ export function RoadmapDetailPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [externalYouTube, setExternalYouTube] = useState<YouTubeExternalSelection | null>(null);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!exportMenuOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setExportMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [exportMenuOpen]);
 
   const handleOpenYouTube = useCallback((url: string, title?: string) => {
     setExternalYouTube({ url, title, nonce: Date.now() });
@@ -337,80 +359,117 @@ export function RoadmapDetailPage() {
     });
   };
 
-  return (
-    <div className="space-y-6">
-      {/* Header Card */}
-      <Card>
-        <CardContent className="p-6 sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <Link
-              to={roadmap.isOwner ? '/roadmaps' : '/explore'}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-navy-900"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              {roadmap.isOwner ? 'Back to My Roadmaps' : 'Back to Explore Roadmaps'}
-            </Link>
+  const isClonedTitle = /\s*\(Copy\)$/i.test(roadmap.title);
+  const displayTitle = isClonedTitle
+    ? roadmap.title.replace(/\s*\(Copy\)$/i, '')
+    : roadmap.title;
 
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  const payload = {
-                    title: roadmap.title,
-                    description: roadmap.description,
-                    category: roadmap.category,
-                    difficulty: roadmap.difficulty,
-                    sections: roadmap.sections,
-                  };
-                  const blob = new Blob([JSON.stringify(payload, null, 2)], {
-                    type: 'application/json',
-                  });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement('a');
-                  a.href = url;
-                  a.download = `${roadmap.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
-                  a.click();
-                  URL.revokeObjectURL(url);
-                }}
+  const handleExportJson = () => {
+    const payload = {
+      title: roadmap.title,
+      description: roadmap.description,
+      category: roadmap.category,
+      difficulty: roadmap.difficulty,
+      sections: roadmap.sections,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${roadmap.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setExportMenuOpen(false);
+  };
+
+  const handleExportMd = () => {
+    const lines = [
+      `# ${roadmap.title}`,
+      '',
+      roadmap.description || '',
+      '',
+      `**Category:** ${roadmap.category} | **Difficulty:** ${roadmap.difficulty} | **Progress:** ${roadmap.progress.percentage}%`,
+      '',
+      ...roadmap.sections.flatMap((s) => [
+        `## ${s.title}`,
+        s.description ? s.description : '',
+        '',
+        ...s.topics.map(
+          (t) =>
+            `- [${t.status === 'COMPLETED' ? 'x' : ' '}] **${t.title}** (${t.estimatedMinutes}m)`,
+        ),
+        '',
+      ]),
+    ];
+    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${roadmap.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setExportMenuOpen(false);
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Compact Header Strip */}
+      <Card>
+        <CardContent className="px-4 py-3.5 sm:px-5 sm:py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to={roadmap.isOwner ? '/roadmaps' : '/explore'}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 transition-colors hover:text-navy-900 dark:text-slate-400 dark:hover:text-white"
               >
-                <Download className="h-4 w-4" />
-                Export JSON
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  const lines = [
-                    `# ${roadmap.title}`,
-                    '',
-                    roadmap.description || '',
-                    '',
-                    `**Category:** ${roadmap.category} | **Difficulty:** ${roadmap.difficulty} | **Progress:** ${roadmap.progress.percentage}%`,
-                    '',
-                    ...roadmap.sections.flatMap((s) => [
-                      `## ${s.title}`,
-                      s.description ? s.description : '',
-                      '',
-                      ...s.topics.map(
-                        (t) =>
-                          `- [${t.status === 'COMPLETED' ? 'x' : ' '}] **${t.title}** (${t.estimatedMinutes}m)`,
-                      ),
-                      '',
-                    ]),
-                  ];
-                  const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement('a');
-                  a.href = url;
-                  a.download = `${roadmap.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.md`;
-                  a.click();
-                  URL.revokeObjectURL(url);
-                }}
-              >
-                <FileText className="h-4 w-4" />
-                Export MD
-              </Button>
+                <ArrowLeft className="h-3.5 w-3.5" />
+                {roadmap.isOwner ? 'My Roadmaps' : 'Explore'}
+              </Link>
+              <span className="text-slate-300 dark:text-slate-700">/</span>
+              <Badge variant="blue">{roadmap.category}</Badge>
+              <Badge variant={statusBadgeVariant(roadmap.status)}>
+                {STATUS_LABELS[roadmap.status]}
+              </Badge>
+              <Badge variant="slate">{DIFFICULTY_LABELS[roadmap.difficulty]}</Badge>
+              {isClonedTitle && <Badge variant="slate">Cloned</Badge>}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div ref={exportMenuRef} className="relative">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setExportMenuOpen((v) => !v)}
+                  aria-expanded={exportMenuOpen}
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Export
+                  <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+                </Button>
+                {exportMenuOpen && (
+                  <div className="absolute right-0 z-30 mt-1.5 w-40 rounded-xl border border-slate-200 bg-white p-1 shadow-elevated dark:border-slate-700 dark:bg-[#0F172A]">
+                    <button
+                      type="button"
+                      onClick={handleExportJson}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Export JSON
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExportMd}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                      <FileText className="h-3.5 w-3.5" />
+                      Export Markdown
+                    </button>
+                  </div>
+                )}
+              </div>
+
               {roadmap.isOwner ? (
                 <>
                   <Button
@@ -418,24 +477,24 @@ export function RoadmapDetailPage() {
                     size="sm"
                     onClick={() => navigate(`/roadmaps/${roadmap.id}/builder`)}
                   >
-                    <GitFork className="h-4 w-4 text-blue-600" />
-                    Edit Arrow Graph
+                    <GitFork className="h-3.5 w-3.5 text-blue-600" />
+                    Graph
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => navigate(`/ai?tab=improve&roadmapId=${roadmap.id}`)}
                   >
-                    <Sparkles className="h-4 w-4 text-violet-600" />
-                    Improve with AI
+                    <Sparkles className="h-3.5 w-3.5 text-violet-600" />
+                    AI Improve
                   </Button>
                   <Button
                     variant="gradient"
                     size="sm"
                     onClick={() => navigate(`/roadmaps/${roadmap.id}/edit`)}
                   >
-                    <Edit3 className="h-4 w-4" />
-                    Edit Roadmap
+                    <Edit3 className="h-3.5 w-3.5" />
+                    Edit
                   </Button>
                 </>
               ) : (
@@ -445,65 +504,52 @@ export function RoadmapDetailPage() {
                   loading={cloneMutation.isPending}
                   onClick={() => cloneMutation.mutate()}
                 >
-                  <Copy className="h-4 w-4" />
-                  Clone to My Roadmaps
+                  <Copy className="h-3.5 w-3.5" />
+                  Clone
                 </Button>
               )}
             </div>
           </div>
 
-          <div className="mt-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="blue">{roadmap.category}</Badge>
-              <Badge variant={statusBadgeVariant(roadmap.status)}>
-                {STATUS_LABELS[roadmap.status]}
-              </Badge>
-              <Badge variant="slate">{DIFFICULTY_LABELS[roadmap.difficulty]}</Badge>
+          <div className="mt-2.5 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0">
+              <h2 className="truncate font-display text-xl font-extrabold text-navy-900 dark:text-white sm:text-2xl">
+                {displayTitle}
+              </h2>
+              {roadmap.description && (
+                <p className="mt-0.5 line-clamp-1 max-w-2xl text-xs text-slate-500 dark:text-slate-400">
+                  {roadmap.description}
+                </p>
+              )}
             </div>
-            <h2 className="mt-3 font-display text-2xl font-extrabold text-navy-900 sm:text-3xl">
-              {roadmap.title}
-            </h2>
-            {roadmap.description && (
-              <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600">
-                {roadmap.description}
-              </p>
-            )}
-          </div>
 
-          <div className="mt-6 grid gap-4 rounded-2xl bg-slate-50 p-4 sm:grid-cols-4">
-            <div>
-              <p className="text-xs font-medium text-slate-500">Overall Progress</p>
-              <p className="mt-1 font-display text-2xl font-bold text-navy-900">
-                {roadmap.progress.percentage}%
-              </p>
-              <Progress value={roadmap.progress.percentage} className="mt-2" />
-            </div>
-            <div>
-              <p className="text-xs font-medium text-slate-500">Topics Completed</p>
-              <p className="mt-1 font-display text-xl font-bold text-navy-900">
-                {roadmap.progress.completedTopics} / {roadmap.progress.totalTopics}
-              </p>
-              <p className="text-xs text-slate-500">
-                {roadmap.progress.inProgressTopics} in progress
-              </p>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-slate-500">Time Logged</p>
-              <p className="mt-1 font-display text-xl font-bold text-navy-900">
-                {formatMinutes(roadmap.progress.totalActualMinutes)}
-              </p>
-              <p className="text-xs text-slate-500">
-                Est. {formatMinutes(roadmap.progress.totalEstimatedMinutes)}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-slate-500">Target Pace</p>
-              <p className="mt-1 font-display text-xl font-bold text-navy-900">
-                {roadmap.dailyStudyMinutes ? `${roadmap.dailyStudyMinutes}m / day` : 'Flexible'}
-              </p>
-              <p className="text-xs text-slate-500">
-                {roadmap.targetDurationDays ? `${roadmap.targetDurationDays} day goal` : 'Self-paced'}
-              </p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl bg-slate-50 px-3 py-2 text-xs dark:bg-[#0B1221]">
+              <div className="flex items-center gap-2">
+                <Progress value={roadmap.progress.percentage} className="h-1.5 w-20" />
+                <span className="font-bold text-navy-900 dark:text-white">
+                  {roadmap.progress.percentage}%
+                </span>
+              </div>
+              <span className="text-slate-300 dark:text-slate-700">|</span>
+              <span className="text-slate-600 dark:text-slate-300">
+                <strong className="font-semibold text-navy-900 dark:text-white">
+                  {roadmap.progress.completedTopics}/{roadmap.progress.totalTopics}
+                </strong>{' '}
+                topics
+              </span>
+              <span className="text-slate-300 dark:text-slate-700">|</span>
+              <span className="text-slate-600 dark:text-slate-300">
+                <strong className="font-semibold text-navy-900 dark:text-white">
+                  {formatMinutes(roadmap.progress.totalActualMinutes)}
+                </strong>{' '}
+                / {formatMinutes(roadmap.progress.totalEstimatedMinutes)}
+              </span>
+              <span className="text-slate-300 dark:text-slate-700">|</span>
+              <span className="text-slate-600 dark:text-slate-300">
+                <strong className="font-semibold text-navy-900 dark:text-white">
+                  {roadmap.dailyStudyMinutes ? `${roadmap.dailyStudyMinutes}m/day` : 'Flexible'}
+                </strong>
+              </span>
             </div>
           </div>
         </CardContent>
