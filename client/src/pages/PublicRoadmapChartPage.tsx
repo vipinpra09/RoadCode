@@ -175,6 +175,7 @@ export function PublicRoadmapChartPage() {
               roadmapTitle={query.data.title}
               isOwner={false}
               trackStudyTime={Boolean(user)}
+              enableAiChat={Boolean(user)}
               externalSelection={externalYouTube}
               topicTitles={query.data.sections.flatMap((s) => s.topics.map((t) => t.title))}
               resources={[

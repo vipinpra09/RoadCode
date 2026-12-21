@@ -38,6 +38,7 @@ import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Card, CardContent } from '../ui/card';
 import { Input, Label, Select } from '../ui/input';
+import { YouTubeZunoChatPanel } from './YouTubeZunoChatPanel';
 
 export interface YouTubeRoadmapResource {
   id: string;
@@ -62,6 +63,7 @@ interface YouTubeLearningSectionProps {
   roadmapTitle: string;
   isOwner?: boolean;
   trackStudyTime?: boolean;
+  enableAiChat?: boolean;
   topicTitles?: string[];
   topics?: YouTubeRoadmapTopicOption[];
   resources?: YouTubeRoadmapResource[];
@@ -97,6 +99,7 @@ export function YouTubeLearningSection({
   roadmapTitle,
   isOwner = false,
   trackStudyTime = true,
+  enableAiChat = true,
   topicTitles = [],
   topics = [],
   resources = [],
@@ -503,7 +506,7 @@ export function YouTubeLearningSection({
     showPlaylistTab && (sidebarTab === 'playlist' || savedVideos.length === 0)
       ? 'playlist'
       : 'saved';
-  const showSidebar = savedVideos.length > 0 || showPlaylistTab;
+  const showPlaylistSidebar = savedVideos.length > 0 || showPlaylistTab;
 
   const handleSelectSaved = (
     item: {
@@ -815,20 +818,10 @@ export function YouTubeLearningSection({
           </div>
         )}
 
-        {/* Lazy-Loaded Official YouTube Embed Area (+ Side Playlist) */}
+        {/* Lazy-Loaded Official YouTube Embed Area (+ Side Playlist & Zuno AI) */}
         {activePreview && (
-          <div
-            className={cn(
-              'grid gap-4 items-stretch',
-              showSidebar ? 'grid-cols-1 lg:grid-cols-12' : 'grid-cols-1',
-            )}
-          >
-          <div
-            className={cn(
-              'flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-950/95 shadow-soft dark:border-slate-700/80',
-              showSidebar && 'lg:col-span-8',
-            )}
-          >
+          <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
+          <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-950/95 shadow-soft dark:border-slate-700/80 lg:col-span-8">
             {/* Player Header Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900 px-4 py-2.5 text-slate-100">
               <div className="flex min-w-0 items-center gap-2">
@@ -1030,12 +1023,14 @@ export function YouTubeLearningSection({
             </div>
           </div>
 
-          {showSidebar && (
+          <div className="relative flex flex-col gap-3 lg:col-span-4 lg:min-h-0">
+            <div className="flex flex-col gap-3 lg:absolute lg:inset-0">
+            {showPlaylistSidebar && (
             <aside
               aria-label="Roadmap video playlist"
-              className="flex max-h-[540px] flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/95 text-slate-100 shadow-soft lg:col-span-4 lg:max-h-none"
+              className="flex h-[280px] min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/95 text-slate-100 shadow-soft lg:h-auto lg:flex-1"
             >
-              <div className="space-y-2 border-b border-slate-800 bg-slate-900 px-3.5 py-2.5">
+              <div className="shrink-0 space-y-1.5 border-b border-slate-800 bg-slate-900 px-3 py-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
                     <ListVideo className="h-4 w-4 shrink-0 text-red-400" aria-hidden="true" />
@@ -1145,7 +1140,7 @@ export function YouTubeLearningSection({
                   </div>
                 ) : (
                   <>
-                    <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2 lg:max-h-[440px]">
+                    <div className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain p-2">
                       {playlistItems.map((item, idx) => {
                         const isSelected = idx === activePlaylistIndex;
                         const watchUrl =
@@ -1230,7 +1225,7 @@ export function YouTubeLearningSection({
                   </>
                 )
               ) : (
-                <div className="min-h-0 flex-1 divide-y divide-slate-800/80 overflow-y-auto p-2 lg:max-h-[420px]">
+                <div className="min-h-0 flex-1 divide-y divide-slate-800/80 overflow-y-auto overscroll-contain p-2">
                   {savedVideos.map((item, idx) => {
                     const isSelected = idx === activeSavedIndex;
                     return (
@@ -1292,7 +1287,22 @@ export function YouTubeLearningSection({
                 </div>
               )}
             </aside>
-          )}
+            )}
+
+            <YouTubeZunoChatPanel
+              roadmapId={roadmapId}
+              roadmapTitle={roadmapTitle}
+              activeVideoTitle={activePreview.title}
+              enabled={enableAiChat}
+              className={cn(
+                'min-h-0',
+                showPlaylistSidebar
+                  ? 'h-[300px] lg:h-auto lg:flex-1'
+                  : 'h-[380px] lg:h-auto lg:flex-1',
+              )}
+            />
+            </div>
+          </div>
           </div>
         )}
       </CardContent>

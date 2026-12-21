@@ -304,4 +304,68 @@ describe('YouTubeLearningSection', () => {
     expect(iframe?.getAttribute('src')).toContain('9bZkp7q19f0');
     expect(iframe?.getAttribute('src')).toContain('list=PLillGF-RfqbY3c2r0htQyVbDJJoBFE6Rb');
   });
+
+  it('splits the right column equally between playlist and Zuno AI chat matching the video height', async () => {
+    const apiSpy = vi.spyOn(apiModule, 'apiRequest').mockResolvedValue({
+      conversationId: 'conv-1',
+      assistantMessage: { content: 'Generics let you write reusable typed code.' },
+    });
+
+    const uuidRoadmapId = '11111111-1111-4111-8111-111111111111';
+    renderSection({
+      roadmapId: uuidRoadmapId,
+      resources: [
+        {
+          id: 'res-1',
+          title: 'Part 1: Basics',
+          url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+          type: 'YOUTUBE',
+        },
+      ],
+    });
+
+    fireEvent.click(screen.getByText('Part 1: Basics'));
+
+    const playlist = screen.getByLabelText('Roadmap video playlist');
+    const zunoChat = screen.getByLabelText('Zuno AI Chat');
+    expect(playlist).toBeTruthy();
+    expect(zunoChat).toBeTruthy();
+    expect(playlist.parentElement).toBe(zunoChat.parentElement);
+    expect(playlist.parentElement?.className).toContain('lg:absolute');
+    expect(playlist.parentElement?.className).toContain('lg:inset-0');
+    expect(playlist.className).toContain('lg:flex-1');
+    expect(zunoChat.className).toContain('lg:flex-1');
+
+    fireEvent.change(screen.getByLabelText('Ask Zuno AI'), {
+      target: { value: 'What are generics?' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message to Zuno AI' }));
+
+    expect(await screen.findByText('Generics let you write reusable typed code.')).toBeTruthy();
+    expect(apiSpy).toHaveBeenCalledWith('/ai/chat', {
+      method: 'POST',
+      body: JSON.stringify({
+        roadmapId: uuidRoadmapId,
+        message: '[Watching video: "Part 1: Basics"] What are generics?',
+      }),
+    });
+  });
+
+  it('shows a sign-in prompt in Zuno AI chat when enableAiChat is false', () => {
+    renderSection({
+      enableAiChat: false,
+      resources: [
+        {
+          id: 'res-1',
+          title: 'Part 1: Basics',
+          url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+          type: 'YOUTUBE',
+        },
+      ],
+    });
+
+    fireEvent.click(screen.getByText('Part 1: Basics'));
+    expect(screen.getByText(/Sign in to chat with Zuno AI/i)).toBeTruthy();
+    expect(screen.queryByLabelText('Ask Zuno AI')).toBeNull();
+  });
 });
