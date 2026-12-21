@@ -7,11 +7,15 @@ import {
   List,
   Search,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { RoadmapCard, type RoadmapListItem } from '../components/roadmaps/RoadmapCard';
 import { RoadmapSubjectIllustration } from '../components/roadmaps/RoadmapSubjectIllustration';
 import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
+import {
+  YouTubeLearningSection,
+  type YouTubeExternalSelection,
+} from '../components/roadmaps/YouTubeLearningSection';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
@@ -35,6 +39,11 @@ export function ExploreRoadmapsPage() {
   const [layout, setLayout] = useState<ExploreLayout>('directory');
   const [cloningId, setCloningId] = useState<string | null>(null);
   const [previewRoadmapId, setPreviewRoadmapId] = useState<string | null>(null);
+  const [externalYouTube, setExternalYouTube] = useState<YouTubeExternalSelection | null>(null);
+
+  const handleOpenYouTube = useCallback((url: string, title?: string) => {
+    setExternalYouTube({ url, title, nonce: Date.now() });
+  }, []);
 
   const query = useQuery({
     queryKey: ['roadmaps', 'public'],
@@ -349,7 +358,10 @@ export function ExploreRoadmapsPage() {
       {/* Full Visual Roadmap Preview Modal */}
       <Dialog
         open={Boolean(previewRoadmapId)}
-        onClose={() => setPreviewRoadmapId(null)}
+        onClose={() => {
+          setPreviewRoadmapId(null);
+          setExternalYouTube(null);
+        }}
         title={previewQuery.data?.title || 'Roadmap Preview'}
         description={previewQuery.data?.description}
         maxWidth="max-w-5xl"
@@ -399,6 +411,24 @@ export function ExploreRoadmapsPage() {
               onSaveNotes={() => {}}
               onStudyTopic={() => {}}
               onQuizTopic={() => {}}
+              onOpenYouTube={handleOpenYouTube}
+            />
+
+            <YouTubeLearningSection
+              roadmapId={previewQuery.data.id}
+              roadmapTitle={previewQuery.data.title}
+              isOwner={false}
+              trackStudyTime
+              externalSelection={externalYouTube}
+              topicTitles={previewQuery.data.sections.flatMap((s) =>
+                s.topics.map((t) => t.title),
+              )}
+              resources={[
+                ...(previewQuery.data.resources || []),
+                ...previewQuery.data.sections.flatMap((s) =>
+                  s.topics.flatMap((t) => t.resources || []),
+                ),
+              ]}
             />
           </div>
         ) : null}

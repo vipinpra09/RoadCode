@@ -1002,6 +1002,7 @@ export async function clonePublicRoadmap(roadmapId: string, userId: string) {
           topics: { orderBy: { orderIndex: 'asc' } },
         },
       },
+      resources: true,
     },
   });
 
@@ -1036,39 +1037,50 @@ export async function clonePublicRoadmap(roadmapId: string, userId: string) {
       const canBatch =
         typeof tx.section.createMany === 'function' && typeof tx.topic.createMany === 'function';
 
+      const sectionIdMap = new Map<string, string>();
+      const topicIdMap = new Map<string, string>();
+
       if (canBatch) {
-        const sectionRows = source.sections.map((sec) => ({
-          id: crypto.randomUUID(),
-          roadmapId: newRoadmap.id,
-          title: sec.title,
-          description: sec.description,
-          phaseLabel: sec.phaseLabel,
-          orderIndex: sec.orderIndex,
-        }));
+        const sectionRows = source.sections.map((sec) => {
+          const newId = crypto.randomUUID();
+          sectionIdMap.set(sec.id, newId);
+          return {
+            id: newId,
+            roadmapId: newRoadmap.id,
+            title: sec.title,
+            description: sec.description,
+            phaseLabel: sec.phaseLabel,
+            orderIndex: sec.orderIndex,
+          };
+        });
 
         const topicRows = source.sections.flatMap((sec, sIdx) => {
           const newSectionId = sectionRows[sIdx].id;
-          return sec.topics.map((top) => ({
-            id: crypto.randomUUID(),
-            sectionId: newSectionId,
-            roadmapId: newRoadmap.id,
-            userId,
-            title: top.title,
-            description: top.description,
-            learningObjectives: (top.learningObjectives ?? []) as Prisma.InputJsonValue,
-            subtopics: (Array.isArray(top.subtopics)
-              ? (top.subtopics as Array<{ id: string; title: string; completed: boolean }>).map(
-                  (st) => ({ ...st, completed: false }),
-                )
-              : []) as Prisma.InputJsonValue,
-            prerequisites: (top.prerequisites ?? []) as Prisma.InputJsonValue,
-            difficulty: top.difficulty,
-            priority: top.priority,
-            estimatedMinutes: top.estimatedMinutes,
-            actualMinutes: 0,
-            status: 'NOT_STARTED' as const,
-            orderIndex: top.orderIndex,
-          }));
+          return sec.topics.map((top) => {
+            const newTopicId = crypto.randomUUID();
+            topicIdMap.set(top.id, newTopicId);
+            return {
+              id: newTopicId,
+              sectionId: newSectionId,
+              roadmapId: newRoadmap.id,
+              userId,
+              title: top.title,
+              description: top.description,
+              learningObjectives: (top.learningObjectives ?? []) as Prisma.InputJsonValue,
+              subtopics: (Array.isArray(top.subtopics)
+                ? (top.subtopics as Array<{ id: string; title: string; completed: boolean }>).map(
+                    (st) => ({ ...st, completed: false }),
+                  )
+                : []) as Prisma.InputJsonValue,
+              prerequisites: (top.prerequisites ?? []) as Prisma.InputJsonValue,
+              difficulty: top.difficulty,
+              priority: top.priority,
+              estimatedMinutes: top.estimatedMinutes,
+              actualMinutes: 0,
+              status: 'NOT_STARTED' as const,
+              orderIndex: top.orderIndex,
+            };
+          });
         });
 
         if (sectionRows.length > 0) {
@@ -1088,9 +1100,10 @@ export async function clonePublicRoadmap(roadmapId: string, userId: string) {
               orderIndex: sec.orderIndex,
             },
           });
+          sectionIdMap.set(sec.id, newSec.id);
 
           for (const top of sec.topics) {
-            await tx.topic.create({
+            const newTop = await tx.topic.create({
               data: {
                 sectionId: newSec.id,
                 roadmapId: newRoadmap.id,
@@ -1112,6 +1125,32 @@ export async function clonePublicRoadmap(roadmapId: string, userId: string) {
                 orderIndex: top.orderIndex,
               },
             });
+            topicIdMap.set(top.id, newTop.id);
+          }
+        }
+      }
+
+      if (source.resources && source.resources.length > 0) {
+        const resourceRows = source.resources.map((res) => ({
+          id: crypto.randomUUID(),
+          userId,
+          roadmapId: newRoadmap.id,
+          sectionId: res.sectionId ? (sectionIdMap.get(res.sectionId) ?? null) : null,
+          topicId: res.topicId ? (topicIdMap.get(res.topicId) ?? null) : null,
+          title: res.title,
+          url: res.url,
+          description: res.description,
+          type: res.type,
+          visibility: 'PRIVATE' as const,
+          notes: '',
+          verified: res.verified,
+        }));
+
+        if (typeof tx.resource?.createMany === 'function') {
+          await tx.resource.createMany({ data: resourceRows });
+        } else if (typeof tx.resource?.create === 'function') {
+          for (const row of resourceRows) {
+            await tx.resource.create({ data: row });
           }
         }
       }

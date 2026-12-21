@@ -162,6 +162,9 @@ function PhasePlaylistTags({
           onClick={(e) => {
             e.stopPropagation();
             if (onOpenYouTube) {
+              if (document.fullscreenElement) {
+                void document.exitFullscreen?.().catch(() => undefined);
+              }
               onOpenYouTube(item.url, item.title);
             } else {
               window.open(item.url, '_blank', 'noopener,noreferrer');
@@ -587,6 +590,9 @@ export function RoadmapVisualizer({
   }, []);
 
   const handleVideosClick = useCallback(() => {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen?.().catch(() => undefined);
+    }
     if (onVideosClick) {
       onVideosClick();
       return;
