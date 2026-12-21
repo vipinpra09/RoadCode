@@ -3,6 +3,7 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Circle,
   Columns3,
@@ -534,6 +535,8 @@ export function RoadmapVisualizer({
     scrollTop: number;
   }>({ active: false, startX: 0, startY: 0, scrollLeft: 0, scrollTop: 0 });
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
+  const [isRoadmapCollapsed, setIsRoadmapCollapsed] = useState<boolean>(false);
   const [focusedTopicId, setFocusedTopicId] = useState<string | null>(null);
   const [inspectedTopicId, setInspectedTopicId] = useState<string | null>(null);
   const [expandedListTopicId, setExpandedListTopicId] = useState<string | null>(null);
@@ -554,6 +557,10 @@ export function RoadmapVisualizer({
     setAttachmentsList(next);
     setAttachmentCount(next.length);
   }, [roadmap.id, roadmap.attachments]);
+
+  useEffect(() => {
+    setIsRoadmapCollapsed(false);
+  }, [roadmap.id]);
 
   const handleAttachmentsChange = useCallback((items: RoadmapAttachmentItem[]) => {
     setAttachmentsList((prev) => {
@@ -584,6 +591,7 @@ export function RoadmapVisualizer({
   const handleOpenAttachmentFile = useCallback((att: RoadmapAttachmentItem) => {
     setAttachmentsOpen(false);
     setViewedAttachment(att);
+    setIsRoadmapCollapsed(false);
     window.dispatchEvent(
       new CustomEvent('roadcode:sidebar-collapsed', { detail: { collapsed: true } }),
     );
@@ -599,7 +607,18 @@ export function RoadmapVisualizer({
     }
     const target = document.getElementById('roadmap-videos-section');
     if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setIsRoadmapCollapsed((prev) => {
+        const next = !prev;
+        if (next) {
+          requestAnimationFrame(() => {
+            (toolbarRef.current ?? target).scrollIntoView({
+              behavior: 'smooth',
+              block: 'start',
+            });
+          });
+        }
+        return next;
+      });
       return;
     }
     window.open(
@@ -1764,38 +1783,57 @@ export function RoadmapVisualizer({
   return (
     <OpenYouTubeContext.Provider value={onOpenYouTube}>
     <PhasePlaylistsContext.Provider value={phasePlaylistsMap}>
-    <div className="space-y-6">
-      {/* View Switcher Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs dark:border-slate-800 dark:bg-[#0F172A]">
+    <div className={isRoadmapCollapsed ? 'space-y-0' : 'space-y-6'}>
+      {/* View Switcher Bar (shrinks to a compact strip when Videos is active) */}
+      <div
+        ref={toolbarRef}
+        className={cn(
+          'scroll-mt-24 flex flex-wrap items-center justify-between rounded-2xl border border-slate-200 bg-white shadow-2xs transition-all dark:border-slate-800 dark:bg-[#0F172A]',
+          isRoadmapCollapsed ? 'gap-2 px-3 py-2' : 'gap-3 p-3',
+        )}
+      >
         <div className="flex flex-wrap items-center gap-1.5">
           {viewTabs.map((tab) => {
             const Icon = tab.icon;
-            const active = viewMode === tab.id;
+            const active = !isRoadmapCollapsed && viewMode === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setViewMode(tab.id)}
+                title={tab.label}
+                aria-label={tab.label}
+                onClick={() => {
+                  setViewMode(tab.id);
+                  setIsRoadmapCollapsed(false);
+                }}
                 className={cn(
-                  'inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all',
+                  'inline-flex items-center gap-2 rounded-xl text-xs font-semibold transition-all',
+                  isRoadmapCollapsed ? 'px-2.5 py-1.5' : 'px-3.5 py-2',
                   active
                     ? 'roadcode-gradient-bg text-white shadow-soft'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white',
                 )}
               >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{tab.label}</span>
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span className={cn(isRoadmapCollapsed && 'hidden sm:inline')}>
+                  {tab.label}
+                </span>
               </button>
             );
           })}
 
           <button
             type="button"
+            title="Attachment"
+            aria-label="Attachment"
             onClick={() => setAttachmentsOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition-all hover:border-blue-300 hover:bg-blue-50/70 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-blue-500/50 dark:hover:bg-blue-950/40 dark:hover:text-blue-300"
+            className={cn(
+              'inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 transition-all hover:border-blue-300 hover:bg-blue-50/70 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-blue-500/50 dark:hover:bg-blue-950/40 dark:hover:text-blue-300',
+              isRoadmapCollapsed ? 'px-2.5 py-1.5' : 'px-3.5 py-2',
+            )}
           >
-            <Paperclip className="h-3.5 w-3.5" />
-            <span>Attachment</span>
+            <Paperclip className="h-3.5 w-3.5 shrink-0" />
+            <span className={cn(isRoadmapCollapsed && 'hidden sm:inline')}>Attachment</span>
             {attachmentCount > 0 && (
               <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
                 {attachmentCount}
@@ -1805,14 +1843,44 @@ export function RoadmapVisualizer({
 
           <button
             type="button"
+            aria-pressed={isRoadmapCollapsed}
             onClick={handleVideosClick}
-            className="inline-flex items-center gap-2 rounded-xl border border-red-600 bg-red-600 px-3.5 py-2 text-xs font-semibold text-white shadow-2xs transition-all hover:border-red-700 hover:bg-red-700 active:scale-[0.98] dark:border-red-500 dark:bg-red-600 dark:hover:border-red-400 dark:hover:bg-red-500"
+            className={cn(
+              'inline-flex items-center gap-2 rounded-xl border border-red-600 bg-red-600 text-xs font-semibold text-white shadow-2xs transition-all hover:border-red-700 hover:bg-red-700 active:scale-[0.98] dark:border-red-500 dark:bg-red-600 dark:hover:border-red-400 dark:hover:bg-red-500',
+              isRoadmapCollapsed
+                ? 'px-3 py-1.5 ring-2 ring-red-500/30 dark:ring-red-400/30'
+                : 'px-3.5 py-2',
+            )}
           >
-            <Youtube className="h-3.5 w-3.5" aria-hidden="true" />
+            <Youtube className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Videos</span>
           </button>
         </div>
 
+        {isRoadmapCollapsed ? (
+          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span className="hidden items-center gap-1.5 font-medium md:inline-flex">
+              <span className="font-semibold text-navy-900 dark:text-slate-100">
+                {roadmap.progress.completedTopics}/{roadmap.progress.totalTopics}
+              </span>
+              <span>topics</span>
+              <span className="text-slate-300 dark:text-slate-700">&middot;</span>
+              <span className="font-semibold text-navy-900 dark:text-slate-100">
+                {roadmap.progress.percentage}%
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsRoadmapCollapsed(false)}
+              aria-label="Expand roadmap"
+              title="Expand roadmap"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-all hover:border-blue-300 hover:bg-blue-50/70 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500/50 dark:hover:bg-blue-950/40 dark:hover:text-blue-300"
+            >
+              <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">Expand Roadmap</span>
+            </button>
+          </div>
+        ) : (
         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 px-1">
           {viewMode === 'graph' && (
             <>
@@ -2002,8 +2070,10 @@ export function RoadmapVisualizer({
             Not Started
           </span>
         </div>
+        )}
       </div>
 
+      {!isRoadmapCollapsed && (
       <div
         className={cn(
           viewedAttachment ? 'grid grid-cols-1 items-start gap-4 lg:grid-cols-12' : 'block',
@@ -3748,6 +3818,7 @@ export function RoadmapVisualizer({
           </div>
         )}
       </div>
+      )}
 
       {/* TOPIC NODE INSPECTOR DIALOG */}
       <Dialog
