@@ -565,6 +565,7 @@ export function RoadmapVisualizer({
   );
   const [dockTab, setDockTab] = useState<'attachment' | 'playlist' | 'ai' | null>(null);
   const [leftPanePct, setLeftPanePct] = useState<number>(58);
+  const [isResizing, setIsResizing] = useState<boolean>(false);
   const [isDesktop, setIsDesktop] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
   );
@@ -584,6 +585,7 @@ export function RoadmapVisualizer({
     e.preventDefault();
     const container = splitContainerRef.current;
     if (!container) return;
+    setIsResizing(true);
 
     const onPointerMove = (moveEvent: PointerEvent) => {
       const rect = container.getBoundingClientRect();
@@ -593,6 +595,7 @@ export function RoadmapVisualizer({
     };
 
     const onPointerUp = () => {
+      setIsResizing(false);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
     };
@@ -609,7 +612,7 @@ export function RoadmapVisualizer({
 
   useEffect(() => {
     if (mainMode === 'youtube') {
-      setDockTab((prev) => prev ?? 'playlist');
+      setDockTab('playlist');
     }
   }, [mainMode]);
 
@@ -2173,6 +2176,7 @@ export function RoadmapVisualizer({
           className={cn(
             'min-w-0',
             isDockOpen && 'lg:shrink-0',
+            isResizing && 'pointer-events-none select-none',
           )}
         >
           {renderYoutubePlayer && (
@@ -3738,7 +3742,12 @@ export function RoadmapVisualizer({
               <span className="h-10 w-0.5 rounded-full bg-slate-300 dark:bg-slate-600" />
             </div>
 
-            <div className="min-w-0 flex-1 bg-white dark:bg-[#0F172A]">
+            <div
+              className={cn(
+                'min-w-0 flex-1 bg-white dark:bg-[#0F172A]',
+                isResizing && 'pointer-events-none select-none',
+              )}
+            >
               <div className="flex h-[78vh] min-h-[500px] max-h-[840px] flex-col overflow-hidden">
               {/* Clean Underline Tab Header */}
               <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-2 dark:border-slate-800 dark:bg-[#0B1120]">

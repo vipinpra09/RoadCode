@@ -1362,13 +1362,13 @@ export function YouTubeLearningSection({
                       })}
                     </div>
                     {playlistQuery.data?.truncated && (
-                      <div className="border-t border-slate-800 bg-slate-900/90 px-3 py-2 text-[10px] text-slate-400">
+                      <div className="border-t border-slate-200 bg-slate-50 px-3 py-2 text-[10px] text-slate-600 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-400">
                         Showing first {playlistItems.length} videos ·{' '}
                         <a
                           href={`https://www.youtube.com/playlist?list=${activePlaylistId}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-semibold text-red-400 hover:underline"
+                          className="font-semibold text-red-600 hover:underline dark:text-red-400"
                         >
                           View all on YouTube
                         </a>
