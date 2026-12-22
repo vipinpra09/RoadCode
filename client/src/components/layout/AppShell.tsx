@@ -403,19 +403,21 @@ export function AppShell() {
             >
               + New Roadmap
             </Button>
-            <Button
-              variant="gradient"
-              size="sm"
-              onClick={() =>
-                location.pathname === '/roadmaps'
-                  ? navigate('/ai?tab=generate')
-                  : setAiDrawerOpen((v) => !v)
-              }
-              className="shadow-[0_0_20px_-4px_rgba(99,102,241,0.55)]"
-            >
-              <Sparkles className="h-4 w-4" />
-              <span>{location.pathname === '/roadmaps' ? 'Generate with AI' : 'Zuno AI'}</span>
-            </Button>
+            {location.pathname !== '/ai' && (
+              <Button
+                variant="gradient"
+                size="sm"
+                onClick={() =>
+                  location.pathname === '/roadmaps'
+                    ? navigate('/ai?tab=generate')
+                    : setAiDrawerOpen((v) => !v)
+                }
+                className="shadow-[0_0_20px_-4px_rgba(99,102,241,0.55)]"
+              >
+                <Sparkles className="h-4 w-4" />
+                <span>{location.pathname === '/roadmaps' ? 'Generate with AI' : 'Zuno AI'}</span>
+              </Button>
+            )}
           </div>
         </header>
 

@@ -28,7 +28,6 @@ import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Input, Label, Select, Textarea } from '../components/ui/input';
 import { MarkdownRenderer } from '../components/ui/markdown-renderer';
-import { Skeleton } from '../components/ui/skeleton';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
@@ -675,81 +674,94 @@ export function AiWorkspacePage() {
 
   return (
     <div className="space-y-6">
-      {/* Studio Command Header */}
-      <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-soft dark:border-slate-800 dark:bg-[#0F172A] sm:p-6">
-        <div className="pointer-events-none absolute inset-0 roadcode-studio-grid opacity-60" />
-        <div className="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-          <div className="space-y-2">
+      {/* Dark Midnight Studio Command Header */}
+      <div className="relative overflow-hidden rounded-2xl border border-slate-800/80 bg-[#0B1222] p-5 text-white shadow-[0_20px_50px_-24px_rgba(15,23,42,0.65)] sm:p-6">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-indigo-600/25 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-blue-600/15 blur-3xl"
+        />
+        <div className="relative z-10 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+          <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100/95 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-slate-900 shadow-[0_0_18px_-4px_rgba(147,197,253,0.65)]">
                 <Sparkles className="h-3 w-3" />
                 Zuno AI Studio
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
                 <ShieldCheck className="h-3 w-3" />
                 DPDP PII Shield Active
               </span>
             </div>
-            <h2 className="text-2xl font-bold text-navy-900 dark:text-white sm:text-3xl">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
               Zuno AI Workspace
             </h2>
-            <p className="max-w-2xl text-sm text-slate-500 dark:text-slate-400">
+            <p className="max-w-2xl text-sm text-slate-300/90">
               Generate structured roadmaps, analyze real progress, plan study weeks, and
-              test your mastery—always previewed before saving.
+              test your mastery — always previewed before saving.
             </p>
           </div>
 
           {statusQuery.isLoading ? (
-            <Skeleton className="h-28 w-full rounded-xl sm:min-w-[300px]" />
+            <div className="h-24 w-full animate-pulse rounded-xl bg-white/10 sm:min-w-[290px] sm:max-w-[300px]" />
           ) : statusQuery.isError ? (
-            <div className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200 sm:min-w-[300px]">
-              <span className="font-semibold">Unable to load AI & TinyFish usage</span>
-              <Button variant="outline" size="sm" onClick={() => statusQuery.refetch()}>
+            <div className="flex flex-col gap-2 rounded-xl border border-amber-400/30 bg-amber-500/10 p-3.5 text-xs text-amber-200 sm:min-w-[290px]">
+              <span className="font-semibold">Unable to load AI &amp; TinyFish usage</span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => statusQuery.refetch()}
+                className="border-white/20 bg-white/10 text-white hover:bg-white/20"
+              >
                 Retry
               </Button>
             </div>
           ) : statusQuery.data ? (
-            <div className="flex flex-col gap-3 rounded-xl border border-slate-200/80 bg-slate-50/90 p-3.5 dark:border-slate-700/80 dark:bg-[#0B111E] sm:min-w-[300px]">
+            <div className="flex flex-col gap-2.5 rounded-xl border border-white/15 bg-white/[0.06] p-3.5 backdrop-blur-sm sm:min-w-[290px]">
               {isResourceTab ? (
                 <>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
                       Active Model
                     </span>
-                    <Badge
-                      variant={
+                    <span
+                      className={cn(
+                        'rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
                         !tfConfigured
-                          ? 'amber'
+                          ? 'bg-amber-500/20 text-amber-200'
                           : !tfUnlimited && tfRemaining === 0
-                            ? 'red'
-                            : 'green'
-                      }
+                            ? 'bg-red-500/25 text-red-200'
+                            : 'bg-emerald-500/20 text-emerald-200',
+                      )}
                     >
                       {tfUnlimited ? 'Unlimited' : `${tfRemaining} / ${tfLimit} left / hr`}
-                    </Badge>
+                    </span>
                   </div>
 
-                  <div className="flex h-9 w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-navy-900 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-100">
+                  <div className="flex h-9 w-full items-center justify-between rounded-xl border border-white/15 bg-slate-950/60 px-3 text-xs font-semibold text-white">
                     <span className="flex items-center gap-2">
-                      <Search className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                      <Search className="h-3.5 w-3.5 text-emerald-400" />
                       {tfStatus?.model || 'TinyFish Web Search'}
                     </span>
-                    <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                    <span className="text-[10px] font-medium text-slate-400">
                       {tfConfigured ? 'Live' : 'Fallback'}
                     </span>
                   </div>
 
                   <div className="space-y-1">
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                       <div
                         className={cn(
                           'h-full rounded-full transition-all duration-300',
-                          !tfUnlimited && tfRemaining === 0 ? 'bg-red-500' : 'bg-emerald-500',
+                          !tfUnlimited && tfRemaining === 0 ? 'bg-red-500' : 'bg-emerald-400',
                         )}
                         style={{ width: `${100 - tfPct}%` }}
                       />
                     </div>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                    <p className="text-[10px] text-slate-400">
                       {tfUnlimited
                         ? 'Unlimited searches • Admin account'
                         : `${tfUsed} of ${tfLimit} used this hour • Resets every 1 hour`}
@@ -759,45 +771,46 @@ export function AiWorkspacePage() {
               ) : (
                 <>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
                       Active Model
                     </span>
-                    <Badge
-                      variant={
+                    <span
+                      className={cn(
+                        'rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
                         !aiConfigured
-                          ? 'amber'
+                          ? 'bg-amber-500/20 text-amber-200'
                           : !aiUnlimited && remainingToday === 0
-                            ? 'red'
-                            : 'violet'
-                      }
+                            ? 'bg-red-500/25 text-red-200'
+                            : 'bg-violet-500/25 text-violet-200',
+                      )}
                     >
                       {aiUnlimited ? 'Unlimited' : `${remainingToday} / ${dailyLimit} left / hr`}
-                    </Badge>
+                    </span>
                   </div>
 
-                  <Select
+                  <select
                     value={selectedModel}
                     onChange={(e) => setSelectedModel(e.target.value)}
-                    className="h-9 w-full text-xs font-semibold"
                     aria-label="Select Gemini AI model"
+                    className="h-9 w-full rounded-xl border border-white/15 bg-slate-950/60 px-3 text-xs font-semibold text-white outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/30"
                   >
                     {(statusQuery.data.availableModels || []).map((m) => (
-                      <option key={m.id} value={m.id}>
+                      <option key={m.id} value={m.id} className="bg-slate-900 text-white">
                         {m.label}
                       </option>
                     ))}
-                  </Select>
+                  </select>
 
-                  <div className="space-y-1">
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                      <div
-                        className={cn(
-                          'h-full rounded-full transition-all duration-300',
-                          !aiUnlimited && remainingToday === 0 ? 'bg-red-500' : 'roadcode-gradient-bg',
-                        )}
-                        style={{ width: `${100 - quotaPct}%` }}
-                      />
-                    </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className={cn(
+                        'h-full rounded-full transition-all duration-300',
+                        !aiUnlimited && remainingToday === 0
+                          ? 'bg-red-500'
+                          : 'bg-gradient-to-r from-blue-500 via-indigo-500 to-violet-500 shadow-[0_0_12px_rgba(99,102,241,0.7)]',
+                      )}
+                      style={{ width: `${100 - quotaPct}%` }}
+                    />
                   </div>
                 </>
               )}
@@ -834,7 +847,7 @@ export function AiWorkspacePage() {
               className={cn(
                 'inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all',
                 active
-                  ? 'roadcode-gradient-bg text-white shadow-2xs'
+                  ? 'bg-slate-900 text-white shadow-2xs dark:bg-white dark:text-slate-900'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white',
               )}
             >
@@ -1021,28 +1034,48 @@ export function AiWorkspacePage() {
                     here for review before saving.
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="flex flex-1 flex-col items-center justify-center p-8 text-center">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
-                    <Wand2 className="h-7 w-7" />
+                <CardContent
+                  className="flex flex-1 flex-col items-center justify-center p-8 text-center"
+                  style={{
+                    backgroundImage: 'radial-gradient(rgba(148,163,184,0.35) 1px, transparent 1px)',
+                    backgroundSize: '18px 18px',
+                  }}
+                >
+                  <div className="flex w-full max-w-md flex-col items-center">
+                    {[
+                      { phase: 'Phase 1', label: 'Foundations & Core Mental Models' },
+                      { phase: 'Phase 2', label: 'Hands-on Skills & Projects' },
+                      { phase: 'Phase 3', label: 'Capstone & Interview Readiness' },
+                    ].map((node, idx) => (
+                      <div key={node.phase} className="flex w-full flex-col items-center">
+                        <div className="flex w-full items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 bg-white/95 px-4 py-3.5 text-left shadow-2xs backdrop-blur-xs dark:border-slate-700 dark:bg-[#0F172A]/95">
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                              {node.phase}
+                            </p>
+                            <p className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100">
+                              {node.label}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
+                            <span className="h-2 w-8 rounded-full bg-blue-100 dark:bg-blue-500/20" />
+                            <span className="h-2 w-5 rounded-full bg-slate-200 dark:bg-slate-700" />
+                          </div>
+                        </div>
+                        {idx < 2 && (
+                          <div
+                            aria-hidden="true"
+                            className="h-5 w-px border-l-2 border-dashed border-slate-300 dark:border-slate-700"
+                          />
+                        )}
+                      </div>
+                    ))}
                   </div>
-                  <h3 className="mt-4 font-display text-lg font-bold text-navy-900 dark:text-white">
-                    Ready to Architect Your Curriculum
-                  </h3>
-                  <p className="mt-1.5 max-w-md text-sm text-slate-500 dark:text-slate-400">
-                    Select a quick template on the left or describe your learning goal, pace, and
-                    target duration, then click <strong>Generate Roadmap</strong>.
+                  <p className="mt-6 max-w-md text-xs text-slate-500 dark:text-slate-400">
+                    Pick a quick template or describe your goal on the left, then click{' '}
+                    <strong className="text-navy-900 dark:text-slate-200">Generate Roadmap</strong>{' '}
+                    to preview and edit before saving.
                   </p>
-                  <div className="mt-6 grid w-full max-w-md gap-2.5 text-left text-xs text-slate-600 dark:text-slate-300">
-                    <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-900/50">
-                      • Multi-phase modules with prerequisite ordering
-                    </div>
-                    <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-900/50">
-                      • Inline editing before saving to My Roadmaps
-                    </div>
-                    <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-900/50">
-                      • DPDP PII Shield active on every AI request
-                    </div>
-                  </div>
                 </CardContent>
               </Card>
             )}
