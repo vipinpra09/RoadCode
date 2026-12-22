@@ -80,6 +80,104 @@ describe('youtube.service playlist parsers', () => {
     });
   });
 
+  it('parses YouTube lockupViewModel playlists and continuationItemViewModel', () => {
+    const data = {
+      metadata: {
+        playlistMetadataRenderer: { title: 'Complete C++ DSA Course' },
+      },
+      sidebar: {
+        playlistSidebarRenderer: {
+          items: [
+            {},
+            {
+              playlistSidebarSecondaryInfoRenderer: {
+                videoOwner: {
+                  videoOwnerRenderer: {
+                    title: { runs: [{ text: 'Apna College' }] },
+                  },
+                },
+              },
+            },
+          ],
+        },
+      },
+      contents: {
+        twoColumnBrowseResultsRenderer: {
+          tabs: [
+            {
+              tabRenderer: {
+                content: {
+                  sectionListRenderer: {
+                    contents: [
+                      {
+                        itemSectionRenderer: {
+                          contents: [
+                            {
+                              lockupViewModel: {
+                                contentId: 'VTLCoHnyACE',
+                                contentType: 'LOCKUP_CONTENT_TYPE_VIDEO',
+                                metadata: {
+                                  lockupMetadataViewModel: {
+                                    title: { content: 'Lecture 1 : Flowchart & Pseudocode' },
+                                  },
+                                },
+                                contentImage: {
+                                  thumbnailViewModel: {
+                                    image: {
+                                      sources: [
+                                        {
+                                          url: 'https://i.ytimg.com/vi/VTLCoHnyACE/hqdefault.jpg',
+                                        },
+                                      ],
+                                    },
+                                    overlays: [
+                                      {
+                                        thumbnailBottomOverlayViewModel: {
+                                          badges: [
+                                            { thumbnailBadgeViewModel: { text: '1:25:52' } },
+                                          ],
+                                        },
+                                      },
+                                    ],
+                                  },
+                                },
+                              },
+                            },
+                            {
+                              lockupViewModel: {
+                                contentId: 'PLfqMhTWNBT',
+                                contentType: 'LOCKUP_CONTENT_TYPE_PLAYLIST',
+                              },
+                            },
+                            { continuationItemViewModel: {} },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+          ],
+        },
+      },
+    };
+
+    const result = parsePlaylistFromInitialData('PLfqMhTWNBTe137I_EPQd34TsgV6IO55pt', data);
+    expect(result.title).toBe('Complete C++ DSA Course');
+    expect(result.author).toBe('Apna College');
+    expect(result.source).toBe('page');
+    expect(result.truncated).toBe(true);
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]).toMatchObject({
+      videoId: 'VTLCoHnyACE',
+      title: 'Lecture 1 : Flowchart & Pseudocode',
+      durationText: '1:25:52',
+      author: 'Apna College',
+      position: 0,
+    });
+  });
+
   it('parses Atom RSS fallback feed and decodes XML entities', () => {
     const xml = `
       <feed>

@@ -135,6 +135,19 @@ export function parsePlaylistFromInitialData(
           ownerText?: unknown;
         };
       };
+      sidebar?: {
+        playlistSidebarRenderer?: {
+          items?: Array<{
+            playlistSidebarSecondaryInfoRenderer?: {
+              videoOwner?: {
+                videoOwnerRenderer?: {
+                  title?: unknown;
+                };
+              };
+            };
+          }>;
+        };
+      };
       microformat?: { microformatDataRenderer?: { title?: string } };
     };
     playlistTitle =
@@ -142,6 +155,17 @@ export function parsePlaylistFromInitialData(
       root.metadata?.playlistMetadataRenderer?.title ||
       root.microformat?.microformatDataRenderer?.title;
     playlistAuthor = extractTextFromRuns(root.header?.playlistHeaderRenderer?.ownerText);
+    if (!playlistAuthor && Array.isArray(root.sidebar?.playlistSidebarRenderer?.items)) {
+      for (const sideItem of root.sidebar.playlistSidebarRenderer.items) {
+        const owner = extractTextFromRuns(
+          sideItem?.playlistSidebarSecondaryInfoRenderer?.videoOwner?.videoOwnerRenderer?.title,
+        );
+        if (owner) {
+          playlistAuthor = owner;
+          break;
+        }
+      }
+    }
   }
 
   const walk = (node: unknown) => {
@@ -151,8 +175,80 @@ export function parsePlaylistFromInitialData(
       return;
     }
     const obj = node as Record<string, unknown>;
-    if (obj.continuationItemRenderer) {
+    if (obj.continuationItemRenderer || obj.continuationItemViewModel) {
       truncated = true;
+    }
+    const lockup = obj.lockupViewModel;
+    if (lockup && typeof lockup === 'object') {
+      const l = lockup as {
+        contentId?: unknown;
+        contentType?: unknown;
+        metadata?: {
+          lockupMetadataViewModel?: {
+            title?: { content?: unknown };
+          };
+        };
+        contentImage?: {
+          thumbnailViewModel?: {
+            image?: { sources?: Array<{ url?: unknown; width?: unknown }> };
+            overlays?: Array<{
+              thumbnailBottomOverlayViewModel?: {
+                badges?: Array<{
+                  thumbnailBadgeViewModel?: { text?: unknown };
+                }>;
+              };
+            }>;
+          };
+        };
+      };
+      const contentType = typeof l.contentType === 'string' ? l.contentType : '';
+      const videoId = typeof l.contentId === 'string' ? l.contentId : '';
+      if (
+        (!contentType || contentType === 'LOCKUP_CONTENT_TYPE_VIDEO') &&
+        VIDEO_ID_REGEX.test(videoId) &&
+        !seen.has(videoId)
+      ) {
+        if (items.length >= MAX_PLAYLIST_ITEMS) {
+          truncated = true;
+          return;
+        }
+        seen.add(videoId);
+        const rawTitle = l.metadata?.lockupMetadataViewModel?.title?.content;
+        const title =
+          typeof rawTitle === 'string' && rawTitle.trim()
+            ? rawTitle.trim()
+            : `Video ${items.length + 1}`;
+        const overlays = l.contentImage?.thumbnailViewModel?.overlays;
+        let durationText: string | undefined;
+        if (Array.isArray(overlays)) {
+          for (const overlay of overlays) {
+            const text =
+              overlay?.thumbnailBottomOverlayViewModel?.badges?.[0]?.thumbnailBadgeViewModel?.text;
+            if (typeof text === 'string' && text.trim()) {
+              durationText = text.trim();
+              break;
+            }
+          }
+        }
+        const sources = l.contentImage?.thumbnailViewModel?.image?.sources;
+        const pickedThumb =
+          Array.isArray(sources) && sources.length > 0
+            ? sources.find((s) => typeof s?.url === 'string' && s.url.startsWith('https://'))
+            : undefined;
+        const safeThumb =
+          pickedThumb && typeof pickedThumb.url === 'string'
+            ? pickedThumb.url
+            : defaultThumbnail(videoId);
+        items.push({
+          videoId,
+          title,
+          durationText,
+          author: playlistAuthor,
+          thumbnailUrl: safeThumb,
+          position: items.length,
+        });
+      }
+      return;
     }
     const renderer = obj.playlistVideoRenderer;
     if (renderer && typeof renderer === 'object') {
