@@ -68,6 +68,7 @@ interface YouTubeLearningSectionProps {
   topics?: YouTubeRoadmapTopicOption[];
   resources?: YouTubeRoadmapResource[];
   externalSelection?: YouTubeExternalSelection | null;
+  compact?: boolean;
 }
 
 interface ActivePreview {
@@ -104,6 +105,7 @@ export function YouTubeLearningSection({
   topics = [],
   resources = [],
   externalSelection = null,
+  compact = false,
 }: YouTubeLearningSectionProps) {
   const { toast } = useToast();
   const sectionRef = useRef<HTMLDivElement | null>(null);
@@ -625,72 +627,88 @@ export function YouTubeLearningSection({
     <Card
       ref={sectionRef}
       id="roadmap-videos-section"
-      className="scroll-mt-24 overflow-hidden border-slate-200/90 dark:border-slate-800/80"
+      className={cn(
+        'scroll-mt-24 overflow-hidden',
+        compact
+          ? 'border-0 shadow-none bg-transparent dark:bg-transparent'
+          : 'border-slate-200/90 dark:border-slate-800/80',
+      )}
     >
-      <div className="h-1 w-full bg-gradient-to-r from-red-500 via-rose-500 to-blue-600" />
-      <CardContent className="p-5 sm:p-7 space-y-6">
+      {!compact && (
+        <div className="h-1 w-full bg-gradient-to-r from-red-500 via-rose-500 to-blue-600" />
+      )}
+      <CardContent className={cn(compact ? 'p-3.5 space-y-4' : 'p-5 sm:p-7 space-y-6')}>
         {/* Section Header */}
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-start gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-red-200 bg-red-50 text-red-600 dark:border-red-500/30 dark:bg-red-500/15 dark:text-red-400">
-              <Youtube className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-display text-xl font-bold text-navy-900 dark:text-slate-100">
-                  Learn with YouTube
-                </h3>
-                <Badge variant="slate" className="gap-1">
-                  <ShieldCheck className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                  Privacy-Enhanced
-                </Badge>
+        {!compact && (
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-red-200 bg-red-50 text-red-600 dark:border-red-500/30 dark:bg-red-500/15 dark:text-red-400">
+                <Youtube className="h-5 w-5" aria-hidden="true" />
               </div>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                Search official YouTube tutorials or paste any video/playlist link to watch on
-                demand without leaving your roadmap.
-              </p>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-display text-xl font-bold text-navy-900 dark:text-slate-100">
+                    Learn with YouTube
+                  </h3>
+                  <Badge variant="slate" className="gap-1">
+                    <ShieldCheck className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                    Privacy-Enhanced
+                  </Badge>
+                </div>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                  Search official YouTube tutorials or paste any video/playlist link to watch on
+                  demand without leaving your roadmap.
+                </p>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Search + Paste URL Grid */}
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className={cn('grid', compact ? 'gap-2.5' : 'gap-4 lg:grid-cols-2')}>
           {/* Search YouTube Panel */}
           <form
             onSubmit={handleSearchSubmit}
-            className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-[#0B1221]/80"
+            className={cn(
+              'flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-slate-50/70 dark:border-slate-800 dark:bg-[#0B1221]/80',
+              compact ? 'p-3' : 'p-4',
+            )}
           >
-            <div className="space-y-3">
-              <div>
-                <Label htmlFor="yt-search-input" className="mb-1 flex items-center gap-1.5">
-                  <Search className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
-                  Search YouTube Tutorials
-                </Label>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Opens an official YouTube search results page in a new tab.
-                </p>
-              </div>
+            <div className={cn(compact ? 'space-y-2' : 'space-y-3')}>
+              {!compact && (
+                <div>
+                  <Label htmlFor="yt-search-input" className="mb-1 flex items-center gap-1.5">
+                    <Search className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+                    Search YouTube Tutorials
+                  </Label>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Opens an official YouTube search results page in a new tab.
+                  </p>
+                </div>
+              )}
 
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Input
                   id="yt-search-input"
                   type="search"
+                  aria-label={compact ? 'Search YouTube Tutorials' : undefined}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={`Search "${roadmapTitle}" tutorials...`}
-                  className="flex-1"
+                  className={cn('flex-1', compact && 'h-8 text-xs')}
                 />
                 <Button
                   type="submit"
+                  size={compact ? 'sm' : 'md'}
                   className="bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-500 sm:shrink-0"
                 >
-                  <ExternalLink className="h-4 w-4" />
+                  <ExternalLink className="h-3.5 w-3.5" />
                   Search YouTube
                 </Button>
               </div>
             </div>
 
-            {suggestions.length > 0 && (
+            {!compact && suggestions.length > 0 && (
               <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mr-1">
                   Topics:
@@ -716,23 +734,29 @@ export function YouTubeLearningSection({
           <form
             onSubmit={handleLoadUrlSubmit}
             noValidate
-            className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-[#0B1221]/80"
+            className={cn(
+              'flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-slate-50/70 dark:border-slate-800 dark:bg-[#0B1221]/80',
+              compact ? 'p-3' : 'p-4',
+            )}
           >
-            <div className="space-y-3">
-              <div>
-                <Label htmlFor="yt-url-input" className="mb-1 flex items-center gap-1.5">
-                  <Link2 className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
-                  Paste Video or Playlist URL
-                </Label>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Validates the ID locally and plays via youtube-nocookie.com only when requested.
-                </p>
-              </div>
+            <div className={cn(compact ? 'space-y-2' : 'space-y-3')}>
+              {!compact && (
+                <div>
+                  <Label htmlFor="yt-url-input" className="mb-1 flex items-center gap-1.5">
+                    <Link2 className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+                    Paste Video or Playlist URL
+                  </Label>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Validates the ID locally and plays via youtube-nocookie.com only when requested.
+                  </p>
+                </div>
+              )}
 
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Input
                   id="yt-url-input"
                   type="url"
+                  aria-label={compact ? 'Paste Video or Playlist URL' : undefined}
                   value={urlInput}
                   onChange={(e) => {
                     setUrlInput(e.target.value);
@@ -743,11 +767,17 @@ export function YouTubeLearningSection({
                   aria-describedby={urlError ? 'yt-url-error' : undefined}
                   className={cn(
                     'flex-1',
+                    compact && 'h-8 text-xs',
                     urlError && 'border-red-500 focus:border-red-500 focus:ring-red-500/15',
                   )}
                 />
-                <Button type="submit" variant="primary" className="sm:shrink-0">
-                  <Play className="h-4 w-4" />
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size={compact ? 'sm' : 'md'}
+                  className="sm:shrink-0"
+                >
+                  <Play className="h-3.5 w-3.5" />
                   Load Preview
                 </Button>
               </div>
@@ -763,10 +793,12 @@ export function YouTubeLearningSection({
               )}
             </div>
 
-            <p className="mt-3 text-[11px] text-slate-500 dark:text-slate-400">
-              Supports standard watch links, <span className="font-mono">youtu.be</span>, Shorts,
-              Live streams, embed links, and playlists.
-            </p>
+            {!compact && (
+              <p className="mt-3 text-[11px] text-slate-500 dark:text-slate-400">
+                Supports standard watch links, <span className="font-mono">youtu.be</span>, Shorts,
+                Live streams, embed links, and playlists.
+              </p>
+            )}
           </form>
         </div>
 

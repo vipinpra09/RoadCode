@@ -18,6 +18,7 @@ import {
   PauseCircle,
   Play,
   Sparkles,
+  X,
   Youtube,
   ZoomIn,
   ZoomOut,
@@ -510,6 +511,10 @@ export function RoadmapVisualizer({
   onVideosClick,
   onOpenYouTube,
   savingNotes = false,
+  youtubeDockContent,
+  youtubeDockActive = false,
+  onToggleYoutubeDock,
+  onCloseYoutubeDock,
 }: {
   roadmap: RoadmapFull;
   onStatusChange: (topicId: string, status: TopicStatus) => void;
@@ -520,6 +525,10 @@ export function RoadmapVisualizer({
   onVideosClick?: () => void;
   onOpenYouTube?: (url: string, title?: string) => void;
   savingNotes?: boolean;
+  youtubeDockContent?: React.ReactNode;
+  youtubeDockActive?: boolean;
+  onToggleYoutubeDock?: () => void;
+  onCloseYoutubeDock?: () => void;
 }) {
   const [viewMode, setViewMode] = useState<RoadmapViewMode>('graph');
   const [flowchartStyle, setFlowchartStyle] = useState<
@@ -555,6 +564,16 @@ export function RoadmapVisualizer({
   const [attachmentCount, setAttachmentCount] = useState<number>(
     roadmap.attachments?.length ?? 0,
   );
+  const [dockTab, setDockTab] = useState<'attachment' | 'youtube'>('attachment');
+  const [dockWide, setDockWide] = useState(false);
+
+  useEffect(() => {
+    if (youtubeDockActive && !viewedAttachment) {
+      setDockTab('youtube');
+    } else if (viewedAttachment && !youtubeDockActive) {
+      setDockTab('attachment');
+    }
+  }, [youtubeDockActive, viewedAttachment]);
 
   useEffect(() => {
     const next = roadmap.attachments ?? [];
@@ -612,6 +631,12 @@ export function RoadmapVisualizer({
     if (document.fullscreenElement) {
       void document.exitFullscreen?.().catch(() => undefined);
     }
+    if (onToggleYoutubeDock) {
+      setIsRoadmapCollapsed(false);
+      setDockTab('youtube');
+      onToggleYoutubeDock();
+      return;
+    }
     if (onVideosClick) {
       onVideosClick();
       return;
@@ -637,7 +662,7 @@ export function RoadmapVisualizer({
       '_blank',
       'noopener,noreferrer',
     );
-  }, [onVideosClick, roadmap.title]);
+  }, [onToggleYoutubeDock, onVideosClick, roadmap.title]);
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -1854,11 +1879,11 @@ export function RoadmapVisualizer({
 
           <button
             type="button"
-            aria-pressed={isRoadmapCollapsed}
+            aria-pressed={onToggleYoutubeDock ? youtubeDockActive : isRoadmapCollapsed}
             onClick={handleVideosClick}
             className={cn(
               'inline-flex items-center gap-2 rounded-xl border border-red-600 bg-red-600 text-xs font-semibold text-white shadow-2xs transition-all hover:border-red-700 hover:bg-red-700 active:scale-[0.98] dark:border-red-500 dark:bg-red-600 dark:hover:border-red-400 dark:hover:bg-red-500',
-              isRoadmapCollapsed
+              (onToggleYoutubeDock ? youtubeDockActive : isRoadmapCollapsed)
                 ? 'px-3 py-1.5 ring-2 ring-red-500/30 dark:ring-red-400/30'
                 : 'px-3.5 py-2',
             )}
@@ -2023,77 +2048,8 @@ export function RoadmapVisualizer({
                 </span>
                 <span>Show Completed</span>
               </button>
-
-              <div className="hidden md:flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-1.5 py-1 dark:border-slate-700 dark:bg-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setZoom((z) => Math.max(0.55, Number((z - 0.1).toFixed(2))))}
-                  aria-label="Zoom out roadmap"
-                  className="rounded-lg p-1 text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700"
-                >
-                  <ZoomOut className="h-3.5 w-3.5" />
-                </button>
-                <span className="w-11 text-center font-semibold text-navy-900 dark:text-slate-100">
-                  {Math.round(zoom * 100)}%
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setZoom((z) => Math.min(1.4, Number((z + 0.1).toFixed(2))))}
-                  aria-label="Zoom in roadmap"
-                  className="rounded-lg p-1 text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700"
-                >
-                  <ZoomIn className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setZoom(flowchartStyle === 'mindmap' ? 0.85 : 1)}
-                  aria-label="Reset zoom"
-                  title="Reset zoom"
-                  className="rounded-lg p-1 text-slate-500 hover:bg-white hover:text-navy-900 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-white"
-                >
-                  <Maximize2 className="h-3 w-3" />
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      if (document.fullscreenElement) {
-                        await document.exitFullscreen();
-                        setIsFullscreen(false);
-                      } else if (scrollContainerRef.current?.requestFullscreen) {
-                        await scrollContainerRef.current.requestFullscreen();
-                        setIsFullscreen(true);
-                      }
-                    } catch {
-                      setIsFullscreen(false);
-                    }
-                  }}
-                  aria-label={isFullscreen ? 'Exit roadmap fullscreen' : 'Open roadmap fullscreen'}
-                  title={isFullscreen ? 'Exit fullscreen' : 'Open full screen'}
-                  className="rounded-lg p-1 text-slate-500 hover:bg-white hover:text-navy-900 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-white"
-                >
-                  <Maximize2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
             </>
           )}
-
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
-            Completed
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-blue-600" />
-            In Progress
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-            On Hold
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
-            Not Started
-          </span>
         </div>
         )}
       </div>
@@ -2102,13 +2058,21 @@ export function RoadmapVisualizer({
       <div
         id={roadmapContentId}
         className={cn(
-          viewedAttachment ? 'grid grid-cols-1 items-start gap-4 lg:grid-cols-12' : 'block',
+          viewedAttachment || youtubeDockActive
+            ? 'grid grid-cols-1 items-start gap-4 lg:grid-cols-12'
+            : 'block',
         )}
       >
-        <div className={cn('min-w-0', viewedAttachment && 'lg:col-span-7')}>
+        <div
+          className={cn(
+            'min-w-0',
+            (viewedAttachment || youtubeDockActive) &&
+              (dockWide ? 'lg:col-span-6' : 'lg:col-span-7'),
+          )}
+        >
       {/* 1. FULL-WIDTH INTERACTIVE 2D NODE-AND-EDGE CANVAS */}
       {viewMode === 'graph' && (
-        <div className="w-full">
+        <div className="relative w-full">
           <div
             ref={scrollContainerRef}
             onPointerDown={(e) => {
@@ -3568,6 +3532,79 @@ export function RoadmapVisualizer({
               </>
             )}
           </div>
+
+          {/* Floating Legend Pill (Bottom-Left) */}
+          <div className="pointer-events-auto absolute bottom-3 left-3 z-20 hidden sm:flex items-center gap-3 rounded-xl border border-slate-200/90 bg-white/95 px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm backdrop-blur-sm dark:border-slate-700/80 dark:bg-[#0F172A]/95 dark:text-slate-300">
+            <span className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              Completed
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-blue-600" />
+              In Progress
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-amber-500" />
+              On Hold
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-slate-300 dark:bg-slate-600" />
+              Not Started
+            </span>
+          </div>
+
+          {/* Floating Zoom Controls (Bottom-Right) */}
+          <div className="pointer-events-auto absolute bottom-3 right-3 z-20 hidden md:flex items-center gap-1 rounded-xl border border-slate-200/90 bg-white/95 px-1.5 py-1 text-xs shadow-sm backdrop-blur-sm dark:border-slate-700/80 dark:bg-[#0F172A]/95">
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.max(0.55, Number((z - 0.1).toFixed(2))))}
+              aria-label="Zoom out roadmap"
+              className="rounded-lg p-1 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              <ZoomOut className="h-3.5 w-3.5" />
+            </button>
+            <span className="w-11 text-center font-semibold text-navy-900 dark:text-slate-100">
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.min(1.4, Number((z + 0.1).toFixed(2))))}
+              aria-label="Zoom in roadmap"
+              className="rounded-lg p-1 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              <ZoomIn className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoom(flowchartStyle === 'mindmap' ? 0.85 : 1)}
+              aria-label="Reset zoom"
+              title="Reset zoom"
+              className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-navy-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+            >
+              <Maximize2 className="h-3 w-3" />
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  if (document.fullscreenElement) {
+                    await document.exitFullscreen();
+                    setIsFullscreen(false);
+                  } else if (scrollContainerRef.current?.requestFullscreen) {
+                    await scrollContainerRef.current.requestFullscreen();
+                    setIsFullscreen(true);
+                  }
+                } catch {
+                  setIsFullscreen(false);
+                }
+              }}
+              aria-label={isFullscreen ? 'Exit roadmap fullscreen' : 'Open roadmap fullscreen'}
+              title={isFullscreen ? 'Exit fullscreen' : 'Open full screen'}
+              className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-navy-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+            >
+              <Maximize2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -3831,16 +3868,104 @@ export function RoadmapVisualizer({
       )}
         </div>
 
-        {viewedAttachment && (
-          <div className="min-w-0 lg:sticky lg:top-20 lg:col-span-5">
-            <RoadmapAttachmentViewerPanel
-              attachment={viewedAttachment}
-              attachments={attachmentsList}
-              getDownloadUrl={getAttachmentDownloadUrl}
-              onSelect={setViewedAttachment}
-              onClose={() => setViewedAttachment(null)}
-              onOpenYouTube={onOpenYouTube}
-            />
+        {(viewedAttachment || youtubeDockActive) && (
+          <div
+            className={cn(
+              'min-w-0 lg:sticky lg:top-20',
+              dockWide ? 'lg:col-span-6' : 'lg:col-span-5',
+            )}
+          >
+            <div className="flex h-[78vh] min-h-[500px] max-h-[840px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+              <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/90 px-3 py-2 dark:border-slate-800 dark:bg-[#0B1120]">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!viewedAttachment && attachmentsList.length > 0) {
+                        setViewedAttachment(attachmentsList[0]);
+                      } else if (!viewedAttachment) {
+                        setAttachmentsOpen(true);
+                        return;
+                      }
+                      setDockTab('attachment');
+                    }}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition',
+                      dockTab === 'attachment' && viewedAttachment
+                        ? 'bg-white text-blue-700 shadow-2xs dark:bg-slate-800 dark:text-blue-300'
+                        : 'text-slate-600 hover:text-navy-900 dark:text-slate-400 dark:hover:text-white',
+                    )}
+                  >
+                    <Paperclip className="h-3.5 w-3.5" />
+                    <span>Attachment</span>
+                    {attachmentCount > 0 && (
+                      <span className="rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] leading-none text-white">
+                        {attachmentCount}
+                      </span>
+                    )}
+                  </button>
+
+                  {youtubeDockContent && (
+                    <button
+                      type="button"
+                      onClick={() => setDockTab('youtube')}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition',
+                        dockTab === 'youtube' || !viewedAttachment
+                          ? 'bg-white text-red-600 shadow-2xs dark:bg-slate-800 dark:text-red-400'
+                          : 'text-slate-600 hover:text-navy-900 dark:text-slate-400 dark:hover:text-white',
+                      )}
+                    >
+                      <Youtube className="h-3.5 w-3.5" />
+                      <span>YouTube</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setDockWide((prev) => !prev)}
+                    title={dockWide ? 'Use compact split' : 'Widen study dock'}
+                    className="hidden lg:inline-flex h-7 items-center rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                  >
+                    {dockWide ? '55/45' : '50/50'}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Close study dock"
+                    onClick={() => {
+                      setViewedAttachment(null);
+                      onCloseYoutubeDock?.();
+                    }}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-red-50 hover:text-red-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-red-500/15 dark:hover:text-red-400"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                {dockTab === 'youtube' && youtubeDockContent ? (
+                  youtubeDockContent
+                ) : viewedAttachment ? (
+                  <RoadmapAttachmentViewerPanel
+                    embedded
+                    attachment={viewedAttachment}
+                    attachments={attachmentsList}
+                    getDownloadUrl={getAttachmentDownloadUrl}
+                    onSelect={setViewedAttachment}
+                    onClose={() => setViewedAttachment(null)}
+                    onOpenYouTube={(url, title) => {
+                      setDockTab('youtube');
+                      onOpenYouTube?.(url, title);
+                    }}
+                  />
+                ) : youtubeDockContent ? (
+                  youtubeDockContent
+                ) : null}
+              </div>
+            </div>
           </div>
         )}
       </div>

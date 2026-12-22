@@ -6,10 +6,11 @@ import {
   FileText,
   Loader2,
   Play,
+  Search,
   X,
 } from 'lucide-react';
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { cn, getSafeUrl } from '../../lib/utils';
 import { parseYouTubeUrl } from '../../lib/youtube';
 import { Badge } from '../ui/badge';
@@ -44,16 +45,17 @@ function renderCellContent(
 ) {
   const safeHref = getSafeUrl(cell.href, false);
   if (safeHref) {
+    const isRawUrlLabel = !cell.value || /^https?:\/\//i.test(cell.value.trim());
     if (onOpenYouTube && parseYouTubeUrl(safeHref)) {
       return (
         <button
           type="button"
-          onClick={() => onOpenYouTube(safeHref, cell.value || undefined)}
+          onClick={() => onOpenYouTube(safeHref, isRawUrlLabel ? undefined : cell.value)}
           title={`Play in built-in YouTube player: ${safeHref}`}
-          className="inline-flex max-w-full items-center gap-1 text-left text-red-600 underline decoration-red-400/70 underline-offset-2 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
+          className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-[11px] font-semibold text-red-700 transition hover:bg-red-100 dark:border-red-500/30 dark:bg-red-500/15 dark:text-red-300 dark:hover:bg-red-500/25"
         >
-          <Play className="h-3 w-3 shrink-0 fill-current" />
-          <span className="truncate">{cell.value || safeHref}</span>
+          <Play className="h-2.5 w-2.5 shrink-0 fill-current" />
+          <span className="truncate max-w-[160px]">{isRawUrlLabel ? 'Watch' : cell.value}</span>
         </button>
       );
     }
@@ -63,10 +65,10 @@ function renderCellContent(
         target="_blank"
         rel="noopener noreferrer"
         title={safeHref}
-        className="inline-flex max-w-full items-center gap-1 text-blue-600 underline decoration-blue-400/70 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+        className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-100 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-500/25"
       >
-        <span className="truncate">{cell.value || safeHref}</span>
-        <ExternalLink className="h-3 w-3 shrink-0 opacity-75" />
+        <span className="truncate max-w-[160px]">{isRawUrlLabel ? 'Open' : cell.value}</span>
+        <ExternalLink className="h-2.5 w-2.5 shrink-0 opacity-80" />
       </a>
     );
   }
@@ -109,10 +111,10 @@ function renderCellContent(
             target="_blank"
             rel="noopener noreferrer"
             title={safeUrl}
-            className="inline-flex items-center gap-1 text-blue-600 underline decoration-blue-400/70 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+            className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-100 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-500/25"
           >
-            <span>{url}</span>
-            <ExternalLink className="h-3 w-3 shrink-0 opacity-75" />
+            <span>Open</span>
+            <ExternalLink className="h-2.5 w-2.5 shrink-0 opacity-80" />
           </a>,
         );
       }
@@ -140,6 +142,7 @@ export function RoadmapAttachmentViewerPanel({
   onSelect,
   onClose,
   onOpenYouTube,
+  embedded = false,
 }: {
   attachment: RoadmapAttachmentItem;
   attachments: RoadmapAttachmentItem[];
@@ -147,12 +150,14 @@ export function RoadmapAttachmentViewerPanel({
   onSelect: (att: RoadmapAttachmentItem) => void;
   onClose: () => void;
   onOpenYouTube?: (url: string, title?: string) => void;
+  embedded?: boolean;
 }) {
   const isPdf = attachment.fileType === 'pdf';
   const [sheets, setSheets] = useState<ParsedXlsxSheet[]>([]);
   const [activeSheetIdx, setActiveSheetIdx] = useState(0);
   const [xlsxLoading, setXlsxLoading] = useState(false);
   const [xlsxError, setXlsxError] = useState<string | null>(null);
+  const [rowFilter, setRowFilter] = useState('');
 
   useEffect(() => {
     if (isPdf) {
@@ -193,10 +198,48 @@ export function RoadmapAttachmentViewerPanel({
 
   const activeSheet = sheets[activeSheetIdx];
 
+  const visibleColIndices = useMemo(() => {
+    if (!activeSheet) return [];
+    const indices: number[] = [];
+    for (let colIdx = 0; colIdx < activeSheet.colCount; colIdx += 1) {
+      const hasContent = activeSheet.rows.some((row) => {
+        const cell = row[colIdx];
+        return Boolean(cell && (cell.value.trim() || cell.href));
+      });
+      if (hasContent) indices.push(colIdx);
+    }
+    return indices.length > 0
+      ? indices
+      : Array.from({ length: activeSheet.colCount }, (_, idx) => idx);
+  }, [activeSheet]);
+
+  const filteredRows = useMemo(() => {
+    if (!activeSheet) return [];
+    const q = rowFilter.trim().toLowerCase();
+    return activeSheet.rows
+      .map((row, idx) => ({ row, rowNumber: idx + 1 }))
+      .filter(({ row }) => {
+        if (!q) return true;
+        return visibleColIndices.some((colIdx) => {
+          const cell = row[colIdx];
+          if (!cell) return false;
+          return (
+            cell.value.toLowerCase().includes(q) ||
+            (cell.href ? cell.href.toLowerCase().includes(q) : false)
+          );
+        });
+      });
+  }, [activeSheet, rowFilter, visibleColIndices]);
+
   return (
     <aside
       aria-label={`Attachment preview: ${attachment.fileName}`}
-      className="flex h-[75vh] min-h-[480px] max-h-[820px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]"
+      className={cn(
+        'flex flex-col overflow-hidden bg-white dark:bg-[#0F172A]',
+        embedded
+          ? 'h-full min-h-0 flex-1'
+          : 'h-[75vh] min-h-[480px] max-h-[820px] rounded-2xl border border-slate-200 shadow-soft dark:border-slate-800',
+      )}
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-2 border-b border-slate-200 bg-slate-50/90 px-3.5 py-3 dark:border-slate-800 dark:bg-[#0B1120]">
@@ -302,25 +345,37 @@ export function RoadmapAttachmentViewerPanel({
           </div>
         ) : (
           <div className="flex h-full flex-col">
-            {sheets.length > 1 && (
-              <div className="flex items-center gap-1 overflow-x-auto border-b border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-800 dark:bg-[#0F172A]">
-                {sheets.map((sheet, idx) => (
-                  <button
-                    key={`${sheet.name}-${idx}`}
-                    type="button"
-                    onClick={() => setActiveSheetIdx(idx)}
-                    className={cn(
-                      'shrink-0 rounded-md px-2.5 py-1 text-[11px] font-semibold transition',
-                      idx === activeSheetIdx
-                        ? 'bg-emerald-600 text-white'
-                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
-                    )}
-                  >
-                    {sheet.name}
-                  </button>
-                ))}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-2.5 py-2 dark:border-slate-800 dark:bg-[#0F172A]">
+              {sheets.length > 1 && (
+                <div className="flex items-center gap-1 overflow-x-auto">
+                  {sheets.map((sheet, idx) => (
+                    <button
+                      key={`${sheet.name}-${idx}`}
+                      type="button"
+                      onClick={() => setActiveSheetIdx(idx)}
+                      className={cn(
+                        'shrink-0 rounded-md px-2.5 py-1 text-[11px] font-semibold transition',
+                        idx === activeSheetIdx
+                          ? 'bg-emerald-600 text-white'
+                          : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
+                      )}
+                    >
+                      {sheet.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="relative flex-1 min-w-[160px]">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={rowFilter}
+                  onChange={(e) => setRowFilter(e.target.value)}
+                  placeholder="Filter problems or topics..."
+                  className="h-7 w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-2.5 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                />
               </div>
-            )}
+            </div>
 
             {!activeSheet || activeSheet.rows.length === 0 ? (
               <div className="flex h-full items-center justify-center p-6 text-xs text-slate-500 dark:text-slate-400">
@@ -328,13 +383,13 @@ export function RoadmapAttachmentViewerPanel({
               </div>
             ) : (
               <div className="min-h-0 flex-1 overflow-auto bg-white dark:bg-[#0B1120]">
-                <table className="w-max min-w-full border-collapse text-xs">
+                <table className="w-full border-collapse text-xs">
                   <thead className="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800">
                     <tr>
                       <th className="sticky left-0 z-20 w-10 border-b border-r border-slate-200 bg-slate-100 px-2 py-1.5 text-center font-mono text-[10px] font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
                         #
                       </th>
-                      {Array.from({ length: activeSheet.colCount }).map((_, colIdx) => (
+                      {visibleColIndices.map((colIdx) => (
                         <th
                           key={colIdx}
                           className="border-b border-r border-slate-200 px-3 py-1.5 text-left font-mono text-[10px] font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300"
@@ -345,23 +400,26 @@ export function RoadmapAttachmentViewerPanel({
                     </tr>
                   </thead>
                   <tbody>
-                    {activeSheet.rows.map((row, rowIdx) => (
+                    {filteredRows.map(({ row, rowNumber }) => (
                       <tr
-                        key={rowIdx}
+                        key={rowNumber}
                         className="odd:bg-white even:bg-slate-50/60 dark:odd:bg-[#0B1120] dark:even:bg-slate-900/50"
                       >
                         <td className="sticky left-0 z-10 border-b border-r border-slate-200 bg-slate-50 px-2 py-1.5 text-center font-mono text-[10px] text-slate-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-500">
-                          {rowIdx + 1}
+                          {rowNumber}
                         </td>
-                        {row.map((cell, colIdx) => (
-                          <td
-                            key={colIdx}
-                            className="max-w-[260px] truncate border-b border-r border-slate-200 px-3 py-1.5 text-slate-700 dark:border-slate-800 dark:text-slate-200"
-                            title={cell.href || cell.value}
-                          >
-                            {renderCellContent(cell, onOpenYouTube)}
-                          </td>
-                        ))}
+                        {visibleColIndices.map((colIdx) => {
+                          const cell = row[colIdx] ?? { value: '' };
+                          return (
+                            <td
+                              key={colIdx}
+                              className="max-w-[260px] truncate border-b border-r border-slate-200 px-3 py-1.5 text-slate-700 dark:border-slate-800 dark:text-slate-200"
+                              title={cell.href || cell.value}
+                            >
+                              {renderCellContent(cell, onOpenYouTube)}
+                            </td>
+                          );
+                        })}
                       </tr>
                     ))}
                   </tbody>

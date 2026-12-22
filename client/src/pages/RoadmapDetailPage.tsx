@@ -168,6 +168,7 @@ export function RoadmapDetailPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [externalYouTube, setExternalYouTube] = useState<YouTubeExternalSelection | null>(null);
+  const [youtubeDockOpen, setYoutubeDockOpen] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
 
@@ -183,6 +184,7 @@ export function RoadmapDetailPage() {
   }, [exportMenuOpen]);
 
   const handleOpenYouTube = useCallback((url: string, title?: string) => {
+    setYoutubeDockOpen(true);
     setExternalYouTube({ url, title, nonce: Date.now() });
   }, []);
 
@@ -588,24 +590,29 @@ export function RoadmapDetailPage() {
           }
           onQuizTopic={(topicId) => navigate(`/ai?tab=quiz&topicId=${topicId}`)}
           onOpenYouTube={handleOpenYouTube}
+          youtubeDockActive={youtubeDockOpen}
+          onToggleYoutubeDock={() => setYoutubeDockOpen((prev) => !prev)}
+          onCloseYoutubeDock={() => setYoutubeDockOpen(false)}
+          youtubeDockContent={
+            <YouTubeLearningSection
+              compact
+              roadmapId={roadmap.id}
+              roadmapTitle={roadmap.title}
+              isOwner={roadmap.isOwner}
+              trackStudyTime
+              externalSelection={externalYouTube}
+              topicTitles={roadmap.sections.flatMap((s) => s.topics.map((t) => t.title))}
+              topics={roadmap.sections.flatMap((s) =>
+                s.topics.map((t) => ({ id: t.id, title: t.title })),
+              )}
+              resources={[
+                ...(roadmap.resources || []),
+                ...roadmap.sections.flatMap((s) => s.topics.flatMap((t) => t.resources || [])),
+              ]}
+            />
+          }
         />
       )}
-
-      <YouTubeLearningSection
-        roadmapId={roadmap.id}
-        roadmapTitle={roadmap.title}
-        isOwner={roadmap.isOwner}
-        trackStudyTime
-        externalSelection={externalYouTube}
-        topicTitles={roadmap.sections.flatMap((s) => s.topics.map((t) => t.title))}
-        topics={roadmap.sections.flatMap((s) =>
-          s.topics.map((t) => ({ id: t.id, title: t.title })),
-        )}
-        resources={[
-          ...(roadmap.resources || []),
-          ...roadmap.sections.flatMap((s) => s.topics.flatMap((t) => t.resources || [])),
-        ]}
-      />
     </div>
   );
 }
