@@ -15,7 +15,6 @@ import {
   Paperclip,
   PauseCircle,
   Play,
-  Send,
   Sparkles,
   X,
   Youtube,
@@ -570,7 +569,6 @@ export function RoadmapVisualizer({
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
   );
   const splitContainerRef = useRef<HTMLDivElement | null>(null);
-  const [quickZunoInput, setQuickZunoInput] = useState('');
   const [playlistSlotEl, setPlaylistSlotEl] = useState<HTMLDivElement | null>(null);
   const [aiSlotEl, setAiSlotEl] = useState<HTMLDivElement | null>(null);
 
@@ -3857,50 +3855,6 @@ export function RoadmapVisualizer({
                   className={cn('h-full flex flex-col', dockTab === 'ai' ? 'flex' : 'hidden')}
                 />
               </div>
-
-              {/* Pinned Bottom Zuno AI Quick-Ask Bar */}
-              {renderYoutubePlayer && dockTab !== 'ai' && (
-                <div className="shrink-0 border-t border-slate-200 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-[#0B1120]">
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const prompt = quickZunoInput.trim();
-                      if (!prompt) return;
-                      setDockTab('ai');
-                      setQuickZunoInput('');
-                      requestAnimationFrame(() => {
-                        window.dispatchEvent(
-                          new CustomEvent('roadcode:zuno-ask', { detail: { prompt } }),
-                        );
-                      });
-                    }}
-                    className="rounded-xl border border-slate-200 bg-white p-2.5 shadow-2xs dark:border-slate-700 dark:bg-slate-900"
-                  >
-                    <div className="mb-1.5 flex items-center gap-1.5">
-                      <Sparkles className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
-                      <span className="text-xs font-bold text-navy-900 dark:text-white">
-                        Zuno AI
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        type="text"
-                        value={quickZunoInput}
-                        onChange={(e) => setQuickZunoInput(e.target.value)}
-                        placeholder="Ask Zuno AI..."
-                        className="h-8 min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs text-navy-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                      />
-                      <button
-                        type="submit"
-                        aria-label="Ask Zuno AI"
-                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white transition hover:bg-indigo-700 disabled:opacity-40"
-                      >
-                        <Send className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              )}
             </div>
           </div>
           </>
