@@ -12,6 +12,50 @@ export const ResourceTypeEnum = z.enum([
 
 export type ResourceType = z.infer<typeof ResourceTypeEnum>;
 
+export const NOTE_PDF_MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+
+export function isUploadThingUrl(val: string | null | undefined): boolean {
+  if (!val) return false;
+  try {
+    const parsed = new URL(val.trim());
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return (
+      (host.endsWith('.ufs.sh') || host === 'utfs.io') &&
+      parsed.pathname.startsWith('/f/') &&
+      parsed.pathname.length > 3
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function extractUploadThingFileKey(val: string | null | undefined): string | null {
+  if (!isUploadThingUrl(val)) return null;
+  try {
+    const parsed = new URL(val!.trim());
+    const key = parsed.pathname.slice(3).split('/')[0];
+    return key ? decodeURIComponent(key) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function isPdfNoteUrl(val: string | null | undefined): boolean {
+  if (!val) return false;
+  const trimmed = val.trim();
+  if (!trimmed) return false;
+  if (isUploadThingUrl(trimmed)) return true;
+  if (trimmed.startsWith('/resources/') && /\.pdf(?:[?#]|$)/i.test(trimmed)) return true;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    return /\.pdf$/i.test(parsed.pathname) || /\.pdf$/i.test(parsed.hash.replace(/^#/, ''));
+  } catch {
+    return false;
+  }
+}
+
 export function isSafeResourceUrl(val: string, allowRelativeResources = true): boolean {
   const trimmed = val.trim();
   if (!trimmed) return true;

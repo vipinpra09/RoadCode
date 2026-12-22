@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import type { ResourceType } from '@roadcode/shared';
+import { isPdfNoteUrl, type ResourceType } from '@roadcode/shared';
 import {
   AlertTriangle,
   BookMarked,
@@ -478,6 +478,7 @@ export function ResourcesPage() {
             const isLocalFile = Boolean(safeUrl && safeUrl.startsWith('/resources/'));
             const isXlsx = Boolean(safeUrl && /\.xlsx$/i.test(safeUrl));
             const isMdDoc = Boolean(safeUrl && /\.md$/i.test(safeUrl));
+            const isPdf = Boolean(safeUrl && isPdfNoteUrl(safeUrl));
             const typeVisual = TypeBadgeAndIcon({ type: item.type });
             const isVerifiedNote = item.notes.toLowerCase().startsWith('verified live resource');
 
@@ -565,12 +566,20 @@ export function ResourcesPage() {
                     {safeUrl ? (
                       <a
                         href={safeUrl}
-                        {...(isLocalFile
-                          ? { download: safeUrl.split('/').pop() || true }
+                        {...(isLocalFile || isPdf
+                          ? {
+                              download: isLocalFile ? safeUrl.split('/').pop() || true : true,
+                              ...(isPdf ? { target: '_blank', rel: 'noopener noreferrer' } : {}),
+                            }
                           : { target: '_blank', rel: 'noopener noreferrer' })}
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
                       >
-                        {isXlsx ? (
+                        {isPdf ? (
+                          <>
+                            <Download className="h-3.5 w-3.5" />
+                            Download PDF
+                          </>
+                        ) : isXlsx ? (
                           <>
                             <Download className="h-3.5 w-3.5" />
                             Download .xlsx

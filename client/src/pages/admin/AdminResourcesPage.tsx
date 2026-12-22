@@ -1,6 +1,21 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { CheckCircle2, ExternalLink, Globe, Lock, Plus, Search, Trash2, XCircle } from 'lucide-react';
-import { useState } from 'react';
+import { isPdfNoteUrl, NOTE_PDF_MAX_FILE_SIZE_BYTES } from '@roadcode/shared';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Download,
+  ExternalLink,
+  FileText,
+  Globe,
+  Lock,
+  Plus,
+  Search,
+  Trash2,
+  Upload,
+  XCircle,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { AdminConfirmDialog } from '../../components/admin/AdminConfirmDialog';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
@@ -9,9 +24,9 @@ import { Dialog } from '../../components/ui/dialog';
 import { Input, Label, Select, Textarea } from '../../components/ui/input';
 import { Skeleton } from '../../components/ui/skeleton';
 import { useToast } from '../../hooks/useToast';
-import { apiRequest } from '../../lib/api';
+import { apiRequest, uploadFormDataWithProgress } from '../../lib/api';
 import { queryClient } from '../../lib/queryClient';
-import { getSafeUrl } from '../../lib/utils';
+import { cn, getSafeUrl } from '../../lib/utils';
 
 interface AdminResourceRow {
   id: string;
@@ -26,8 +41,17 @@ interface AdminResourceRow {
   createdAt: string;
 }
 
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${kb.toFixed(kb >= 100 ? 0 : 1)} KB`;
+  return `${(kb / 1024).toFixed(1)} MB`;
+}
+
 export function AdminResourcesPage() {
   const { toast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [search, setSearch] = useState('');
   const [type, setType] = useState('ALL');
   const [visibility, setVisibility] = useState('ALL');
@@ -42,6 +66,36 @@ export function AdminResourcesPage() {
   const [newVisibility, setNewVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC');
   const [newVerified, setNewVerified] = useState(true);
   const [newDescription, setNewDescription] = useState('');
+
+  // PDF upload (UploadThing) state
+  const [pdfOpen, setPdfOpen] = useState(false);
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [pdfTitle, setPdfTitle] = useState('');
+  const [pdfDescription, setPdfDescription] = useState('');
+  const [pdfVisibility, setPdfVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC');
+  const [pdfVerified, setPdfVerified] = useState(true);
+  const [pdfDragging, setPdfDragging] = useState(false);
+  const [pdfProgress, setPdfProgress] = useState<number | null>(null);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (searchParams.get('upload') === 'pdf') {
+      setPdfOpen(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete('upload');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
+
+  const uploadThingStatusQuery = useQuery({
+    queryKey: ['admin', 'resources', 'uploadthing-status'],
+    queryFn: () =>
+      apiRequest<{ configured: boolean; maxFileSizeBytes: number }>(
+        '/admin/resources/uploadthing-status',
+      ),
+    enabled: pdfOpen,
+    staleTime: 60_000,
+  });
 
   const query = useQuery({
     queryKey: ['admin', 'resources', search, type, visibility, page],
@@ -77,6 +131,7 @@ export function AdminResourcesPage() {
       toast({ variant: 'success', title: 'Resource removed' });
       setDeleteTarget(null);
       queryClient.invalidateQueries({ queryKey: ['admin', 'resources'] });
+      queryClient.invalidateQueries({ queryKey: ['public-notes'] });
     },
     onError: (err) =>
       toast({ variant: 'error', title: 'Delete failed', description: err.message }),
@@ -97,9 +152,83 @@ export function AdminResourcesPage() {
       setBulkDeleteOpen(false);
       queryClient.invalidateQueries({ queryKey: ['admin', 'resources'] });
       queryClient.invalidateQueries({ queryKey: ['resources'] });
+      queryClient.invalidateQueries({ queryKey: ['public-notes'] });
     },
     onError: (err) =>
       toast({ variant: 'error', title: 'Bulk delete failed', description: err.message }),
+  });
+
+  const resetPdfModal = () => {
+    setPdfFile(null);
+    setPdfTitle('');
+    setPdfDescription('');
+    setPdfVisibility('PUBLIC');
+    setPdfVerified(true);
+    setPdfProgress(null);
+    setPdfError(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleSelectPdf = (file: File | undefined) => {
+    if (!file) return;
+    setPdfError(null);
+    if (!file.name.toLowerCase().endsWith('.pdf')) {
+      setPdfError('Only .pdf files are supported.');
+      return;
+    }
+    if (file.size === 0) {
+      setPdfError('The selected PDF file is empty.');
+      return;
+    }
+    if (file.size > NOTE_PDF_MAX_FILE_SIZE_BYTES) {
+      setPdfError(
+        `PDF is too large. Maximum allowed size is ${Math.round(
+          NOTE_PDF_MAX_FILE_SIZE_BYTES / (1024 * 1024),
+        )} MB.`,
+      );
+      return;
+    }
+    setPdfFile(file);
+    if (!pdfTitle.trim()) {
+      setPdfTitle(file.name.replace(/\.pdf$/i, '').trim());
+    }
+  };
+
+  const uploadPdfMutation = useMutation({
+    mutationFn: async () => {
+      if (!pdfFile) throw new Error('Select a PDF file first.');
+      const formData = new FormData();
+      formData.append('file', pdfFile);
+      formData.append('title', pdfTitle.trim());
+      formData.append('description', pdfDescription.trim());
+      formData.append('visibility', pdfVisibility);
+      formData.append('verified', String(pdfVerified));
+      setPdfProgress(0);
+      return uploadFormDataWithProgress('/admin/resources/upload-pdf', formData, (pct) =>
+        setPdfProgress(pct),
+      );
+    },
+    onSuccess: () => {
+      toast({
+        variant: 'success',
+        title: 'PDF uploaded to UploadThing',
+        description:
+          pdfVisibility === 'PUBLIC'
+            ? 'Anyone can now download this PDF from the Notes tab.'
+            : 'Saved as a private PDF resource.',
+      });
+      setPdfOpen(false);
+      resetPdfModal();
+      queryClient.invalidateQueries({ queryKey: ['admin', 'resources'] });
+      queryClient.invalidateQueries({ queryKey: ['resources'] });
+      queryClient.invalidateQueries({ queryKey: ['public-notes'] });
+    },
+    onError: (err) => {
+      setPdfProgress(null);
+      const message = err instanceof Error ? err.message : 'PDF upload failed.';
+      setPdfError(message);
+      toast({ variant: 'error', title: 'Upload failed', description: message });
+    },
   });
 
   const createMutation = useMutation({
@@ -126,6 +255,7 @@ export function AdminResourcesPage() {
       setNewDescription('');
       queryClient.invalidateQueries({ queryKey: ['admin', 'resources'] });
       queryClient.invalidateQueries({ queryKey: ['resources'] });
+      queryClient.invalidateQueries({ queryKey: ['public-notes'] });
     },
     onError: (err) =>
       toast({ variant: 'error', title: 'Create failed', description: err.message }),
@@ -189,6 +319,10 @@ export function AdminResourcesPage() {
             Delete Selected ({selectedIds.length})
           </Button>
         )}
+        <Button type="button" variant="outline" onClick={() => setPdfOpen(true)}>
+          <Upload className="h-4 w-4" />
+          Upload PDF
+        </Button>
         <Button type="button" variant="gradient" onClick={() => setCreateOpen(true)}>
           <Plus className="h-4 w-4" />
           Add Public Resource
@@ -248,20 +382,36 @@ export function AdminResourcesPage() {
                         />
                       </td>
                       <td className="px-4 py-3">
-                        <div className="font-semibold text-navy-900 dark:text-white">
-                          {res.title}
+                        <div className="flex items-center gap-2 font-semibold text-navy-900 dark:text-white">
+                          <span>{res.title}</span>
+                          {isPdfNoteUrl(res.url) && (
+                            <Badge variant="red" className="px-1.5 py-0 text-[10px] uppercase">
+                              PDF
+                            </Badge>
+                          )}
                         </div>
                         {(() => {
                           const safeUrl = getSafeUrl(res.url, true);
+                          const isPdf = isPdfNoteUrl(safeUrl);
                           return safeUrl ? (
                             <a
                               href={safeUrl}
                               target="_blank"
                               rel="noopener noreferrer"
+                              {...(isPdf ? { download: true } : {})}
                               className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline"
                             >
-                              <span className="max-w-xs truncate">{safeUrl}</span>
-                              <ExternalLink className="h-3 w-3 shrink-0" />
+                              {isPdf ? (
+                                <>
+                                  <Download className="h-3 w-3 shrink-0" />
+                                  <span>Download PDF</span>
+                                </>
+                              ) : (
+                                <>
+                                  <span className="max-w-xs truncate">{safeUrl}</span>
+                                  <ExternalLink className="h-3 w-3 shrink-0" />
+                                </>
+                              )}
                             </a>
                           ) : null;
                         })()}
@@ -413,6 +563,207 @@ export function AdminResourcesPage() {
           onConfirm={() => bulkDeleteMutation.mutate(selectedIds)}
         />
       )}
+
+      <Dialog
+        open={pdfOpen}
+        onClose={() => {
+          if (uploadPdfMutation.isPending) return;
+          setPdfOpen(false);
+          resetPdfModal();
+        }}
+        title="Upload PDF Note (UploadThing)"
+        description="Upload a PDF to UploadThing so anyone can download it from the Notes tab."
+      >
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!pdfFile) {
+              setPdfError('Please select a PDF file to upload.');
+              return;
+            }
+            setPdfError(null);
+            uploadPdfMutation.mutate();
+          }}
+        >
+          {uploadThingStatusQuery.data && !uploadThingStatusQuery.data.configured && (
+            <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              <p>
+                <strong>UploadThing is not configured yet.</strong> Set{' '}
+                <code className="rounded bg-amber-100 px-1 py-0.5 font-mono dark:bg-amber-900/50">
+                  UPLOADTHING_TOKEN
+                </code>{' '}
+                in your environment (or Cloudflare Worker secrets) and keep your UploadThing app ACL
+                as <code className="font-mono">public-read</code>.
+              </p>
+            </div>
+          )}
+
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (!uploadPdfMutation.isPending) setPdfDragging(true);
+            }}
+            onDragLeave={() => setPdfDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setPdfDragging(false);
+              if (uploadPdfMutation.isPending) return;
+              handleSelectPdf(e.dataTransfer.files?.[0]);
+            }}
+            className={cn(
+              'rounded-2xl border-2 border-dashed p-5 text-center transition-colors',
+              pdfDragging
+                ? 'border-blue-500 bg-blue-50/70 dark:border-blue-400 dark:bg-blue-950/30'
+                : 'border-slate-200 bg-slate-50/70 dark:border-slate-700 dark:bg-[#11192C]',
+            )}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf,application/pdf"
+              className="hidden"
+              disabled={uploadPdfMutation.isPending}
+              onChange={(e) => handleSelectPdf(e.target.files?.[0])}
+            />
+
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400">
+              <FileText className="h-5 w-5" />
+            </div>
+
+            {pdfFile ? (
+              <div className="mt-2.5">
+                <p className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100">
+                  {pdfFile.name}
+                </p>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  {formatFileSize(pdfFile.size)} · Ready to upload
+                </p>
+              </div>
+            ) : (
+              <>
+                <p className="mt-2.5 text-sm font-semibold text-navy-900 dark:text-slate-100">
+                  Drag &amp; drop a PDF or click to browse
+                </p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  PDF only · Max {Math.round(NOTE_PDF_MAX_FILE_SIZE_BYTES / (1024 * 1024))} MB ·
+                  Served as a direct download
+                </p>
+              </>
+            )}
+
+            <div className="mt-3">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={uploadPdfMutation.isPending}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload className="h-3.5 w-3.5" />
+                {pdfFile ? 'Change PDF' : 'Choose PDF'}
+              </Button>
+            </div>
+
+            {pdfProgress !== null && (
+              <div className="mx-auto mt-3 max-w-xs">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                  <div
+                    className="h-full rounded-full bg-blue-600 transition-all duration-150"
+                    style={{ width: `${pdfProgress}%` }}
+                  />
+                </div>
+                <p className="mt-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  Uploading... {pdfProgress}%
+                </p>
+              </div>
+            )}
+
+            {pdfError && (
+              <p className="mt-2.5 text-xs font-medium text-rose-600 dark:text-rose-400">
+                {pdfError}
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="admin-pdf-title">Title</Label>
+            <Input
+              id="admin-pdf-title"
+              value={pdfTitle}
+              onChange={(e) => setPdfTitle(e.target.value)}
+              placeholder="e.g. DSA Cheatsheet & Notes"
+              disabled={uploadPdfMutation.isPending}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-pdf-visibility">Visibility</Label>
+              <Select
+                id="admin-pdf-visibility"
+                value={pdfVisibility}
+                onChange={(e) => setPdfVisibility(e.target.value as 'PUBLIC' | 'PRIVATE')}
+                disabled={uploadPdfMutation.isPending}
+              >
+                <option value="PUBLIC">PUBLIC (Notes tab download)</option>
+                <option value="PRIVATE">PRIVATE (Admin only)</option>
+              </Select>
+            </div>
+            <div className="flex items-end pb-2">
+              <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={pdfVerified}
+                  onChange={(e) => setPdfVerified(e.target.checked)}
+                  disabled={uploadPdfMutation.isPending}
+                  className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                />
+                <span>Verified note</span>
+              </label>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="admin-pdf-desc">Description (optional)</Label>
+            <Textarea
+              id="admin-pdf-desc"
+              rows={2}
+              value={pdfDescription}
+              onChange={(e) => setPdfDescription(e.target.value)}
+              placeholder="Short summary of what is inside this PDF..."
+              disabled={uploadPdfMutation.isPending}
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={uploadPdfMutation.isPending}
+              onClick={() => {
+                setPdfOpen(false);
+                resetPdfModal();
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="gradient"
+              loading={uploadPdfMutation.isPending}
+              disabled={
+                uploadPdfMutation.isPending ||
+                !pdfFile ||
+                uploadThingStatusQuery.data?.configured === false
+              }
+            >
+              {uploadPdfMutation.isPending ? 'Uploading...' : 'Upload & Publish PDF'}
+            </Button>
+          </div>
+        </form>
+      </Dialog>
 
       <Dialog
         open={createOpen}

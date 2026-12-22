@@ -72,6 +72,9 @@ const LeaderboardPage = lazy(() =>
 const NotFoundPage = lazy(() =>
   import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
 );
+const NotesPage = lazy(() =>
+  import('./pages/NotesPage').then((m) => ({ default: m.NotesPage })),
+);
 const PlansPage = lazy(() => import('./pages/PlansPage').then((m) => ({ default: m.PlansPage })));
 const PrivacyPolicyPage = lazy(() =>
   import('./pages/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage })),
@@ -128,6 +131,13 @@ function PublicAuthRoute({ children }: { children: React.ReactNode }) {
   if (loading) return <FullScreenLoader />;
   if (user) return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
+}
+
+function NotesRoute() {
+  const { user, loading } = useAuth();
+  if (loading) return <FullScreenLoader />;
+  if (!user) return <NotesPage standalone />;
+  return <AppShell />;
 }
 
 class AppErrorBoundary extends React.Component<
@@ -191,6 +201,7 @@ const ROUTE_TITLES: Array<{ pattern: string; title: string }> = [
   { pattern: '/planner', title: 'Study Planner · RoadCode' },
   { pattern: '/analytics', title: 'Progress Analytics · RoadCode' },
   { pattern: '/leaderboard', title: 'Leaderboard · RoadCode' },
+  { pattern: '/notes', title: 'Notes · RoadCode' },
   { pattern: '/resources', title: 'Resources · RoadCode' },
   { pattern: '/plans', title: 'Plans · RoadCode' },
   { pattern: '/settings', title: 'Settings · RoadCode' },
@@ -228,6 +239,9 @@ export function App() {
           <Route path="/docs" element={<DocsPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/roadmaps/public/:id" element={<PublicRoadmapChartPage />} />
+          <Route element={<NotesRoute />}>
+            <Route path="/notes" element={<NotesPage />} />
+          </Route>
           <Route
             path="/register"
             element={

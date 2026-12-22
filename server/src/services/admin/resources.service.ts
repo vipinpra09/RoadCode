@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../db/prisma.js';
 import { NotFoundError } from '../../utils/errors.js';
+import { deleteUploadThingFileByUrl } from '../uploadthing.service.js';
 import { recordAdminAuditLog } from './audit.service.js';
 
 export async function listAdminResources(opts: {
@@ -172,7 +173,7 @@ export async function deleteAdminResource(
 ) {
   const existing = await prisma.resource.findUnique({
     where: { id: resourceId },
-    select: { id: true, title: true },
+    select: { id: true, title: true, url: true },
   });
   if (!existing) throw new NotFoundError('Resource not found');
 
@@ -190,6 +191,8 @@ export async function deleteAdminResource(
     );
     await tx.resource.delete({ where: { id: resourceId } });
   });
+
+  await deleteUploadThingFileByUrl(existing.url);
 
   return { deleted: true, id: resourceId };
 }
@@ -263,7 +266,12 @@ export async function bulkDeleteAdminResources(
   actorId: string,
   ipAddress?: string,
 ) {
-  return prisma.$transaction(async (tx) => {
+  const existing = await prisma.resource.findMany({
+    where: { id: { in: ids } },
+    select: { url: true },
+  });
+
+  const deleted = await prisma.$transaction(async (tx) => {
     const result = await tx.resource.deleteMany({
       where: { id: { in: ids } },
     });
@@ -282,4 +290,8 @@ export async function bulkDeleteAdminResources(
 
     return { deletedCount: result.count };
   });
+
+  await Promise.all(existing.map((row) => deleteUploadThingFileByUrl(row.url)));
+
+  return deleted;
 }
