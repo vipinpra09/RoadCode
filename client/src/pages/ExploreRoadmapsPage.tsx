@@ -461,7 +461,7 @@ export function ExploreRoadmapsPage({ standalone = false }: { standalone?: boole
               roadmapId={previewQuery.data.id}
               roadmapTitle={previewQuery.data.title}
               isOwner={false}
-              trackStudyTime={false}
+              trackStudyTime={Boolean(user)}
               externalSelection={externalYouTube}
               topicTitles={previewQuery.data.sections.flatMap((s) =>
                 s.topics.map((t) => t.title),

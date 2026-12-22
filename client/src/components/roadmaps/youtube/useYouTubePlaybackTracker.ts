@@ -100,10 +100,10 @@ export function useYouTubePlaybackTracker({
           ...(keepalive ? { keepalive: true } : {}),
         });
         setSavedMinutes((prev) => prev + minutesToLog);
-        queryClient.invalidateQueries({ queryKey: ['study-sessions'], refetchType: 'none' });
-        queryClient.invalidateQueries({ queryKey: ['analytics'], refetchType: 'none' });
+        queryClient.invalidateQueries({ queryKey: ['study-sessions'] });
+        queryClient.invalidateQueries({ queryKey: ['analytics'] });
         if (isOwner) {
-          queryClient.invalidateQueries({ queryKey: ['roadmaps'], refetchType: 'none' });
+          queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
         }
       } catch {
         // Restore unsynced seconds so playback time can retry on the next sync

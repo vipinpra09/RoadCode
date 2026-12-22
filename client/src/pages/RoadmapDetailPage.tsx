@@ -595,7 +595,7 @@ export function RoadmapDetailPage() {
               roadmapId={roadmap.id}
               roadmapTitle={roadmap.title}
               isOwner={roadmap.isOwner}
-              trackStudyTime={false}
+              trackStudyTime={true}
               externalSelection={externalYouTube}
               playlistContainer={playlistContainer}
               aiContainer={aiContainer}
