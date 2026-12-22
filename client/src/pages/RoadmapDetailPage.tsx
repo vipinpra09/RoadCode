@@ -169,7 +169,7 @@ export function RoadmapDetailPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [externalYouTube, setExternalYouTube] = useState<YouTubeExternalSelection | null>(null);
-  const [youtubeDockOpen, setYoutubeDockOpen] = useState(false);
+  const [mainMode, setMainMode] = useState<'roadmap' | 'youtube'>('roadmap');
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
 
@@ -185,7 +185,7 @@ export function RoadmapDetailPage() {
   }, [exportMenuOpen]);
 
   const handleOpenYouTube = useCallback((url: string, title?: string) => {
-    setYoutubeDockOpen(true);
+    setMainMode('youtube');
     setExternalYouTube({ url, title, nonce: Date.now() });
   }, []);
 
@@ -441,17 +441,28 @@ export function RoadmapDetailPage() {
 
             <div className="flex flex-wrap items-center gap-1.5">
               <Button
-                variant={youtubeDockOpen ? 'primary' : 'outline'}
+                variant={mainMode === 'youtube' ? 'primary' : 'outline'}
                 size="sm"
-                onClick={() => setYoutubeDockOpen((prev) => !prev)}
+                onClick={() =>
+                  setMainMode((prev) => (prev === 'youtube' ? 'roadmap' : 'youtube'))
+                }
                 className={
-                  youtubeDockOpen
+                  mainMode === 'youtube'
                     ? 'border-red-600 bg-red-600 text-white hover:bg-red-700'
                     : 'border-red-200 text-red-600 hover:bg-red-50 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-950/30'
                 }
               >
-                <Youtube className="h-3.5 w-3.5" />
-                YouTube
+                {mainMode === 'youtube' ? (
+                  <>
+                    <GitFork className="h-3.5 w-3.5" />
+                    Roadmap
+                  </>
+                ) : (
+                  <>
+                    <Youtube className="h-3.5 w-3.5" />
+                    YouTube
+                  </>
+                )}
               </Button>
 
               <div ref={exportMenuRef} className="relative">
@@ -606,10 +617,9 @@ export function RoadmapDetailPage() {
           onQuizTopic={(topicId) => navigate(`/ai?tab=quiz&topicId=${topicId}`)}
           onOpenZunoAi={() => navigate(`/ai?roadmapId=${roadmap.id}`)}
           onOpenYouTube={handleOpenYouTube}
-          youtubeDockActive={youtubeDockOpen}
-          onToggleYoutubeDock={() => setYoutubeDockOpen((prev) => !prev)}
-          onCloseYoutubeDock={() => setYoutubeDockOpen(false)}
-          youtubeDockContent={
+          mainMode={mainMode}
+          onMainModeChange={setMainMode}
+          renderYoutubePlayer={({ playlistContainer, aiContainer }) => (
             <YouTubeLearningSection
               compact
               roadmapId={roadmap.id}
@@ -617,6 +627,8 @@ export function RoadmapDetailPage() {
               isOwner={roadmap.isOwner}
               trackStudyTime
               externalSelection={externalYouTube}
+              playlistContainer={playlistContainer}
+              aiContainer={aiContainer}
               topicTitles={roadmap.sections.flatMap((s) => s.topics.map((t) => t.title))}
               topics={roadmap.sections.flatMap((s) =>
                 s.topics.map((t) => ({ id: t.id, title: t.title })),
@@ -626,7 +638,7 @@ export function RoadmapDetailPage() {
                 ...roadmap.sections.flatMap((s) => s.topics.flatMap((t) => t.resources || [])),
               ]}
             />
-          }
+          )}
         />
       )}
     </div>

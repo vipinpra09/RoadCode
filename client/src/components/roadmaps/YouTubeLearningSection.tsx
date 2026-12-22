@@ -18,6 +18,7 @@ import {
   Youtube,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { useToast } from '../../hooks/useToast';
 import { apiRequest } from '../../lib/api';
 import { queryClient } from '../../lib/queryClient';
@@ -69,6 +70,8 @@ interface YouTubeLearningSectionProps {
   resources?: YouTubeRoadmapResource[];
   externalSelection?: YouTubeExternalSelection | null;
   compact?: boolean;
+  playlistContainer?: HTMLElement | null;
+  aiContainer?: HTMLElement | null;
 }
 
 interface ActivePreview {
@@ -106,6 +109,8 @@ export function YouTubeLearningSection({
   resources = [],
   externalSelection = null,
   compact = false,
+  playlistContainer = null,
+  aiContainer = null,
 }: YouTubeLearningSectionProps) {
   const { toast } = useToast();
   const sectionRef = useRef<HTMLDivElement | null>(null);
@@ -853,7 +858,12 @@ export function YouTubeLearningSection({
         {/* Lazy-Loaded Official YouTube Embed Area (+ Side Playlist & Zuno AI) */}
         {activePreview && (
           <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
-          <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-950/95 shadow-soft dark:border-slate-700/80 lg:col-span-8">
+          <div
+            className={cn(
+              'flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-950/95 shadow-soft dark:border-slate-700/80',
+              playlistContainer || aiContainer ? 'lg:col-span-12' : 'lg:col-span-8',
+            )}
+          >
             {/* Player Header Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900 px-4 py-2.5 text-slate-100">
               <div className="flex min-w-0 items-center gap-2">
@@ -1055,12 +1065,16 @@ export function YouTubeLearningSection({
             </div>
           </div>
 
-          <div className="relative flex flex-col gap-3 lg:col-span-4 lg:min-h-0">
-            <div className="flex flex-col gap-3 lg:absolute lg:inset-0">
-            {showPlaylistSidebar && (
+          {(() => {
+            const playlistEl = showPlaylistSidebar ? (
             <aside
               aria-label="Roadmap video playlist"
-              className="flex h-[280px] min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/95 text-slate-100 shadow-soft lg:h-auto lg:flex-1"
+              className={cn(
+                'flex min-h-0 flex-col overflow-hidden bg-slate-950/95 text-slate-100',
+                playlistContainer
+                  ? 'h-full flex-1'
+                  : 'h-[280px] rounded-2xl border border-slate-800 shadow-soft lg:h-auto lg:flex-1',
+              )}
             >
               <div className="shrink-0 space-y-1.5 border-b border-slate-800 bg-slate-900 px-3 py-2">
                 <div className="flex items-center justify-between gap-2">
@@ -1319,24 +1333,68 @@ export function YouTubeLearningSection({
                 </div>
               )}
             </aside>
-            )}
+            ) : playlistContainer ? (
+              <div className="flex h-full items-center justify-center p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                Load a YouTube video or playlist to view its videos here.
+              </div>
+            ) : null;
 
-            <YouTubeZunoChatPanel
-              roadmapId={roadmapId}
-              roadmapTitle={roadmapTitle}
-              activeVideoTitle={activePreview.title}
-              enabled={enableAiChat}
-              className={cn(
-                'min-h-0',
-                showPlaylistSidebar
-                  ? 'h-[300px] lg:h-auto lg:flex-1'
-                  : 'h-[380px] lg:h-auto lg:flex-1',
-              )}
-            />
-            </div>
-          </div>
+            const aiEl = (
+              <YouTubeZunoChatPanel
+                roadmapId={roadmapId}
+                roadmapTitle={roadmapTitle}
+                activeVideoTitle={activePreview.title}
+                enabled={enableAiChat}
+                className={cn(
+                  'min-h-0',
+                  aiContainer
+                    ? 'h-full flex-1 rounded-none border-0'
+                    : showPlaylistSidebar
+                      ? 'h-[300px] lg:h-auto lg:flex-1'
+                      : 'h-[380px] lg:h-auto lg:flex-1',
+                )}
+              />
+            );
+
+            if (playlistContainer || aiContainer) {
+              return (
+                <>
+                  {playlistContainer && playlistEl ? createPortal(playlistEl, playlistContainer) : null}
+                  {aiContainer ? createPortal(aiEl, aiContainer) : null}
+                </>
+              );
+            }
+
+            return (
+              <div className="relative flex flex-col gap-3 lg:col-span-4 lg:min-h-0">
+                <div className="flex flex-col gap-3 lg:absolute lg:inset-0">
+                  {playlistEl}
+                  {aiEl}
+                </div>
+              </div>
+            );
+          })()}
           </div>
         )}
+        {!activePreview && aiContainer
+          ? createPortal(
+              <YouTubeZunoChatPanel
+                roadmapId={roadmapId}
+                roadmapTitle={roadmapTitle}
+                enabled={enableAiChat}
+                className="h-full min-h-0 flex-1 rounded-none border-0"
+              />,
+              aiContainer,
+            )
+          : null}
+        {!activePreview && playlistContainer
+          ? createPortal(
+              <div className="flex h-full items-center justify-center p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                Load a YouTube video or playlist to view its videos here.
+              </div>,
+              playlistContainer,
+            )
+          : null}
       </CardContent>
     </Card>
   );
