@@ -1,7 +1,8 @@
-import { Loader2, Send, Sparkles, Trash2 } from 'lucide-react';
+import { Check, Copy, Loader2, Send, Sparkles, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { apiRequest } from '../../lib/api';
 import { cn } from '../../lib/utils';
+import { MarkdownRenderer } from '../ui/markdown-renderer';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -30,6 +31,7 @@ export function YouTubeZunoChatPanel({
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
   const handleSendRef = useRef<(promptText?: string) => Promise<void>>(async () => {});
 
@@ -190,13 +192,46 @@ export function YouTubeZunoChatPanel({
                 <div
                   key={idx}
                   className={cn(
-                    'rounded-xl px-2.5 py-1.5 text-[11px] leading-relaxed whitespace-pre-wrap break-words',
+                    'rounded-xl px-3 py-2 text-xs leading-relaxed break-words',
                     msg.role === 'USER'
-                      ? 'ml-6 bg-blue-600 text-white'
-                      : 'mr-3 border border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200',
+                      ? 'ml-6 whitespace-pre-wrap bg-blue-600 text-white'
+                      : 'mr-2 border border-slate-200 bg-slate-50/90 text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100',
                   )}
                 >
-                  {msg.content}
+                  {msg.role === 'ASSISTANT' ? (
+                    <div className="space-y-1.5">
+                      <MarkdownRenderer content={msg.content} className="text-xs leading-relaxed" />
+                      <div className="flex justify-end border-t border-slate-200/70 pt-1 dark:border-slate-800">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(msg.content);
+                              setCopiedIdx(idx);
+                              setTimeout(() => setCopiedIdx((c) => (c === idx ? null : c)), 1500);
+                            } catch {
+                              // Clipboard unavailable
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-slate-500 transition hover:bg-slate-200/60 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                        >
+                          {copiedIdx === idx ? (
+                            <>
+                              <Check className="h-3 w-3 text-emerald-600" />
+                              Copied
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3 w-3" />
+                              Copy
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    msg.content
+                  )}
                 </div>
               ))
             )}

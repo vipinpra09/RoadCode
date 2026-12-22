@@ -34,6 +34,7 @@ import { apiRequest } from '../../lib/api';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
+import { MarkdownRenderer } from '../ui/markdown-renderer';
 import { RoadcodeLogo } from './RoadcodeLogo';
 
 const navItems = [
@@ -481,13 +482,17 @@ export function AppShell() {
                     <div
                       key={i}
                       className={cn(
-                        'rounded-2xl px-3.5 py-2.5 text-sm whitespace-pre-wrap',
+                        'rounded-2xl px-3.5 py-2.5 text-sm',
                         msg.role === 'USER'
-                          ? 'ml-8 bg-blue-600 text-white'
+                          ? 'ml-8 whitespace-pre-wrap bg-blue-600 text-white'
                           : 'mr-4 border border-slate-200 bg-slate-50 text-navy-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100',
                       )}
                     >
-                      {msg.content}
+                      {msg.role === 'ASSISTANT' ? (
+                        <MarkdownRenderer content={msg.content} />
+                      ) : (
+                        msg.content
+                      )}
                     </div>
                   ))
                 )}
