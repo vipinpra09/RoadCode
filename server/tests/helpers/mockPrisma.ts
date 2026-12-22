@@ -145,6 +145,7 @@ export function createMockPrisma() {
     adminAuditLog: [],
     aIUsageLog: [],
     platformSetting: [],
+    roadmapAttachment: [],
     note: [],
   };
 
@@ -551,6 +552,7 @@ export function createMockPrisma() {
             'roadmap',
             'topic',
             'resource',
+            'roadmapAttachment',
             'note',
             'studySession',
             'studyPlan',

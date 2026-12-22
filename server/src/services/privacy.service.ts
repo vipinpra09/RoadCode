@@ -9,9 +9,11 @@ import {
   type UpsertNomineeInput,
 } from '@roadcode/shared';
 import { env } from '../config/env.js';
+import { logger } from '../config/logger.js';
 import { prisma } from '../db/prisma.js';
 import { verifySecretArgon2id } from '../utils/crypto.js';
 import { AppError, ForbiddenError, NotFoundError, UnauthorizedError } from '../utils/errors.js';
+import { deleteUploadThingFileByKey } from './uploadthing.service.js';
 
 export const GRIEVANCE_OFFICER = {
   name: 'Vipin (Data Protection & Grievance Officer)',
@@ -227,6 +229,8 @@ export async function exportUserData(userId: string) {
     preferences,
     roadmaps,
     resources,
+    roadmapAttachments,
+    notes,
     studySessions,
     studyPlans,
     quizzes,
@@ -236,10 +240,42 @@ export async function exportUserData(userId: string) {
     consentRecords,
     dataNominee,
     grievanceTickets,
+    aiUsageLogs,
   ] = await Promise.all([
     prisma.userPreferences.findUnique({ where: { userId } }),
     prisma.roadmap.findMany({ where: { userId }, include: { sections: true, topics: true } }),
     prisma.resource.findMany({ where: { userId } }),
+    prisma.roadmapAttachment.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        roadmapId: true,
+        fileName: true,
+        fileType: true,
+        mimeType: true,
+        sizeBytes: true,
+        createdAt: true,
+      },
+    }),
+    prisma.note.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        roadmapId: true,
+        title: true,
+        description: true,
+        category: true,
+        fileName: true,
+        mimeType: true,
+        sizeBytes: true,
+        downloadCount: true,
+        visibility: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    }),
     prisma.studySession.findMany({ where: { userId } }),
     prisma.studyPlan.findMany({ where: { userId }, include: { items: true } }),
     prisma.quiz.findMany({ where: { userId }, include: { questions: true } }),
@@ -249,10 +285,40 @@ export async function exportUserData(userId: string) {
     prisma.consentRecord.findMany({ where: { userId }, orderBy: { createdAt: 'desc' } }),
     prisma.dataNominee.findUnique({ where: { userId } }),
     prisma.grievanceTicket.findMany({ where: { userId }, orderBy: { createdAt: 'desc' } }),
+    prisma.aIUsageLog.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+      select: {
+        id: true,
+        feature: true,
+        provider: true,
+        model: true,
+        success: true,
+        latencyMs: true,
+        promptTokens: true,
+        completionTokens: true,
+        totalTokens: true,
+        errorCode: true,
+        createdAt: true,
+      },
+    }),
   ]);
+
+  const exportedAttachments = roadmapAttachments.map((att) => ({
+    id: att.id,
+    roadmapId: att.roadmapId,
+    fileName: att.fileName,
+    fileType: att.fileType,
+    mimeType: att.mimeType,
+    sizeBytes: att.sizeBytes,
+    createdAt: att.createdAt,
+    downloadPath: `/api/v1/roadmaps/${att.roadmapId}/attachments/${att.id}/download`,
+  }));
 
   return {
     exportedAt: new Date().toISOString(),
+    exportVersion: '2.0',
     dpdpaSection: 'Section 11 — Right to Access Information about Personal Data',
     noticeVersion: DPDP_NOTICE_VERSION,
     dataFiduciary: GRIEVANCE_OFFICER,
@@ -261,13 +327,21 @@ export async function exportUserData(userId: string) {
         {
           purpose: 'CORE_ACCOUNT',
           basis: 'Consent (Sec 6) & User-requested service (Sec 7)',
-          fields: ['username', 'passwordHash (excluded from export)', 'session ipAddress/userAgent'],
+          fields: [
+            'name',
+            'course',
+            'department',
+            'username',
+            'passwordHash (excluded from export)',
+            'session ipAddress/userAgent (tokens excluded)',
+            'roadmaps, sections, topics, resources, roadmapAttachments (metadata), notes (metadata)',
+          ],
         },
         {
           purpose: 'AI_PROCESSING',
           basis: 'Explicit Consent (Sec 6)',
           processor: 'Google Gemini API (cross-border transfer disclosed under Sec 16)',
-          fields: ['learningStyle', 'prompts', 'roadmap/topic context (Indian PII masked)'],
+          fields: ['learningStyle', 'prompts', 'roadmap/topic context (Indian PII masked)', 'aiUsageLogs'],
         },
         {
           purpose: 'EXTERNAL_INTEGRATIONS',
@@ -277,13 +351,15 @@ export async function exportUserData(userId: string) {
         },
       ],
       retentionPolicy:
-        'Account and learning data are retained while your account is active and permanently erased immediately upon account deletion (DPDP Rule 8).',
+        'Account and learning data are retained while your account is active and permanently erased immediately upon account deletion (DPDP Rule 8). Binary attachment blobs are excluded from the JSON summary and remain downloadable via each attachment downloadPath while the account exists.',
     },
     personalData: {
       account: user,
       preferences,
       roadmaps,
       resources,
+      roadmapAttachments: exportedAttachments,
+      notes,
       studySessions,
       studyPlans,
       quizzes,
@@ -293,6 +369,7 @@ export async function exportUserData(userId: string) {
       consentRecords,
       dataNominee,
       grievanceTickets,
+      aiUsageLogs,
     },
   };
 }
@@ -375,9 +452,31 @@ export async function eraseUserAccount(userId: string, input: EraseAccountInput)
     throw new UnauthorizedError('Current password is incorrect');
   }
 
+  const userNotes = await prisma.note.findMany({
+    where: { userId },
+    select: { fileKey: true },
+  });
+
   await prisma.user.delete({
     where: { id: userId },
   });
+
+  // Clean up remote UploadThing files only AFTER the DB delete succeeds.
+  // DB RoadmapAttachment blobs are deleted automatically via ON DELETE CASCADE.
+  const storageCleanupFailures: string[] = [];
+  for (const note of userNotes) {
+    if (!note.fileKey) continue;
+    const result = await deleteUploadThingFileByKey(note.fileKey);
+    if (!result.deleted && !result.skipped) {
+      storageCleanupFailures.push(note.fileKey);
+    }
+  }
+  if (storageCleanupFailures.length > 0) {
+    logger.error(
+      { userId, count: storageCleanupFailures.length },
+      'Some remote files could not be deleted during account erasure and require retry cleanup',
+    );
+  }
 
   return {
     erased: true,

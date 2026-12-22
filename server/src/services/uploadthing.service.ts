@@ -114,14 +114,27 @@ export async function uploadPublicPdfToUploadThing(input: {
   };
 }
 
-export async function deleteUploadThingFileByKey(key: string | null | undefined): Promise<void> {
-  if (!key || !isUploadThingConfigured()) return;
+export async function deleteUploadThingFileByKey(
+  key: string | null | undefined,
+): Promise<{ deleted: boolean; skipped?: boolean; error?: string }> {
+  if (!key) return { deleted: false, skipped: true };
+  if (!isUploadThingConfigured()) {
+    logger.warn({ key }, 'UploadThing not configured; skipping remote file deletion');
+    return { deleted: false, skipped: true };
+  }
 
   try {
     const utapi = getUtApi();
-    await utapi.deleteFiles(key);
+    const res = await utapi.deleteFiles(key);
+    if (res && typeof res === 'object' && 'success' in res && res.success === false) {
+      logger.error({ key, res }, 'UploadThing reported deletion failure for file key');
+      return { deleted: false, error: 'UploadThing reported deletion failure' };
+    }
+    return { deleted: true };
   } catch (err) {
-    logger.warn({ err, key }, 'Failed to delete UploadThing file after note removal');
+    const message = err instanceof Error ? err.message : 'Unknown storage deletion error';
+    logger.error({ err: message, key }, 'Failed to delete UploadThing file after record removal');
+    return { deleted: false, error: message };
   }
 }
 

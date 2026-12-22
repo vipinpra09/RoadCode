@@ -20,6 +20,8 @@ resourceRouter.get('/public', async (req, res, next) => {
       scope: 'public',
       search: typeof req.query.search === 'string' ? req.query.search : undefined,
       type: typeof req.query.type === 'string' ? req.query.type : undefined,
+      page: req.query.page ? Number(req.query.page) : 1,
+      limit: req.query.limit ? Number(req.query.limit) : 100,
     });
     res.json({ success: true, data: items });
   } catch (err) {
@@ -37,6 +39,8 @@ resourceRouter.get('/', async (req: AuthenticatedRequest, res, next) => {
       type: typeof req.query.type === 'string' ? req.query.type : undefined,
       roadmapId: optionalQueryUuid(req.query.roadmapId),
       topicId: optionalQueryUuid(req.query.topicId),
+      page: req.query.page ? Number(req.query.page) : 1,
+      limit: req.query.limit ? Number(req.query.limit) : 100,
     });
     res.json({ success: true, data: items });
   } catch (err) {

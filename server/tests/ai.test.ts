@@ -7,6 +7,7 @@ vi.mock('../src/db/prisma.js', () => ({ prisma: mockPrisma }));
 
 let app: ReturnType<(typeof import('../src/app.js'))['createApp']>;
 let envObj: (typeof import('../src/config/env.js'))['env'];
+let clearAiResponseCacheFn: () => void;
 let defaultGeminiModels: string[] = [];
 const originalFetch = globalThis.fetch;
 
@@ -15,12 +16,15 @@ beforeAll(async () => {
   const envMod = await import('../src/config/env.js');
   envObj = envMod.env;
   defaultGeminiModels = [...envObj.geminiModels];
+  const aiMod = await import('../src/services/ai.service.js');
+  clearAiResponseCacheFn = aiMod.clearAiResponseCache;
   const appMod = await import('../src/app.js');
   app = appMod.createApp();
 });
 
 beforeEach(() => {
   mockPrisma.reset();
+  clearAiResponseCacheFn();
 });
 
 afterEach(() => {
@@ -460,5 +464,86 @@ describe('Zuno AI Structured Output Validation & Quiz Grading', () => {
     expect(String(fetchMock.mock.calls[0][0])).toContain('models/gemini-4-hydrogen:generateContent');
     expect(String(fetchMock.mock.calls[1][0])).toContain('models/gemma-4-26b-a4b-it:generateContent');
     expect(String(fetchMock.mock.calls[2][0])).toContain('models/gemma-4-31b-it:generateContent');
+  });
+
+  it('returns consistent quota contract for cached roadmap requests and isolates cache per user', async () => {
+    envObj.geminiApiKey = 'test-gemini-key';
+    envObj.aiDailyRequestLimit = 2;
+    const userA = await registerUser('CacheUserA');
+    const userB = await registerUser('CacheUserB');
+
+    const validAiPayload = {
+      title: 'Cached Rust Roadmap',
+      description: 'Systems programming with Rust.',
+      category: 'Systems',
+      difficulty: 'INTERMEDIATE',
+      targetDurationDays: 30,
+      dailyStudyMinutes: 60,
+      sections: [
+        {
+          title: 'Ownership',
+          phaseLabel: 'Phase 1',
+          description: 'Borrow checker basics',
+          topics: [
+            {
+              title: 'Lifetimes',
+              description: 'Explicit lifetime annotations',
+              difficulty: 'INTERMEDIATE',
+              priority: 'HIGH',
+              estimatedMinutes: 60,
+              prerequisites: [],
+              learningObjectives: ['Explain borrowing rules'],
+              subtopics: ['Slices'],
+              recommendedResources: [],
+            },
+          ],
+        },
+      ],
+    };
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: JSON.stringify(validAiPayload) }] } }],
+      }),
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const payload = { prompt: 'Build a Rust Systems Roadmap', subject: 'Rust' };
+
+    // Fresh call for user A consumes 1 quota
+    const freshA = await request(app)
+      .post('/api/v1/ai/generate-roadmap')
+      .set('Cookie', userA.cookies)
+      .set('X-CSRF-Token', userA.csrf)
+      .send(payload);
+    expect(freshA.status).toBe(200);
+    expect(freshA.body.data.cached).toBe(false);
+    expect(freshA.body.data.quota).toEqual({ remaining: 1, limit: 2, unlimited: false });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // Identical call for user A (with reordered keys) hits cache, does NOT decrement quota,
+    // and preserves identical { draft, cached, quota } response structure
+    const cachedA = await request(app)
+      .post('/api/v1/ai/generate-roadmap')
+      .set('Cookie', userA.cookies)
+      .set('X-CSRF-Token', userA.csrf)
+      .send({ subject: 'Rust', prompt: 'Build a Rust Systems Roadmap' });
+    expect(cachedA.status).toBe(200);
+    expect(cachedA.body.data.cached).toBe(true);
+    expect(cachedA.body.data.draft.title).toBe('Cached Rust Roadmap');
+    expect(cachedA.body.data.quota).toEqual({ remaining: 1, limit: 2, unlimited: false });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // Same prompt from user B MUST NOT read user A's cache entry
+    const freshB = await request(app)
+      .post('/api/v1/ai/generate-roadmap')
+      .set('Cookie', userB.cookies)
+      .set('X-CSRF-Token', userB.csrf)
+      .send(payload);
+    expect(freshB.status).toBe(200);
+    expect(freshB.body.data.cached).toBe(false);
+    expect(freshB.body.data.quota).toEqual({ remaining: 1, limit: 2, unlimited: false });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

@@ -69,18 +69,79 @@ describe('DPDP Act 2023 Compliance & Rights', () => {
   });
 
   it('exports structured personal data under Section 11 without exposing passwordHash', async () => {
-    const { cookies, csrfToken } = await registerWithConsent('export_user');
+    const owner = await registerWithConsent('export_user');
+    const other = await registerWithConsent('other_export_user');
+
+    // Create a roadmap & attachment for owner, and one for another user
+    const ownerRm = await request(app)
+      .post('/api/v1/roadmaps')
+      .set('Cookie', owner.cookies)
+      .set('X-CSRF-Token', owner.csrfToken)
+      .send({ title: 'Owner Roadmap', category: 'CS' });
+    const otherRm = await request(app)
+      .post('/api/v1/roadmaps')
+      .set('Cookie', other.cookies)
+      .set('X-CSRF-Token', other.csrfToken)
+      .send({ title: 'Other Roadmap', category: 'CS' });
+
+    await mockPrisma.roadmapAttachment.create({
+      data: {
+        roadmapId: ownerRm.body.data.id,
+        userId: owner.userId,
+        fileName: 'syllabus.pdf',
+        fileType: 'pdf',
+        mimeType: 'application/pdf',
+        sizeBytes: 128,
+        data: Buffer.from('%PDF-1.4\n'),
+      },
+    });
+    await mockPrisma.roadmapAttachment.create({
+      data: {
+        roadmapId: otherRm.body.data.id,
+        userId: other.userId,
+        fileName: 'private-other.pdf',
+        fileType: 'pdf',
+        mimeType: 'application/pdf',
+        sizeBytes: 64,
+        data: Buffer.from('%PDF-1.4\n'),
+      },
+    });
+    await mockPrisma.note.create({
+      data: {
+        userId: owner.userId,
+        roadmapId: ownerRm.body.data.id,
+        title: 'Owner Notes',
+        description: 'Revision PDF',
+        category: 'CS',
+        fileName: 'notes.pdf',
+        fileKey: 'owner-note-key',
+        fileUrl: 'https://utfs.io/f/owner-note-key',
+        mimeType: 'application/pdf',
+        sizeBytes: 512,
+        visibility: 'PRIVATE',
+      },
+    });
 
     const res = await request(app)
       .get('/api/v1/privacy/export')
-      .set('Cookie', cookies)
-      .set('X-CSRF-Token', csrfToken);
+      .set('Cookie', owner.cookies)
+      .set('X-CSRF-Token', owner.csrfToken);
 
     expect(res.status).toBe(200);
+    expect(res.body.data.exportVersion).toBe('2.0');
     expect(res.body.data.dpdpaSection).toContain('Section 11');
     expect(res.body.data.personalData.account.username).toBe('export_user');
     expect(res.body.data.personalData.account.passwordHash).toBeUndefined();
     expect(Array.isArray(res.body.data.personalData.consentRecords)).toBe(true);
+    expect(res.body.data.personalData.roadmapAttachments).toHaveLength(1);
+    expect(res.body.data.personalData.roadmapAttachments[0].fileName).toBe('syllabus.pdf');
+    expect(res.body.data.personalData.roadmapAttachments[0].data).toBeUndefined();
+    expect(res.body.data.personalData.roadmapAttachments[0].downloadPath).toContain(
+      ownerRm.body.data.id,
+    );
+    expect(res.body.data.personalData.notes).toHaveLength(1);
+    expect(res.body.data.personalData.notes[0].title).toBe('Owner Notes');
+    expect(Array.isArray(res.body.data.personalData.aiUsageLogs)).toBe(true);
   });
 
   it('supports Section 14 nominee management and Section 13 grievance submission', async () => {

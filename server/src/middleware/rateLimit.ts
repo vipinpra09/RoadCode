@@ -62,3 +62,17 @@ export const importRateLimiter = rateLimit({
     },
   },
 });
+
+export const youtubeRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: isTest ? 1000 : 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'YOUTUBE_RATE_LIMITED',
+      message: 'Too many YouTube playlist lookups. Please wait a minute and try again.',
+    },
+  },
+});
