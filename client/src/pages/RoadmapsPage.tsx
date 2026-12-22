@@ -2,11 +2,8 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import type { CreateRoadmapInput } from '@roadcode/shared';
 import {
   ArrowRight,
-  Award,
   FileUp,
   GitFork,
-  LayoutGrid,
-  List,
   Map as MapIcon,
   Plus,
   Search,
@@ -17,8 +14,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CreateRoadmapDialog } from '../components/roadmaps/CreateRoadmapDialog';
-import { RoadmapCard, type RoadmapListItem } from '../components/roadmaps/RoadmapCard';
-import { RoadmapMiniDiagram } from '../components/roadmaps/RoadmapMiniDiagram';
+import { type RoadmapListItem } from '../components/roadmaps/RoadmapCard';
 import { RoadmapSubjectIllustration } from '../components/roadmaps/RoadmapSubjectIllustration';
 import { Badge, statusBadgeVariant } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
@@ -31,9 +27,8 @@ import { Skeleton } from '../components/ui/skeleton';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
-import { DIFFICULTY_LABELS, STATUS_LABELS, cn, formatMinutes } from '../lib/utils';
+import { DIFFICULTY_LABELS, STATUS_LABELS, formatMinutes } from '../lib/utils';
 
-type ViewMode = 'grid' | 'list' | 'graph';
 type SortMode = 'lastActive' | 'progress' | 'title';
 
 export function RoadmapsPage() {
@@ -45,7 +40,6 @@ export function RoadmapsPage() {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [difficultyFilter, setDifficultyFilter] = useState('ALL');
   const [sortBy, setSortBy] = useState<SortMode>('lastActive');
-  const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [createOpen, setCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<RoadmapListItem | null>(null);
 
@@ -129,20 +123,7 @@ export function RoadmapsPage() {
     });
   }, [rawRoadmaps, difficultyFilter, sortBy]);
 
-  const { totalEarnedXp, totalPossibleXp } = useMemo(() => {
-    let earned = 0;
-    let possible = 0;
-    for (const rm of rawRoadmaps) {
-      const xp = Math.max(1000, rm.progress.totalTopics * 200);
-      possible += xp;
-      earned += Math.round((rm.progress.percentage / 100) * xp);
-    }
-    return { totalEarnedXp: earned, totalPossibleXp: possible };
-  }, [rawRoadmaps]);
-
   const savedCount = rawRoadmaps.length;
-  const slotsAvailable = Math.max(0, 5 - savedCount);
-  const slotPct = Math.min(100, Math.round((savedCount / 5) * 100));
 
   return (
     <div className="space-y-5">
@@ -179,67 +160,6 @@ export function RoadmapsPage() {
             <Sparkles className="h-4 w-4" />
             Generate with AI
           </Button>
-        </div>
-      </div>
-
-      {/* Workspace Summary & View Switcher Bar */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-soft dark:border-slate-800 dark:bg-[#0F172A] lg:flex-row lg:items-center">
-        <div className="flex flex-1 flex-col gap-4 sm:flex-row sm:items-center sm:gap-8">
-          <div className="min-w-[200px] flex-1 max-w-xs space-y-1.5">
-            <div className="flex items-center justify-between text-xs font-semibold">
-              <span className="text-navy-900 dark:text-white">{savedCount} / 5 Slots Used</span>
-              <span className="text-slate-500 dark:text-slate-400">
-                {slotsAvailable} {slotsAvailable === 1 ? 'Slot' : 'Slots'} Available
-              </span>
-            </div>
-            <Progress value={slotPct} />
-          </div>
-
-          <div className="flex items-center gap-2.5 border-t border-slate-100 pt-3 dark:border-slate-800 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300">
-              <Award className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-navy-900 dark:text-white">
-                Total XP:{' '}
-                <span className="text-amber-600 dark:text-amber-400">
-                  {totalEarnedXp.toLocaleString()} XP
-                </span>
-              </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {totalPossibleXp.toLocaleString()} XP across active paths
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* View Switcher */}
-        <div className="inline-flex self-start rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-900 lg:self-auto">
-          {(
-            [
-              { id: 'grid', label: 'Grid View', icon: LayoutGrid },
-              { id: 'list', label: 'List View', icon: List },
-              { id: 'graph', label: 'Visual Graph', icon: GitFork },
-            ] as const
-          ).map((tab) => {
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setViewMode(tab.id)}
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition',
-                  viewMode === tab.id
-                    ? 'bg-white text-navy-900 shadow-2xs dark:bg-slate-800 dark:text-white'
-                    : 'text-slate-500 hover:text-navy-900 dark:text-slate-400 dark:hover:text-white',
-                )}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {tab.label}
-              </button>
-            );
-          })}
         </div>
       </div>
 
@@ -295,9 +215,9 @@ export function RoadmapsPage() {
       </div>
 
       {query.isLoading ? (
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-72 w-full" />
+        <div className="space-y-3">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-24 w-full rounded-2xl" />
           ))}
         </div>
       ) : query.isError ? (
@@ -336,18 +256,7 @@ export function RoadmapsPage() {
             </div>
           }
         />
-      ) : viewMode === 'grid' ? (
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {roadmaps.map((rm) => (
-            <RoadmapCard
-              key={rm.id}
-              roadmap={rm}
-              onEdit={() => navigate(`/roadmaps/${rm.id}/edit`)}
-              onDelete={(target) => setDeleteTarget(target)}
-            />
-          ))}
-        </div>
-      ) : viewMode === 'list' ? (
+      ) : (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {roadmaps.map((rm) => {
@@ -427,59 +336,6 @@ export function RoadmapsPage() {
               );
             })}
           </div>
-        </div>
-      ) : (
-        /* Visual Graph Overview Mode */
-        <div className="grid gap-5 md:grid-cols-2">
-          {roadmaps.map((rm) => (
-            <Card
-              key={rm.id}
-              className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]"
-            >
-              <CardContent className="space-y-4 p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge variant="green">{rm.category}</Badge>
-                      <Badge variant={statusBadgeVariant(rm.status)}>
-                        {STATUS_LABELS[rm.status] || rm.status}
-                      </Badge>
-                    </div>
-                    <Link
-                      to={`/roadmaps/${rm.id}`}
-                      className="mt-2 block truncate font-display text-lg font-bold text-navy-900 hover:text-blue-600 dark:text-white"
-                    >
-                      {rm.title}
-                    </Link>
-                  </div>
-                  <RoadmapSubjectIllustration
-                    category={rm.category}
-                    title={rm.title}
-                    className="h-14 w-16"
-                  />
-                </div>
-
-                <RoadmapMiniDiagram
-                  sections={rm.sectionPreviews || []}
-                  totalTopics={rm.progress.totalTopics}
-                />
-
-                <div className="flex items-center justify-between gap-2 pt-1">
-                  <Link to={`/roadmaps/${rm.id}/builder`} className="flex-1">
-                    <Button variant="primary" size="sm" className="w-full rounded-xl">
-                      <GitFork className="h-3.5 w-3.5" />
-                      Open in Graph Builder
-                    </Button>
-                  </Link>
-                  <Link to={`/roadmaps/${rm.id}`}>
-                    <Button variant="outline" size="sm" className="rounded-xl">
-                      Details
-                    </Button>
-                  </Link>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
         </div>
       )}
 
