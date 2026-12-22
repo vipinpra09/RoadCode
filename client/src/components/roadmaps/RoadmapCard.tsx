@@ -16,7 +16,6 @@ import {
   DIFFICULTY_LABELS,
   STATUS_LABELS,
   cn,
-  formatMinutes,
   formatRelativeDate,
 } from '../../lib/utils';
 import { Badge, statusBadgeVariant } from '../ui/badge';
@@ -77,8 +76,6 @@ export function RoadmapCard({
     completedTopics,
     inProgressTopics,
     percentage,
-    totalEstimatedMinutes,
-    totalActualMinutes,
   } = roadmap.progress;
 
   // Gamified XP & Level metrics derived from real roadmap progress
@@ -86,8 +83,6 @@ export function RoadmapCard({
   const earnedXp = Math.round((percentage / 100) * totalXp);
   const level =
     percentage >= 75 ? 4 : percentage >= 40 ? 3 : completedTopics > 0 || inProgressTopics > 0 ? 2 : 1;
-  const remainingMinutes = Math.max(0, totalEstimatedMinutes - totalActualMinutes);
-  const dailyGoal = roadmap.dailyStudyMinutes || 45;
   const hasStarted = completedTopics > 0 || inProgressTopics > 0;
 
   // Determine which milestone phase is currently active vs completed vs locked
@@ -243,15 +238,11 @@ export function RoadmapCard({
                 <Clock className="h-3 w-3" aria-hidden="true" />
                 {formatRelativeDate(roadmap.lastActivityAt)}
               </span>
-              <span className="tabular-nums">
-                {earnedXp > 0 ? `${earnedXp.toLocaleString()} XP · ` : ''}
-                {dailyGoal}m/day
-                {remainingMinutes > 0
-                  ? ` · ${formatMinutes(remainingMinutes)} left`
-                  : totalEstimatedMinutes > 0
-                    ? ` · ${formatMinutes(totalEstimatedMinutes)}`
-                    : ''}
-              </span>
+              {earnedXp > 0 && (
+                <span className="tabular-nums">
+                  {earnedXp.toLocaleString()} XP
+                </span>
+              )}
             </div>
           </div>
         </div>

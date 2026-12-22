@@ -15,7 +15,7 @@ const AI_CAPABILITIES: {
   {
     id: 'generator',
     title: 'Roadmap Generator',
-    subtitle: 'Goal + level + daily hours → editable structured preview',
+    subtitle: 'Goal + skill level → editable structured preview',
     icon: Sparkles,
   },
   {

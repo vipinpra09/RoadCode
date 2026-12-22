@@ -8,7 +8,7 @@ const DIMENSIONS = [
   },
   {
     dimension: 'Integrated study planning',
-    roadcode: 'Topics link directly to scheduled daily sessions, live timers, and session logs',
+    roadcode: 'Topics link directly to scheduled daily tasks, notes, and playlists',
     generic: 'Separate calendar app or manual time tracking',
   },
   {
@@ -47,7 +47,7 @@ export function WhyRoadcodeSection() {
           </h2>
           <p className="mt-3 font-mono text-[14px] leading-relaxed text-[#334155] sm:text-[15px] dark:text-slate-300">
             General note apps and spreadsheets are flexible, but technical learning benefits from
-            a workspace where your curriculum, study timer, analytics, and AI stay connected.
+            a workspace where your curriculum, study planner, analytics, and AI stay connected.
           </p>
         </div>
 

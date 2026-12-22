@@ -524,7 +524,7 @@ export function StudyPlannerPage() {
             Study Planner &amp; Timer
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Run live study sessions, manage daily study plans, and handle missed items.
+            Manage daily study plans, track scheduled topics, and handle missed items.
           </p>
         </div>
         <Button variant="gradient" onClick={() => setPlanModalOpen(true)}>
@@ -534,6 +534,7 @@ export function StudyPlannerPage() {
       </div>
 
       {/* Live Study Timer + Quick Summary & Recent Sessions */}
+      {false && (
       <div className="grid gap-6 lg:grid-cols-3">
         <Card
           className={cn(
@@ -901,6 +902,7 @@ export function StudyPlannerPage() {
           </div>
         )}
       </div>
+      )}
 
       {/* Scheduled Study Plans */}
       {!focusMode && (

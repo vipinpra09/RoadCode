@@ -75,7 +75,7 @@ export function ProductShowcaseSection({
             One workspace from curriculum to mastery
           </h2>
           <p className="mt-3 font-mono text-[14px] leading-relaxed text-[#334155] sm:text-[15px] dark:text-slate-300">
-            Switch between structured roadmaps, daily study timers, real-data analytics, and
+            Switch between structured roadmaps, daily study tasks, real-data analytics, and
             Zuno AI assistance without leaving your flow.
           </p>
         </div>
@@ -199,14 +199,14 @@ export function ProductShowcaseSection({
                     {[
                       {
                         topic: 'BFS, DFS & Shortest Paths',
-                        duration: '50 min',
-                        status: 'Live Timer Running',
+                        duration: 'In Progress',
+                        status: 'Active Focus Topic',
                         active: true,
                       },
                       {
                         topic: 'Raft Leader Election Notes',
-                        duration: '35 min',
-                        status: 'Scheduled 19:00',
+                        duration: 'Planned',
+                        status: 'Scheduled Today',
                         active: false,
                       },
                     ].map((session) => (
@@ -235,7 +235,7 @@ export function ProductShowcaseSection({
 
                 <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4">
                   <span className="text-xs font-bold text-[var(--rc-text)]">
-                    Active Study Timer &amp; Session Notes
+                    Active Topic &amp; Session Notes
                   </span>
                   <div className="mt-3 flex items-center justify-between rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-4 py-3">
                     <span className="font-mono text-2xl font-bold tabular-nums text-[var(--rc-text)]">
@@ -306,7 +306,7 @@ export function ProductShowcaseSection({
                     ))}
                   </div>
                   <p className="mt-2.5 text-[11px] text-[var(--rc-text-muted)]">
-                    Streaks &amp; hours computed from logged sessions
+                    Streaks &amp; completions computed from your activity
                   </p>
                 </div>
               </div>

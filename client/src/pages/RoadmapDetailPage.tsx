@@ -33,7 +33,7 @@ import { Skeleton } from '../components/ui/skeleton';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
-import { DIFFICULTY_LABELS, STATUS_LABELS, formatMinutes } from '../lib/utils';
+import { DIFFICULTY_LABELS, STATUS_LABELS } from '../lib/utils';
 
 export interface TopicDetail {
   id: string;
@@ -565,19 +565,6 @@ export function RoadmapDetailPage() {
                 </strong>{' '}
                 topics
               </span>
-              <span className="text-slate-300 dark:text-slate-700">|</span>
-              <span className="text-slate-600 dark:text-slate-300">
-                <strong className="font-semibold text-navy-900 dark:text-white">
-                  {formatMinutes(roadmap.progress.totalActualMinutes)}
-                </strong>{' '}
-                / {formatMinutes(roadmap.progress.totalEstimatedMinutes)}
-              </span>
-              <span className="text-slate-300 dark:text-slate-700">|</span>
-              <span className="text-slate-600 dark:text-slate-300">
-                <strong className="font-semibold text-navy-900 dark:text-white">
-                  {roadmap.dailyStudyMinutes ? `${roadmap.dailyStudyMinutes}m/day` : 'Flexible'}
-                </strong>
-              </span>
             </div>
           </div>
         </CardContent>
@@ -625,7 +612,7 @@ export function RoadmapDetailPage() {
               roadmapId={roadmap.id}
               roadmapTitle={roadmap.title}
               isOwner={roadmap.isOwner}
-              trackStudyTime
+              trackStudyTime={false}
               externalSelection={externalYouTube}
               playlistContainer={playlistContainer}
               aiContainer={aiContainer}

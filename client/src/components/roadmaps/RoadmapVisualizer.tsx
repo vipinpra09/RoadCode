@@ -3907,7 +3907,7 @@ export function RoadmapVisualizer({
         title={inspectedTopic?.title || 'Topic Details'}
         description={
           inspectedTopic
-            ? `${DIFFICULTY_LABELS[inspectedTopic.difficulty]} · Priority ${inspectedTopic.priority} · Est. ${formatMinutes(inspectedTopic.estimatedMinutes)}`
+            ? `${DIFFICULTY_LABELS[inspectedTopic.difficulty]} · Priority ${inspectedTopic.priority}`
             : undefined
         }
         maxWidth="max-w-2xl"

@@ -340,15 +340,13 @@ export function DocsPage() {
                   <CalendarClock className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <h2 className="font-display text-xl font-bold text-[var(--rc-text)] sm:text-2xl">
-                  4. Study Planner &amp; Live Sessions
+                  4. Study Planner &amp; Daily Tasks
                 </h2>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
                 Open <span className="font-semibold text-[var(--rc-text)]">Study Planner</span>{' '}
-                to turn roadmap topics into daily scheduled blocks. Start a live study timer from
-                any planned item or topic, write session notes as you learn, and reschedule missed
-                sessions cleanly. Watching videos in the built-in YouTube player also logs your
-                active playback time automatically.
+                to turn roadmap topics into daily scheduled blocks, write session notes as you
+                learn, and reschedule missed items cleanly.
               </p>
             </section>
           )}
@@ -422,7 +420,7 @@ export function DocsPage() {
                   Completed Topics / Total Topics × 100
                 </span>
                 ). Visit <span className="font-semibold text-[var(--rc-text)]">Progress Analytics</span>{' '}
-                to inspect weekly/monthly study hours, learning streaks, and your daily activity
+                to inspect topic completion trends, learning streaks, and your daily activity
                 heatmap.
               </p>
             </section>

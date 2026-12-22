@@ -27,7 +27,7 @@ import { Skeleton } from '../components/ui/skeleton';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
-import { DIFFICULTY_LABELS, STATUS_LABELS, formatMinutes } from '../lib/utils';
+import { DIFFICULTY_LABELS, STATUS_LABELS } from '../lib/utils';
 
 type SortMode = 'lastActive' | 'progress' | 'title';
 
@@ -284,8 +284,7 @@ export function RoadmapsPage() {
                         </Badge>
                         <span className="text-xs text-slate-500 dark:text-slate-400">
                           {rm.progress.completedTopics}/{rm.progress.totalTopics} topics ·{' '}
-                          {rm.progress.percentage}% ·{' '}
-                          {formatMinutes(rm.progress.totalEstimatedMinutes)} total
+                          {rm.progress.percentage}%
                         </span>
                       </div>
                       <Link

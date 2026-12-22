@@ -1,10 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { Award, CheckCircle2, Clock, Crown, Flame, Medal, Sparkles, Trophy } from 'lucide-react';
+import { Award, CheckCircle2, Crown, Flame, Medal, Sparkles, Trophy } from 'lucide-react';
 import { Badge } from '../components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Skeleton } from '../components/ui/skeleton';
 import { apiRequest } from '../lib/api';
-import { formatMinutes } from '../lib/utils';
 
 interface LeaderboardEntry {
   rank: number;
@@ -89,7 +88,7 @@ export function LeaderboardPage() {
             Top 10 Learners by XP
           </h2>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Earn XP by completing roadmap topics, logging focused study minutes, and acing quizzes.
+            Earn XP by completing roadmap topics and acing quizzes.
           </p>
         </div>
 
@@ -97,9 +96,6 @@ export function LeaderboardPage() {
           <div className="flex flex-wrap gap-2 text-xs">
             <span className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 dark:border-slate-800 dark:bg-[#11192C] dark:text-slate-200">
               +{data.xpRules.perCompletedTopic} XP / topic
-            </span>
-            <span className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 dark:border-slate-800 dark:bg-[#11192C] dark:text-slate-200">
-              +{data.xpRules.perStudyMinute} XP / study min
             </span>
             <span className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 dark:border-slate-800 dark:bg-[#11192C] dark:text-slate-200">
               +{data.xpRules.perQuizCorrect} XP / quiz answer
@@ -123,7 +119,6 @@ export function LeaderboardPage() {
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   @{currentUser.username} · {currentUser.completedTopics} topics ·{' '}
-                  {formatMinutes(currentUser.studyMinutes)} studied ·{' '}
                   {currentUser.quizCorrectAnswers} quiz answers
                 </p>
               </div>
@@ -198,7 +193,7 @@ export function LeaderboardPage() {
                         {entry.xp.toLocaleString()} XP
                       </span>
                       <span className="text-xs text-slate-500">
-                        {entry.completedTopics} topics · {formatMinutes(entry.studyMinutes)}
+                        {entry.completedTopics} topics · {entry.quizCorrectAnswers} quizzes
                       </span>
                     </div>
                   </CardContent>
@@ -233,7 +228,6 @@ export function LeaderboardPage() {
                         <th className="px-4 py-3 font-semibold">Learner</th>
                         <th className="px-4 py-3 font-semibold">Level</th>
                         <th className="px-4 py-3 font-semibold">Topics</th>
-                        <th className="px-4 py-3 font-semibold">Study Time</th>
                         <th className="px-4 py-3 text-right font-semibold">Total XP</th>
                       </tr>
                     </thead>
@@ -266,12 +260,6 @@ export function LeaderboardPage() {
                             <span className="inline-flex items-center gap-1.5">
                               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
                               {entry.completedTopics}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 text-slate-700 dark:text-slate-300">
-                            <span className="inline-flex items-center gap-1.5">
-                              <Clock className="h-3.5 w-3.5 text-blue-500" />
-                              {formatMinutes(entry.studyMinutes)}
                             </span>
                           </td>
                           <td className="px-4 py-3 text-right font-bold text-navy-900 dark:text-white">

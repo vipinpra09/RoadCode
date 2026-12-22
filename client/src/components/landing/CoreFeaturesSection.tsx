@@ -142,23 +142,23 @@ export function CoreFeaturesSection() {
                 Dedicated Study Planner
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
-                Turn long roadmaps into daily actionable sessions. Start and finish live study
-                timers, capture session notes, and reschedule missed items cleanly.
+                Turn long roadmaps into daily actionable tasks, capture session notes, and
+                reschedule missed items cleanly.
               </p>
             </div>
 
-            {/* Calendar & Timer Preview */}
+            {/* Calendar Preview */}
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3.5 text-xs">
               <div>
                 <div className="font-semibold text-[var(--rc-text)]">
-                  Scheduled · Today 18:30
+                  Scheduled · Today
                 </div>
                 <div className="mt-0.5 text-[11px] text-[var(--rc-text-muted)]">
-                  45m target · Reschedules missed items in 1 click
+                  Reschedules missed items in 1 click
                 </div>
               </div>
-              <div className="rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-3 py-1.5 font-mono text-sm font-bold tabular-nums text-[var(--rc-cyan)]">
-                28:14
+              <div className="rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-3 py-1.5 font-mono text-xs font-bold text-[var(--rc-cyan)]">
+                3/4 Done
               </div>
             </div>
           </article>
@@ -173,8 +173,8 @@ export function CoreFeaturesSection() {
                 Real-Data Progress Analytics
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
-                Interactive Recharts dashboards showing weekly and monthly study hours, topic
-                completion trends, learning streaks, and a daily activity heatmap.
+                Interactive Recharts dashboards showing topic completion trends, learning streaks,
+                and a daily activity heatmap.
               </p>
             </div>
 

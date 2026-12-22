@@ -7,7 +7,7 @@ const STEPS = [
     icon: Layers,
     accent: 'bg-blue-500/10 text-[var(--rc-primary)] border-blue-500/25',
     title: 'Create or Generate a Roadmap',
-    desc: 'Build a curriculum manually or prompt Zuno AI with your goal, current skill level, and daily hours. Review and edit every topic before saving.',
+    desc: 'Build a curriculum manually or prompt Zuno AI with your goal and current skill level. Review and edit every topic before saving.',
   },
   {
     step: '02',

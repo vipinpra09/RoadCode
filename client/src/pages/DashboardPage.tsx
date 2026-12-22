@@ -702,7 +702,7 @@ export function DashboardPage() {
               <div>
                 <CardTitle>Weekly Learning Activity</CardTitle>
                 <CardDescription>
-                  Study minutes &amp; completed topics over the last 7 days
+                  Completed topics over the last 7 days
                 </CardDescription>
               </div>
               <Link to="/analytics">
@@ -727,40 +727,14 @@ export function DashboardPage() {
                     }}
                   />
                   <Bar
-                    dataKey="minutes"
-                    name="Study Minutes"
+                    dataKey="completed"
+                    name="Topics Completed"
                     fill="#2563EB"
                     radius={[6, 6, 0, 0]}
                   />
                 </BarChart>
               </ResponsiveContainer>
             </div>
-
-            {monthlyData.length > 0 && (
-              <div>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Monthly Study Hours
-                </p>
-                <div className="h-40 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={monthlyData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                      <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#64748B' }} />
-                      <YAxis tick={{ fontSize: 12, fill: '#64748B' }} />
-                      <Tooltip />
-                      <Area
-                        type="monotone"
-                        dataKey="hours"
-                        name="Hours"
-                        stroke="#7C3AED"
-                        fill="#EDE9FE"
-                        strokeWidth={2}
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-            )}
           </CardContent>
         </Card>
 

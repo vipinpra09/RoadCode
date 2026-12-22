@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { AnalyticsRange } from '@roadcode/shared';
 import {
+  Calendar,
   CheckCircle2,
   Clock,
   Download,
@@ -348,20 +349,20 @@ export function AnalyticsPage() {
 
       {/* Top 4 KPI Summary Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {/* Card 1: Total Study Time + Sparkline */}
+        {/* Card 1: Active Days + Sparkline */}
         <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
           <CardContent className="p-5">
             <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
-              <span>Total Study Time</span>
-              <Clock className="h-4 w-4 text-indigo-500" />
+              <span>Active Days</span>
+              <Calendar className="h-4 w-4 text-indigo-500" />
             </div>
             <div className="mt-2 flex items-end justify-between gap-2">
               <div>
                 <p className="font-display text-2xl font-extrabold text-navy-900 dark:text-white">
-                  {formatMinutes(studyTimeQuery.data?.totalMinutes ?? 0)}
+                  {activity?.activeDays ?? 0}
                 </p>
                 <p className="mt-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                  {overview?.totalLearningHours ?? 0}h all-time logged
+                  {activity?.consistencyPercentage ?? 0}% consistency
                 </p>
               </div>
               <svg viewBox="0 0 80 32" className="h-8 w-20 shrink-0" fill="none" aria-hidden="true">
@@ -672,8 +673,7 @@ export function AnalyticsPage() {
                   <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
                     <span>{rm.category}</span>
                     <span>
-                      {rm.progress.completedTopics}/{rm.progress.totalTopics} topics ·{' '}
-                      {formatMinutes(rm.progress.totalActualMinutes)} logged
+                      {rm.progress.completedTopics}/{rm.progress.totalTopics} topics
                     </span>
                   </div>
                 </div>
@@ -699,12 +699,9 @@ export function AnalyticsPage() {
             <div className="flex items-start gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-sm dark:border-slate-800 dark:bg-slate-900/60">
               <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
               <p className="text-slate-700 dark:text-slate-200">
-                {overview?.goalPrediction?.remainingEstimatedMinutes === 0
+                {overview?.completedTopics === overview?.totalTopics && (overview?.totalTopics ?? 0) > 0
                   ? 'All active roadmap topics are completed! Consider exploring a new track or generating an advanced quiz.'
-                  : overview?.goalPrediction?.estimatedDaysToGoal !== null &&
-                      overview?.goalPrediction?.estimatedDaysToGoal !== undefined
-                    ? `At your 7-day pace (${formatMinutes(overview.productivity?.avgDailyMinutesLast7d ?? 0)}/day), you are ~${overview.goalPrediction.estimatedDaysToGoal} days from completing all remaining topics (${formatMinutes(overview.goalPrediction.remainingEstimatedMinutes)} left).`
-                    : `${formatMinutes(overview?.goalPrediction?.remainingEstimatedMinutes ?? 0)} of roadmap work remaining — log a study session to unlock goal completion projections.`}
+                  : `You have completed ${overview?.completedTopics ?? 0} of ${overview?.totalTopics ?? 0} roadmap topics (${overview?.overallPercentage ?? 0}%).`}
               </p>
             </div>
 
@@ -712,8 +709,8 @@ export function AnalyticsPage() {
               <Rocket className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
               <p className="text-slate-700 dark:text-slate-200">
                 {topTopic
-                  ? `Top focus area: "${topTopic.title}" with ${formatMinutes(topTopic.minutes)} studied in this window (avg session: ${formatMinutes(overview?.productivity?.avgSessionMinutes ?? 0)}).`
-                  : `Average session length: ${formatMinutes(overview?.productivity?.avgSessionMinutes ?? 0)}. Start a timed session in Study Planner to track topic-level focus.`}
+                  ? `Top focus area: "${topTopic.title}" across your active roadmaps.`
+                  : 'Mark topics as In Progress or Completed on your roadmaps to track subject-level momentum.'}
               </p>
             </div>
 

@@ -33,7 +33,7 @@ import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
 import { SITE_URL } from '../lib/seo';
-import { DIFFICULTY_LABELS, cn, formatMinutes } from '../lib/utils';
+import { DIFFICULTY_LABELS, cn } from '../lib/utils';
 import type { RoadmapFull } from './RoadmapDetailPage';
 
 type ExploreLayout = 'grid' | 'grouped' | 'directory';
@@ -356,8 +356,7 @@ export function ExploreRoadmapsPage({ standalone = false }: { standalone?: boole
                       {DIFFICULTY_LABELS[rm.difficulty] || rm.difficulty}
                     </Badge>
                     <span className="text-xs text-slate-500 dark:text-slate-400">
-                      {rm.sectionCount || 0} phases · {rm.progress.totalTopics} topics · Est.{' '}
-                      {formatMinutes(rm.progress.totalEstimatedMinutes)}
+                      {rm.sectionCount || 0} phases · {rm.progress.totalTopics} topics
                     </span>
                   </div>
                   <Link
@@ -462,7 +461,7 @@ export function ExploreRoadmapsPage({ standalone = false }: { standalone?: boole
               roadmapId={previewQuery.data.id}
               roadmapTitle={previewQuery.data.title}
               isOwner={false}
-              trackStudyTime
+              trackStudyTime={false}
               externalSelection={externalYouTube}
               topicTitles={previewQuery.data.sections.flatMap((s) =>
                 s.topics.map((t) => t.title),
