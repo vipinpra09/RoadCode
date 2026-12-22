@@ -109,21 +109,21 @@ export function YouTubeZunoChatPanel({
     <section
       aria-label="Zuno AI Chat"
       className={cn(
-        'flex min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/95 text-slate-100 shadow-soft',
+        'flex min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-navy-900 shadow-soft dark:border-slate-800 dark:bg-slate-950/95 dark:text-slate-100',
         className,
       )}
     >
       {/* Header */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-800 bg-slate-900 px-3 py-2">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex min-w-0 items-center gap-2">
           <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg roadcode-gradient-bg text-white">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <p className="truncate text-xs font-bold uppercase tracking-wider text-slate-100">
+            <p className="truncate text-xs font-bold uppercase tracking-wider text-navy-900 dark:text-slate-100">
               Zuno AI
             </p>
-            <p className="truncate text-[10px] text-slate-400">
+            <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">
               {activeVideoTitle ? `Ask about: ${activeVideoTitle}` : 'Video study assistant'}
             </p>
           </div>
@@ -135,14 +135,14 @@ export function YouTubeZunoChatPanel({
               onClick={handleClear}
               aria-label="Clear Zuno AI chat"
               title="New chat"
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-200 hover:text-navy-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
             >
               <Trash2 className="h-3 w-3" aria-hidden="true" />
             </button>
           )}
           <a
             href="/ai"
-            className="rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-blue-400 transition-colors hover:bg-blue-500/15 hover:text-blue-300"
+            className="rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-blue-600 transition-colors hover:bg-blue-50 hover:text-blue-700 dark:text-blue-400 dark:hover:bg-blue-500/15 dark:hover:text-blue-300"
           >
             Full
           </a>
@@ -152,8 +152,8 @@ export function YouTubeZunoChatPanel({
       {/* Messages Area */}
       {!enabled ? (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2.5 px-4 text-center">
-          <Sparkles className="h-5 w-5 text-blue-400" aria-hidden="true" />
-          <p className="text-xs text-slate-300">
+          <Sparkles className="h-5 w-5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+          <p className="text-xs text-slate-600 dark:text-slate-300">
             Sign in to chat with Zuno AI while watching this video.
           </p>
           <a
@@ -171,7 +171,7 @@ export function YouTubeZunoChatPanel({
           >
             {messages.length === 0 ? (
               <div className="space-y-1.5">
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   Ask doubts while watching without leaving the player:
                 </p>
                 {suggestions.map((suggestion) => (
@@ -179,7 +179,7 @@ export function YouTubeZunoChatPanel({
                     key={suggestion}
                     type="button"
                     onClick={() => void handleSend(suggestion)}
-                    className="block w-full rounded-xl border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-left text-[11px] leading-snug text-slate-200 transition-colors hover:border-blue-500/50 hover:bg-slate-800/90 hover:text-white"
+                    className="block w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-left text-[11px] leading-snug text-slate-700 transition-colors hover:border-blue-400 hover:bg-blue-50/60 hover:text-navy-900 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-200 dark:hover:border-blue-500/50 dark:hover:bg-slate-800/90 dark:hover:text-white"
                   >
                     {suggestion}
                   </button>
@@ -193,7 +193,7 @@ export function YouTubeZunoChatPanel({
                     'rounded-xl px-2.5 py-1.5 text-[11px] leading-relaxed whitespace-pre-wrap break-words',
                     msg.role === 'USER'
                       ? 'ml-6 bg-blue-600 text-white'
-                      : 'mr-3 border border-slate-800 bg-slate-900 text-slate-200',
+                      : 'mr-3 border border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200',
                   )}
                 >
                   {msg.content}
@@ -202,8 +202,8 @@ export function YouTubeZunoChatPanel({
             )}
 
             {loading && (
-              <div className="mr-6 inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-[11px] text-slate-400">
-                <Loader2 className="h-3 w-3 animate-spin text-blue-400" aria-hidden="true" />
+              <div className="mr-6 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+                <Loader2 className="h-3 w-3 animate-spin text-blue-600 dark:text-blue-400" aria-hidden="true" />
                 <span>Zuno AI is thinking…</span>
               </div>
             )}
@@ -211,7 +211,7 @@ export function YouTubeZunoChatPanel({
             {error && (
               <p
                 role="alert"
-                className="rounded-xl border border-red-500/40 bg-red-500/10 px-2.5 py-1.5 text-[11px] text-red-300"
+                className="rounded-xl border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300"
               >
                 {error}
               </p>
@@ -222,7 +222,7 @@ export function YouTubeZunoChatPanel({
           {/* Input Form */}
           <form
             onSubmit={handleSubmit}
-            className="flex shrink-0 items-center gap-1.5 border-t border-slate-800 bg-slate-900/90 p-2"
+            className="flex shrink-0 items-center gap-1.5 border-t border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-900/90"
           >
             <input
               type="text"
@@ -231,7 +231,7 @@ export function YouTubeZunoChatPanel({
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask Zuno AI…"
               disabled={loading}
-              className="h-8 min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-2.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:opacity-50"
+              className="h-8 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs text-navy-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:ring-blue-500/30"
             />
             <button
               type="submit"

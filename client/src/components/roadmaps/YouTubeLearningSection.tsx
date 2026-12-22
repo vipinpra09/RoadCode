@@ -862,13 +862,13 @@ export function YouTubeLearningSection({
           <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
           <div
             className={cn(
-              'flex flex-col overflow-hidden bg-slate-950/95',
+              'flex flex-col overflow-hidden bg-white dark:bg-slate-950/95',
               compact ? 'rounded-none border-0' : 'rounded-2xl border border-slate-200 shadow-soft dark:border-slate-700/80',
               playlistContainer || aiContainer ? 'lg:col-span-12' : 'lg:col-span-8',
             )}
           >
             {/* Player Header Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900 px-4 py-2.5 text-slate-100">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-navy-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
               <div className="flex min-w-0 items-center gap-2">
                 <Badge
                   variant={activePreview.parsed.kind === 'playlist' ? 'blue' : 'red'}
@@ -896,7 +896,7 @@ export function YouTubeLearningSection({
                   type="button"
                   onClick={handleClearPreview}
                   aria-label="Close YouTube preview"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-200 hover:text-navy-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -965,7 +965,7 @@ export function YouTubeLearningSection({
 
             {/* Study Time Tracker & Fallback Footer Bar */}
             {trackStudyTime && (
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 bg-slate-900/95 px-4 py-2.5 text-xs text-slate-200">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-700 dark:border-slate-800 dark:bg-slate-900/95 dark:text-slate-200">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
@@ -975,9 +975,9 @@ export function YouTubeLearningSection({
                       'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors',
                       trackingEnabled
                         ? isPlaying
-                          ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
-                          : 'border-blue-500/40 bg-blue-500/15 text-blue-200'
-                        : 'border-slate-700 bg-slate-800 text-slate-400',
+                          ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/50 dark:bg-emerald-500/15 dark:text-emerald-300'
+                          : 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-200'
+                        : 'border-slate-200 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400',
                     )}
                   >
                     {trackingEnabled ? (
@@ -1075,23 +1075,23 @@ export function YouTubeLearningSection({
             <aside
               aria-label="Roadmap video playlist"
               className={cn(
-                'flex min-h-0 flex-col overflow-hidden bg-slate-950/95 text-slate-100',
+                'flex min-h-0 flex-col overflow-hidden bg-white text-navy-900 dark:bg-slate-950/95 dark:text-slate-100',
                 playlistContainer
                   ? 'h-full flex-1'
-                  : 'h-[280px] rounded-2xl border border-slate-800 shadow-soft lg:h-auto lg:flex-1',
+                  : 'h-[280px] rounded-2xl border border-slate-200 shadow-soft dark:border-slate-800 lg:h-auto lg:flex-1',
               )}
             >
-              <div className="shrink-0 space-y-1.5 border-b border-slate-800 bg-slate-900 px-3 py-2">
+              <div className="shrink-0 space-y-1.5 border-b border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-900">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
-                    <ListVideo className="h-4 w-4 shrink-0 text-red-400" aria-hidden="true" />
+                    <ListVideo className="h-4 w-4 shrink-0 text-red-500 dark:text-red-400" aria-hidden="true" />
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-bold uppercase tracking-wider text-slate-100">
+                      <p className="truncate text-xs font-bold uppercase tracking-wider text-navy-900 dark:text-slate-100">
                         {activeTab === 'playlist'
                           ? playlistQuery.data?.title || 'Playlist'
                           : 'Saved Videos'}
                       </p>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
                         {activeTab === 'playlist'
                           ? playlistQuery.isLoading
                             ? 'Loading playlist videos...'
@@ -1203,8 +1203,8 @@ export function YouTubeLearningSection({
                             className={cn(
                               'flex items-center gap-2 rounded-xl p-1.5 transition-colors',
                               isSelected
-                                ? 'bg-red-500/15 ring-1 ring-red-500/40'
-                                : 'hover:bg-slate-800/80',
+                                ? 'bg-red-50 ring-1 ring-red-300 dark:bg-red-500/15 dark:ring-red-500/40'
+                                : 'hover:bg-slate-100 dark:hover:bg-slate-800/80',
                             )}
                           >
                             <button
@@ -1216,7 +1216,7 @@ export function YouTubeLearningSection({
                               <span
                                 className={cn(
                                   'flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold',
-                                  isSelected ? 'bg-red-600 text-white' : 'text-slate-400',
+                                  isSelected ? 'bg-red-600 text-white' : 'text-slate-500 dark:text-slate-400',
                                 )}
                               >
                                 {isSelected ? (
@@ -1229,19 +1229,19 @@ export function YouTubeLearningSection({
                                 src={item.thumbnailUrl}
                                 alt=""
                                 loading="lazy"
-                                className="h-11 w-20 shrink-0 rounded-md bg-slate-800 object-cover"
+                                className="h-11 w-20 shrink-0 rounded-md bg-slate-100 object-cover dark:bg-slate-800"
                               />
                               <span className="min-w-0 flex-1">
                                 <span
                                   className={cn(
                                     'line-clamp-2 text-[11px] font-semibold leading-snug',
-                                    isSelected ? 'text-white' : 'text-slate-200',
+                                    isSelected ? 'text-red-700 dark:text-white' : 'text-slate-800 dark:text-slate-200',
                                   )}
                                 >
                                   {item.title}
                                 </span>
                                 {(item.durationText || item.author) && (
-                                  <span className="mt-0.5 block truncate text-[10px] text-slate-400">
+                                  <span className="mt-0.5 block truncate text-[10px] text-slate-500 dark:text-slate-400">
                                     {[item.durationText, item.author].filter(Boolean).join(' · ')}
                                   </span>
                                 )}
@@ -1300,7 +1300,7 @@ export function YouTubeLearningSection({
                               'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold',
                               isSelected
                                 ? 'bg-red-600 text-white'
-                                : 'bg-slate-800 text-slate-300',
+                                : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
                             )}
                           >
                             {isSelected ? (
@@ -1313,12 +1313,12 @@ export function YouTubeLearningSection({
                             <span
                               className={cn(
                                 'block truncate text-xs font-semibold',
-                                isSelected ? 'text-white' : 'text-slate-200',
+                                isSelected ? 'text-red-700 dark:text-white' : 'text-slate-800 dark:text-slate-200',
                               )}
                             >
                               {item.title}
                             </span>
-                            <span className="mt-0.5 block text-[10px] capitalize text-slate-400">
+                            <span className="mt-0.5 block text-[10px] capitalize text-slate-500 dark:text-slate-400">
                               {isSelected ? `Now selected · ${item.parsed.kind}` : item.parsed.kind}
                             </span>
                           </span>
