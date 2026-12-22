@@ -155,31 +155,33 @@ function PhasePlaylistTags({
   const links = map.get(sectionId);
   if (!links || links.length === 0) return null;
 
+  const first = links[0];
+  const count = links.length;
+  const label = `${count} YouTube ${count === 1 ? 'video' : 'videos'}`;
+
   return (
-    <div className={cn('flex flex-wrap items-center gap-1 shrink-0', className)}>
-      {links.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            if (onOpenYouTube) {
-              if (document.fullscreenElement) {
-                void document.exitFullscreen?.().catch(() => undefined);
-              }
-              onOpenYouTube(item.url, item.title);
-            } else {
-              window.open(item.url, '_blank', 'noopener,noreferrer');
+    <div className={cn('inline-flex items-center shrink-0', className)}>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          if (onOpenYouTube) {
+            if (document.fullscreenElement) {
+              void document.exitFullscreen?.().catch(() => undefined);
             }
-          }}
-          onKeyDown={(e) => e.stopPropagation()}
-          title={`Play ${item.title} in built-in YouTube player`}
-          className="inline-flex items-center gap-1 rounded-md border border-red-300 bg-red-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white shadow-2xs transition hover:bg-red-700 dark:border-red-400/50 dark:bg-red-600/90 dark:hover:bg-red-500"
-        >
-          <Youtube className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
-          <span>{item.lang}</span>
-        </button>
-      ))}
+            onOpenYouTube(first.url, first.title);
+          } else {
+            window.open(first.url, '_blank', 'noopener,noreferrer');
+          }
+        }}
+        onKeyDown={(e) => e.stopPropagation()}
+        title={`${label} attached — click to play`}
+        aria-label={`${label} attached — click to play`}
+        className="inline-flex items-center gap-1 rounded-md border border-red-300 bg-red-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white shadow-2xs transition hover:bg-red-700 dark:border-red-400/50 dark:bg-red-600/90 dark:hover:bg-red-500"
+      >
+        <Youtube className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+        <span className="tabular-nums">{count}</span>
+      </button>
     </div>
   );
 }
