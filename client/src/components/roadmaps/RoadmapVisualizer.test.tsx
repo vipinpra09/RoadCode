@@ -171,4 +171,50 @@ describe('RoadmapVisualizer Videos strip collapse', () => {
       'noopener,noreferrer',
     );
   });
+
+  it('always shows a permanent Collapse/Expand Roadmap button even without a videos section', () => {
+    renderVisualizer(false);
+
+    const collapseBtn = screen.getByRole('button', { name: /Collapse roadmap/i });
+    expect(collapseBtn.getAttribute('aria-expanded')).toBe('true');
+    const contentId = collapseBtn.getAttribute('aria-controls');
+    expect(contentId).toBeTruthy();
+    expect(document.getElementById(contentId!)).toBeTruthy();
+    expect(screen.getByText(/Show Completed/i)).toBeTruthy();
+
+    fireEvent.click(collapseBtn);
+
+    const expandBtn = screen.getByRole('button', { name: /Expand roadmap/i });
+    expect(expandBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('button', { name: /Collapse roadmap/i })).toBeNull();
+    expect(screen.queryByText(/Show Completed/i)).toBeNull();
+    expect(document.getElementById(contentId!)).toBeNull();
+    expect(screen.getByText('1/2')).toBeTruthy();
+    expect(screen.getByText('50%')).toBeTruthy();
+
+    fireEvent.click(expandBtn);
+
+    expect(screen.getByRole('button', { name: /Collapse roadmap/i }).getAttribute('aria-expanded')).toBe(
+      'true',
+    );
+    expect(screen.getByText(/Show Completed/i)).toBeTruthy();
+    expect(document.getElementById(contentId!)).toBeTruthy();
+  });
+
+  it('keeps the Collapse/Expand Roadmap toggle visible across view modes', () => {
+    renderVisualizer(true);
+
+    fireEvent.click(screen.getByRole('button', { name: /Detailed List/i }));
+    const collapseBtn = screen.getByRole('button', { name: /Collapse roadmap/i });
+    expect(collapseBtn.getAttribute('aria-expanded')).toBe('true');
+
+    fireEvent.click(collapseBtn);
+    expect(screen.getByRole('button', { name: /Expand roadmap/i }).getAttribute('aria-expanded')).toBe(
+      'false',
+    );
+    expect(screen.queryByText('Arrays')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /Expand roadmap/i }));
+    expect(screen.getByText('Arrays')).toBeTruthy();
+  });
 });

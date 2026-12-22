@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  ChevronUp,
   Circle,
   Columns3,
   ExternalLink,
@@ -21,7 +22,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import {
   DIFFICULTY_LABELS,
@@ -536,6 +537,7 @@ export function RoadmapVisualizer({
   }>({ active: false, startX: 0, startY: 0, scrollLeft: 0, scrollTop: 0 });
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const toolbarRef = useRef<HTMLDivElement | null>(null);
+  const roadmapContentId = useId();
   const [isRoadmapCollapsed, setIsRoadmapCollapsed] = useState<boolean>(false);
   const [focusedTopicId, setFocusedTopicId] = useState<string | null>(null);
   const [inspectedTopicId, setInspectedTopicId] = useState<string | null>(null);
@@ -595,6 +597,13 @@ export function RoadmapVisualizer({
     window.dispatchEvent(
       new CustomEvent('roadcode:sidebar-collapsed', { detail: { collapsed: true } }),
     );
+  }, []);
+
+  const handleToggleRoadmapCollapsed = useCallback(() => {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen?.().catch(() => undefined);
+    }
+    setIsRoadmapCollapsed((prev) => !prev);
   }, []);
 
   const handleVideosClick = useCallback(() => {
@@ -1855,6 +1864,30 @@ export function RoadmapVisualizer({
             <Youtube className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Videos</span>
           </button>
+
+          <button
+            type="button"
+            onClick={handleToggleRoadmapCollapsed}
+            aria-expanded={!isRoadmapCollapsed}
+            aria-controls={roadmapContentId}
+            aria-label={isRoadmapCollapsed ? 'Expand roadmap' : 'Collapse roadmap'}
+            title={isRoadmapCollapsed ? 'Expand roadmap' : 'Collapse roadmap'}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-xl border text-xs font-semibold transition-all',
+              isRoadmapCollapsed
+                ? 'border-blue-300 bg-blue-50/70 px-2.5 py-1.5 text-blue-700 hover:bg-blue-100/80 dark:border-blue-500/50 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-950/70'
+                : 'border-slate-200 bg-slate-50 px-3.5 py-2 text-slate-700 hover:border-blue-300 hover:bg-blue-50/70 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-blue-500/50 dark:hover:bg-blue-950/40 dark:hover:text-blue-300',
+            )}
+          >
+            {isRoadmapCollapsed ? (
+              <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <ChevronUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            )}
+            <span className="hidden sm:inline">
+              {isRoadmapCollapsed ? 'Expand Roadmap' : 'Collapse Roadmap'}
+            </span>
+          </button>
         </div>
 
         {isRoadmapCollapsed ? (
@@ -1869,16 +1902,6 @@ export function RoadmapVisualizer({
                 {roadmap.progress.percentage}%
               </span>
             </span>
-            <button
-              type="button"
-              onClick={() => setIsRoadmapCollapsed(false)}
-              aria-label="Expand roadmap"
-              title="Expand roadmap"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-all hover:border-blue-300 hover:bg-blue-50/70 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500/50 dark:hover:bg-blue-950/40 dark:hover:text-blue-300"
-            >
-              <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">Expand Roadmap</span>
-            </button>
           </div>
         ) : (
         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 px-1">
@@ -2075,6 +2098,7 @@ export function RoadmapVisualizer({
 
       {!isRoadmapCollapsed && (
       <div
+        id={roadmapContentId}
         className={cn(
           viewedAttachment ? 'grid grid-cols-1 items-start gap-4 lg:grid-cols-12' : 'block',
         )}
