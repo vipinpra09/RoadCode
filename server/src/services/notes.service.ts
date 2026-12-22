@@ -1,0 +1,239 @@
+import type { Prisma } from '@prisma/client';
+import { prisma } from '../db/prisma.js';
+import { NotFoundError } from '../utils/errors.js';
+import { recordAdminAuditLog } from './admin/audit.service.js';
+import { deleteUploadThingFileByKey } from './uploadthing.service.js';
+
+function serializeNote(row: {
+  id: string;
+  title: string;
+  description: string;
+  category?: string;
+  fileName: string;
+  fileKey: string;
+  fileUrl: string;
+  mimeType?: string;
+  sizeBytes: number;
+  downloadCount?: number;
+  visibility: 'PUBLIC' | 'PRIVATE';
+  createdAt: Date | string;
+  updatedAt: Date | string;
+  user?: { id: string; username: string } | null;
+}) {
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    category: row.category ?? 'General',
+    fileName: row.fileName,
+    fileKey: row.fileKey,
+    fileUrl: row.fileUrl,
+    mimeType: row.mimeType ?? 'application/pdf',
+    sizeBytes: row.sizeBytes,
+    downloadCount: row.downloadCount ?? 0,
+    visibility: row.visibility,
+    createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : String(row.createdAt),
+    updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : String(row.updatedAt),
+    ownerUsername: row.user?.username ?? 'RoadCode',
+  };
+}
+
+export async function listPublicNotes(opts: { search?: string } = {}) {
+  const where: Prisma.NoteWhereInput = { visibility: 'PUBLIC' };
+  const q = opts.search?.trim();
+  if (q) {
+    where.OR = [
+      { title: { contains: q, mode: 'insensitive' } },
+      { description: { contains: q, mode: 'insensitive' } },
+      { fileName: { contains: q, mode: 'insensitive' } },
+    ];
+  }
+
+  const rows = await prisma.note.findMany({
+    where,
+    orderBy: { createdAt: 'desc' },
+    include: {
+      user: { select: { id: true, username: true } },
+    },
+  });
+
+  return rows.map(serializeNote);
+}
+
+export async function listAdminNotes(opts: {
+  page?: number;
+  limit?: number;
+  search?: string;
+  visibility?: string;
+}) {
+  const page = Math.min(10000, Math.max(1, Math.floor(Number(opts.page) || 1)));
+  const limit = Math.min(100, Math.max(1, Math.floor(Number(opts.limit) || 20)));
+  const skip = (page - 1) * limit;
+
+  const where: Prisma.NoteWhereInput = {};
+  if (opts.visibility === 'PUBLIC' || opts.visibility === 'PRIVATE') {
+    where.visibility = opts.visibility;
+  }
+  const q = opts.search?.trim();
+  if (q) {
+    where.OR = [
+      { title: { contains: q, mode: 'insensitive' } },
+      { description: { contains: q, mode: 'insensitive' } },
+      { fileName: { contains: q, mode: 'insensitive' } },
+      { user: { username: { contains: q, mode: 'insensitive' } } },
+    ];
+  }
+
+  const [total, rows] = await Promise.all([
+    prisma.note.count({ where }),
+    prisma.note.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        user: { select: { id: true, username: true } },
+      },
+    }),
+  ]);
+
+  return {
+    items: rows.map(serializeNote),
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    },
+  };
+}
+
+export async function createAdminNote(
+  input: {
+    title: string;
+    description: string;
+    fileName: string;
+    fileKey: string;
+    fileUrl: string;
+    sizeBytes: number;
+    visibility: 'PUBLIC' | 'PRIVATE';
+  },
+  actorId: string,
+  ipAddress?: string,
+) {
+  return prisma.$transaction(async (tx) => {
+    const created = await tx.note.create({
+      data: {
+        userId: actorId,
+        title: input.title,
+        description: input.description,
+        category: 'General',
+        fileName: input.fileName,
+        fileKey: input.fileKey,
+        fileUrl: input.fileUrl,
+        mimeType: 'application/pdf',
+        sizeBytes: input.sizeBytes,
+        downloadCount: 0,
+        visibility: input.visibility,
+      },
+      include: {
+        user: { select: { id: true, username: true } },
+      },
+    });
+
+    await recordAdminAuditLog(
+      {
+        actorId,
+        action: 'NOTE_UPLOADED',
+        targetType: 'Note',
+        targetId: created.id,
+        metadata: {
+          title: created.title,
+          fileName: created.fileName,
+          fileKey: created.fileKey,
+          visibility: created.visibility,
+        },
+        ipAddress: ipAddress ?? null,
+      },
+      tx,
+    );
+
+    return serializeNote(created);
+  });
+}
+
+export async function updateAdminNote(
+  noteId: string,
+  input: {
+    title?: string;
+    description?: string;
+    visibility?: 'PUBLIC' | 'PRIVATE';
+  },
+  actorId: string,
+  ipAddress?: string,
+) {
+  const existing = await prisma.note.findUnique({
+    where: { id: noteId },
+    select: { id: true, title: true },
+  });
+  if (!existing) throw new NotFoundError('Note not found');
+
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.note.update({
+      where: { id: noteId },
+      data: {
+        ...(input.title !== undefined ? { title: input.title } : {}),
+        ...(input.description !== undefined ? { description: input.description } : {}),
+        ...(input.visibility !== undefined ? { visibility: input.visibility } : {}),
+      },
+      include: {
+        user: { select: { id: true, username: true } },
+      },
+    });
+
+    await recordAdminAuditLog(
+      {
+        actorId,
+        action: 'NOTE_UPDATED',
+        targetType: 'Note',
+        targetId: noteId,
+        metadata: { title: existing.title, changes: input },
+        ipAddress: ipAddress ?? null,
+      },
+      tx,
+    );
+
+    return serializeNote(updated);
+  });
+}
+
+export async function deleteAdminNote(
+  noteId: string,
+  actorId: string,
+  ipAddress?: string,
+) {
+  const existing = await prisma.note.findUnique({
+    where: { id: noteId },
+    select: { id: true, title: true, fileKey: true },
+  });
+  if (!existing) throw new NotFoundError('Note not found');
+
+  await prisma.$transaction(async (tx) => {
+    await recordAdminAuditLog(
+      {
+        actorId,
+        action: 'NOTE_DELETED',
+        targetType: 'Note',
+        targetId: noteId,
+        metadata: { title: existing.title, fileKey: existing.fileKey },
+        ipAddress: ipAddress ?? null,
+      },
+      tx,
+    );
+    await tx.note.delete({ where: { id: noteId } });
+  });
+
+  await deleteUploadThingFileByKey(existing.fileKey);
+
+  return { deleted: true, id: noteId };
+}

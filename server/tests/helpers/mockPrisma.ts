@@ -136,6 +136,7 @@ export function createMockPrisma() {
     adminAuditLog: [],
     aIUsageLog: [],
     platformSetting: [],
+    note: [],
   };
 
   function hydrate(model: string, row: AnyRecord, include?: AnyRecord, select?: AnyRecord): AnyRecord {
@@ -193,6 +194,11 @@ export function createMockPrisma() {
     }
 
     if (model === 'grievanceTicket' && rels.user) {
+      const u = db.user.find((x) => x.id === row.userId);
+      base.user = u ? applySelect(u, rels.user.select) : null;
+    }
+
+    if (model === 'note' && rels.user) {
       const u = db.user.find((x) => x.id === row.userId);
       base.user = u ? applySelect(u, rels.user.select) : null;
     }
@@ -536,6 +542,7 @@ export function createMockPrisma() {
             'roadmap',
             'topic',
             'resource',
+            'note',
             'studySession',
             'studyPlan',
             'quiz',

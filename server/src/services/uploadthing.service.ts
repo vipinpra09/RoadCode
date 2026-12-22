@@ -114,14 +114,18 @@ export async function uploadPublicPdfToUploadThing(input: {
   };
 }
 
-export async function deleteUploadThingFileByUrl(url: string | null | undefined): Promise<void> {
-  const key = extractUploadThingFileKey(url);
+export async function deleteUploadThingFileByKey(key: string | null | undefined): Promise<void> {
   if (!key || !isUploadThingConfigured()) return;
 
   try {
     const utapi = getUtApi();
     await utapi.deleteFiles(key);
   } catch (err) {
-    logger.warn({ err, key }, 'Failed to delete UploadThing file after resource removal');
+    logger.warn({ err, key }, 'Failed to delete UploadThing file after note removal');
   }
+}
+
+export async function deleteUploadThingFileByUrl(url: string | null | undefined): Promise<void> {
+  const key = extractUploadThingFileKey(url);
+  await deleteUploadThingFileByKey(key);
 }

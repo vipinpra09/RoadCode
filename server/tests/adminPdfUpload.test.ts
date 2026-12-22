@@ -70,25 +70,25 @@ function makePdfBuffer(): Buffer {
   return Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n', 'utf8');
 }
 
-describe('Admin UploadThing PDF Note Uploads', () => {
+describe('Admin Notes UploadThing PDF Uploads (separate from Resources)', () => {
   it('enforces ADMIN role and reports UploadThing configuration status', async () => {
     const user = await registerUser('RegularLearner', 'USER');
     const admin = await registerUser('AdminUploader', 'ADMIN');
 
     const userStatus = await request(app)
-      .get('/api/v1/admin/resources/uploadthing-status')
+      .get('/api/v1/admin/notes/uploadthing-status')
       .set('Cookie', user.cookies);
     expect(userStatus.status).toBe(403);
 
     const adminStatus = await request(app)
-      .get('/api/v1/admin/resources/uploadthing-status')
+      .get('/api/v1/admin/notes/uploadthing-status')
       .set('Cookie', admin.cookies);
     expect(adminStatus.status).toBe(200);
     expect(adminStatus.body.data.configured).toBe(true);
 
     envObj.uploadthingToken = '';
     const unconfiguredStatus = await request(app)
-      .get('/api/v1/admin/resources/uploadthing-status')
+      .get('/api/v1/admin/notes/uploadthing-status')
       .set('Cookie', admin.cookies);
     expect(unconfiguredStatus.status).toBe(200);
     expect(unconfiguredStatus.body.data.configured).toBe(false);
@@ -98,14 +98,14 @@ describe('Admin UploadThing PDF Note Uploads', () => {
     const admin = await registerUser('AdminValidator', 'ADMIN');
 
     const missingFile = await request(app)
-      .post('/api/v1/admin/resources/upload-pdf')
+      .post('/api/v1/admin/notes/upload')
       .set('Cookie', admin.cookies)
       .set('X-CSRF-Token', admin.csrf);
     expect(missingFile.status).toBe(400);
     expect(missingFile.body.error.code).toBe('FILE_REQUIRED');
 
     const badExt = await request(app)
-      .post('/api/v1/admin/resources/upload-pdf')
+      .post('/api/v1/admin/notes/upload')
       .set('Cookie', admin.cookies)
       .set('X-CSRF-Token', admin.csrf)
       .attach('file', Buffer.from('hello'), 'notes.txt');
@@ -113,7 +113,7 @@ describe('Admin UploadThing PDF Note Uploads', () => {
     expect(badExt.body.error.code).toBe('UNSUPPORTED_FILE_TYPE');
 
     const fakePdf = await request(app)
-      .post('/api/v1/admin/resources/upload-pdf')
+      .post('/api/v1/admin/notes/upload')
       .set('Cookie', admin.cookies)
       .set('X-CSRF-Token', admin.csrf)
       .attach('file', Buffer.from('not a real pdf'), 'spoofed.pdf');
@@ -122,7 +122,7 @@ describe('Admin UploadThing PDF Note Uploads', () => {
 
     envObj.uploadthingToken = '';
     const noToken = await request(app)
-      .post('/api/v1/admin/resources/upload-pdf')
+      .post('/api/v1/admin/notes/upload')
       .set('Cookie', admin.cookies)
       .set('X-CSRF-Token', admin.csrf)
       .attach('file', makePdfBuffer(), 'dsa-notes.pdf');
@@ -131,7 +131,7 @@ describe('Admin UploadThing PDF Note Uploads', () => {
     expect(mockUploadFiles).not.toHaveBeenCalled();
   });
 
-  it('uploads PDF to UploadThing, exposes it publicly for download, and deletes remote file on removal', async () => {
+  it('stores PDF in Notes (NOT Resources), supports visibility toggle, and deletes remote file', async () => {
     const admin = await registerUser('AdminPublisher', 'ADMIN');
     const fileKey = 'abc123def456_dsa-notes.pdf';
     const ufsUrl = `https://myappid.ufs.sh/f/${fileKey}`;
@@ -149,34 +149,49 @@ describe('Admin UploadThing PDF Note Uploads', () => {
     mockDeleteFiles.mockResolvedValueOnce({ success: true, deletedCount: 1 });
 
     const uploadRes = await request(app)
-      .post('/api/v1/admin/resources/upload-pdf')
+      .post('/api/v1/admin/notes/upload')
       .set('Cookie', admin.cookies)
       .set('X-CSRF-Token', admin.csrf)
       .field('title', 'DSA Complete Notes')
       .field('description', 'All patterns and complexity tables')
       .field('visibility', 'PUBLIC')
-      .field('verified', 'true')
       .attach('file', makePdfBuffer(), 'dsa-notes.pdf');
 
     expect(uploadRes.status).toBe(201);
-    expect(uploadRes.body.data.url).toBe(ufsUrl);
+    expect(uploadRes.body.data.fileUrl).toBe(ufsUrl);
+    expect(uploadRes.body.data.fileKey).toBe(fileKey);
     expect(uploadRes.body.data.visibility).toBe('PUBLIC');
-    expect(uploadRes.body.data.verified).toBe(true);
     expect(mockUploadFiles).toHaveBeenCalledTimes(1);
     expect(mockUploadFiles.mock.calls[0][1]).toEqual({ contentDisposition: 'attachment' });
 
-    // Unauthenticated visitors can see the PDF note via /api/v1/resources/public
-    const publicList = await request(app).get('/api/v1/resources/public');
-    expect(publicList.status).toBe(200);
-    const created = publicList.body.data.find(
-      (item: { id: string }) => item.id === uploadRes.body.data.id,
-    );
-    expect(created).toBeTruthy();
-    expect(created.url).toBe(ufsUrl);
+    // Public Notes endpoint exposes it without authentication
+    const publicNotes = await request(app).get('/api/v1/notes/public');
+    expect(publicNotes.status).toBe(200);
+    expect(publicNotes.body.data).toHaveLength(1);
+    expect(publicNotes.body.data[0].id).toBe(uploadRes.body.data.id);
 
-    // Deleting from admin also removes the remote file from UploadThing
+    // Public Resources endpoint does NOT contain uploaded notes
+    const publicResources = await request(app).get('/api/v1/resources/public');
+    expect(publicResources.status).toBe(200);
+    expect(
+      publicResources.body.data.find((item: { url?: string }) => item.url === ufsUrl),
+    ).toBeUndefined();
+
+    // Admin can toggle note to PRIVATE, hiding it from /api/v1/notes/public
+    const patchRes = await request(app)
+      .patch(`/api/v1/admin/notes/${uploadRes.body.data.id}`)
+      .set('Cookie', admin.cookies)
+      .set('X-CSRF-Token', admin.csrf)
+      .send({ visibility: 'PRIVATE' });
+    expect(patchRes.status).toBe(200);
+    expect(patchRes.body.data.visibility).toBe('PRIVATE');
+
+    const publicAfterHide = await request(app).get('/api/v1/notes/public');
+    expect(publicAfterHide.body.data).toHaveLength(0);
+
+    // Deleting from admin removes DB row and deletes remote UploadThing file
     const delRes = await request(app)
-      .delete(`/api/v1/admin/resources/${uploadRes.body.data.id}`)
+      .delete(`/api/v1/admin/notes/${uploadRes.body.data.id}`)
       .set('Cookie', admin.cookies)
       .set('X-CSRF-Token', admin.csrf);
     expect(delRes.status).toBe(200);

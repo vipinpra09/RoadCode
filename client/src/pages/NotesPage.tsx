@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { isPdfNoteUrl } from '@roadcode/shared';
+import type { NoteItem } from '@roadcode/shared';
 import {
-  CheckCircle2,
   Download,
   ExternalLink,
   FileText,
@@ -24,19 +23,6 @@ import { useTheme } from '../hooks/useTheme';
 import { apiRequest } from '../lib/api';
 import { getSafeUrl } from '../lib/utils';
 
-interface PublicNoteResource {
-  id: string;
-  title: string;
-  url: string | null;
-  description: string;
-  type: string;
-  visibility: 'PRIVATE' | 'PUBLIC';
-  verified: boolean;
-  ownerUsername?: string;
-  createdAt?: string;
-  roadmap?: { id: string; title: string } | null;
-}
-
 function formatDate(iso?: string): string {
   if (!iso) return '';
   const date = new Date(iso);
@@ -48,6 +34,14 @@ function formatDate(iso?: string): string {
   });
 }
 
+function formatFileSize(bytes: number): string {
+  if (!bytes || bytes <= 0) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${kb.toFixed(kb >= 100 ? 0 : 1)} KB`;
+  return `${(kb / 1024).toFixed(1)} MB`;
+}
+
 export function NotesPage({ standalone = false }: { standalone?: boolean }) {
   const { user } = useAuth();
   const { isDark, toggleTheme } = useTheme();
@@ -55,22 +49,20 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
 
   const query = useQuery({
     queryKey: ['public-notes'],
-    queryFn: () => apiRequest<PublicNoteResource[]>('/resources/public'),
+    queryFn: () => apiRequest<NoteItem[]>('/notes/public'),
     staleTime: 30_000,
   });
 
   const pdfNotes = useMemo(() => {
     const all = query.data ?? [];
     const q = search.trim().toLowerCase();
-    return all.filter((item) => {
-      if (!isPdfNoteUrl(item.url)) return false;
-      if (!q) return true;
-      return (
+    if (!q) return all;
+    return all.filter(
+      (item) =>
         item.title.toLowerCase().includes(q) ||
         item.description.toLowerCase().includes(q) ||
-        (item.roadmap?.title || '').toLowerCase().includes(q)
-      );
-    });
+        item.fileName.toLowerCase().includes(q),
+    );
   }, [query.data, search]);
 
   const isAdmin = user?.role === 'ADMIN';
@@ -89,7 +81,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
 
         <div className="flex items-center gap-2">
           {isAdmin && (
-            <Link to="/admin/resources?upload=pdf">
+            <Link to="/admin/notes?upload=pdf">
               <Button variant="gradient" size="sm">
                 <Upload className="h-4 w-4" />
                 Upload PDF Note
@@ -104,7 +96,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search PDF notes by title or description..."
+          placeholder="Search PDF notes by title or filename..."
           className="pl-9"
         />
       </div>
@@ -146,15 +138,15 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
             search.trim()
               ? 'Try a different search term to find downloadable PDF notes.'
               : isAdmin
-                ? 'Upload your first public PDF note from Admin → Resources so anyone can download it here.'
+                ? 'Upload your first public PDF note from Admin → Notes so anyone can download it here.'
                 : 'Check back soon — downloadable PDF study notes published by RoadCode admins will appear here.'
           }
           action={
             isAdmin && !search.trim() ? (
-              <Link to="/admin/resources?upload=pdf">
+              <Link to="/admin/notes?upload=pdf">
                 <Button variant="gradient" size="sm">
                   <Upload className="h-4 w-4" />
-                  Go to Admin Upload
+                  Go to Admin Notes
                 </Button>
               </Link>
             ) : undefined
@@ -163,8 +155,9 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {pdfNotes.map((note) => {
-            const safeUrl = getSafeUrl(note.url, true);
+            const safeUrl = getSafeUrl(note.fileUrl, true);
             const dateLabel = formatDate(note.createdAt);
+            const sizeLabel = formatFileSize(note.sizeBytes);
             return (
               <Card
                 key={note.id}
@@ -178,12 +171,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
                           <FileText className="h-3 w-3" />
                           PDF
                         </Badge>
-                        {note.verified && (
-                          <Badge variant="green" className="inline-flex items-center gap-1">
-                            <CheckCircle2 className="h-3 w-3" />
-                            Verified
-                          </Badge>
-                        )}
+                        {sizeLabel && <Badge variant="slate">{sizeLabel}</Badge>}
                       </div>
                       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400">
                         <FileText className="h-4 w-4" />
@@ -211,7 +199,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
                     <div className="flex items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
                       <a
                         href={safeUrl}
-                        download
+                        download={note.fileName}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"

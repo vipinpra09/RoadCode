@@ -33,6 +33,9 @@ const AdminAnalyticsPage = lazy(() =>
 const AdminOverviewPage = lazy(() =>
   import('./pages/admin/AdminOverviewPage').then((m) => ({ default: m.AdminOverviewPage })),
 );
+const AdminNotesPage = lazy(() =>
+  import('./pages/admin/AdminNotesPage').then((m) => ({ default: m.AdminNotesPage })),
+);
 const AdminPrivacyPage = lazy(() =>
   import('./pages/admin/AdminPrivacyPage').then((m) => ({ default: m.AdminPrivacyPage })),
 );
@@ -208,6 +211,7 @@ const ROUTE_TITLES: Array<{ pattern: string; title: string }> = [
   { pattern: '/admin', title: 'Admin Overview · RoadCode' },
   { pattern: '/admin/users', title: 'Admin Users · RoadCode' },
   { pattern: '/admin/roadmaps', title: 'Admin Roadmaps · RoadCode' },
+  { pattern: '/admin/notes', title: 'Admin Notes · RoadCode' },
   { pattern: '/admin/resources', title: 'Admin Resources · RoadCode' },
   { pattern: '/admin/ai-monitor', title: 'Admin AI Monitor · RoadCode' },
   { pattern: '/admin/analytics', title: 'Admin Analytics · RoadCode' },
@@ -294,6 +298,7 @@ export function App() {
             <Route index element={<AdminOverviewPage />} />
             <Route path="users" element={<AdminUsersPage />} />
             <Route path="roadmaps" element={<AdminRoadmapsPage />} />
+            <Route path="notes" element={<AdminNotesPage />} />
             <Route path="resources" element={<AdminResourcesPage />} />
             <Route path="ai-monitor" element={<AdminAIMonitorPage />} />
             <Route path="analytics" element={<AdminAnalyticsPage />} />
