@@ -15,10 +15,22 @@ export async function listResources(
     type?: string;
     roadmapId?: string;
     topicId?: string;
+    page?: number;
+    limit?: number;
   },
 ) {
   const scope = opts.scope === 'public' ? 'public' : 'mine';
-  const where: Record<string, unknown> = scope === 'public' ? { visibility: 'PUBLIC' } : { userId };
+  const page = Math.min(10000, Math.max(1, Math.floor(Number(opts.page) || 1)));
+  const limit = Math.min(200, Math.max(1, Math.floor(Number(opts.limit) || 100)));
+  const skip = (page - 1) * limit;
+
+  const where: Record<string, unknown> =
+    scope === 'public'
+      ? {
+          visibility: 'PUBLIC',
+          moderationStatus: { in: ['NONE', 'APPROVED'] },
+        }
+      : { userId };
 
   if (opts.type && opts.type !== 'ALL') {
     if (
@@ -51,6 +63,8 @@ export async function listResources(
   const rows = await prisma.resource.findMany({
     where,
     orderBy: { createdAt: 'desc' },
+    skip,
+    take: limit,
     include: {
       user: { select: { id: true, username: true } },
       roadmap: { select: { id: true, title: true } },
@@ -216,8 +230,13 @@ export async function clonePublicResource(resourceId: string, userId: string) {
       where: { id: resourceId },
     }));
   if (!source) throw new NotFoundError('Resource not found');
-  if (source.visibility !== 'PUBLIC' && source.userId !== userId) {
-    throw new ForbiddenError('Cannot clone a private resource');
+  const modStatus = 'moderationStatus' in source ? source.moderationStatus : 'APPROVED';
+  if (
+    source.userId !== userId &&
+    (source.visibility !== 'PUBLIC' ||
+      ['REJECTED', 'REPORTED', 'PENDING_REVIEW'].includes(String(modStatus ?? 'NONE')))
+  ) {
+    throw new ForbiddenError('Cannot clone this resource');
   }
 
   const user = await prisma.user.findUnique({

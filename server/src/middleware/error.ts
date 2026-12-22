@@ -9,6 +9,8 @@ export function errorHandler(
   res: Response,
   _next: NextFunction,
 ): void {
+  const requestId = typeof res.locals?.requestId === 'string' ? res.locals.requestId : undefined;
+
   if (err instanceof AppError) {
     res.status(err.statusCode).json({
       success: false,
@@ -16,6 +18,7 @@ export function errorHandler(
         code: err.code,
         message: err.message,
         ...(err.details ? { details: err.details } : {}),
+        ...(requestId ? { requestId } : {}),
       },
     });
     return;
@@ -112,13 +115,17 @@ export function errorHandler(
     return;
   }
 
-  logger.error({ err, path: req.path, method: req.method }, 'Unhandled server error');
+  logger.error(
+    { err, requestId, path: req.path, method: req.method },
+    'Unhandled server error',
+  );
 
   res.status(500).json({
     success: false,
     error: {
       code: 'INTERNAL_SERVER_ERROR',
       message: 'An unexpected error occurred. Please try again later.',
+      ...(requestId ? { requestId } : {}),
     },
   });
 }

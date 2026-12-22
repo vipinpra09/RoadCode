@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
@@ -114,11 +115,20 @@ export function createApp() {
   app.use(globalRateLimiter);
 
   app.use((req, res, next) => {
+    const incomingId = req.get('x-request-id');
+    const safeRequestId =
+      incomingId && /^[A-Za-z0-9_-]{8,64}$/.test(incomingId)
+        ? incomingId
+        : crypto.randomUUID();
+    res.locals.requestId = safeRequestId;
+    res.setHeader('X-Request-Id', safeRequestId);
+
     const start = Date.now();
     res.on('finish', () => {
       if (env.nodeEnv !== 'test') {
         logger.info(
           {
+            requestId: safeRequestId,
             method: req.method,
             url: req.originalUrl,
             statusCode: res.statusCode,
