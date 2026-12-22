@@ -153,6 +153,7 @@ describe('Admin Notes UploadThing PDF Uploads (separate from Resources)', () => 
       .set('Cookie', admin.cookies)
       .set('X-CSRF-Token', admin.csrf)
       .field('title', 'DSA Complete Notes')
+      .field('category', 'DS')
       .field('description', 'All patterns and complexity tables')
       .field('visibility', 'PUBLIC')
       .attach('file', makePdfBuffer(), 'dsa-notes.pdf');
@@ -160,15 +161,36 @@ describe('Admin Notes UploadThing PDF Uploads (separate from Resources)', () => 
     expect(uploadRes.status).toBe(201);
     expect(uploadRes.body.data.fileUrl).toBe(ufsUrl);
     expect(uploadRes.body.data.fileKey).toBe(fileKey);
+    expect(uploadRes.body.data.category).toBe('DS');
     expect(uploadRes.body.data.visibility).toBe('PUBLIC');
     expect(mockUploadFiles).toHaveBeenCalledTimes(1);
     expect(mockUploadFiles.mock.calls[0][1]).toEqual({ contentDisposition: 'attachment' });
 
-    // Public Notes endpoint exposes it without authentication
+    // Public Notes endpoint exposes it without authentication and supports category filter
     const publicNotes = await request(app).get('/api/v1/notes/public');
     expect(publicNotes.status).toBe(200);
     expect(publicNotes.body.data).toHaveLength(1);
     expect(publicNotes.body.data[0].id).toBe(uploadRes.body.data.id);
+
+    const dsFiltered = await request(app).get('/api/v1/notes/public?category=ds');
+    expect(dsFiltered.status).toBe(200);
+    expect(dsFiltered.body.data).toHaveLength(1);
+
+    const coaFiltered = await request(app).get('/api/v1/notes/public?category=COA');
+    expect(coaFiltered.status).toBe(200);
+    expect(coaFiltered.body.data).toHaveLength(0);
+
+    // Admin can recategorize note to COA
+    const recatRes = await request(app)
+      .patch(`/api/v1/admin/notes/${uploadRes.body.data.id}`)
+      .set('Cookie', admin.cookies)
+      .set('X-CSRF-Token', admin.csrf)
+      .send({ category: 'COA' });
+    expect(recatRes.status).toBe(200);
+    expect(recatRes.body.data.category).toBe('COA');
+
+    const coaAfterUpdate = await request(app).get('/api/v1/notes/public?category=COA');
+    expect(coaAfterUpdate.body.data).toHaveLength(1);
 
     // Public Resources endpoint does NOT contain uploaded notes
     const publicResources = await request(app).get('/api/v1/resources/public');

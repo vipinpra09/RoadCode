@@ -38,14 +38,19 @@ function serializeNote(row: {
   };
 }
 
-export async function listPublicNotes(opts: { search?: string } = {}) {
+export async function listPublicNotes(opts: { search?: string; category?: string } = {}) {
   const where: Prisma.NoteWhereInput = { visibility: 'PUBLIC' };
+  const category = opts.category?.trim();
+  if (category && category.toUpperCase() !== 'ALL') {
+    where.category = { equals: category, mode: 'insensitive' };
+  }
   const q = opts.search?.trim();
   if (q) {
     where.OR = [
       { title: { contains: q, mode: 'insensitive' } },
       { description: { contains: q, mode: 'insensitive' } },
       { fileName: { contains: q, mode: 'insensitive' } },
+      { category: { contains: q, mode: 'insensitive' } },
     ];
   }
 
@@ -64,6 +69,7 @@ export async function listAdminNotes(opts: {
   page?: number;
   limit?: number;
   search?: string;
+  category?: string;
   visibility?: string;
 }) {
   const page = Math.min(10000, Math.max(1, Math.floor(Number(opts.page) || 1)));
@@ -74,12 +80,17 @@ export async function listAdminNotes(opts: {
   if (opts.visibility === 'PUBLIC' || opts.visibility === 'PRIVATE') {
     where.visibility = opts.visibility;
   }
+  const category = opts.category?.trim();
+  if (category && category.toUpperCase() !== 'ALL') {
+    where.category = { equals: category, mode: 'insensitive' };
+  }
   const q = opts.search?.trim();
   if (q) {
     where.OR = [
       { title: { contains: q, mode: 'insensitive' } },
       { description: { contains: q, mode: 'insensitive' } },
       { fileName: { contains: q, mode: 'insensitive' } },
+      { category: { contains: q, mode: 'insensitive' } },
       { user: { username: { contains: q, mode: 'insensitive' } } },
     ];
   }
@@ -112,6 +123,7 @@ export async function createAdminNote(
   input: {
     title: string;
     description: string;
+    category?: string;
     fileName: string;
     fileKey: string;
     fileUrl: string;
@@ -127,7 +139,7 @@ export async function createAdminNote(
         userId: actorId,
         title: input.title,
         description: input.description,
-        category: 'General',
+        category: input.category?.trim() || 'General',
         fileName: input.fileName,
         fileKey: input.fileKey,
         fileUrl: input.fileUrl,
@@ -149,6 +161,7 @@ export async function createAdminNote(
         targetId: created.id,
         metadata: {
           title: created.title,
+          category: created.category,
           fileName: created.fileName,
           fileKey: created.fileKey,
           visibility: created.visibility,
@@ -167,6 +180,7 @@ export async function updateAdminNote(
   input: {
     title?: string;
     description?: string;
+    category?: string;
     visibility?: 'PUBLIC' | 'PRIVATE';
   },
   actorId: string,
@@ -184,6 +198,7 @@ export async function updateAdminNote(
       data: {
         ...(input.title !== undefined ? { title: input.title } : {}),
         ...(input.description !== undefined ? { description: input.description } : {}),
+        ...(input.category !== undefined ? { category: input.category } : {}),
         ...(input.visibility !== undefined ? { visibility: input.visibility } : {}),
       },
       include: {

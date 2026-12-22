@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { NoteItem } from '@roadcode/shared';
+import { NOTE_CATEGORIES, NOTE_CATEGORY_LABELS, type NoteItem } from '@roadcode/shared';
 import {
   Download,
   ExternalLink,
@@ -10,7 +10,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
@@ -21,7 +21,7 @@ import { Skeleton } from '../components/ui/skeleton';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
 import { apiRequest } from '../lib/api';
-import { getSafeUrl } from '../lib/utils';
+import { cn, getSafeUrl } from '../lib/utils';
 
 function formatDate(iso?: string): string {
   if (!iso) return '';
@@ -45,7 +45,20 @@ function formatFileSize(bytes: number): string {
 export function NotesPage({ standalone = false }: { standalone?: boolean }) {
   const { user } = useAuth();
   const { isDark, toggleTheme } = useTheme();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState('');
+
+  const selectedCategory = searchParams.get('category')?.trim() || 'ALL';
+
+  const setSelectedCategory = (nextCategory: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (!nextCategory || nextCategory === 'ALL') {
+      next.delete('category');
+    } else {
+      next.set('category', nextCategory);
+    }
+    setSearchParams(next, { replace: true });
+  };
 
   const query = useQuery({
     queryKey: ['public-notes'],
@@ -53,19 +66,47 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
     staleTime: 30_000,
   });
 
+  const allNotes = useMemo(() => query.data ?? [], [query.data]);
+
+  const categoryCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const note of allNotes) {
+      const cat = note.category?.trim() || 'General';
+      map.set(cat, (map.get(cat) ?? 0) + 1);
+    }
+    return map;
+  }, [allNotes]);
+
+  const filterCategories = useMemo(() => {
+    const ordered: string[] = [...NOTE_CATEGORIES];
+    const seen = new Set(ordered.map((c) => c.toLowerCase()));
+    for (const cat of categoryCounts.keys()) {
+      if (!seen.has(cat.toLowerCase())) {
+        ordered.push(cat);
+        seen.add(cat.toLowerCase());
+      }
+    }
+    return ordered;
+  }, [categoryCounts]);
+
   const pdfNotes = useMemo(() => {
-    const all = query.data ?? [];
     const q = search.trim().toLowerCase();
-    if (!q) return all;
-    return all.filter(
-      (item) =>
+    const catLower = selectedCategory.toLowerCase();
+    return allNotes.filter((item) => {
+      const itemCat = (item.category?.trim() || 'General').toLowerCase();
+      if (catLower !== 'all' && itemCat !== catLower) return false;
+      if (!q) return true;
+      return (
         item.title.toLowerCase().includes(q) ||
         item.description.toLowerCase().includes(q) ||
-        item.fileName.toLowerCase().includes(q),
-    );
-  }, [query.data, search]);
+        item.fileName.toLowerCase().includes(q) ||
+        itemCat.includes(q)
+      );
+    });
+  }, [allNotes, search, selectedCategory]);
 
   const isAdmin = user?.role === 'ADMIN';
+  const hasActiveFilter = selectedCategory !== 'ALL' || Boolean(search.trim());
 
   const content = (
     <div className="space-y-6">
@@ -75,7 +116,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
             Downloadable Notes
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Free public PDF study notes uploaded by RoadCode — anyone can download them directly.
+            Free public PDF study notes organized by subject — anyone can download them directly.
           </p>
         </div>
 
@@ -91,14 +132,104 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
         </div>
       </div>
 
-      <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-        <Input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search PDF notes by title or filename..."
-          className="pl-9"
-        />
+      <div className="space-y-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative max-w-md flex-1">
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search notes by title, subject, or filename..."
+              className="pl-9"
+            />
+          </div>
+          {hasActiveFilter && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setSearch('');
+                setSelectedCategory('ALL');
+              }}
+              className="self-start text-xs text-slate-600 dark:text-slate-300 sm:self-auto"
+            >
+              Clear filters
+            </Button>
+          )}
+        </div>
+
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Filter notes by subject"
+        >
+          <button
+            type="button"
+            onClick={() => setSelectedCategory('ALL')}
+            aria-pressed={selectedCategory === 'ALL'}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
+              selectedCategory === 'ALL'
+                ? 'border-blue-600 bg-blue-600 text-white shadow-xs'
+                : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:text-blue-600 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-300 dark:hover:border-blue-500/60',
+            )}
+          >
+            <span>All</span>
+            <span
+              className={cn(
+                'rounded-full px-1.5 py-0.5 text-[10px] leading-none',
+                selectedCategory === 'ALL'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400',
+              )}
+            >
+              {allNotes.length}
+            </span>
+          </button>
+
+          {filterCategories.map((cat) => {
+            const active = selectedCategory.toLowerCase() === cat.toLowerCase();
+            const count =
+              categoryCounts.get(cat) ??
+              Array.from(categoryCounts.entries()).find(
+                ([k]) => k.toLowerCase() === cat.toLowerCase(),
+              )?.[1] ??
+              0;
+            const fullLabel = NOTE_CATEGORY_LABELS[cat] || cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                title={fullLabel}
+                aria-pressed={active}
+                onClick={() => setSelectedCategory(cat)}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
+                  active
+                    ? 'border-blue-600 bg-blue-600 text-white shadow-xs'
+                    : count > 0
+                      ? 'border-slate-200 bg-white text-slate-800 hover:border-blue-300 hover:text-blue-600 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-200 dark:hover:border-blue-500/60'
+                      : 'border-slate-200/80 bg-slate-50 text-slate-500 hover:border-slate-300 hover:text-slate-700 dark:border-slate-800 dark:bg-[#0B1120] dark:text-slate-500 dark:hover:border-slate-700 dark:hover:text-slate-300',
+                )}
+              >
+                <span>{cat}</span>
+                {count > 0 && (
+                  <span
+                    className={cn(
+                      'rounded-full px-1.5 py-0.5 text-[10px] leading-none',
+                      active
+                        ? 'bg-white/20 text-white'
+                        : 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300',
+                    )}
+                  >
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {query.isLoading ? (
@@ -133,16 +264,33 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
       ) : pdfNotes.length === 0 ? (
         <EmptyState
           icon={FileText}
-          title={search.trim() ? 'No matching PDF notes' : 'No PDF notes published yet'}
+          title={
+            hasActiveFilter
+              ? `No ${selectedCategory !== 'ALL' ? `${selectedCategory} ` : ''}PDF notes found`
+              : 'No PDF notes published yet'
+          }
           description={
-            search.trim()
-              ? 'Try a different search term to find downloadable PDF notes.'
+            hasActiveFilter
+              ? selectedCategory !== 'ALL'
+                ? `No notes have been uploaded under "${NOTE_CATEGORY_LABELS[selectedCategory] || selectedCategory}" yet.`
+                : 'Try a different search term to find downloadable PDF notes.'
               : isAdmin
                 ? 'Upload your first public PDF note from Admin → Notes so anyone can download it here.'
                 : 'Check back soon — downloadable PDF study notes published by RoadCode admins will appear here.'
           }
           action={
-            isAdmin && !search.trim() ? (
+            hasActiveFilter ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setSearch('');
+                  setSelectedCategory('ALL');
+                }}
+              >
+                Show all notes
+              </Button>
+            ) : isAdmin ? (
               <Link to="/admin/notes?upload=pdf">
                 <Button variant="gradient" size="sm">
                   <Upload className="h-4 w-4" />
@@ -158,6 +306,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
             const safeUrl = getSafeUrl(note.fileUrl, true);
             const dateLabel = formatDate(note.createdAt);
             const sizeLabel = formatFileSize(note.sizeBytes);
+            const category = note.category?.trim() || 'General';
             return (
               <Card
                 key={note.id}
@@ -167,6 +316,12 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge
+                          variant="blue"
+                          title={NOTE_CATEGORY_LABELS[category] || category}
+                        >
+                          {category}
+                        </Badge>
                         <Badge variant="red" className="inline-flex items-center gap-1 uppercase">
                           <FileText className="h-3 w-3" />
                           PDF

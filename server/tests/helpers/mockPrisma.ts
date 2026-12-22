@@ -66,6 +66,15 @@ function matchesWhere(row: AnyRecord, where?: AnyRecord): boolean {
           if (typeof val !== 'number' || val >= cond.lt) return false;
         }
       }
+      if ('equals' in cond) {
+        const hay = String(val ?? '');
+        const needle = String(cond.equals ?? '');
+        if (cond.mode === 'insensitive') {
+          if (hay.toLowerCase() !== needle.toLowerCase()) return false;
+        } else if (hay !== needle) {
+          return false;
+        }
+      }
       if ('contains' in cond) {
         const hay = String(val ?? '');
         const needle = String(cond.contains ?? '');

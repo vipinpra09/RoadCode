@@ -69,6 +69,7 @@ function handlePdfUpload(req: AuthenticatedRequest, res: Response, next: NextFun
 const uploadNoteMetaSchema = z.object({
   title: z.string().trim().max(200).optional(),
   description: z.string().trim().max(10000).optional().default(''),
+  category: z.string().trim().min(1).max(60).optional().default('General'),
   visibility: z.enum(['PUBLIC', 'PRIVATE']).optional().default('PUBLIC'),
 });
 
@@ -90,6 +91,7 @@ adminNotesRouter.get('/', async (req, res, next) => {
       page: req.query.page ? Number(req.query.page) : 1,
       limit: req.query.limit ? Number(req.query.limit) : 20,
       search: typeof req.query.search === 'string' ? req.query.search : undefined,
+      category: typeof req.query.category === 'string' ? req.query.category : undefined,
       visibility: typeof req.query.visibility === 'string' ? req.query.visibility : undefined,
     });
     res.json({ success: true, data });
@@ -136,6 +138,7 @@ adminNotesRouter.post(
         {
           title,
           description: parsedMeta.data.description?.trim() || '',
+          category: parsedMeta.data.category?.trim() || 'General',
           fileName: uploaded.name,
           fileKey: uploaded.key,
           fileUrl: uploaded.ufsUrl,

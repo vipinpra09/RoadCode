@@ -1,5 +1,11 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { NOTE_PDF_MAX_FILE_SIZE_BYTES, type NoteItem } from '@roadcode/shared';
+import {
+  inferNoteCategoryFromName,
+  NOTE_CATEGORIES,
+  NOTE_CATEGORY_LABELS,
+  NOTE_PDF_MAX_FILE_SIZE_BYTES,
+  type NoteItem,
+} from '@roadcode/shared';
 import {
   AlertTriangle,
   Download,
@@ -49,6 +55,7 @@ export function AdminNotesPage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [visibility, setVisibility] = useState('ALL');
   const [page, setPage] = useState(1);
 
@@ -56,6 +63,7 @@ export function AdminNotesPage() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [newTitle, setNewTitle] = useState('');
+  const [newCategory, setNewCategory] = useState<string>('General');
   const [newDescription, setNewDescription] = useState('');
   const [newVisibility, setNewVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC');
   const [isDragging, setIsDragging] = useState(false);
@@ -65,6 +73,7 @@ export function AdminNotesPage() {
   // Edit modal
   const [editTarget, setEditTarget] = useState<NoteItem | null>(null);
   const [editTitle, setEditTitle] = useState('');
+  const [editCategory, setEditCategory] = useState<string>('General');
   const [editDescription, setEditDescription] = useState('');
   const [editVisibility, setEditVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC');
 
@@ -81,10 +90,11 @@ export function AdminNotesPage() {
   }, [searchParams, setSearchParams]);
 
   const notesQuery = useQuery({
-    queryKey: ['admin', 'notes', search, visibility, page],
+    queryKey: ['admin', 'notes', search, categoryFilter, visibility, page],
     queryFn: () => {
       const params = new URLSearchParams({ page: String(page), limit: '20' });
       if (search.trim()) params.set('search', search.trim());
+      if (categoryFilter !== 'ALL') params.set('category', categoryFilter);
       if (visibility !== 'ALL') params.set('visibility', visibility);
       return apiRequest<{
         items: NoteItem[];
@@ -106,6 +116,7 @@ export function AdminNotesPage() {
   const resetUploadModal = () => {
     setPdfFile(null);
     setNewTitle('');
+    setNewCategory('General');
     setNewDescription('');
     setNewVisibility('PUBLIC');
     setUploadProgress(null);
@@ -136,6 +147,9 @@ export function AdminNotesPage() {
     if (!newTitle.trim()) {
       setNewTitle(file.name.replace(/\.pdf$/i, '').trim());
     }
+    if (newCategory === 'General') {
+      setNewCategory(inferNoteCategoryFromName(file.name));
+    }
   };
 
   const uploadMutation = useMutation({
@@ -144,6 +158,7 @@ export function AdminNotesPage() {
       const formData = new FormData();
       formData.append('file', pdfFile);
       formData.append('title', newTitle.trim());
+      formData.append('category', newCategory.trim() || 'General');
       formData.append('description', newDescription.trim());
       formData.append('visibility', newVisibility);
       setUploadProgress(0);
@@ -179,7 +194,12 @@ export function AdminNotesPage() {
       payload,
     }: {
       id: string;
-      payload: { title?: string; description?: string; visibility?: 'PUBLIC' | 'PRIVATE' };
+      payload: {
+        title?: string;
+        category?: string;
+        description?: string;
+        visibility?: 'PUBLIC' | 'PRIVATE';
+      };
     }) =>
       apiRequest<NoteItem>(`/admin/notes/${id}`, {
         method: 'PATCH',
@@ -226,6 +246,22 @@ export function AdminNotesPage() {
           />
         </div>
         <Select
+          value={categoryFilter}
+          onChange={(e) => {
+            setCategoryFilter(e.target.value);
+            setPage(1);
+          }}
+          className="sm:w-44"
+          aria-label="Filter notes by subject"
+        >
+          <option value="ALL">All Subjects</option>
+          {NOTE_CATEGORIES.map((cat) => (
+            <option key={cat} value={cat}>
+              {cat} — {NOTE_CATEGORY_LABELS[cat] || cat}
+            </option>
+          ))}
+        </Select>
+        <Select
           value={visibility}
           onChange={(e) => {
             setVisibility(e.target.value);
@@ -262,6 +298,7 @@ export function AdminNotesPage() {
                 <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-900/60">
                   <tr>
                     <th className="px-4 py-3">Note</th>
+                    <th className="px-4 py-3">Subject</th>
                     <th className="px-4 py-3">Size</th>
                     <th className="px-4 py-3">Uploaded By</th>
                     <th className="px-4 py-3">Visibility</th>
@@ -293,6 +330,14 @@ export function AdminNotesPage() {
                               <span className="max-w-xs truncate">{note.fileName}</span>
                             </a>
                           )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge
+                            variant="blue"
+                            title={NOTE_CATEGORY_LABELS[note.category] || note.category}
+                          >
+                            {note.category || 'General'}
+                          </Badge>
                         </td>
                         <td className="px-4 py-3 text-xs text-slate-500">
                           {formatFileSize(note.sizeBytes)}
@@ -335,6 +380,7 @@ export function AdminNotesPage() {
                               onClick={() => {
                                 setEditTarget(note);
                                 setEditTitle(note.title);
+                                setEditCategory(note.category || 'General');
                                 setEditDescription(note.description);
                                 setEditVisibility(note.visibility);
                               }}
@@ -521,17 +567,34 @@ export function AdminNotesPage() {
             />
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="admin-note-visibility">Visibility</Label>
-            <Select
-              id="admin-note-visibility"
-              value={newVisibility}
-              onChange={(e) => setNewVisibility(e.target.value as 'PUBLIC' | 'PRIVATE')}
-              disabled={uploadMutation.isPending}
-            >
-              <option value="PUBLIC">PUBLIC (Anyone can download from Notes)</option>
-              <option value="PRIVATE">PRIVATE (Admin only)</option>
-            </Select>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-note-category">Subject</Label>
+              <Select
+                id="admin-note-category"
+                value={newCategory}
+                onChange={(e) => setNewCategory(e.target.value)}
+                disabled={uploadMutation.isPending}
+              >
+                {NOTE_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat} — {NOTE_CATEGORY_LABELS[cat] || cat}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-note-visibility">Visibility</Label>
+              <Select
+                id="admin-note-visibility"
+                value={newVisibility}
+                onChange={(e) => setNewVisibility(e.target.value as 'PUBLIC' | 'PRIVATE')}
+                disabled={uploadMutation.isPending}
+              >
+                <option value="PUBLIC">PUBLIC (Notes tab download)</option>
+                <option value="PRIVATE">PRIVATE (Admin only)</option>
+              </Select>
+            </div>
           </div>
 
           <div className="space-y-1.5">
@@ -589,6 +652,7 @@ export function AdminNotesPage() {
               id: editTarget.id,
               payload: {
                 title: editTitle.trim(),
+                category: editCategory.trim() || 'General',
                 description: editDescription.trim(),
                 visibility: editVisibility,
               },
@@ -604,16 +668,32 @@ export function AdminNotesPage() {
               required
             />
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="edit-note-visibility">Visibility</Label>
-            <Select
-              id="edit-note-visibility"
-              value={editVisibility}
-              onChange={(e) => setEditVisibility(e.target.value as 'PUBLIC' | 'PRIVATE')}
-            >
-              <option value="PUBLIC">PUBLIC</option>
-              <option value="PRIVATE">PRIVATE</option>
-            </Select>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-note-category">Subject</Label>
+              <Select
+                id="edit-note-category"
+                value={editCategory}
+                onChange={(e) => setEditCategory(e.target.value)}
+              >
+                {NOTE_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat} — {NOTE_CATEGORY_LABELS[cat] || cat}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-note-visibility">Visibility</Label>
+              <Select
+                id="edit-note-visibility"
+                value={editVisibility}
+                onChange={(e) => setEditVisibility(e.target.value as 'PUBLIC' | 'PRIVATE')}
+              >
+                <option value="PUBLIC">PUBLIC</option>
+                <option value="PRIVATE">PRIVATE</option>
+              </Select>
+            </div>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="edit-note-desc">Description</Label>
