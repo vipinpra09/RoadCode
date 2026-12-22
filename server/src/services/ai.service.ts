@@ -36,7 +36,13 @@ interface CacheEntry<T> {
 }
 
 const aiResponseCache = new Map<string, CacheEntry<unknown>>();
+const inFlightAiRequests = new Map<string, Promise<unknown>>();
 const CACHE_TTL_MS = 10 * 60 * 1000;
+
+export function clearAiResponseCache(): void {
+  aiResponseCache.clear();
+  inFlightAiRequests.clear();
+}
 
 function getCached<T>(key: string): T | null {
   const entry = aiResponseCache.get(key);
@@ -45,7 +51,7 @@ function getCached<T>(key: string): T | null {
     aiResponseCache.delete(key);
     return null;
   }
-  return entry.value as T;
+  return structuredClone(entry.value) as T;
 }
 
 function setCached<T>(key: string, value: T): void {
@@ -53,7 +59,21 @@ function setCached<T>(key: string, value: T): void {
     const firstKey = aiResponseCache.keys().next().value;
     if (firstKey) aiResponseCache.delete(firstKey);
   }
-  aiResponseCache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
+  aiResponseCache.set(key, { value: structuredClone(value), expiresAt: Date.now() + CACHE_TTL_MS });
+}
+
+function stableStringify(value: unknown): string {
+  if (value === null || typeof value !== 'object') {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => stableStringify(item)).join(',')}]`;
+  }
+  const obj = value as Record<string, unknown>;
+  const keys = Object.keys(obj)
+    .filter((k) => obj[k] !== undefined)
+    .sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${stableStringify(obj[k])}`).join(',')}}`;
 }
 
 const MODEL_LABELS: Record<string, string> = {
@@ -92,7 +112,7 @@ function resolveModel(requestedModel?: string): string {
 function makeCacheKey(userId: string, operation: string, model: string, payload: unknown): string {
   return crypto
     .createHash('sha256')
-    .update(JSON.stringify({ userId, operation, model, payload }))
+    .update(stableStringify({ userId, operation, model, payload }))
     .digest('hex');
 }
 
@@ -127,9 +147,53 @@ async function isAdminUser(userId: string): Promise<boolean> {
   return hasUnlimitedUserQuotas(user);
 }
 
-export async function consumeAiQuota(
-  userId: string,
-): Promise<{ remaining: number | null; limit: number | null; unlimited: boolean }> {
+export interface AiQuotaSnapshot {
+  remaining: number | null;
+  limit: number | null;
+  unlimited: boolean;
+}
+
+async function getCurrentAiQuota(userId: string): Promise<AiQuotaSnapshot> {
+  if (await isAdminUser(userId)) {
+    return { remaining: null, limit: null, unlimited: true };
+  }
+  const now = new Date();
+  const limit = env.aiDailyRequestLimit;
+  const prefs = await prisma.userPreferences.findUnique({
+    where: { userId },
+    select: { aiRequestsToday: true, aiRequestsResetAt: true },
+  });
+  const used =
+    prefs && isWithinQuotaWindow(prefs.aiRequestsResetAt, now) ? prefs.aiRequestsToday : 0;
+  return {
+    remaining: Math.max(0, limit - used),
+    limit,
+    unlimited: false,
+  };
+}
+
+async function getCurrentTinyfishQuota(userId: string): Promise<AiQuotaSnapshot> {
+  if (await isAdminUser(userId)) {
+    return { remaining: null, limit: null, unlimited: true };
+  }
+  const now = new Date();
+  const limit = env.tinyfishUserLimit;
+  const prefs = await prisma.userPreferences.findUnique({
+    where: { userId },
+    select: { tinyfishRequestsUsed: true, tinyfishRequestsResetAt: true },
+  });
+  const used =
+    prefs && isWithinQuotaWindow(prefs.tinyfishRequestsResetAt, now)
+      ? (prefs.tinyfishRequestsUsed ?? 0)
+      : 0;
+  return {
+    remaining: Math.max(0, limit - used),
+    limit,
+    unlimited: false,
+  };
+}
+
+export async function consumeAiQuota(userId: string): Promise<AiQuotaSnapshot> {
   if (await isAdminUser(userId)) {
     return {
       remaining: null,
@@ -724,14 +788,28 @@ export async function generateRoadmapWithAi(
   await assertAiConsentGranted(userId);
   const model = resolveModel(input.model);
   const cacheKey = makeCacheKey(userId, 'generate-roadmap', model, input);
-  const cached = getCached<{ draft: GeneratedRoadmap; cached: boolean }>(cacheKey);
+  const cached = getCached<{ draft: GeneratedRoadmap }>(cacheKey);
   if (cached) {
-    return { ...cached, cached: true };
+    // Quota policy: cached identical responses from the same user's 10-minute cache
+    // do not decrement quota because no outbound LLM call is executed, but return
+    // the exact same { draft, cached, quota } response contract.
+    const quota = await getCurrentAiQuota(userId);
+    return { draft: cached.draft, cached: true, quota };
   }
 
-  const quota = await consumeAiQuota(userId);
+  const existingInFlight = inFlightAiRequests.get(cacheKey) as
+    | Promise<{ draft: GeneratedRoadmap; cached: boolean; quota: AiQuotaSnapshot }>
+    | undefined;
+  if (existingInFlight) {
+    const res = await existingInFlight;
+    const quota = await getCurrentAiQuota(userId);
+    return { draft: structuredClone(res.draft), cached: true, quota };
+  }
 
-  const systemInstruction = `You are Zuno AI, an expert curriculum architect.
+  const task = (async () => {
+    const quota = await consumeAiQuota(userId);
+
+    const systemInstruction = `You are Zuno AI, an expert curriculum architect.
 Return ONLY valid JSON matching this exact structure:
 {
   "title": "string (concise roadmap title)",
@@ -771,7 +849,7 @@ Return ONLY valid JSON matching this exact structure:
 }
 CRITICAL RULE: Do NOT fabricate URLs. Set "url" to null unless it is a universally known canonical official homepage (e.g. https://react.dev or https://docs.python.org) and ALWAYS set "verified": false.`;
 
-  const userPrompt = `Design a comprehensive, practical learning roadmap for this request:
+    const userPrompt = `Design a comprehensive, practical learning roadmap for this request:
 Prompt: ${input.prompt}
 Subject: ${input.subject || 'Infer from prompt'}
 Current Skill Level: ${input.currentLevel || 'BEGINNER'}
@@ -783,17 +861,25 @@ Learning Preferences: ${input.learningPreferences || 'Balanced theory and projec
 
 Include 3 to 6 well-structured learning phases (sections), each with 3 to 6 concrete topics, subtopics, prerequisites, and clear learning objectives.`;
 
-  const draft = await callGeminiStructured(generatedRoadmapSchema, {
-    systemInstruction,
-    userPrompt,
-    temperature: 0.45,
-    model,
-    userId,
-    feature: 'generate_roadmap',
-  });
+    const draft = await callGeminiStructured(generatedRoadmapSchema, {
+      systemInstruction,
+      userPrompt,
+      temperature: 0.45,
+      model,
+      userId,
+      feature: 'generate_roadmap',
+    });
 
-  setCached(cacheKey, { draft, cached: false });
-  return { draft, cached: false, quota };
+    setCached(cacheKey, { draft });
+    return { draft, cached: false, quota };
+  })();
+
+  inFlightAiRequests.set(cacheKey, task);
+  try {
+    return await task;
+  } finally {
+    inFlightAiRequests.delete(cacheKey);
+  }
 }
 
 export async function saveGeneratedRoadmap(userId: string, draft: GeneratedRoadmap) {
@@ -999,6 +1085,9 @@ export async function analyzeProgressWithAi(
   const filteredRoadmaps = input.roadmapId
     ? roadmaps.filter((r) => r.id === input.roadmapId)
     : roadmaps;
+  if (input.roadmapId && filteredRoadmaps.length === 0) {
+    throw new NotFoundError('Roadmap not found');
+  }
 
   const quota = await consumeAiQuota(userId);
 
@@ -1404,7 +1493,9 @@ ${rm.sections
   ]);
 
   const recentWeakAreas = Array.from(
-    new Set(recentAttempts.flatMap((a) => a.weakAreas || [])),
+    new Set(
+      recentAttempts.flatMap((a) => (Array.isArray(a.weakAreas) ? (a.weakAreas as string[]) : [])),
+    ),
   ).slice(0, 6);
 
   const learnerProfileContext = [
@@ -1660,25 +1751,61 @@ export async function findResourcesWithAi(
   const cacheKey = makeCacheKey(userId, 'find-resources', model, input);
   const cached = getCached<z.infer<typeof foundResourcesResponseSchema>>(cacheKey);
   if (cached) {
-    return { result: cached, cached: true };
+    const [quota, tinyfishQuota] = await Promise.all([
+      getCurrentAiQuota(userId),
+      getCurrentTinyfishQuota(userId),
+    ]);
+    return {
+      result: cached,
+      cached: true,
+      quota,
+      tinyfishRemaining: tinyfishQuota.remaining,
+    };
   }
 
-  if (env.tinyfishApiKey) {
-    const tinyfishQuota = await consumeTinyfishQuota(userId);
-    const tinyFishResult = await searchTinyFishResources(input.query, input.preferredTypes);
-    if (tinyFishResult) {
-      setCached(cacheKey, tinyFishResult);
-      return {
-        result: tinyFishResult,
-        cached: false,
-        tinyfishRemaining: tinyfishQuota.remaining,
-      };
+  const existingInFlight = inFlightAiRequests.get(cacheKey) as
+    | Promise<{
+        result: z.infer<typeof foundResourcesResponseSchema>;
+        cached: boolean;
+        quota: AiQuotaSnapshot;
+        tinyfishRemaining: number | null;
+      }>
+    | undefined;
+  if (existingInFlight) {
+    const res = await existingInFlight;
+    const [quota, tinyfishQuota] = await Promise.all([
+      getCurrentAiQuota(userId),
+      getCurrentTinyfishQuota(userId),
+    ]);
+    return {
+      result: structuredClone(res.result),
+      cached: true,
+      quota,
+      tinyfishRemaining: tinyfishQuota.remaining,
+    };
+  }
+
+  const task = (async () => {
+    let tinyfishRemaining: number | null = null;
+    if (env.tinyfishApiKey) {
+      const tinyfishQuota = await consumeTinyfishQuota(userId);
+      tinyfishRemaining = tinyfishQuota.remaining;
+      const tinyFishResult = await searchTinyFishResources(input.query, input.preferredTypes);
+      if (tinyFishResult) {
+        setCached(cacheKey, tinyFishResult);
+        const quota = await getCurrentAiQuota(userId);
+        return {
+          result: tinyFishResult,
+          cached: false,
+          quota,
+          tinyfishRemaining,
+        };
+      }
     }
-  }
 
-  const quota = await consumeAiQuota(userId);
+    const quota = await consumeAiQuota(userId);
 
-  const systemInstruction = `You are Zuno AI, a learning resource curator.
+    const systemInstruction = `You are Zuno AI, a learning resource curator.
 CRITICAL INTEGRITY RULE: Do NOT fabricate or guess deep URLs. If you do not have 100% certainty of a canonical top-level URL, set "url": null and provide a clear "searchHint" the learner can search for. ALWAYS set "verified": false on every item because live link verification is not enabled.
 Return ONLY valid JSON:
 {
@@ -1697,24 +1824,32 @@ Return ONLY valid JSON:
   ]
 }`;
 
-  const result = await callGeminiStructured(foundResourcesResponseSchema, {
-    systemInstruction,
-    userPrompt: `Recommend 5 to 8 high-quality learning resources for: "${input.query}".
+    const result = await callGeminiStructured(foundResourcesResponseSchema, {
+      systemInstruction,
+      userPrompt: `Recommend 5 to 8 high-quality learning resources for: "${input.query}".
 Preferred resource types: ${input.preferredTypes?.join(', ') || 'DOCUMENTATION, YOUTUBE, COURSE, GITHUB, BOOK'}`,
-    temperature: 0.35,
-    model,
-    userId,
-    feature: 'find_resources',
-  });
+      temperature: 0.35,
+      model,
+      userId,
+      feature: 'find_resources',
+    });
 
-  const sanitizedResult = {
-    ...result,
-    resources: result.resources.map((item) => ({
-      ...item,
-      url: item.url && isSafeResourceUrl(item.url, false) ? item.url : null,
-    })),
-  };
+    const sanitizedResult = {
+      ...result,
+      resources: result.resources.map((item) => ({
+        ...item,
+        url: item.url && isSafeResourceUrl(item.url, false) ? item.url : null,
+      })),
+    };
 
-  setCached(cacheKey, sanitizedResult);
-  return { result: sanitizedResult, cached: false, quota };
+    setCached(cacheKey, sanitizedResult);
+    return { result: sanitizedResult, cached: false, quota, tinyfishRemaining };
+  })();
+
+  inFlightAiRequests.set(cacheKey, task);
+  try {
+    return await task;
+  } finally {
+    inFlightAiRequests.delete(cacheKey);
+  }
 }
