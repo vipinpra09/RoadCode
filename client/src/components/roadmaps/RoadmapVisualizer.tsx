@@ -564,7 +564,7 @@ export function RoadmapVisualizer({
   const [attachmentCount, setAttachmentCount] = useState<number>(
     roadmap.attachments?.length ?? 0,
   );
-  const [dockTab, setDockTab] = useState<'attachment' | 'playlist' | 'roadmap' | 'ai' | null>(null);
+  const [dockTab, setDockTab] = useState<'attachment' | 'playlist' | 'ai' | null>(null);
   const [dockWide, setDockWide] = useState(false);
   const [quickZunoInput, setQuickZunoInput] = useState('');
   const [playlistSlotEl, setPlaylistSlotEl] = useState<HTMLDivElement | null>(null);
@@ -3718,21 +3718,6 @@ export function RoadmapVisualizer({
                     </button>
                   )}
 
-                  {mainMode === 'youtube' && (
-                    <button
-                      type="button"
-                      onClick={() => setDockTab('roadmap')}
-                      className={cn(
-                        'flex-1 truncate border-b-2 px-2 py-3 text-center text-xs font-semibold transition-colors',
-                        dockTab === 'roadmap'
-                          ? 'border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400'
-                          : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200',
-                      )}
-                    >
-                      Roadmap
-                    </button>
-                  )}
-
                   {(mainMode === 'roadmap' || attachmentCount > 0 || Boolean(viewedAttachment)) && (
                     <button
                       type="button"
@@ -3821,107 +3806,6 @@ export function RoadmapVisualizer({
                     />
                   ) : null}
                 </div>
-
-                {dockTab === 'roadmap' && (
-                  <div className="h-full overflow-y-auto overscroll-contain bg-slate-50/50 p-3 space-y-3 dark:bg-[#0B1120]/50">
-                    <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-bold text-navy-900 dark:text-white">
-                          {roadmap.title}
-                        </p>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                          {roadmap.progress.completedTopics}/{roadmap.progress.totalTopics} topics completed
-                        </p>
-                      </div>
-                      <span className="shrink-0 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
-                        {roadmap.progress.percentage}%
-                      </span>
-                    </div>
-
-                    {roadmap.sections.map((section) => (
-                      <div
-                        key={section.id}
-                        className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
-                      >
-                        <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-3 py-2 dark:border-slate-800 dark:bg-slate-800/60">
-                          <p className="truncate text-xs font-bold text-navy-900 dark:text-slate-100">
-                            {section.title}
-                          </p>
-                          <span className="shrink-0 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                            {section.topics.filter((t) => t.status === 'COMPLETED').length}/
-                            {section.topics.length}
-                          </span>
-                        </div>
-                        <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                          {section.topics.map((topic) => {
-                            const statusLabel =
-                              topic.status === 'COMPLETED'
-                                ? 'Solved'
-                                : topic.status === 'IN_PROGRESS'
-                                  ? 'In Progress'
-                                  : topic.status === 'ON_HOLD'
-                                    ? 'On Hold'
-                                    : 'Todo';
-                            const nextStatus: TopicStatus =
-                              topic.status === 'NOT_STARTED'
-                                ? 'IN_PROGRESS'
-                                : topic.status === 'IN_PROGRESS'
-                                  ? 'COMPLETED'
-                                  : 'NOT_STARTED';
-                            return (
-                              <div
-                                key={topic.id}
-                                className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
-                              >
-                                <button
-                                  type="button"
-                                  onClick={() => setInspectedTopicId(topic.id)}
-                                  className="min-w-0 flex-1 text-left"
-                                >
-                                  <p
-                                    className={cn(
-                                      'truncate text-xs font-medium text-navy-900 dark:text-slate-100',
-                                      topic.status === 'COMPLETED' && 'line-through opacity-70',
-                                    )}
-                                  >
-                                    {topic.title}
-                                  </p>
-                                </button>
-                                <div className="flex shrink-0 items-center gap-1.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => onStatusChange(topic.id, nextStatus)}
-                                    title="Click to update status"
-                                    className={cn(
-                                      'rounded-full px-2 py-0.5 text-[10px] font-semibold transition',
-                                      topic.status === 'COMPLETED'
-                                        ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/20 dark:text-emerald-300'
-                                        : topic.status === 'IN_PROGRESS'
-                                          ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-500/20 dark:text-indigo-300'
-                                          : topic.status === 'ON_HOLD'
-                                            ? 'bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-500/20 dark:text-amber-300'
-                                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300',
-                                    )}
-                                  >
-                                    {statusLabel}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setInspectedTopicId(topic.id)}
-                                    className="inline-flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                                  >
-                                    Open
-                                    <ExternalLink className="h-2.5 w-2.5 opacity-70" />
-                                  </button>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
 
                 <div
                   ref={setPlaylistSlotEl}
