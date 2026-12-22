@@ -10,6 +10,7 @@ import {
   Loader2,
   Pause,
   Play,
+  Plus,
   Search,
   ShieldCheck,
   SkipBack,
@@ -119,6 +120,9 @@ export function YouTubeLearningSection({
   const [searchQuery, setSearchQuery] = useState(defaultQuery);
   const [urlInput, setUrlInput] = useState('');
   const [urlError, setUrlError] = useState<string | null>(null);
+  const [quickPlaylistUrl, setQuickPlaylistUrl] = useState('');
+  const [quickPlaylistError, setQuickPlaylistError] = useState<string | null>(null);
+  const [isAddingQuickPlaylist, setIsAddingQuickPlaylist] = useState(false);
   const [activePreview, setActivePreview] = useState<ActivePreview | null>(null);
   const [isPlayerLoaded, setIsPlayerLoaded] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<'playlist' | 'saved'>('saved');
@@ -495,6 +499,101 @@ export function YouTubeLearningSection({
       isSaved: alreadySaved,
     });
   };
+
+  const handleQuickAddPlaylist = async (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = quickPlaylistUrl.trim();
+    if (!trimmed) {
+      setQuickPlaylistError('Paste a YouTube playlist or video link.');
+      return;
+    }
+
+    const parsed = parseYouTubeUrl(trimmed);
+    if (!parsed) {
+      setQuickPlaylistError('Enter a valid YouTube playlist or video URL.');
+      return;
+    }
+
+    if (savedVideos.some((v) => v.parsed.canonicalWatchUrl === parsed.canonicalWatchUrl)) {
+      setQuickPlaylistError(null);
+      setQuickPlaylistUrl('');
+      toast({ title: 'Already saved in this roadmap' });
+      setSidebarTab('saved');
+      return;
+    }
+
+    setQuickPlaylistError(null);
+    setIsAddingQuickPlaylist(true);
+
+    let resolvedTitle =
+      parsed.kind === 'playlist' ? `${roadmapTitle} Playlist` : `${roadmapTitle} Video`;
+    if (parsed.playlistId) {
+      try {
+        const details = await apiRequest<YouTubePlaylistDetails>(
+          `/youtube/playlist/${parsed.playlistId}`,
+        );
+        if (details.title?.trim()) {
+          resolvedTitle = details.title.trim();
+        }
+      } catch {
+        // Fallback to default title if playlist metadata lookup fails
+      }
+    }
+
+    try {
+      await saveResourceMutation.mutateAsync({
+        title: resolvedTitle,
+        parsed,
+        isSaved: false,
+      });
+      setQuickPlaylistUrl('');
+      setSidebarTab('saved');
+    } finally {
+      setIsAddingQuickPlaylist(false);
+    }
+  };
+
+  const quickAddPlaylistBar = isOwner ? (
+    <form
+      onSubmit={(e) => void handleQuickAddPlaylist(e)}
+      noValidate
+      className="shrink-0 border-b border-slate-200 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-900/80"
+    >
+      <div className="flex items-center gap-1.5">
+        <input
+          type="url"
+          aria-label="Paste playlist link"
+          value={quickPlaylistUrl}
+          onChange={(e) => {
+            setQuickPlaylistUrl(e.target.value);
+            if (quickPlaylistError) setQuickPlaylistError(null);
+          }}
+          placeholder="Paste playlist link..."
+          className={cn(
+            'h-8 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-navy-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100',
+            quickPlaylistError && 'border-red-500 focus:border-red-500',
+          )}
+        />
+        <button
+          type="submit"
+          disabled={isAddingQuickPlaylist || saveResourceMutation.isPending}
+          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-indigo-600 px-2.5 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+        >
+          {isAddingQuickPlaylist ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          ) : (
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          <span>Add Playlist</span>
+        </button>
+      </div>
+      {quickPlaylistError && (
+        <p role="alert" className="mt-1 text-[11px] font-medium text-red-600 dark:text-red-400">
+          {quickPlaylistError}
+        </p>
+      )}
+    </form>
+  ) : null;
 
   const activeSavedIndex = useMemo(() => {
     if (!activePreview) return -1;
@@ -1166,6 +1265,8 @@ export function YouTubeLearningSection({
                 )}
               </div>
 
+              {quickAddPlaylistBar}
+
               {activeTab === 'playlist' ? (
                 playlistQuery.isLoading ? (
                   <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-xs text-slate-400">
@@ -1339,8 +1440,11 @@ export function YouTubeLearningSection({
               )}
             </aside>
             ) : playlistContainer ? (
-              <div className="flex h-full items-center justify-center p-6 text-center text-xs text-slate-500 dark:text-slate-400">
-                Load a YouTube video or playlist to view its videos here.
+              <div className="flex h-full flex-col">
+                {quickAddPlaylistBar}
+                <div className="flex flex-1 items-center justify-center p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                  Load a YouTube video or playlist to view its videos here.
+                </div>
               </div>
             ) : null;
 
@@ -1394,8 +1498,11 @@ export function YouTubeLearningSection({
           : null}
         {!activePreview && playlistContainer
           ? createPortal(
-              <div className="flex h-full items-center justify-center p-6 text-center text-xs text-slate-500 dark:text-slate-400">
-                Load a YouTube video or playlist to view its videos here.
+              <div className="flex h-full flex-col">
+                {quickAddPlaylistBar}
+                <div className="flex flex-1 items-center justify-center p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                  Load a YouTube video or playlist to view its videos here.
+                </div>
               </div>,
               playlistContainer,
             )
