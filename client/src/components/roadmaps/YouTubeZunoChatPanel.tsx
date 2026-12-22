@@ -31,10 +31,22 @@ export function YouTubeZunoChatPanel({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const handleSendRef = useRef<(promptText?: string) => Promise<void>>(async () => {});
 
   useEffect(() => {
     endRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
   }, [messages, loading]);
+
+  useEffect(() => {
+    const onExternalAsk = (event: Event) => {
+      const prompt = (event as CustomEvent<{ prompt?: string }>).detail?.prompt?.trim();
+      if (prompt) {
+        void handleSendRef.current(prompt);
+      }
+    };
+    window.addEventListener('roadcode:zuno-ask', onExternalAsk);
+    return () => window.removeEventListener('roadcode:zuno-ask', onExternalAsk);
+  }, []);
 
   const contextLabel = activeVideoTitle || roadmapTitle;
 
@@ -80,6 +92,7 @@ export function YouTubeZunoChatPanel({
       setLoading(false);
     }
   };
+  handleSendRef.current = handleSend;
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();

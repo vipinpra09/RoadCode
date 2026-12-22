@@ -15,6 +15,7 @@ import {
   Paperclip,
   PauseCircle,
   Play,
+  Send,
   Sparkles,
   X,
   Youtube,
@@ -563,8 +564,9 @@ export function RoadmapVisualizer({
   const [attachmentCount, setAttachmentCount] = useState<number>(
     roadmap.attachments?.length ?? 0,
   );
-  const [dockTab, setDockTab] = useState<'attachment' | 'playlist' | 'ai' | null>(null);
+  const [dockTab, setDockTab] = useState<'attachment' | 'playlist' | 'roadmap' | 'ai' | null>(null);
   const [dockWide, setDockWide] = useState(false);
+  const [quickZunoInput, setQuickZunoInput] = useState('');
   const [playlistSlotEl, setPlaylistSlotEl] = useState<HTMLDivElement | null>(null);
   const [aiSlotEl, setAiSlotEl] = useState<HTMLDivElement | null>(null);
 
@@ -573,6 +575,12 @@ export function RoadmapVisualizer({
       setDockTab('attachment');
     }
   }, [viewedAttachment]);
+
+  useEffect(() => {
+    if (mainMode === 'youtube') {
+      setDockTab((prev) => prev ?? 'playlist');
+    }
+  }, [mainMode]);
 
   const isDockOpen = Boolean(renderYoutubePlayer ? dockTab : viewedAttachment);
 
@@ -3692,74 +3700,89 @@ export function RoadmapVisualizer({
             )}
           >
             <div className="flex h-[78vh] min-h-[500px] max-h-[840px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
-              <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/90 px-3 py-2 dark:border-slate-800 dark:bg-[#0B1120]">
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!viewedAttachment && attachmentsList.length > 0) {
-                        setViewedAttachment(attachmentsList[0]);
-                      } else if (!viewedAttachment) {
-                        setAttachmentsOpen(true);
-                        return;
-                      }
-                      setDockTab('attachment');
-                    }}
-                    className={cn(
-                      'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition',
-                      dockTab === 'attachment'
-                        ? 'bg-white text-blue-700 shadow-2xs dark:bg-slate-800 dark:text-blue-300'
-                        : 'text-slate-600 hover:text-navy-900 dark:text-slate-400 dark:hover:text-white',
-                    )}
-                  >
-                    <Paperclip className="h-3.5 w-3.5" />
-                    <span>Attachment</span>
-                    {attachmentCount > 0 && (
-                      <span className="rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] leading-none text-white">
-                        {attachmentCount}
-                      </span>
-                    )}
-                  </button>
+              {/* Clean Underline Tab Header */}
+              <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-2 dark:border-slate-800 dark:bg-[#0B1120]">
+                <div className="flex min-w-0 flex-1 items-center">
+                  {renderYoutubePlayer && (
+                    <button
+                      type="button"
+                      onClick={() => setDockTab('playlist')}
+                      className={cn(
+                        'flex-1 truncate border-b-2 px-2 py-3 text-center text-xs font-semibold transition-colors',
+                        dockTab === 'playlist'
+                          ? 'border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400'
+                          : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200',
+                      )}
+                    >
+                      Playlist
+                    </button>
+                  )}
+
+                  {mainMode === 'youtube' && (
+                    <button
+                      type="button"
+                      onClick={() => setDockTab('roadmap')}
+                      className={cn(
+                        'flex-1 truncate border-b-2 px-2 py-3 text-center text-xs font-semibold transition-colors',
+                        dockTab === 'roadmap'
+                          ? 'border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400'
+                          : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200',
+                      )}
+                    >
+                      Roadmap
+                    </button>
+                  )}
+
+                  {(mainMode === 'roadmap' || attachmentCount > 0 || Boolean(viewedAttachment)) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!viewedAttachment && attachmentsList.length > 0) {
+                          setViewedAttachment(attachmentsList[0]);
+                        } else if (!viewedAttachment) {
+                          setAttachmentsOpen(true);
+                          return;
+                        }
+                        setDockTab('attachment');
+                      }}
+                      className={cn(
+                        'inline-flex flex-1 items-center justify-center gap-1.5 truncate border-b-2 px-2 py-3 text-xs font-semibold transition-colors',
+                        dockTab === 'attachment'
+                          ? 'border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400'
+                          : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200',
+                      )}
+                    >
+                      <span>Attachments</span>
+                      {attachmentCount > 0 && (
+                        <span className="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold leading-none text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+                          {attachmentCount}
+                        </span>
+                      )}
+                    </button>
+                  )}
 
                   {renderYoutubePlayer && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setDockTab('playlist')}
-                        className={cn(
-                          'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition',
-                          dockTab === 'playlist'
-                            ? 'bg-white text-red-600 shadow-2xs dark:bg-slate-800 dark:text-red-400'
-                            : 'text-slate-600 hover:text-navy-900 dark:text-slate-400 dark:hover:text-white',
-                        )}
-                      >
-                        <ListVideo className="h-3.5 w-3.5" />
-                        <span>Playlist</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setDockTab('ai')}
-                        className={cn(
-                          'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition',
-                          dockTab === 'ai'
-                            ? 'bg-white text-violet-700 shadow-2xs dark:bg-slate-800 dark:text-violet-300'
-                            : 'text-slate-600 hover:text-navy-900 dark:text-slate-400 dark:hover:text-white',
-                        )}
-                      >
-                        <Sparkles className="h-3.5 w-3.5" />
-                        <span>Zuno AI</span>
-                      </button>
-                    </>
+                    <button
+                      type="button"
+                      onClick={() => setDockTab('ai')}
+                      className={cn(
+                        'flex-1 truncate border-b-2 px-2 py-3 text-center text-xs font-semibold transition-colors',
+                        dockTab === 'ai'
+                          ? 'border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400'
+                          : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200',
+                      )}
+                    >
+                      Zuno AI
+                    </button>
                   )}
                 </div>
 
-                <div className="flex items-center gap-1">
+                <div className="flex shrink-0 items-center gap-1">
                   <button
                     type="button"
                     onClick={() => setDockWide((prev) => !prev)}
                     title={dockWide ? 'Use compact split' : 'Widen study dock'}
-                    className="hidden lg:inline-flex h-7 items-center rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    className="hidden lg:inline-flex h-7 items-center rounded-lg border border-slate-200 bg-slate-50 px-2 text-[11px] font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                   >
                     {dockWide ? '55/45' : '50/50'}
                   </button>
@@ -3770,13 +3793,14 @@ export function RoadmapVisualizer({
                       setViewedAttachment(null);
                       setDockTab(null);
                     }}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-red-50 hover:text-red-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-red-500/15 dark:hover:text-red-400"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600 dark:text-slate-400 dark:hover:bg-red-500/15 dark:hover:text-red-400"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
 
+              {/* Scrollable Tab Body */}
               <div className="min-h-0 flex-1 overflow-hidden">
                 <div className={cn('h-full', dockTab === 'attachment' ? 'block' : 'hidden')}>
                   {viewedAttachment ? (
@@ -3797,6 +3821,108 @@ export function RoadmapVisualizer({
                     />
                   ) : null}
                 </div>
+
+                {dockTab === 'roadmap' && (
+                  <div className="h-full overflow-y-auto overscroll-contain bg-slate-50/50 p-3 space-y-3 dark:bg-[#0B1120]/50">
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-navy-900 dark:text-white">
+                          {roadmap.title}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {roadmap.progress.completedTopics}/{roadmap.progress.totalTopics} topics completed
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
+                        {roadmap.progress.percentage}%
+                      </span>
+                    </div>
+
+                    {roadmap.sections.map((section) => (
+                      <div
+                        key={section.id}
+                        className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+                      >
+                        <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-3 py-2 dark:border-slate-800 dark:bg-slate-800/60">
+                          <p className="truncate text-xs font-bold text-navy-900 dark:text-slate-100">
+                            {section.title}
+                          </p>
+                          <span className="shrink-0 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                            {section.topics.filter((t) => t.status === 'COMPLETED').length}/
+                            {section.topics.length}
+                          </span>
+                        </div>
+                        <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                          {section.topics.map((topic) => {
+                            const statusLabel =
+                              topic.status === 'COMPLETED'
+                                ? 'Solved'
+                                : topic.status === 'IN_PROGRESS'
+                                  ? 'In Progress'
+                                  : topic.status === 'ON_HOLD'
+                                    ? 'On Hold'
+                                    : 'Todo';
+                            const nextStatus: TopicStatus =
+                              topic.status === 'NOT_STARTED'
+                                ? 'IN_PROGRESS'
+                                : topic.status === 'IN_PROGRESS'
+                                  ? 'COMPLETED'
+                                  : 'NOT_STARTED';
+                            return (
+                              <div
+                                key={topic.id}
+                                className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => setInspectedTopicId(topic.id)}
+                                  className="min-w-0 flex-1 text-left"
+                                >
+                                  <p
+                                    className={cn(
+                                      'truncate text-xs font-medium text-navy-900 dark:text-slate-100',
+                                      topic.status === 'COMPLETED' && 'line-through opacity-70',
+                                    )}
+                                  >
+                                    {topic.title}
+                                  </p>
+                                </button>
+                                <div className="flex shrink-0 items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => onStatusChange(topic.id, nextStatus)}
+                                    title="Click to update status"
+                                    className={cn(
+                                      'rounded-full px-2 py-0.5 text-[10px] font-semibold transition',
+                                      topic.status === 'COMPLETED'
+                                        ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/20 dark:text-emerald-300'
+                                        : topic.status === 'IN_PROGRESS'
+                                          ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-500/20 dark:text-indigo-300'
+                                          : topic.status === 'ON_HOLD'
+                                            ? 'bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-500/20 dark:text-amber-300'
+                                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300',
+                                    )}
+                                  >
+                                    {statusLabel}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setInspectedTopicId(topic.id)}
+                                    className="inline-flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                                  >
+                                    Open
+                                    <ExternalLink className="h-2.5 w-2.5 opacity-70" />
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
                 <div
                   ref={setPlaylistSlotEl}
                   className={cn('h-full flex flex-col', dockTab === 'playlist' ? 'flex' : 'hidden')}
@@ -3806,6 +3932,50 @@ export function RoadmapVisualizer({
                   className={cn('h-full flex flex-col', dockTab === 'ai' ? 'flex' : 'hidden')}
                 />
               </div>
+
+              {/* Pinned Bottom Zuno AI Quick-Ask Bar */}
+              {renderYoutubePlayer && dockTab !== 'ai' && (
+                <div className="shrink-0 border-t border-slate-200 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-[#0B1120]">
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const prompt = quickZunoInput.trim();
+                      if (!prompt) return;
+                      setDockTab('ai');
+                      setQuickZunoInput('');
+                      requestAnimationFrame(() => {
+                        window.dispatchEvent(
+                          new CustomEvent('roadcode:zuno-ask', { detail: { prompt } }),
+                        );
+                      });
+                    }}
+                    className="rounded-xl border border-slate-200 bg-white p-2.5 shadow-2xs dark:border-slate-700 dark:bg-slate-900"
+                  >
+                    <div className="mb-1.5 flex items-center gap-1.5">
+                      <Sparkles className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+                      <span className="text-xs font-bold text-navy-900 dark:text-white">
+                        Zuno AI
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={quickZunoInput}
+                        onChange={(e) => setQuickZunoInput(e.target.value)}
+                        placeholder="Ask Zuno AI..."
+                        className="h-8 min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs text-navy-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                      />
+                      <button
+                        type="submit"
+                        aria-label="Ask Zuno AI"
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white transition hover:bg-indigo-700 disabled:opacity-40"
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              )}
             </div>
           </div>
         )}
