@@ -90,7 +90,7 @@ export function computeStreaks(
 
 export async function getAnalyticsOverview(userId: string, timeZone = 'UTC') {
   const tz = resolveTimeZone(timeZone);
-  const [roadmaps, topics, sessions, quizAttempts] = await Promise.all([
+  const [roadmaps, topics, sessions, quizStats] = await Promise.all([
     prisma.roadmap.findMany({
       where: { userId },
       select: { id: true, title: true, status: true, lastActivityAt: true },
@@ -112,10 +112,31 @@ export async function getAnalyticsOverview(userId: string, timeZone = 'UTC') {
       where: { userId, completed: true },
       select: { id: true, startedAt: true, durationMinutes: true },
     }),
-    prisma.quizAttempt.findMany({
-      where: { userId },
-      select: { percentage: true },
-    }),
+    typeof prisma.quizAttempt.aggregate === 'function'
+      ? prisma.quizAttempt
+          .aggregate({
+            where: { userId },
+            _avg: { percentage: true },
+            _count: { _all: true },
+          })
+          .then((agg) => ({
+            count: agg._count._all,
+            average: agg._avg.percentage !== null ? Math.round(agg._avg.percentage) : null,
+          }))
+      : prisma.quizAttempt
+          .findMany({
+            where: { userId },
+            select: { percentage: true },
+          })
+          .then((attempts) => ({
+            count: attempts.length,
+            average:
+              attempts.length > 0
+                ? Math.round(
+                    attempts.reduce((acc, a) => acc + a.percentage, 0) / attempts.length,
+                  )
+                : null,
+          })),
   ]);
 
   const progress = calculateRoadmapProgress(topics);
@@ -168,12 +189,7 @@ export async function getAnalyticsOverview(userId: string, timeZone = 'UTC') {
       roadmapTitle: t.roadmap.title,
     }));
 
-  const quizAveragePercentage =
-    quizAttempts.length > 0
-      ? Math.round(
-          quizAttempts.reduce((acc, a) => acc + a.percentage, 0) / quizAttempts.length,
-        )
-      : null;
+  const quizAveragePercentage = quizStats.average;
 
   return {
     totalRoadmaps: roadmaps.length,

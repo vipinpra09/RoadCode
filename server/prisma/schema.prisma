@@ -299,6 +299,7 @@ model Resource {
   @@index([sectionId])
   @@index([topicId])
   @@index([visibility, createdAt])
+  @@index([visibility, moderationStatus, createdAt])
 }
 
 model StudySession {
