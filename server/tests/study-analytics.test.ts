@@ -68,7 +68,8 @@ describe('Study Sessions, Study Plans & Analytics Calculations', () => {
       });
     expect(manualSession.status).toBe(201);
 
-    // 2. Start a live session and complete it (30 mins + mark topic completed)
+    // 2. Start a live session (started 30 minutes ago) and complete it (30 mins + mark topic completed)
+    const thirtyMinsAgo = new Date(Date.now() - 30 * 60 * 1000).toISOString();
     const liveStart = await request(app)
       .post('/api/v1/study-sessions')
       .set('Cookie', user.cookies)
@@ -76,6 +77,7 @@ describe('Study Sessions, Study Plans & Analytics Calculations', () => {
       .send({
         roadmapId: rm.body.data.id,
         topicId,
+        startedAt: thirtyMinsAgo,
         completed: false,
       });
     expect(liveStart.status).toBe(201);
@@ -188,12 +190,13 @@ describe('Study Sessions, Study Plans & Analytics Calculations', () => {
   it('persists active timer, prevents duplicate active sessions, supports pause/resume, and handles timezone-aware analytics', async () => {
     const user = await registerUser('TimerUser');
 
-    // Start active session
+    // Start active session (started 25 minutes ago)
+    const twentyFiveMinsAgo = new Date(Date.now() - 25 * 60 * 1000).toISOString();
     const startRes = await request(app)
       .post('/api/v1/study-sessions')
       .set('Cookie', user.cookies)
       .set('X-CSRF-Token', user.csrf)
-      .send({ completed: false, notes: 'Deep work' });
+      .send({ completed: false, startedAt: twentyFiveMinsAgo, notes: 'Deep work' });
     expect(startRes.status).toBe(201);
     const sessionId = startRes.body.data.id;
 
@@ -254,5 +257,70 @@ describe('Study Sessions, Study Plans & Analytics Calculations', () => {
       .get('/api/v1/analytics/overview?tz=Mars/Olympus')
       .set('Cookie', user.cookies);
     expect(badTz.status).toBe(400);
+  });
+
+  it('rejects manipulated timer durations, future end times, and duplicate completions', async () => {
+    const user = await registerUser('IntegrityUser');
+
+    // Start a live timer just now
+    const startRes = await request(app)
+      .post('/api/v1/study-sessions')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ completed: false, notes: 'Integrity check' });
+    expect(startRes.status).toBe(201);
+    const sessionId = startRes.body.data.id as string;
+
+    // Inflated durationMinutes (120 min on a freshly started session) must be rejected
+    const inflated = await request(app)
+      .patch(`/api/v1/study-sessions/${sessionId}/complete`)
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ durationMinutes: 120 });
+    expect(inflated.status).toBe(400);
+    expect(inflated.body.error.code).toBe('INVALID_DURATION');
+
+    // Future endedAt must be rejected
+    const futureEnd = await request(app)
+      .patch(`/api/v1/study-sessions/${sessionId}/complete`)
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ endedAt: new Date(Date.now() + 60 * 60 * 1000).toISOString() });
+    expect(futureEnd.status).toBe(400);
+    expect(futureEnd.body.error.code).toBe('INVALID_DURATION');
+
+    // Valid completion derived by server succeeds
+    const validComplete = await request(app)
+      .patch(`/api/v1/study-sessions/${sessionId}/complete`)
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({});
+    expect(validComplete.status).toBe(200);
+    expect(validComplete.body.data.durationMinutes).toBe(1);
+
+    // Duplicate completion is rejected with 409
+    const duplicate = await request(app)
+      .patch(`/api/v1/study-sessions/${sessionId}/complete`)
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({});
+    expect(duplicate.status).toBe(409);
+
+    // Abandoned session started 5 days ago is capped at 1440 minutes (24h)
+    const fiveDaysAgo = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString();
+    const abandoned = await request(app)
+      .post('/api/v1/study-sessions')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ completed: false, startedAt: fiveDaysAgo });
+    expect(abandoned.status).toBe(201);
+
+    const completedAbandoned = await request(app)
+      .patch(`/api/v1/study-sessions/${abandoned.body.data.id}/complete`)
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({});
+    expect(completedAbandoned.status).toBe(200);
+    expect(completedAbandoned.body.data.durationMinutes).toBe(1440);
   });
 });

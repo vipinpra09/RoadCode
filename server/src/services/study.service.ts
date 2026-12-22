@@ -6,6 +6,10 @@ import type {
 import { prisma } from '../db/prisma.js';
 import { AppError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 
+export const MAX_STUDY_SESSION_MINUTES = 24 * 60; // 1440 minutes (24 hours)
+const MAX_CLOCK_SKEW_MS = 2 * 60 * 1000;
+const TIMER_DURATION_GRACE_MINUTES = 2;
+
 function computeElapsedSeconds(
   session: {
     startedAt: Date;
@@ -108,16 +112,34 @@ export async function createStudySession(userId: string, input: CreateStudySessi
     );
   }
 
-  if (input.durationMinutes !== undefined && input.durationMinutes < 0) {
-    throw new AppError('Duration minutes cannot be negative', 400, 'INVALID_DURATION');
+  if (endedAt && endedAt.getTime() > Date.now() + MAX_CLOCK_SKEW_MS) {
+    throw new AppError(
+      'Session end time cannot be in the future',
+      400,
+      'INVALID_DURATION',
+    );
   }
 
-  const computedDuration =
+  if (
+    input.durationMinutes !== undefined &&
+    (!Number.isFinite(input.durationMinutes) ||
+      input.durationMinutes < 0 ||
+      input.durationMinutes > MAX_STUDY_SESSION_MINUTES)
+  ) {
+    throw new AppError(
+      `Duration minutes must be between 0 and ${MAX_STUDY_SESSION_MINUTES}`,
+      400,
+      'INVALID_DURATION',
+    );
+  }
+
+  const rawComputedDuration =
     input.durationMinutes !== undefined
-      ? input.durationMinutes
+      ? Math.round(input.durationMinutes)
       : endedAt
         ? Math.max(1, Math.round((endedAt.getTime() - startedAt.getTime()) / 60000))
         : 0;
+  const computedDuration = Math.min(MAX_STUDY_SESSION_MINUTES, rawComputedDuration);
 
   return prisma.$transaction(async (tx) => {
     if (!isCompleted) {
@@ -190,7 +212,7 @@ export async function completeStudySession(
   if (!existing) throw new NotFoundError('Study session not found');
   if (existing.userId !== userId) throw new ForbiddenError('Access denied');
   if (existing.completed) {
-    throw new AppError('Study session is already completed', 400);
+    throw new ConflictError('Study session is already completed');
   }
 
   const endedAt = input.endedAt ? new Date(input.endedAt) : new Date();
@@ -202,12 +224,46 @@ export async function completeStudySession(
     );
   }
 
+  if (endedAt.getTime() > Date.now() + MAX_CLOCK_SKEW_MS) {
+    throw new AppError(
+      'Session end time cannot be in the future',
+      400,
+      'INVALID_DURATION',
+    );
+  }
+
   const serverElapsedSeconds = computeElapsedSeconds(existing, endedAt);
-  const serverComputedMinutes = Math.max(1, Math.round(serverElapsedSeconds / 60));
-  const durationMinutes =
-    input.durationMinutes !== undefined
-      ? Math.max(1, input.durationMinutes)
-      : serverComputedMinutes;
+  const serverComputedMinutes = Math.min(
+    MAX_STUDY_SESSION_MINUTES,
+    Math.max(1, Math.round(serverElapsedSeconds / 60)),
+  );
+
+  let durationMinutes = serverComputedMinutes;
+  if (input.durationMinutes !== undefined) {
+    if (
+      !Number.isFinite(input.durationMinutes) ||
+      input.durationMinutes < 1 ||
+      input.durationMinutes > MAX_STUDY_SESSION_MINUTES
+    ) {
+      throw new AppError(
+        `Duration minutes must be between 1 and ${MAX_STUDY_SESSION_MINUTES}`,
+        400,
+        'INVALID_DURATION',
+      );
+    }
+    const maxAllowedForTimer = Math.min(
+      MAX_STUDY_SESSION_MINUTES,
+      serverComputedMinutes + TIMER_DURATION_GRACE_MINUTES,
+    );
+    if (input.durationMinutes > maxAllowedForTimer) {
+      throw new AppError(
+        `Submitted duration (${input.durationMinutes} min) exceeds elapsed timer duration (${serverComputedMinutes} min). Use manual study logging to record offline time.`,
+        400,
+        'INVALID_DURATION',
+      );
+    }
+    durationMinutes = Math.max(1, Math.round(input.durationMinutes));
+  }
 
   return prisma.$transaction(async (tx) => {
     const claim = await tx.studySession.updateMany({
@@ -221,7 +277,7 @@ export async function completeStudySession(
       },
     });
     if (claim.count !== 1) {
-      throw new AppError('Study session is already completed', 400);
+      throw new ConflictError('Study session is already completed');
     }
 
     const updated = await tx.studySession.findUnique({
