@@ -30,12 +30,11 @@ const DOC_SECTIONS = [
   { id: 'quick-start', label: '1. Quick Start & Account' },
   { id: 'create-roadmap', label: '2. Creating a Roadmap' },
   { id: 'manage-topics', label: '3. Phases, Topics & Notes' },
-  { id: 'study-planner', label: '4. Study Planner & Timers' },
-  { id: 'zuno-ai', label: '5. Using Zuno AI' },
-  { id: 'analytics', label: '6. Progress & Analytics' },
-  { id: 'youtube-learning', label: '7. Learn with YouTube' },
-  { id: 'attachments', label: '8. Inline Roadmap Attachments' },
-  { id: 'privacy-recovery', label: '9. Recovery & DPDP Privacy' },
+  { id: 'zuno-ai', label: '4. Using Zuno AI' },
+  { id: 'analytics', label: '5. Progress & Analytics' },
+  { id: 'youtube-learning', label: '6. Learn with YouTube' },
+  { id: 'attachments', label: '7. Inline Roadmap Attachments' },
+  { id: 'privacy-recovery', label: '8. Recovery & DPDP Privacy' },
 ] as const;
 
 export function DocsPage() {
@@ -329,29 +328,7 @@ export function DocsPage() {
             </section>
           )}
 
-          {/* 4. Study Planner */}
-          {matches.studyPlanner && (
-            <section
-              id="study-planner"
-              className="scroll-mt-24 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 shadow-2xs sm:p-8"
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-500/10 text-[var(--rc-cyan)]">
-                  <CalendarClock className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <h2 className="font-display text-xl font-bold text-[var(--rc-text)] sm:text-2xl">
-                  4. Study Planner &amp; Daily Tasks
-                </h2>
-              </div>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
-                Open <span className="font-semibold text-[var(--rc-text)]">Study Planner</span>{' '}
-                to turn roadmap topics into daily scheduled blocks, write session notes as you
-                learn, and reschedule missed items cleanly.
-              </p>
-            </section>
-          )}
-
-          {/* 5. Zuno AI */}
+          {/* 4. Zuno AI */}
           {matches.zunoAi && (
             <section
               id="zuno-ai"

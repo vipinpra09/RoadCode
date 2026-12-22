@@ -132,37 +132,6 @@ export function CoreFeaturesSection() {
             </div>
           </article>
 
-          {/* Feature 3: Dedicated Study Planner */}
-          <article className="group flex flex-col justify-between rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-7 shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:shadow-elevated sm:p-8">
-            <div>
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-500/10 text-[var(--rc-cyan)]">
-                <CalendarClock className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <h3 className="mt-5 font-display text-xl font-bold text-[var(--rc-text)] sm:text-2xl">
-                Dedicated Study Planner
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
-                Turn long roadmaps into daily actionable tasks, capture session notes, and
-                reschedule missed items cleanly.
-              </p>
-            </div>
-
-            {/* Calendar Preview */}
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3.5 text-xs">
-              <div>
-                <div className="font-semibold text-[var(--rc-text)]">
-                  Scheduled · Today
-                </div>
-                <div className="mt-0.5 text-[11px] text-[var(--rc-text-muted)]">
-                  Reschedules missed items in 1 click
-                </div>
-              </div>
-              <div className="rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-3 py-1.5 font-mono text-xs font-bold text-[var(--rc-cyan)]">
-                3/4 Done
-              </div>
-            </div>
-          </article>
-
           {/* Feature 4: Real-Data Progress Analytics */}
           <article className="group flex flex-col justify-between rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-7 shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:shadow-elevated sm:p-8">
             <div>

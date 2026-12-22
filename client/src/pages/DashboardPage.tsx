@@ -439,84 +439,8 @@ export function DashboardPage() {
           </section>
         </div>
 
-        {/* Right Sidebar Rail: Today's Agenda, Streak Calendar, Quick Study Stats */}
+        {/* Right Sidebar Rail: Streak Calendar, Quick Study Stats */}
         <aside className="space-y-5 xl:col-span-4">
-          {/* Today's Agenda */}
-          <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <CalendarIcon className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                  <CardTitle className="text-base">Today&apos;s Agenda</CardTitle>
-                </div>
-                <Link
-                  to="/planner"
-                  className="text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
-                >
-                  Planner
-                </Link>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-2.5">
-              {studyPlansQuery.isLoading ? (
-                <Skeleton className="h-28 w-full" />
-              ) : agendaItems.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-200 p-4 text-center dark:border-slate-800">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    No scheduled study tasks yet.
-                  </p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="mt-2.5 rounded-xl"
-                    onClick={() => navigate('/planner')}
-                  >
-                    Plan Study Session
-                  </Button>
-                </div>
-              ) : (
-                agendaItems.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() =>
-                      toggleAgendaMutation.mutate({
-                        planId: item.planId,
-                        itemId: item.id,
-                        completed: !item.completed,
-                      })
-                    }
-                    className="flex w-full items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5 text-left transition hover:border-blue-200 hover:bg-blue-50/40 dark:border-slate-800 dark:bg-slate-900/60"
-                  >
-                    <span
-                      className={cn(
-                        'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition',
-                        item.completed
-                          ? 'border-emerald-500 bg-emerald-500 text-white'
-                          : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800',
-                      )}
-                    >
-                      {item.completed && <Check className="h-3.5 w-3.5" />}
-                    </span>
-                    <span
-                      className={cn(
-                        'flex-1 truncate text-sm font-medium',
-                        item.completed
-                          ? 'text-slate-400 line-through dark:text-slate-500'
-                          : 'text-navy-900 dark:text-slate-100',
-                      )}
-                    >
-                      {item.title}
-                    </span>
-                    <span className="shrink-0 text-[11px] font-medium text-slate-400">
-                      {formatMinutes(item.plannedMinutes)}
-                    </span>
-                  </button>
-                ))
-              )}
-            </CardContent>
-          </Card>
-
           {/* Streak Calendar */}
           <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
             <CardHeader className="pb-3">

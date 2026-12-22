@@ -47,7 +47,6 @@ const tabs: Array<{ id: AiTab; label: string; shortDesc: string; icon: typeof Sp
   { id: 'generate', label: 'Roadmap Generator', shortDesc: 'Prompt to curriculum', icon: Sparkles },
   { id: 'improve', label: 'Roadmap Improver', shortDesc: 'Upgrade existing paths', icon: Wand2 },
   { id: 'analyst', label: 'Progress Analyst', shortDesc: 'Real-data insights', icon: BarChart2 },
-  { id: 'planner', label: 'AI Study Planner', shortDesc: 'Weekly schedules', icon: CalendarClock },
   { id: 'quiz', label: 'Knowledge Tester', shortDesc: 'Adaptive quizzes', icon: BookOpen },
   { id: 'mentor', label: 'Learning Mentor', shortDesc: 'Context-aware chat', icon: MessageSquare },
   { id: 'resources', label: 'Resource Finder', shortDesc: 'Verified links', icon: Search },

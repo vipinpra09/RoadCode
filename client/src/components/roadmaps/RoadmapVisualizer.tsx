@@ -3935,14 +3935,6 @@ export function RoadmapVisualizer({
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => onStudyTopic(inspectedTopic.id)}
-                  >
-                    <Play className="h-3.5 w-3.5 text-blue-600" />
-                    Study
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
                     onClick={() => onQuizTopic(inspectedTopic.id)}
                   >
                     <BookOpen className="h-3.5 w-3.5 text-violet-600" />

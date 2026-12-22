@@ -97,9 +97,6 @@ const RoadmapEditorPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
-const StudyPlannerPage = lazy(() =>
-  import('./pages/StudyPlannerPage').then((m) => ({ default: m.StudyPlannerPage })),
-);
 const VisualRoadmapBuilderPage = lazy(() =>
   import('./pages/VisualRoadmapBuilderPage').then((m) => ({
     default: m.VisualRoadmapBuilderPage,
@@ -208,7 +205,6 @@ const ROUTE_TITLES: Array<{ pattern: string; title: string }> = [
   { pattern: '/roadmaps/:id', title: 'Roadmap · RoadCode' },
   { pattern: '/explore', title: 'Explore Roadmaps · RoadCode' },
   { pattern: '/ai', title: 'Zuno AI · RoadCode' },
-  { pattern: '/planner', title: 'Study Planner · RoadCode' },
   { pattern: '/analytics', title: 'Progress Analytics · RoadCode' },
   { pattern: '/leaderboard', title: 'Leaderboard · RoadCode' },
   { pattern: '/notes', title: 'Notes · RoadCode' },
@@ -289,7 +285,7 @@ export function App() {
             <Route path="/roadmaps/:id/builder" element={<VisualRoadmapBuilderPage />} />
             <Route path="/roadmaps/:id/edit" element={<RoadmapEditorPage />} />
             <Route path="/ai" element={<AiWorkspacePage />} />
-            <Route path="/planner" element={<StudyPlannerPage />} />
+            <Route path="/planner" element={<Navigate to="/dashboard" replace />} />
             <Route path="/analytics" element={<AnalyticsPage />} />
             <Route path="/leaderboard" element={<LeaderboardPage />} />
             <Route path="/resources" element={<ResourcesPage />} />

@@ -41,7 +41,6 @@ const navItems = [
   { to: '/roadmaps', label: 'My Roadmaps', icon: MapIcon },
   { to: '/explore', label: 'Explore Roadmaps', icon: Compass },
   { to: '/ai', label: 'Zuno AI', icon: Sparkles },
-  { to: '/planner', label: 'Study Planner', icon: CalendarClock },
   { to: '/analytics', label: 'Progress Analytics', icon: BarChart3 },
   { to: '/leaderboard', label: 'Leaderboard', icon: Trophy },
   { to: '/notes', label: 'Notes', icon: FileText },

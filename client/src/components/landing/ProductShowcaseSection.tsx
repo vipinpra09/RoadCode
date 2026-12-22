@@ -25,7 +25,6 @@ type ShowcaseTab = 'roadmap' | 'planner' | 'analytics' | 'ai';
 
 const SHOWCASE_TABS: { id: ShowcaseTab; label: string; icon: typeof Layers }[] = [
   { id: 'roadmap', label: 'Roadmap Hierarchy', icon: Layers },
-  { id: 'planner', label: 'Study Planner', icon: CalendarClock },
   { id: 'analytics', label: 'Progress Analytics', icon: BarChart3 },
   { id: 'ai', label: 'Zuno AI', icon: Sparkles },
 ];

@@ -10,7 +10,6 @@ import { Button } from '../ui/button';
 const UTILITY_LINKS = [
   { to: '/explore', label: 'Explore' },
   { to: '/roadmaps', label: 'Roadmaps' },
-  { to: '/planner', label: 'Study Planner' },
   { to: '/analytics', label: 'Analytics' },
   { to: '/ai', label: 'Zuno AI' },
   { to: '/plans', label: 'Plans' },
