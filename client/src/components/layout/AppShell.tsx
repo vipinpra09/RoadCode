@@ -213,10 +213,10 @@ export function AppShell() {
             <NavLink
               to="/admin"
               onClick={() => setMobileOpen(false)}
-              className="mt-2 flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50/80 px-3 py-2.5 text-sm font-semibold text-blue-700 transition hover:bg-blue-100 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300"
+              className="mt-2 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-200/60 hover:text-[#09090B] dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-100"
               title={collapsed && !isMobile ? 'Admin Console' : undefined}
             >
-              <ShieldCheck className="h-4.5 w-4.5 shrink-0" />
+              <ShieldCheck className="h-4.5 w-4.5 shrink-0 text-blue-600 dark:text-blue-400" />
               {(!collapsed || isMobile) && <span>Admin Console</span>}
             </NavLink>
           )}
@@ -406,11 +406,15 @@ export function AppShell() {
             <Button
               variant="gradient"
               size="sm"
-              onClick={() => setAiDrawerOpen((v) => !v)}
+              onClick={() =>
+                location.pathname === '/roadmaps'
+                  ? navigate('/ai?tab=generate')
+                  : setAiDrawerOpen((v) => !v)
+              }
               className="shadow-[0_0_20px_-4px_rgba(99,102,241,0.55)]"
             >
               <Sparkles className="h-4 w-4" />
-              <span>Zuno AI</span>
+              <span>{location.pathname === '/roadmaps' ? 'Generate with AI' : 'Zuno AI'}</span>
             </Button>
           </div>
         </header>
