@@ -670,7 +670,8 @@ export function YouTubeLearningSection({
         )}
 
         {/* Search + Paste URL Grid */}
-        <div className={cn('grid', compact ? 'gap-2.5' : 'gap-4 lg:grid-cols-2')}>
+        {!compact && (
+        <div className="grid gap-4 lg:grid-cols-2">
           {/* Search YouTube Panel */}
           <form
             onSubmit={handleSearchSubmit}
@@ -806,6 +807,7 @@ export function YouTubeLearningSection({
             )}
           </form>
         </div>
+        )}
 
         {/* Saved YouTube Resources from Roadmap (shown as grid until player opens) */}
         {savedVideos.length > 0 && !activePreview && (
