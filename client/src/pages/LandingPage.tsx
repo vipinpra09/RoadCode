@@ -48,14 +48,23 @@ export function LandingPage() {
         title="RoadCode — CS Roadmaps, DS & COA Notes PDF, AI Study Planner"
         description="Free computer science roadmaps, Data Structures (DS) & COA PDF notes, visual learning paths, and AI study planning on RoadCode."
         canonicalPath="/"
-        jsonLd={{
-          '@context': 'https://schema.org',
-          '@type': 'WebSite',
-          name: 'RoadCode',
-          url: `${SITE_URL}/`,
-          description:
-            'AI-powered learning management platform for structured CS roadmaps, Data Structures (DS), COA, free PDF study notes, and measurable progress.',
-        }}
+        jsonLd={[
+          {
+            '@context': 'https://schema.org',
+            '@type': 'WebSite',
+            name: 'RoadCode',
+            url: `${SITE_URL}/`,
+            description:
+              'AI-powered learning management platform for structured CS roadmaps, Data Structures (DS), COA, free PDF study notes, and measurable progress.',
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'Organization',
+            name: 'RoadCode',
+            url: `${SITE_URL}/`,
+            logo: `${SITE_URL}/images/roadcode-logo-512.png`,
+          },
+        ]}
       />
       <LandingNavbar />
 
