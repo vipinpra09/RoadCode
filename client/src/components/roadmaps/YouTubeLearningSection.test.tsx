@@ -292,7 +292,10 @@ describe('YouTubeLearningSection', () => {
     });
 
     fireEvent.click(screen.getByText('Full TypeScript Course'));
-    expect(apiSpy).toHaveBeenCalledWith('/youtube/playlist/PLillGF-RfqbY3c2r0htQyVbDJJoBFE6Rb');
+    expect(apiSpy).toHaveBeenCalledWith(
+      '/youtube/playlist/PLillGF-RfqbY3c2r0htQyVbDJJoBFE6Rb',
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
 
     expect(await screen.findByText('Episode 1: Setup')).toBeTruthy();
     expect(screen.getByText('Episode 2: Generics')).toBeTruthy();

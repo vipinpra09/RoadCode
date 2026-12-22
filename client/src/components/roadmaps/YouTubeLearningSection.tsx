@@ -130,8 +130,8 @@ export function YouTubeLearningSection({
   const activePlaylistId = activePreview?.parsed.playlistId ?? null;
   const playlistQuery = useQuery({
     queryKey: ['youtube-playlist', activePlaylistId],
-    queryFn: () =>
-      apiRequest<YouTubePlaylistDetails>(`/youtube/playlist/${activePlaylistId}`),
+    queryFn: ({ signal }) =>
+      apiRequest<YouTubePlaylistDetails>(`/youtube/playlist/${activePlaylistId}`, { signal }),
     enabled: Boolean(activePlaylistId),
     staleTime: 10 * 60 * 1000,
     retry: 1,

@@ -1,6 +1,6 @@
 const API_BASE = '/api/v1';
 
-class ApiError extends Error {
+export class ApiError extends Error {
   public readonly status: number;
   public readonly code: string;
   public readonly details?: unknown;
