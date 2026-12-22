@@ -7,12 +7,9 @@ import {
   ChevronRight,
   ChevronUp,
   Circle,
-  Columns3,
   ExternalLink,
   Flag,
   GitFork,
-  Kanban,
-  ListChecks,
   ListVideo,
   Maximize2,
   Paperclip,
@@ -39,14 +36,13 @@ import { buildYouTubeSearchUrl } from '../../lib/youtube';
 import type { RoadmapFull, TopicDetail } from '../../pages/RoadmapDetailPage';
 import { Badge, statusBadgeVariant } from '../ui/badge';
 import { Button } from '../ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { Card, CardContent } from '../ui/card';
 import { Dialog } from '../ui/dialog';
 import { Select, Textarea } from '../ui/input';
-import { Progress } from '../ui/progress';
 import { RoadmapAttachmentsModal } from './RoadmapAttachmentsModal';
 import { RoadmapAttachmentViewerPanel } from './RoadmapAttachmentViewerPanel';
 
-type RoadmapViewMode = 'graph' | 'timeline' | 'kanban' | 'list';
+type RoadmapViewMode = 'graph';
 
 function StatusIcon({ status }: { status: TopicStatus }) {
   switch (status) {
@@ -556,7 +552,6 @@ export function RoadmapVisualizer({
   const [isRoadmapCollapsed, setIsRoadmapCollapsed] = useState<boolean>(false);
   const [focusedTopicId, setFocusedTopicId] = useState<string | null>(null);
   const [inspectedTopicId, setInspectedTopicId] = useState<string | null>(null);
-  const [expandedListTopicId, setExpandedListTopicId] = useState<string | null>(null);
   const { user } = useAuth();
   const [notesDraft, setNotesDraft] = useState('');
   const [editingNotes, setEditingNotes] = useState(false);
@@ -1816,9 +1811,6 @@ export function RoadmapVisualizer({
 
   const viewTabs: Array<{ id: RoadmapViewMode; label: string; icon: typeof GitFork }> = [
     { id: 'graph', label: 'Visual Flowchart', icon: GitFork },
-    { id: 'timeline', label: 'Phase Columns', icon: Columns3 },
-    { id: 'kanban', label: 'Status Board', icon: Kanban },
-    { id: 'list', label: 'Detailed List', icon: ListChecks },
   ];
 
   return (
@@ -3689,264 +3681,6 @@ export function RoadmapVisualizer({
         </div>
       )}
 
-      {/* 2. HORIZONTAL PHASE COLUMNS / TIMELINE VIEW */}
-      {viewMode === 'timeline' && (
-        <div className="flex gap-5 overflow-x-auto pb-4">
-          {roadmap.sections.map((section, sIdx) => {
-            const completed = section.topics.filter((t) => t.status === 'COMPLETED').length;
-            const pct =
-              section.topics.length === 0
-                ? 0
-                : Math.round((completed / section.topics.length) * 100);
-
-            return (
-              <div
-                key={section.id}
-                className="w-80 shrink-0 rounded-2xl border border-slate-200 bg-white shadow-soft flex flex-col dark:border-slate-800 dark:bg-[#0F172A]"
-              >
-                <div className="border-b border-slate-100 p-4 dark:border-slate-800">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                      {section.phaseLabel || `Phase ${sIdx + 1}`}
-                    </span>
-                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                      {completed}/{section.topics.length}
-                    </span>
-                  </div>
-                  <h3 className="mt-1 font-display text-base font-bold text-navy-900 dark:text-white">
-                    {section.title}
-                  </h3>
-                  <PhasePlaylistTags sectionId={section.id} className="mt-2" />
-                  <Progress value={pct} className="mt-2.5 h-1.5" />
-                </div>
-
-                <div className="flex-1 space-y-2.5 bg-slate-50/60 p-3 dark:bg-[#0B111E]">
-                  {section.topics.map((topic) => (
-                    <div
-                      key={topic.id}
-                      onClick={() => openInspector(topic)}
-                      className={cn(
-                        'cursor-pointer rounded-xl border p-3 transition-all',
-                        topicCardBorder(topic.status),
-                      )}
-                    >
-                      <div className="flex items-start gap-2">
-                        <StatusIcon status={topic.status} />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold text-navy-900">{topic.title}</p>
-                          <div className="mt-1 flex flex-wrap items-center gap-2">
-                            <p className="text-[11px] text-slate-500">
-                              {formatMinutes(topic.estimatedMinutes)} · {topic.subtopics?.length || 0}{' '}
-                              subtopics
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* 3. KANBAN BOARD VIEW */}
-      {viewMode === 'kanban' && (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {(
-            [
-              { status: 'NOT_STARTED', title: 'Not Started', dot: 'bg-slate-400' },
-              { status: 'IN_PROGRESS', title: 'In Progress', dot: 'bg-blue-600' },
-              { status: 'COMPLETED', title: 'Completed', dot: 'bg-emerald-600' },
-              { status: 'ON_HOLD', title: 'On Hold', dot: 'bg-amber-500' },
-            ] as Array<{ status: TopicStatus; title: string; dot: string }>
-          ).map((col) => {
-            const colTopics = allTopics.filter((t) => t.status === col.status);
-            return (
-              <div
-                key={col.status}
-                className="flex flex-col rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-[#0B111E]"
-              >
-                <div className="mb-3 flex items-center justify-between px-1">
-                  <div className="flex items-center gap-2">
-                    <span className={`h-2.5 w-2.5 rounded-full ${col.dot}`} />
-                    <h4 className="text-sm font-bold text-navy-900 dark:text-white">{col.title}</h4>
-                  </div>
-                  <Badge variant="slate">{colTopics.length}</Badge>
-                </div>
-
-                <div className="space-y-2.5">
-                  {colTopics.length === 0 ? (
-                    <p className="rounded-xl border border-dashed border-slate-200 bg-white/70 p-4 text-center text-xs text-slate-400 dark:border-slate-700 dark:bg-[#0F172A]/70 dark:text-slate-500">
-                      No topics
-                    </p>
-                  ) : (
-                    colTopics.map((topic) => (
-                      <div
-                        key={topic.id}
-                        className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-700/80 dark:bg-[#11192C]"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => openInspector(topic)}
-                          className="text-left font-semibold text-sm text-navy-900 hover:text-blue-600 dark:text-white dark:hover:text-blue-400"
-                        >
-                          {topic.title}
-                        </button>
-                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                          {formatMinutes(topic.estimatedMinutes)} · {topic.priority}
-                        </p>
-                        {roadmap.isOwner && (
-                          <div className="mt-3 flex flex-wrap gap-1.5">
-                            {col.status !== 'IN_PROGRESS' && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="h-7 px-2 text-[11px]"
-                                onClick={() => onStatusChange(topic.id, 'IN_PROGRESS')}
-                              >
-                                Start
-                              </Button>
-                            )}
-                            {col.status !== 'COMPLETED' && (
-                              <Button
-                                variant="primary"
-                                size="sm"
-                                className="h-7 px-2 text-[11px]"
-                                onClick={() => onStatusChange(topic.id, 'COMPLETED')}
-                              >
-                                Complete
-                              </Button>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* 4. DETAILED LIST VIEW */}
-      {viewMode === 'list' && (
-        <div className="space-y-6">
-          {roadmap.sections.map((section, idx) => (
-            <Card key={section.id}>
-              <CardHeader className="border-b border-slate-100">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-blue-600">
-                      {section.phaseLabel || `Section ${idx + 1}`}
-                    </span>
-                    <CardTitle className="mt-0.5 text-xl">{section.title}</CardTitle>
-                    {section.description && (
-                      <p className="mt-1 text-sm text-slate-500">{section.description}</p>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <PhasePlaylistTags sectionId={section.id} />
-                    <Badge variant="slate">
-                      {section.topics.filter((t) => t.status === 'COMPLETED').length} /{' '}
-                      {section.topics.length} completed
-                    </Badge>
-                  </div>
-                </div>
-              </CardHeader>
-
-              <CardContent className="divide-y divide-slate-100 p-0">
-                {section.topics.map((topic) => {
-                  const expanded = expandedListTopicId === topic.id;
-                  return (
-                    <div
-                      key={topic.id}
-                      className="p-5 transition hover:bg-slate-50/60 dark:hover:bg-slate-800/40"
-                    >
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <button
-                          type="button"
-                          onClick={() => setExpandedListTopicId(expanded ? null : topic.id)}
-                          className="flex flex-1 items-start gap-3 text-left"
-                        >
-                          <StatusIcon status={topic.status} />
-                          <div>
-                            <h4 className="font-semibold text-navy-900">{topic.title}</h4>
-                            {topic.description && (
-                              <p className="mt-0.5 text-xs text-slate-500">{topic.description}</p>
-                            )}
-                            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                              <span>
-                                {formatMinutes(topic.actualMinutes)} /{' '}
-                                {formatMinutes(topic.estimatedMinutes)}
-                              </span>
-                              <span>· {DIFFICULTY_LABELS[topic.difficulty]}</span>
-                              <span>· Priority: {topic.priority}</span>
-                            </div>
-                          </div>
-                        </button>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Button variant="ghost" size="sm" onClick={() => openInspector(topic)}>
-                            Details
-                          </Button>
-                          {roadmap.isOwner && (
-                            <Select
-                              value={topic.status}
-                              onChange={(e) =>
-                                onStatusChange(topic.id, e.target.value as TopicStatus)
-                              }
-                              className="h-9 w-36 text-xs"
-                              aria-label={`Status for ${topic.title}`}
-                            >
-                              <option value="NOT_STARTED">Not Started</option>
-                              <option value="IN_PROGRESS">In Progress</option>
-                              <option value="COMPLETED">Completed</option>
-                              <option value="ON_HOLD">On Hold</option>
-                            </Select>
-                          )}
-                        </div>
-                      </div>
-
-                      {expanded && (
-                        <div className="mt-4 ml-8 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-[#11192C]">
-                          {topic.subtopics?.length > 0 && (
-                            <div className="space-y-1.5">
-                              <p className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">
-                                Subtopics
-                              </p>
-                              {topic.subtopics.map((st) => (
-                                <label
-                                  key={st.id}
-                                  className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200"
-                                >
-                                  <input
-                                    type="checkbox"
-                                    checked={st.completed}
-                                    disabled={!roadmap.isOwner}
-                                    onChange={() => onToggleSubtopic(topic, st.id)}
-                                  />
-                                  <span
-                                    className={st.completed ? 'line-through text-slate-400' : ''}
-                                  >
-                                    {st.title}
-                                  </span>
-                                </label>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
           </div>
         </div>
 

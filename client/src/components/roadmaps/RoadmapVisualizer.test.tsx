@@ -147,13 +147,13 @@ describe('RoadmapVisualizer Videos strip collapse', () => {
     fireEvent.click(screen.getByRole('button', { name: /Videos/i }));
     expect(screen.getByRole('button', { name: /Expand roadmap/i })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: /Status Board/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Visual Flowchart/i }));
     expect(screen.queryByRole('button', { name: /Expand roadmap/i })).toBeNull();
     expect(screen.getByRole('button', { name: /Videos/i }).getAttribute('aria-pressed')).toBe(
       'false',
     );
-    expect(screen.getByText('Arrays')).toBeTruthy();
-    expect(screen.getByText('Linked Lists')).toBeTruthy();
+    expect(screen.getAllByText('Arrays').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Linked Lists').length).toBeGreaterThan(0);
   });
 
   it('does not collapse when no videos section exists and opens YouTube search instead', () => {
@@ -204,7 +204,7 @@ describe('RoadmapVisualizer Videos strip collapse', () => {
   it('keeps the Collapse/Expand Roadmap toggle visible across view modes', () => {
     renderVisualizer(true);
 
-    fireEvent.click(screen.getByRole('button', { name: /Detailed List/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Visual Flowchart/i }));
     const collapseBtn = screen.getByRole('button', { name: /Collapse roadmap/i });
     expect(collapseBtn.getAttribute('aria-expanded')).toBe('true');
 
@@ -215,6 +215,6 @@ describe('RoadmapVisualizer Videos strip collapse', () => {
     expect(screen.queryByText('Arrays')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: /Expand roadmap/i }));
-    expect(screen.getByText('Arrays')).toBeTruthy();
+    expect(screen.getAllByText('Arrays').length).toBeGreaterThan(0);
   });
 });
