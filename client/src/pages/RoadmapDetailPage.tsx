@@ -16,6 +16,7 @@ import {
   FileText,
   GitFork,
   Sparkles,
+  Youtube,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -439,6 +440,20 @@ export function RoadmapDetailPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
+              <Button
+                variant={youtubeDockOpen ? 'primary' : 'outline'}
+                size="sm"
+                onClick={() => setYoutubeDockOpen((prev) => !prev)}
+                className={
+                  youtubeDockOpen
+                    ? 'border-red-600 bg-red-600 text-white hover:bg-red-700'
+                    : 'border-red-200 text-red-600 hover:bg-red-50 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-950/30'
+                }
+              >
+                <Youtube className="h-3.5 w-3.5" />
+                YouTube
+              </Button>
+
               <div ref={exportMenuRef} className="relative">
                 <Button
                   variant="outline"
@@ -589,6 +604,7 @@ export function RoadmapDetailPage() {
             navigate(`/planner?roadmapId=${roadmap.id}&topicId=${topicId}`)
           }
           onQuizTopic={(topicId) => navigate(`/ai?tab=quiz&topicId=${topicId}`)}
+          onOpenZunoAi={() => navigate(`/ai?roadmapId=${roadmap.id}`)}
           onOpenYouTube={handleOpenYouTube}
           youtubeDockActive={youtubeDockOpen}
           onToggleYoutubeDock={() => setYoutubeDockOpen((prev) => !prev)}

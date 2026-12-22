@@ -13,6 +13,7 @@ import {
   GitFork,
   Kanban,
   ListChecks,
+  ListVideo,
   Maximize2,
   Paperclip,
   PauseCircle,
@@ -510,6 +511,7 @@ export function RoadmapVisualizer({
   onQuizTopic,
   onVideosClick,
   onOpenYouTube,
+  onOpenZunoAi,
   savingNotes = false,
   youtubeDockContent,
   youtubeDockActive = false,
@@ -524,6 +526,7 @@ export function RoadmapVisualizer({
   onQuizTopic: (topicId: string) => void;
   onVideosClick?: () => void;
   onOpenYouTube?: (url: string, title?: string) => void;
+  onOpenZunoAi?: () => void;
   savingNotes?: boolean;
   youtubeDockContent?: React.ReactNode;
   youtubeDockActive?: boolean;
@@ -1877,20 +1880,54 @@ export function RoadmapVisualizer({
             )}
           </button>
 
-          <button
-            type="button"
-            aria-pressed={onToggleYoutubeDock ? youtubeDockActive : isRoadmapCollapsed}
-            onClick={handleVideosClick}
-            className={cn(
-              'inline-flex items-center gap-2 rounded-xl border border-red-600 bg-red-600 text-xs font-semibold text-white shadow-2xs transition-all hover:border-red-700 hover:bg-red-700 active:scale-[0.98] dark:border-red-500 dark:bg-red-600 dark:hover:border-red-400 dark:hover:bg-red-500',
-              (onToggleYoutubeDock ? youtubeDockActive : isRoadmapCollapsed)
-                ? 'px-3 py-1.5 ring-2 ring-red-500/30 dark:ring-red-400/30'
-                : 'px-3.5 py-2',
-            )}
-          >
-            <Youtube className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>Videos</span>
-          </button>
+          {onToggleYoutubeDock ? (
+            <>
+              <button
+                type="button"
+                aria-pressed={youtubeDockActive}
+                onClick={handleVideosClick}
+                className={cn(
+                  'inline-flex items-center gap-2 rounded-xl border text-xs font-semibold transition-all',
+                  youtubeDockActive
+                    ? 'border-red-600 bg-red-600 text-white shadow-2xs ring-2 ring-red-500/30'
+                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-red-300 hover:bg-red-50/70 hover:text-red-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-red-500/50 dark:hover:bg-red-950/40 dark:hover:text-red-300',
+                  isRoadmapCollapsed ? 'px-2.5 py-1.5' : 'px-3.5 py-2',
+                )}
+              >
+                <ListVideo className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className={cn(isRoadmapCollapsed && 'hidden sm:inline')}>Playlist</span>
+              </button>
+
+              {onOpenZunoAi && (
+                <button
+                  type="button"
+                  onClick={onOpenZunoAi}
+                  className={cn(
+                    'inline-flex items-center gap-2 rounded-xl border border-violet-200 bg-violet-50/70 text-xs font-semibold text-violet-700 transition-all hover:border-violet-300 hover:bg-violet-100/80 dark:border-violet-500/30 dark:bg-violet-950/40 dark:text-violet-300 dark:hover:border-violet-400/50',
+                    isRoadmapCollapsed ? 'px-2.5 py-1.5' : 'px-3.5 py-2',
+                  )}
+                >
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className={cn(isRoadmapCollapsed && 'hidden sm:inline')}>Zuno AI</span>
+                </button>
+              )}
+            </>
+          ) : (
+            <button
+              type="button"
+              aria-pressed={isRoadmapCollapsed}
+              onClick={handleVideosClick}
+              className={cn(
+                'inline-flex items-center gap-2 rounded-xl border border-red-600 bg-red-600 text-xs font-semibold text-white shadow-2xs transition-all hover:border-red-700 hover:bg-red-700 active:scale-[0.98] dark:border-red-500 dark:bg-red-600 dark:hover:border-red-400 dark:hover:bg-red-500',
+                isRoadmapCollapsed
+                  ? 'px-3 py-1.5 ring-2 ring-red-500/30 dark:ring-red-400/30'
+                  : 'px-3.5 py-2',
+              )}
+            >
+              <Youtube className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Videos</span>
+            </button>
+          )}
 
           <button
             type="button"
