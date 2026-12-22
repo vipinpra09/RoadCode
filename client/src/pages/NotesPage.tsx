@@ -10,8 +10,9 @@ import {
   Upload,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
+import { SeoHead } from '../components/seo/SeoHead';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
@@ -21,6 +22,7 @@ import { Skeleton } from '../components/ui/skeleton';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
 import { apiRequest } from '../lib/api';
+import { SITE_URL, categoryToSlug, getNoteSubjectSeo, slugToCategory } from '../lib/seo';
 import { cn, getSafeUrl } from '../lib/utils';
 
 function formatDate(iso?: string): string {
@@ -45,10 +47,14 @@ function formatFileSize(bytes: number): string {
 export function NotesPage({ standalone = false }: { standalone?: boolean }) {
   const { user } = useAuth();
   const { isDark, toggleTheme } = useTheme();
+  const { subject } = useParams<{ subject?: string }>();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState('');
 
-  const selectedCategory = searchParams.get('category')?.trim() || 'ALL';
+  const categoryFromSlug = useMemo(() => slugToCategory(subject), [subject]);
+  const selectedCategory = categoryFromSlug || searchParams.get('category')?.trim() || 'ALL';
+  const subjectSeo = useMemo(() => getNoteSubjectSeo(selectedCategory), [selectedCategory]);
 
   const setSelectedCategory = (nextCategory: string) => {
     const next = new URLSearchParams(searchParams);
@@ -108,16 +114,52 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
   const isAdmin = user?.role === 'ADMIN';
   const hasActiveFilter = selectedCategory !== 'ALL' || Boolean(search.trim());
 
+  const canonicalPath = subjectSeo ? `/notes/${subjectSeo.slug}` : '/notes';
+  const seoTitle =
+    subjectSeo?.title ??
+    'Free CS, DS, COA & Tech Study Notes PDF | RoadCode';
+  const seoDescription =
+    subjectSeo?.description ??
+    'Download free computer science and technology PDF study notes for Data Structures (DS), COA, OS, CN, DBMS, DAA, and System Design on RoadCode.';
+  const notesJsonLd = useMemo(
+    () => ({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: subjectSeo?.h1 ?? 'Downloadable CS & Tech Study Notes',
+      description: seoDescription,
+      url: `${SITE_URL}${canonicalPath}`,
+      isPartOf: {
+        '@type': 'WebSite',
+        name: 'RoadCode',
+        url: `${SITE_URL}/`,
+      },
+    }),
+    [subjectSeo?.h1, seoDescription, canonicalPath],
+  );
+
   const content = (
     <div className="space-y-6">
+      <SeoHead
+        title={seoTitle}
+        description={seoDescription}
+        canonicalPath={canonicalPath}
+        jsonLd={notesJsonLd}
+      />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-navy-900 dark:text-white">
-            Downloadable Notes
+            {subjectSeo ? subjectSeo.h1 : 'Downloadable CS & Tech Notes'}
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Free public PDF study notes organized by subject — anyone can download them directly.
+            {subjectSeo
+              ? subjectSeo.description
+              : 'Free public PDF study notes for DS, COA, OS, CN, DBMS, DAA, and software engineering — anyone can download them directly.'}
           </p>
+          {subjectSeo?.topicsSummary && (
+            <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+              {subjectSeo.topicsSummary}
+            </p>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -150,7 +192,11 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
               size="sm"
               onClick={() => {
                 setSearch('');
-                setSelectedCategory('ALL');
+                if (subject) {
+                  navigate('/notes');
+                } else {
+                  setSelectedCategory('ALL');
+                }
               }}
               className="self-start text-xs text-slate-600 dark:text-slate-300 sm:self-auto"
             >
@@ -161,13 +207,13 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
 
         <div
           className="flex flex-wrap items-center gap-2"
-          role="group"
+          role="navigation"
           aria-label="Filter notes by subject"
         >
-          <button
-            type="button"
-            onClick={() => setSelectedCategory('ALL')}
-            aria-pressed={selectedCategory === 'ALL'}
+          <Link
+            to="/notes"
+            onClick={() => setSearch('')}
+            aria-current={selectedCategory === 'ALL' ? 'page' : undefined}
             className={cn(
               'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
               selectedCategory === 'ALL'
@@ -186,7 +232,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
             >
               {allNotes.length}
             </span>
-          </button>
+          </Link>
 
           {filterCategories.map((cat) => {
             const active = selectedCategory.toLowerCase() === cat.toLowerCase();
@@ -197,13 +243,13 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
               )?.[1] ??
               0;
             const fullLabel = NOTE_CATEGORY_LABELS[cat] || cat;
+            const catSlug = categoryToSlug(cat);
             return (
-              <button
+              <Link
                 key={cat}
-                type="button"
+                to={`/notes/${catSlug}`}
                 title={fullLabel}
-                aria-pressed={active}
-                onClick={() => setSelectedCategory(cat)}
+                aria-current={active ? 'page' : undefined}
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
                   active
@@ -226,7 +272,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
                     {count}
                   </span>
                 )}
-              </button>
+              </Link>
             );
           })}
         </div>
@@ -403,6 +449,11 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
             >
               {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
             </button>
+            <Link to="/explore">
+              <Button variant="ghost" size="sm">
+                Explore
+              </Button>
+            </Link>
             <Link to="/docs">
               <Button variant="ghost" size="sm">
                 Docs

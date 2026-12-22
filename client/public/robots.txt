@@ -1,6 +1,8 @@
 User-agent: *
 Allow: /
+Allow: /explore
 Allow: /notes
+Allow: /notes/
 Allow: /docs
 Allow: /privacy
 Allow: /roadmaps/public/

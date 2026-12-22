@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, GitFork, Lock, Moon, Sun } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
 import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
@@ -9,6 +9,7 @@ import {
   type YouTubeExternalSelection,
 } from '../components/roadmaps/YouTubeLearningSection';
 import { RoadmapSubjectIllustration } from '../components/roadmaps/RoadmapSubjectIllustration';
+import { SeoHead } from '../components/seo/SeoHead';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
@@ -17,6 +18,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
+import { SITE_URL } from '../lib/seo';
 import { DIFFICULTY_LABELS } from '../lib/utils';
 import type { RoadmapFull } from './RoadmapDetailPage';
 
@@ -38,11 +40,35 @@ export function PublicRoadmapChartPage() {
     enabled: Boolean(id),
   });
 
-  useEffect(() => {
-    if (query.data?.title) {
-      document.title = `${query.data.title} · RoadCode`;
-    }
-  }, [query.data?.title]);
+  const roadmap = query.data;
+  const canonicalPath = id ? `/roadmaps/public/${id}` : '/explore';
+  const seoTitle = roadmap
+    ? `${roadmap.title} (${roadmap.category}) Roadmap | RoadCode`
+    : 'Public Learning Roadmap | RoadCode';
+  const seoDescription = roadmap?.description?.trim()
+    ? `${roadmap.description.trim().slice(0, 155)}`
+    : 'Explore this structured computer science and technology learning roadmap on RoadCode.';
+  const roadmapJsonLd = useMemo(
+    () =>
+      roadmap
+        ? {
+            '@context': 'https://schema.org',
+            '@type': 'LearningResource',
+            name: roadmap.title,
+            description: seoDescription,
+            educationalLevel: DIFFICULTY_LABELS[roadmap.difficulty] || roadmap.difficulty,
+            learningResourceType: 'Learning Roadmap',
+            about: roadmap.category,
+            url: `${SITE_URL}${canonicalPath}`,
+            isPartOf: {
+              '@type': 'WebSite',
+              name: 'RoadCode',
+              url: `${SITE_URL}/`,
+            },
+          }
+        : undefined,
+    [roadmap, seoDescription, canonicalPath],
+  );
 
   const promptAuth = (actionLabel: string) => {
     toast({
@@ -53,6 +79,13 @@ export function PublicRoadmapChartPage() {
 
   return (
     <div className="min-h-screen bg-[#F7F9FC] text-navy-900 dark:bg-[#060A14] dark:text-slate-100">
+      <SeoHead
+        title={seoTitle}
+        description={seoDescription}
+        canonicalPath={canonicalPath}
+        noindex={query.isError}
+        jsonLd={roadmapJsonLd}
+      />
       <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur-md dark:border-slate-800/80 dark:bg-[#0B101D]/90">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">

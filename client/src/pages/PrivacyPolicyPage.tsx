@@ -11,6 +11,7 @@ import {
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
+import { SeoHead } from '../components/seo/SeoHead';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { useAuth } from '../hooks/useAuth';
@@ -23,6 +24,11 @@ export function PrivacyPolicyPage() {
 
   return (
     <div className="min-h-screen bg-[#F7F9FC] text-navy-900 dark:bg-[#060A14] dark:text-slate-100">
+      <SeoHead
+        title="Privacy Notice (DPDP) | RoadCode"
+        description="Read the RoadCode Privacy Notice and DPDP data protection policy."
+        canonicalPath="/privacy"
+      />
       <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur-md dark:border-slate-800/80 dark:bg-[#0B101D]/90">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
           <Link to="/" className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">

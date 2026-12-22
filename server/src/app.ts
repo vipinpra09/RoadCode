@@ -12,6 +12,7 @@ import { getPlatformSettings } from './services/admin/settings.service.js';
 import { livenessHandler, readinessHandler } from './routes/health.routes.js';
 import { adminRouter } from './routes/admin/index.js';
 import { apiV1Router } from './routes/index.js';
+import { seoRouter } from './routes/seo.routes.js';
 
 export function createApp() {
   const app = express();
@@ -133,6 +134,7 @@ export function createApp() {
   app.get('/health/live', livenessHandler);
   app.get('/health/ready', readinessHandler);
   app.get('/health', readinessHandler);
+  app.use('/', seoRouter);
 
   app.use('/api/v1', async (req, res, next) => {
     const isHealthRoute = req.path === '/health' || req.path.startsWith('/health/');

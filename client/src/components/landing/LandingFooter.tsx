@@ -45,6 +45,26 @@ export function LandingFooter() {
                   </a>
                 </li>
                 <li>
+                  <Link to="/explore" className="transition-colors hover:text-[var(--rc-text)]">
+                    Explore Roadmaps
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/notes" className="transition-colors hover:text-[var(--rc-text)]">
+                    Free Study Notes
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/notes/ds" className="transition-colors hover:text-[var(--rc-text)]">
+                    DS Notes PDF
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/notes/coa" className="transition-colors hover:text-[var(--rc-text)]">
+                    COA Notes PDF
+                  </Link>
+                </li>
+                <li>
                   <a
                     href="/docs"
                     target="_blank"

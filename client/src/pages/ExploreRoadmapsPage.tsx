@@ -5,10 +5,13 @@ import {
   GitFork,
   LayoutGrid,
   List,
+  Moon,
   Search,
+  Sun,
 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
 import { RoadmapCard, type RoadmapListItem } from '../components/roadmaps/RoadmapCard';
 import { RoadmapSubjectIllustration } from '../components/roadmaps/RoadmapSubjectIllustration';
 import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
@@ -16,6 +19,7 @@ import {
   YouTubeLearningSection,
   type YouTubeExternalSelection,
 } from '../components/roadmaps/YouTubeLearningSection';
+import { SeoHead } from '../components/seo/SeoHead';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
@@ -23,15 +27,20 @@ import { Dialog } from '../components/ui/dialog';
 import { EmptyState } from '../components/ui/empty-state';
 import { Input } from '../components/ui/input';
 import { Skeleton } from '../components/ui/skeleton';
+import { useAuth } from '../hooks/useAuth';
+import { useTheme } from '../hooks/useTheme';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
+import { SITE_URL } from '../lib/seo';
 import { DIFFICULTY_LABELS, cn, formatMinutes } from '../lib/utils';
 import type { RoadmapFull } from './RoadmapDetailPage';
 
 type ExploreLayout = 'grid' | 'grouped' | 'directory';
 
-export function ExploreRoadmapsPage() {
+export function ExploreRoadmapsPage({ standalone = false }: { standalone?: boolean }) {
+  const { user } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
@@ -83,6 +92,22 @@ export function ExploreRoadmapsPage() {
     },
   });
 
+  const handleClone = useCallback(
+    (id: string) => {
+      if (!user) {
+        toast({
+          title: 'Create a free account to clone roadmaps',
+          description: 'Sign up to save and track your progress on this roadmap.',
+        });
+        navigate('/register');
+        return;
+      }
+      setCloningId(id);
+      cloneMutation.mutate(id);
+    },
+    [user, toast, navigate, cloneMutation],
+  );
+
   const allItems = query.data?.items || [];
 
   const categories = useMemo(() => {
@@ -122,13 +147,36 @@ export function ExploreRoadmapsPage() {
     return Array.from(map.entries());
   }, [filteredItems]);
 
-  return (
+  const exploreJsonLd = useMemo(
+    () => ({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'Explore Public Computer Science & Tech Roadmaps',
+      description:
+        'Browse free public learning roadmaps for Data Structures & Algorithms (DSA), Computer Organization & Architecture (COA), Operating Systems, AI/ML, and System Design.',
+      url: `${SITE_URL}/explore`,
+      isPartOf: {
+        '@type': 'WebSite',
+        name: 'RoadCode',
+        url: `${SITE_URL}/`,
+      },
+    }),
+    [],
+  );
+
+  const content = (
     <div className="space-y-6">
+      <SeoHead
+        title="Explore CS, DSA, COA & Tech Roadmaps | RoadCode"
+        description="Browse free structured roadmaps for Data Structures & Algorithms (DSA), Computer Organization & Architecture (COA), OS, DBMS, AI/ML, and System Design on RoadCode."
+        canonicalPath="/explore"
+        jsonLd={exploreJsonLd}
+      />
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-2xl font-bold text-navy-900 dark:text-slate-100">
-            Explore Public Computer Science Roadmaps
-          </h2>
+          <h1 className="text-2xl font-bold text-navy-900 dark:text-slate-100">
+            Explore Public Computer Science &amp; Tech Roadmaps
+          </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
             Browse {allItems.length} public roadmaps across CS foundations, systems,
             algorithms, AI, and engineering—preview any node graph or clone in one click.
@@ -259,10 +307,7 @@ export function ExploreRoadmapsPage() {
               isOwner={false}
               cloning={cloningId === rm.id}
               onPreview={(target) => setPreviewRoadmapId(target.id)}
-              onClone={(target) => {
-                setCloningId(target.id);
-                cloneMutation.mutate(target.id);
-              }}
+              onClone={(target) => handleClone(target.id)}
             />
           ))}
         </div>
@@ -282,10 +327,7 @@ export function ExploreRoadmapsPage() {
                     isOwner={false}
                     cloning={cloningId === rm.id}
                     onPreview={(target) => setPreviewRoadmapId(target.id)}
-                    onClone={(target) => {
-                      setCloningId(target.id);
-                      cloneMutation.mutate(target.id);
-                    }}
+                    onClone={(target) => handleClone(target.id)}
                   />
                 ))}
               </div>
@@ -336,14 +378,16 @@ export function ExploreRoadmapsPage() {
                   >
                     Visual Map
                   </Button>
+                  <Link to={`/roadmaps/public/${rm.id}`}>
+                    <Button variant="ghost" size="sm">
+                      Open Page
+                    </Button>
+                  </Link>
                   <Button
                     variant="gradient"
                     size="sm"
                     loading={cloningId === rm.id}
-                    onClick={() => {
-                      setCloningId(rm.id);
-                      cloneMutation.mutate(rm.id);
-                    }}
+                    onClick={() => handleClone(rm.id)}
                   >
                     <Copy className="h-3.5 w-3.5" />
                     Clone
@@ -397,7 +441,7 @@ export function ExploreRoadmapsPage() {
                 variant="gradient"
                 size="sm"
                 loading={cloneMutation.isPending}
-                onClick={() => cloneMutation.mutate(previewQuery.data!.id)}
+                onClick={() => handleClone(previewQuery.data!.id)}
               >
                 <Copy className="h-3.5 w-3.5" />
                 Clone to My Roadmaps
@@ -433,6 +477,48 @@ export function ExploreRoadmapsPage() {
           </div>
         ) : null}
       </Dialog>
+    </div>
+  );
+
+  if (!standalone) {
+    return content;
+  }
+
+  return (
+    <div className="min-h-screen bg-[#F7F9FC] text-navy-900 dark:bg-[#060A14] dark:text-slate-100">
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800 dark:bg-[#0B101D]/90">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+          <Link to="/" className="flex items-center">
+            <RoadcodeLogo />
+          </Link>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Switch to Day Mode' : 'Switch to Night Mode'}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#11192C] dark:text-slate-300"
+            >
+              {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+            </button>
+            <Link to="/notes">
+              <Button variant="ghost" size="sm">
+                Notes
+              </Button>
+            </Link>
+            <Link to="/docs">
+              <Button variant="ghost" size="sm">
+                Docs
+              </Button>
+            </Link>
+            <Link to="/login">
+              <Button variant="outline" size="sm">
+                Sign In
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">{content}</main>
     </div>
   );
 }

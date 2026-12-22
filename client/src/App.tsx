@@ -143,6 +143,13 @@ function NotesRoute() {
   return <AppShell />;
 }
 
+function ExploreRoute() {
+  const { user, loading } = useAuth();
+  if (loading) return <FullScreenLoader />;
+  if (!user) return <ExploreRoadmapsPage standalone />;
+  return <AppShell />;
+}
+
 class AppErrorBoundary extends React.Component<
   { children: React.ReactNode },
   { error: Error | null }
@@ -245,6 +252,10 @@ export function App() {
           <Route path="/roadmaps/public/:id" element={<PublicRoadmapChartPage />} />
           <Route element={<NotesRoute />}>
             <Route path="/notes" element={<NotesPage />} />
+            <Route path="/notes/:subject" element={<NotesPage />} />
+          </Route>
+          <Route element={<ExploreRoute />}>
+            <Route path="/explore" element={<ExploreRoadmapsPage />} />
           </Route>
           <Route
             path="/register"
@@ -277,7 +288,6 @@ export function App() {
             <Route path="/roadmaps/:id" element={<RoadmapDetailPage />} />
             <Route path="/roadmaps/:id/builder" element={<VisualRoadmapBuilderPage />} />
             <Route path="/roadmaps/:id/edit" element={<RoadmapEditorPage />} />
-            <Route path="/explore" element={<ExploreRoadmapsPage />} />
             <Route path="/ai" element={<AiWorkspacePage />} />
             <Route path="/planner" element={<StudyPlannerPage />} />
             <Route path="/analytics" element={<AnalyticsPage />} />

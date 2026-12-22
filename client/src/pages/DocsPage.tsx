@@ -20,6 +20,7 @@ import {
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
+import { SeoHead } from '../components/seo/SeoHead';
 import { Button } from '../components/ui/button';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
@@ -68,6 +69,11 @@ export function DocsPage() {
 
   return (
     <div className="min-h-screen bg-[var(--rc-bg)] text-[var(--rc-text)]">
+      <SeoHead
+        title="Documentation — RoadCode Guides & Help"
+        description="Learn how to create learning roadmaps, import DSA/CS curricula, download free DS & COA PDF notes, and use Zuno AI on RoadCode."
+        canonicalPath="/docs"
+      />
       {/* Top Docs Header */}
       <header className="sticky top-0 z-40 border-b border-[var(--rc-border)] bg-[var(--rc-surface)]/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">

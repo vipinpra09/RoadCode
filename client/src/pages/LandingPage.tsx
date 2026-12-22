@@ -12,9 +12,11 @@ import { WhyRoadcodeSection } from '../components/landing/WhyRoadcodeSection';
 import { ZunoAiSection } from '../components/landing/ZunoAiSection';
 import { UpcomingPlansSection } from '../components/plans/UpcomingPlansSection';
 import type { RoadmapListItem } from '../components/roadmaps/RoadmapCard';
+import { SeoHead } from '../components/seo/SeoHead';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
+import { SITE_URL } from '../lib/seo';
 import type { RoadmapFull } from './RoadmapDetailPage';
 
 export function LandingPage() {
@@ -42,6 +44,19 @@ export function LandingPage() {
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[var(--rc-bg)] text-[var(--rc-text)]">
+      <SeoHead
+        title="RoadCode — CS Roadmaps, DS & COA Notes PDF, AI Study Planner"
+        description="Free computer science roadmaps, Data Structures (DS) & COA PDF notes, visual learning paths, and AI study planning on RoadCode."
+        canonicalPath="/"
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'WebSite',
+          name: 'RoadCode',
+          url: `${SITE_URL}/`,
+          description:
+            'AI-powered learning management platform for structured CS roadmaps, Data Structures (DS), COA, free PDF study notes, and measurable progress.',
+        }}
+      />
       <LandingNavbar />
 
       <main>
