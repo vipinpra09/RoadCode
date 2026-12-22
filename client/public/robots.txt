@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+Allow: /notes
+Allow: /docs
+Allow: /privacy
+Allow: /roadmaps/public/
+Disallow: /api/
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /settings
+Disallow: /planner
+Disallow: /analytics
+Disallow: /ai
+
+Sitemap: https://roadcode.xyz/sitemap.xml
