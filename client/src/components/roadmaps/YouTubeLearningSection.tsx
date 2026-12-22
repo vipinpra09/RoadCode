@@ -642,7 +642,7 @@ export function YouTubeLearningSection({
       {!compact && (
         <div className="h-1 w-full bg-gradient-to-r from-red-500 via-rose-500 to-blue-600" />
       )}
-      <CardContent className={cn(compact ? 'p-3.5 space-y-4' : 'p-5 sm:p-7 space-y-6')}>
+      <CardContent className={cn(compact ? 'p-0' : 'p-5 sm:p-7 space-y-6')}>
         {/* Section Header */}
         {!compact && (
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -862,7 +862,8 @@ export function YouTubeLearningSection({
           <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
           <div
             className={cn(
-              'flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-950/95 shadow-soft dark:border-slate-700/80',
+              'flex flex-col overflow-hidden bg-slate-950/95',
+              compact ? 'rounded-none border-0' : 'rounded-2xl border border-slate-200 shadow-soft dark:border-slate-700/80',
               playlistContainer || aiContainer ? 'lg:col-span-12' : 'lg:col-span-8',
             )}
           >
@@ -1039,6 +1040,7 @@ export function YouTubeLearningSection({
               </div>
             )}
 
+            {!compact && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 bg-slate-900/95 px-4 py-2.5 text-xs text-slate-300">
               <p>
                 If playback is unavailable due to embedding or age restrictions, open it directly
@@ -1065,6 +1067,7 @@ export function YouTubeLearningSection({
                 </a>
               </div>
             </div>
+            )}
           </div>
 
           {(() => {

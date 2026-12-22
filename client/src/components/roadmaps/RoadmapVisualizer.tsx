@@ -565,10 +565,42 @@ export function RoadmapVisualizer({
     roadmap.attachments?.length ?? 0,
   );
   const [dockTab, setDockTab] = useState<'attachment' | 'playlist' | 'ai' | null>(null);
-  const [dockWide, setDockWide] = useState(false);
+  const [leftPanePct, setLeftPanePct] = useState<number>(58);
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
+  );
+  const splitContainerRef = useRef<HTMLDivElement | null>(null);
   const [quickZunoInput, setQuickZunoInput] = useState('');
   const [playlistSlotEl, setPlaylistSlotEl] = useState<HTMLDivElement | null>(null);
   const [aiSlotEl, setAiSlotEl] = useState<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onResize = () => setIsDesktop(window.innerWidth >= 1024);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const handleStartResize = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const container = splitContainerRef.current;
+    if (!container) return;
+
+    const onPointerMove = (moveEvent: PointerEvent) => {
+      const rect = container.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const pct = ((moveEvent.clientX - rect.left) / rect.width) * 100;
+      setLeftPanePct(Math.min(75, Math.max(35, Number(pct.toFixed(1)))));
+    };
+
+    const onPointerUp = () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+    };
+
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+  }, []);
 
   useEffect(() => {
     if (viewedAttachment) {
@@ -2130,16 +2162,18 @@ export function RoadmapVisualizer({
       {!isRoadmapCollapsed && (
       <div
         id={roadmapContentId}
+        ref={splitContainerRef}
         className={cn(
           isDockOpen
-            ? 'grid grid-cols-1 items-start gap-4 lg:grid-cols-12'
+            ? 'flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A] lg:flex-row lg:items-stretch'
             : 'block',
         )}
       >
         <div
+          style={isDockOpen && isDesktop ? { width: `${leftPanePct}%` } : undefined}
           className={cn(
             'min-w-0',
-            isDockOpen && (dockWide ? 'lg:col-span-6' : 'lg:col-span-7'),
+            isDockOpen && 'lg:shrink-0',
           )}
         >
           {renderYoutubePlayer && (
@@ -3693,13 +3727,20 @@ export function RoadmapVisualizer({
         </div>
 
         {isDockOpen && (
-          <div
-            className={cn(
-              'min-w-0 lg:sticky lg:top-20',
-              dockWide ? 'lg:col-span-6' : 'lg:col-span-5',
-            )}
-          >
-            <div className="flex h-[78vh] min-h-[500px] max-h-[840px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+          <>
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize study dock"
+              onPointerDown={handleStartResize}
+              title="Drag to resize"
+              className="hidden lg:flex w-2 shrink-0 cursor-col-resize items-center justify-center border-x border-slate-200 bg-slate-100/80 transition-colors hover:bg-blue-100 dark:border-slate-800 dark:bg-[#0B1120] dark:hover:bg-blue-950/60"
+            >
+              <span className="h-10 w-0.5 rounded-full bg-slate-300 dark:bg-slate-600" />
+            </div>
+
+            <div className="min-w-0 flex-1 bg-white dark:bg-[#0F172A]">
+              <div className="flex h-[78vh] min-h-[500px] max-h-[840px] flex-col overflow-hidden">
               {/* Clean Underline Tab Header */}
               <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-2 dark:border-slate-800 dark:bg-[#0B1120]">
                 <div className="flex min-w-0 flex-1 items-center">
@@ -3763,14 +3804,6 @@ export function RoadmapVisualizer({
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setDockWide((prev) => !prev)}
-                    title={dockWide ? 'Use compact split' : 'Widen study dock'}
-                    className="hidden lg:inline-flex h-7 items-center rounded-lg border border-slate-200 bg-slate-50 px-2 text-[11px] font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                  >
-                    {dockWide ? '55/45' : '50/50'}
-                  </button>
                   <button
                     type="button"
                     aria-label="Close study dock"
@@ -3862,6 +3895,7 @@ export function RoadmapVisualizer({
               )}
             </div>
           </div>
+          </>
         )}
       </div>
       )}
