@@ -553,7 +553,7 @@ export function YouTubeLearningSection({
     }
   };
 
-  const quickAddPlaylistBar = isOwner ? (
+  const quickAddPlaylistBar = !compact && isOwner ? (
     <form
       onSubmit={(e) => void handleQuickAddPlaylist(e)}
       noValidate
