@@ -6,6 +6,8 @@ Allow: /notes/
 Allow: /docs
 Allow: /privacy
 Allow: /roadmaps/public/
+Allow: /api/v1/notes/public
+Allow: /api/v1/roadmaps/public
 Disallow: /api/
 Disallow: /admin
 Disallow: /dashboard
