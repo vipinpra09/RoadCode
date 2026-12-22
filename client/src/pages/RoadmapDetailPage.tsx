@@ -417,29 +417,46 @@ export function RoadmapDetailPage() {
   };
 
   return (
-    <div className="space-y-4">
-      {/* Compact Header Strip */}
+    <div className="space-y-3">
+      {/* Ultra-Compact Header Strip */}
       <Card>
-        <CardContent className="px-4 py-3.5 sm:px-5 sm:py-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
+        <CardContent className="px-3.5 py-2 sm:px-4">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               <Link
                 to={roadmap.isOwner ? '/roadmaps' : '/explore'}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 transition-colors hover:text-navy-900 dark:text-slate-400 dark:hover:text-white"
+                title={roadmap.isOwner ? 'Back to My Roadmaps' : 'Back to Explore'}
+                aria-label={roadmap.isOwner ? 'Back to My Roadmaps' : 'Back to Explore'}
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 transition-colors hover:bg-slate-100 hover:text-navy-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:text-white"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
-                {roadmap.isOwner ? 'My Roadmaps' : 'Explore'}
               </Link>
-              <span className="text-slate-300 dark:text-slate-700">/</span>
-              <Badge variant="blue">{roadmap.category}</Badge>
-              <Badge variant={statusBadgeVariant(roadmap.status)}>
-                {STATUS_LABELS[roadmap.status]}
+              <h2
+                className="truncate font-display text-base font-extrabold text-navy-900 dark:text-white sm:text-lg"
+                title={roadmap.description || displayTitle}
+              >
+                {displayTitle}
+              </h2>
+              <Badge variant="blue" className="hidden sm:inline-flex">
+                {roadmap.category}
               </Badge>
-              <Badge variant="slate">{DIFFICULTY_LABELS[roadmap.difficulty]}</Badge>
               {isClonedTitle && <Badge variant="slate">Cloned</Badge>}
+
+              <div className="flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-1 text-xs dark:bg-[#0B1221]">
+                <Progress value={roadmap.progress.percentage} className="h-1.5 w-14" />
+                <span className="font-bold text-navy-900 dark:text-white">
+                  {roadmap.progress.percentage}%
+                </span>
+                <span className="text-slate-300 dark:text-slate-700">·</span>
+                <span className="text-slate-600 dark:text-slate-300">
+                  <strong className="font-semibold text-navy-900 dark:text-white">
+                    {roadmap.progress.completedTopics}/{roadmap.progress.totalTopics}
+                  </strong>
+                </span>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex shrink-0 flex-wrap items-center gap-1.5">
               <Button
                 variant={mainMode === 'youtube' ? 'primary' : 'outline'}
                 size="sm"
@@ -536,35 +553,6 @@ export function RoadmapDetailPage() {
                   Clone
                 </Button>
               )}
-            </div>
-          </div>
-
-          <div className="mt-2.5 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-            <div className="min-w-0">
-              <h2 className="truncate font-display text-xl font-extrabold text-navy-900 dark:text-white sm:text-2xl">
-                {displayTitle}
-              </h2>
-              {roadmap.description && (
-                <p className="mt-0.5 line-clamp-1 max-w-2xl text-xs text-slate-500 dark:text-slate-400">
-                  {roadmap.description}
-                </p>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl bg-slate-50 px-3 py-2 text-xs dark:bg-[#0B1221]">
-              <div className="flex items-center gap-2">
-                <Progress value={roadmap.progress.percentage} className="h-1.5 w-20" />
-                <span className="font-bold text-navy-900 dark:text-white">
-                  {roadmap.progress.percentage}%
-                </span>
-              </div>
-              <span className="text-slate-300 dark:text-slate-700">|</span>
-              <span className="text-slate-600 dark:text-slate-300">
-                <strong className="font-semibold text-navy-900 dark:text-white">
-                  {roadmap.progress.completedTopics}/{roadmap.progress.totalTopics}
-                </strong>{' '}
-                topics
-              </span>
             </div>
           </div>
         </CardContent>
