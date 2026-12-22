@@ -3,7 +3,6 @@ import type { AnalyticsRange } from '@roadcode/shared';
 import {
   Calendar,
   CheckCircle2,
-  Clock,
   Download,
   Flame,
   HelpCircle,

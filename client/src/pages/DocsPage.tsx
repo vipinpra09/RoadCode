@@ -2,7 +2,6 @@ import {
   ArrowUpRight,
   BarChart3,
   BookOpen,
-  CalendarClock,
   CheckCircle2,
   Compass,
   FileSpreadsheet,

@@ -1,6 +1,5 @@
 import {
   BarChart3,
-  CalendarClock,
   CheckCircle2,
   FileSpreadsheet,
   Layers,

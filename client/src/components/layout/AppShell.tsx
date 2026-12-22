@@ -3,7 +3,6 @@ import {
   BarChart3,
   BookMarked,
   BookOpen,
-  CalendarClock,
   Compass,
   CreditCard,
   FileText,

@@ -1,6 +1,5 @@
 import {
   BarChart3,
-  CalendarClock,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -21,7 +20,7 @@ import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Skeleton } from '../ui/skeleton';
 
-type ShowcaseTab = 'roadmap' | 'planner' | 'analytics' | 'ai';
+type ShowcaseTab = 'roadmap' | 'analytics' | 'ai';
 
 const SHOWCASE_TABS: { id: ShowcaseTab; label: string; icon: typeof Layers }[] = [
   { id: 'roadmap', label: 'Roadmap Hierarchy', icon: Layers },
@@ -180,73 +179,6 @@ export function ProductShowcaseSection({
                     </div>
                   </div>
                 ))}
-              </div>
-            )}
-
-            {activeTab === 'planner' && (
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[var(--rc-text)]">
-                      Today&apos;s Planned Sessions
-                    </span>
-                    <span className="font-mono text-[11px] text-[var(--rc-primary)]">
-                      2 scheduled
-                    </span>
-                  </div>
-                  <div className="mt-3 space-y-2.5">
-                    {[
-                      {
-                        topic: 'BFS, DFS & Shortest Paths',
-                        duration: 'In Progress',
-                        status: 'Active Focus Topic',
-                        active: true,
-                      },
-                      {
-                        topic: 'Raft Leader Election Notes',
-                        duration: 'Planned',
-                        status: 'Scheduled Today',
-                        active: false,
-                      },
-                    ].map((session) => (
-                      <div
-                        key={session.topic}
-                        className={cn(
-                          'flex items-center justify-between rounded-lg border px-3.5 py-2.5 text-xs',
-                          session.active
-                            ? 'border-[var(--rc-primary)]/40 bg-blue-500/5 dark:bg-blue-500/10'
-                            : 'border-[var(--rc-border)] bg-[var(--rc-bg-secondary)]',
-                        )}
-                      >
-                        <div>
-                          <div className="font-semibold text-[var(--rc-text)]">{session.topic}</div>
-                          <div className="mt-0.5 text-[11px] text-[var(--rc-text-muted)]">
-                            {session.status}
-                          </div>
-                        </div>
-                        <span className="font-mono text-[11px] font-semibold text-[var(--rc-primary)]">
-                          {session.duration}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4">
-                  <span className="text-xs font-bold text-[var(--rc-text)]">
-                    Active Topic &amp; Session Notes
-                  </span>
-                  <div className="mt-3 flex items-center justify-between rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-4 py-3">
-                    <span className="font-mono text-2xl font-bold tabular-nums text-[var(--rc-text)]">
-                      00:34:18
-                    </span>
-                    <Badge variant="blue">Focusing</Badge>
-                  </div>
-                  <p className="mt-3 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg)] p-3 font-mono text-[11px] leading-relaxed text-[var(--rc-text-secondary)]">
-                    // Session note: Dijkstra uses a min-heap for non-negative edge weights;
-                    Bellman-Ford handles negative cycles.
-                  </p>
-                </div>
               </div>
             )}
 

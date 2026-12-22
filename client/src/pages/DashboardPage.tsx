@@ -2,8 +2,6 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
   BookOpen,
-  Calendar as CalendarIcon,
-  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -19,8 +17,6 @@ import {
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -43,7 +39,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
-import { cn, formatMinutes, formatRelativeDate } from '../lib/utils';
+import { cn, formatRelativeDate } from '../lib/utils';
 
 interface OverviewStats {
   totalRoadmaps: number;
@@ -75,27 +71,6 @@ interface ActivityResponse {
   }>;
 }
 
-interface StudyTimeResponse {
-  monthly: Array<{
-    month: string;
-    hours: number;
-    minutes: number;
-  }>;
-}
-
-interface StudyPlanDto {
-  id: string;
-  title: string;
-  items: Array<{
-    id: string;
-    title: string;
-    scheduledDate: string;
-    plannedMinutes: number;
-    completed: boolean;
-    missed: boolean;
-  }>;
-}
-
 export function DashboardPage() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -121,65 +96,6 @@ export function DashboardPage() {
     queryFn: () => apiRequest<{ items: RoadmapListItem[] }>('/roadmaps?scope=public&limit=6'),
   });
 
-  const studyPlansQuery = useQuery({
-    queryKey: ['study-plans'],
-    queryFn: () => apiRequest<StudyPlanDto[]>('/study-plans'),
-  });
-
-  const toggleAgendaMutation = useMutation({
-    mutationFn: ({
-      planId,
-      itemId,
-      completed,
-    }: {
-      planId: string;
-      itemId: string;
-      completed: boolean;
-    }) =>
-      apiRequest<StudyPlanDto>(`/study-plans/${planId}`, {
-        method: 'PUT',
-        body: JSON.stringify({ toggleItemId: itemId, toggleCompleted: completed }),
-      }),
-    onMutate: async ({ planId, itemId, completed }) => {
-      await queryClient.cancelQueries({ queryKey: ['study-plans'] });
-      const previous = queryClient.getQueryData<StudyPlanDto[]>(['study-plans']);
-      if (previous) {
-        queryClient.setQueryData<StudyPlanDto[]>(
-          ['study-plans'],
-          previous.map((plan) =>
-            plan.id !== planId
-              ? plan
-              : {
-                  ...plan,
-                  items: plan.items.map((item) =>
-                    item.id === itemId
-                      ? { ...item, completed, missed: completed ? false : item.missed }
-                      : item,
-                  ),
-                },
-          ),
-        );
-      }
-      return { previous };
-    },
-    onSuccess: (updatedPlan, { planId }) => {
-      queryClient.setQueryData<StudyPlanDto[]>(['study-plans'], (current) =>
-        current ? current.map((plan) => (plan.id === planId ? updatedPlan : plan)) : current,
-      );
-      queryClient.invalidateQueries({ queryKey: ['analytics'], refetchType: 'none' });
-    },
-    onError: (err, _vars, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(['study-plans'], context.previous);
-      }
-      toast({
-        variant: 'error',
-        title: 'Could not update agenda item',
-        description: err instanceof Error ? err.message : undefined,
-      });
-    },
-  });
-
   const [cloningId, setCloningId] = useState<string | null>(null);
   const cloneMutation = useMutation({
     mutationFn: (id: string) =>
@@ -203,11 +119,6 @@ export function DashboardPage() {
   const activityQuery = useQuery({
     queryKey: ['analytics', 'activity', '90d'],
     queryFn: () => apiRequest<ActivityResponse>('/analytics/activity?range=90d'),
-  });
-
-  const studyTimeQuery = useQuery({
-    queryKey: ['analytics', 'study-time', '90d'],
-    queryFn: () => apiRequest<StudyTimeResponse>('/analytics/study-time?range=90d'),
   });
 
   const externalProfilesQuery = useQuery({
@@ -244,29 +155,6 @@ export function DashboardPage() {
     minutes: d.studyMinutes,
     completed: d.topicsCompleted,
   }));
-  const monthlyData = studyTimeQuery.data?.monthly || [];
-
-  const agendaItems = useMemo(() => {
-    const items: Array<{
-      planId: string;
-      id: string;
-      title: string;
-      plannedMinutes: number;
-      completed: boolean;
-    }> = [];
-    for (const plan of studyPlansQuery.data || []) {
-      for (const item of plan.items || []) {
-        items.push({
-          planId: plan.id,
-          id: item.id,
-          title: item.title,
-          plannedMinutes: item.plannedMinutes,
-          completed: item.completed,
-        });
-      }
-    }
-    return items.slice(0, 5);
-  }, [studyPlansQuery.data]);
 
   const activeDateMap = useMemo(() => {
     const map = new Map<string, number>();
@@ -304,8 +192,7 @@ export function DashboardPage() {
   const hasDashboardError =
     overviewQuery.isError ||
     roadmapsQuery.isError ||
-    publicRoadmapsQuery.isError ||
-    studyPlansQuery.isError;
+    publicRoadmapsQuery.isError;
 
   return (
     <div className="space-y-8">
@@ -322,7 +209,6 @@ export function DashboardPage() {
                 void overviewQuery.refetch();
                 void roadmapsQuery.refetch();
                 void publicRoadmapsQuery.refetch();
-                void studyPlansQuery.refetch();
               }}
             >
               Retry

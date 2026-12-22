@@ -25,7 +25,7 @@ import {
   YouTubeLearningSection,
   type YouTubeExternalSelection,
 } from '../components/roadmaps/YouTubeLearningSection';
-import { Badge, statusBadgeVariant } from '../components/ui/badge';
+import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
 import { Progress } from '../components/ui/progress';
@@ -33,7 +33,6 @@ import { Skeleton } from '../components/ui/skeleton';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
-import { DIFFICULTY_LABELS, STATUS_LABELS } from '../lib/utils';
 
 export interface TopicDetail {
   id: string;
@@ -586,11 +585,7 @@ export function RoadmapDetailPage() {
           onSaveNotes={(topicId, notes) =>
             updateTopicMutation.mutate({ topicId, body: { notes } })
           }
-          onStudyTopic={(topicId) =>
-            navigate(`/planner?roadmapId=${roadmap.id}&topicId=${topicId}`)
-          }
           onQuizTopic={(topicId) => navigate(`/ai?tab=quiz&topicId=${topicId}`)}
-          onOpenZunoAi={() => navigate(`/ai?roadmapId=${roadmap.id}`)}
           onOpenYouTube={handleOpenYouTube}
           mainMode={mainMode}
           onMainModeChange={setMainMode}

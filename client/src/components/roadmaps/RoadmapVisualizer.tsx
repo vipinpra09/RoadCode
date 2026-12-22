@@ -37,7 +37,6 @@ import { buildYouTubeSearchUrl } from '../../lib/youtube';
 import type { RoadmapFull, TopicDetail } from '../../pages/RoadmapDetailPage';
 import { Badge, statusBadgeVariant } from '../ui/badge';
 import { Button } from '../ui/button';
-import { Card, CardContent } from '../ui/card';
 import { Dialog } from '../ui/dialog';
 import { Select, Textarea } from '../ui/input';
 import { RoadmapAttachmentsModal } from './RoadmapAttachmentsModal';
@@ -504,11 +503,11 @@ export function RoadmapVisualizer({
   onStatusChange,
   onToggleSubtopic,
   onSaveNotes,
-  onStudyTopic,
+  onStudyTopic: _onStudyTopic,
   onQuizTopic,
   onVideosClick,
   onOpenYouTube,
-  onOpenZunoAi,
+  onOpenZunoAi: _onOpenZunoAi,
   savingNotes = false,
   mainMode = 'roadmap',
   onMainModeChange,
@@ -518,7 +517,7 @@ export function RoadmapVisualizer({
   onStatusChange: (topicId: string, status: TopicStatus) => void;
   onToggleSubtopic: (topic: TopicDetail, subtopicId: string) => void;
   onSaveNotes: (topicId: string, notes: string) => void;
-  onStudyTopic: (topicId: string) => void;
+  onStudyTopic?: (topicId: string) => void;
   onQuizTopic: (topicId: string) => void;
   onVideosClick?: () => void;
   onOpenYouTube?: (url: string, title?: string) => void;
