@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
+import { SeoHead } from '../components/seo/SeoHead';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Dialog } from '../components/ui/dialog';
@@ -88,6 +89,12 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen flex-col justify-center roadcode-dot-canvas px-4 py-12">
+      <SeoHead
+        title="Login · RoadCode"
+        description="Sign in to your RoadCode learning workspace."
+        canonicalPath="/login"
+        noindex
+      />
       <div className="mx-auto w-full max-w-md">
         <div className="mb-8 flex justify-center">
           <Link to="/">

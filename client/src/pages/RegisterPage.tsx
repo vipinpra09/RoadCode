@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
+import { SeoHead } from '../components/seo/SeoHead';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Input, Label } from '../components/ui/input';
@@ -127,6 +128,12 @@ export function RegisterPage() {
 
   return (
     <div className="flex min-h-screen flex-col justify-center roadcode-dot-canvas px-4 py-12">
+      <SeoHead
+        title="Register · RoadCode"
+        description="Create a free RoadCode account to track CS roadmaps and study sessions."
+        canonicalPath="/register"
+        noindex
+      />
       <div className="mx-auto w-full max-w-md">
         <div className="mb-8 flex justify-center">
           <Link to="/">

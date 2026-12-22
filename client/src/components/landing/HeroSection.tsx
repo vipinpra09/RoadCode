@@ -42,13 +42,13 @@ export function HeroSection({
           transition={{ duration: 0.35, ease: 'easeOut' }}
         >
           <h1 className="font-condensed text-[3.35rem] font-extrabold uppercase leading-[0.95] tracking-[0.01em] text-[#081C3A] sm:text-[4.25rem] lg:text-[4.85rem] dark:text-white">
-            ROADCODE
-            <span className="block text-[#2563EB] dark:text-blue-400">MAPPED MASTERY</span>
+            ROADCODE{' '}
+            <span className="block text-[#2563EB] dark:text-blue-400">CS ROADMAPS &amp; NOTES</span>
           </h1>
 
           <p className="mt-6 max-w-lg font-mono text-[15px] leading-[1.7] text-[#1E293B] sm:text-[17px] dark:text-slate-300">
-            Build structured learning roadmaps, run focused study sessions, and track real
-            progress with server-side Gemini AI — zero email or social sign-in friction.
+            Master Computer Science with structured Data Structures (DS), COA, OS, and tech
+            roadmaps, free downloadable PDF notes, and server-side Gemini AI study planning.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3.5">
