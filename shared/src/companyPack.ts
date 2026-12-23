@@ -20,23 +20,56 @@ export const COMPANY_PACK_TIMEFRAMES = [
   'All Time',
 ] as const;
 
-export const POPULAR_COMPANIES = [
-  'Google',
-  'Amazon',
-  'Microsoft',
-  'Meta',
-  'Apple',
-  'Netflix',
-  'Uber',
-  'Adobe',
-  'Atlassian',
-  'Flipkart',
-  'Razorpay',
-  'Oracle',
-  'Goldman Sachs',
-  'Bloomberg',
-  'Stripe',
+export const COMPANY_CATEGORIES = [
+  {
+    name: 'Big Tech & AI',
+    companies: ['Google', 'Amazon', 'Microsoft', 'Meta', 'Apple', 'Netflix', 'OpenAI', 'Anthropic'],
+  },
+  {
+    name: 'Cloud, Enterprise & SaaS',
+    companies: [
+      'Salesforce',
+      'Oracle',
+      'IBM',
+      'SAP',
+      'Adobe',
+      'ServiceNow',
+      'Workday',
+      'Atlassian',
+      'Snowflake',
+      'Databricks',
+    ],
+  },
+  {
+    name: 'Fintech & Payments',
+    companies: [
+      'Stripe',
+      'Goldman Sachs',
+      'JPMorgan Chase',
+      'Visa',
+      'Mastercard',
+      'PayPal',
+      'Bloomberg',
+      'Razorpay',
+      'PhonePe',
+      'Paytm',
+    ],
+  },
+  {
+    name: 'Mobility, Logistics & Consumer',
+    companies: ['Uber', 'Airbnb', 'DoorDash', 'LinkedIn', 'Spotify', 'Snap', 'Pinterest', 'Shopify'],
+  },
+  {
+    name: 'India Product & Unicorns',
+    companies: ['Flipkart', 'Swiggy', 'Zomato', 'Meesho', 'CRED', 'Zoho', 'Freshworks', 'Nykaa'],
+  },
+  {
+    name: 'Semiconductors & Infrastructure',
+    companies: ['NVIDIA', 'Intel', 'AMD', 'Qualcomm', 'Cisco', 'Cloudflare'],
+  },
 ] as const;
+
+export const POPULAR_COMPANIES = COMPANY_CATEGORIES.flatMap((group) => group.companies);
 
 export function toCompanySlug(name: string): string {
   return name

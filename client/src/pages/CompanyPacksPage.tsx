@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import {
+  COMPANY_CATEGORIES,
   COMPANY_PACK_ROLES,
   COMPANY_PACK_TIMEFRAMES,
+  POPULAR_COMPANIES,
   toCompanySlug,
   type CompanyPackItem,
 } from '@roadcode/shared';
@@ -61,6 +63,8 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
   const navigate = useNavigate();
 
   const [search, setSearch] = useState('');
+  const [companyCategory, setCompanyCategory] = useState('ALL');
+  const [showAllCompanies, setShowAllCompanies] = useState(false);
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [timeframeFilter, setTimeframeFilter] = useState('ALL');
   const [difficultyFilter, setDifficultyFilter] = useState('ALL');
@@ -75,6 +79,14 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
 
   const allPacks = useMemo(() => query.data ?? [], [query.data]);
 
+  const companyCountsBySlug = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const pack of allPacks) {
+      map.set(pack.companySlug, (map.get(pack.companySlug) ?? 0) + 1);
+    }
+    return map;
+  }, [allPacks]);
+
   const companies = useMemo(() => {
     const map = new Map<string, { name: string; slug: string; count: number }>();
     for (const pack of allPacks) {
@@ -88,15 +100,47 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
     return Array.from(map.values()).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   }, [allPacks]);
 
+  const categoryCompanySlugs = useMemo(() => {
+    if (companyCategory === 'ALL') return null;
+    const found = COMPANY_CATEGORIES.find((cat) => cat.name === companyCategory);
+    if (!found) return null;
+    return new Set(found.companies.map((name) => toCompanySlug(name)));
+  }, [companyCategory]);
+
+  const directoryCompanies = useMemo(() => {
+    const base =
+      companyCategory === 'ALL'
+        ? Array.from(POPULAR_COMPANIES)
+        : Array.from(
+            COMPANY_CATEGORIES.find((cat) => cat.name === companyCategory)?.companies ?? [],
+          );
+    // Include any custom uploaded company not in the preset Top 50 list
+    const seen = new Set(base.map((name) => toCompanySlug(name)));
+    const extras =
+      companyCategory === 'ALL'
+        ? companies.filter((c) => !seen.has(c.slug)).map((c) => c.name)
+        : [];
+    return [...base, ...extras].map((name) => {
+      const slug = toCompanySlug(name);
+      return { name, slug, count: companyCountsBySlug.get(slug) ?? 0 };
+    });
+  }, [companies, companyCategory, companyCountsBySlug]);
+
   const selectedCompanyName = useMemo(() => {
     if (selectedSlug === 'all') return null;
-    return companies.find((c) => c.slug === selectedSlug)?.name ?? companyParam ?? null;
+    return (
+      companies.find((c) => c.slug === selectedSlug)?.name ??
+      POPULAR_COMPANIES.find((c) => toCompanySlug(c) === selectedSlug) ??
+      companyParam ??
+      null
+    );
   }, [companies, companyParam, selectedSlug]);
 
   const filteredPacks = useMemo(() => {
     const q = search.trim().toLowerCase();
     return allPacks.filter((pack) => {
       if (selectedSlug !== 'all' && pack.companySlug !== selectedSlug) return false;
+      if (categoryCompanySlugs && !categoryCompanySlugs.has(pack.companySlug)) return false;
       if (roleFilter !== 'ALL' && pack.role.toLowerCase() !== roleFilter.toLowerCase()) return false;
       if (
         timeframeFilter !== 'ALL' &&
@@ -111,11 +155,20 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
       }
       return true;
     });
-  }, [allPacks, difficultyFilter, roleFilter, search, selectedSlug, timeframeFilter]);
+  }, [
+    allPacks,
+    categoryCompanySlugs,
+    difficultyFilter,
+    roleFilter,
+    search,
+    selectedSlug,
+    timeframeFilter,
+  ]);
 
   const hasActiveFilter =
     Boolean(search.trim()) ||
     selectedSlug !== 'all' ||
+    companyCategory !== 'ALL' ||
     roleFilter !== 'ALL' ||
     timeframeFilter !== 'ALL' ||
     difficultyFilter !== 'ALL';
@@ -259,6 +312,7 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
                 size="sm"
                 onClick={() => {
                   setSearch('');
+                  setCompanyCategory('ALL');
                   setRoleFilter('ALL');
                   setTimeframeFilter('ALL');
                   setDifficultyFilter('ALL');
@@ -272,50 +326,112 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
           </div>
         </div>
 
-        {companies.length > 0 && (
-          <div
-            className="flex flex-wrap items-center gap-2"
-            role="navigation"
-            aria-label="Filter packs by company"
+        {/* Category Filter Tabs */}
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="navigation"
+          aria-label="Filter companies by category"
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setCompanyCategory('ALL');
+              if (companyParam) navigate('/company-packs');
+            }}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors',
+              companyCategory === 'ALL'
+                ? 'border-indigo-600 bg-indigo-600 text-white'
+                : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
+            )}
           >
-            <Link
-              to="/company-packs"
-              aria-current={selectedSlug === 'all' ? 'page' : undefined}
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
-                selectedSlug === 'all'
-                  ? 'border-blue-600 bg-blue-600 text-white'
-                  : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:text-blue-600 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-300',
-              )}
-            >
-              All Companies
-              <span className="rounded-full bg-black/10 px-1.5 py-0.5 text-[10px] leading-none dark:bg-white/10">
-                {allPacks.length}
-              </span>
-            </Link>
-            {companies.map((c) => {
-              const active = selectedSlug === c.slug;
-              return (
-                <Link
-                  key={c.slug}
-                  to={`/company-packs/${c.slug}`}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
-                    active
-                      ? 'border-blue-600 bg-blue-600 text-white'
-                      : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:text-blue-600 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-300',
-                  )}
-                >
-                  {c.name}
+            All Categories ({POPULAR_COMPANIES.length})
+          </button>
+          {COMPANY_CATEGORIES.map((cat) => {
+            const active = companyCategory === cat.name;
+            return (
+              <button
+                key={cat.name}
+                type="button"
+                onClick={() => {
+                  setCompanyCategory(cat.name);
+                  if (companyParam) navigate('/company-packs');
+                }}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                  active
+                    ? 'border-indigo-600 bg-indigo-600 text-white'
+                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
+                )}
+              >
+                {cat.name}
+                <span className="opacity-70">{cat.companies.length}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Top 50 Companies Filter Chips */}
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="navigation"
+          aria-label="Filter packs by company"
+        >
+          <Link
+            to="/company-packs"
+            aria-current={selectedSlug === 'all' ? 'page' : undefined}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
+              selectedSlug === 'all'
+                ? 'border-blue-600 bg-blue-600 text-white'
+                : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:text-blue-600 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-300',
+            )}
+          >
+            All Companies
+            <span className="rounded-full bg-black/10 px-1.5 py-0.5 text-[10px] leading-none dark:bg-white/10">
+              {allPacks.length}
+            </span>
+          </Link>
+          {(showAllCompanies || companyCategory !== 'ALL'
+            ? directoryCompanies
+            : directoryCompanies.slice(0, 18)
+          ).map((c) => {
+            const active = selectedSlug === c.slug;
+            return (
+              <Link
+                key={c.slug}
+                to={`/company-packs/${c.slug}`}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
+                  active
+                    ? 'border-blue-600 bg-blue-600 text-white'
+                    : c.count > 0
+                      ? 'border-slate-200 bg-white text-slate-800 hover:border-blue-300 hover:text-blue-600 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-200'
+                      : 'border-slate-200/80 bg-slate-50/70 text-slate-500 hover:border-blue-300 hover:text-blue-600 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-400',
+                )}
+              >
+                {c.name}
+                {c.count > 0 && (
                   <span className="rounded-full bg-black/10 px-1.5 py-0.5 text-[10px] leading-none dark:bg-white/10">
                     {c.count}
                   </span>
-                </Link>
-              );
-            })}
-          </div>
-        )}
+                )}
+              </Link>
+            );
+          })}
+          {companyCategory === 'ALL' && directoryCompanies.length > 18 && (
+            <button
+              type="button"
+              onClick={() => setShowAllCompanies((v) => !v)}
+              className="inline-flex items-center rounded-full border border-dashed border-slate-300 px-3 py-1 text-xs font-semibold text-blue-600 hover:border-blue-400 hover:bg-blue-50 dark:border-slate-700 dark:text-blue-400 dark:hover:bg-blue-950/30"
+            >
+              {showAllCompanies
+                ? 'Show less'
+                : `+${directoryCompanies.length - 18} more companies`}
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Content Grid */}
