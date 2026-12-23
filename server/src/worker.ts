@@ -1,6 +1,17 @@
 import { httpServerHandler } from 'cloudflare:node';
+import {
+  NOTE_SUBJECT_SEO,
+  getStaticRouteSeo,
+  injectSeoMetaIntoHtml,
+  isEdgeSeoRoute,
+  isUuid,
+  type PageSeoMeta,
+} from './utils/seoMeta.js';
 
 type WorkerEnv = {
+  ASSETS?: {
+    fetch(request: Request): Promise<Response>;
+  };
   AUTH_RATE_LIMITER: {
     limit(options: { key: string }): Promise<{ success: boolean }>;
   };
@@ -17,9 +28,144 @@ let handler: {
   fetch(request: Request, env: unknown, ctx: unknown): Promise<Response>;
 } | null = null;
 
+async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null> {
+  const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  const staticMeta = getStaticRouteSeo(normalized);
+  if (staticMeta) return staticMeta;
+
+  if (normalized.startsWith('/notes/')) {
+    const slug = decodeURIComponent(normalized.slice('/notes/'.length)).toLowerCase();
+    const subject = NOTE_SUBJECT_SEO[slug];
+    if (!subject) {
+      return {
+        title: 'Page Not Found · RoadCode',
+        description: 'The requested notes category could not be found on RoadCode.',
+        canonicalPath: normalized,
+        robots: 'noindex, nofollow',
+        status: 404,
+      };
+    }
+
+    let robots = 'index, follow';
+    try {
+      const { createPrismaClient } = await import('./db/prisma.js');
+      const client = createPrismaClient('http');
+      try {
+        const count = await client.note.count({
+          where: {
+            visibility: 'PUBLIC',
+            category: { equals: subject.category, mode: 'insensitive' },
+          },
+        });
+        if (count === 0) {
+          robots = 'noindex, follow';
+        }
+      } finally {
+        await client.$disconnect().catch(() => undefined);
+      }
+    } catch {
+      // Keep default index directive if DB lookup is temporarily unavailable.
+    }
+
+    return {
+      title: subject.title,
+      description: subject.description,
+      canonicalPath: `/notes/${slug}`,
+      robots,
+    };
+  }
+
+  if (normalized.startsWith('/roadmaps/public/')) {
+    const id = decodeURIComponent(normalized.slice('/roadmaps/public/'.length));
+    if (!isUuid(id)) {
+      return {
+        title: 'Page Not Found · RoadCode',
+        description: 'The requested public roadmap could not be found on RoadCode.',
+        canonicalPath: normalized,
+        robots: 'noindex, nofollow',
+        status: 404,
+      };
+    }
+
+    try {
+      const { createPrismaClient } = await import('./db/prisma.js');
+      const client = createPrismaClient('http');
+      try {
+        const roadmap = await client.roadmap.findFirst({
+          where: { id, visibility: 'PUBLIC' },
+          select: { title: true, description: true, category: true },
+        });
+        if (!roadmap) {
+          return {
+            title: 'Page Not Found · RoadCode',
+            description: 'The requested public roadmap could not be found on RoadCode.',
+            canonicalPath: normalized,
+            robots: 'noindex, nofollow',
+            status: 404,
+          };
+        }
+        const desc =
+          roadmap.description?.trim() ||
+          `Explore the free ${roadmap.title} (${roadmap.category}) visual learning roadmap on RoadCode.`;
+        return {
+          title: `${roadmap.title} (${roadmap.category}) Roadmap | RoadCode`,
+          description: desc.slice(0, 160),
+          canonicalPath: `/roadmaps/public/${encodeURIComponent(id)}`,
+          robots: 'index, follow',
+        };
+      } finally {
+        await client.$disconnect().catch(() => undefined);
+      }
+    } catch {
+      return {
+        title: 'Public Roadmap | RoadCode',
+        description:
+          'Preview and clone free public computer science and tech roadmaps on RoadCode.',
+        canonicalPath: `/roadmaps/public/${encodeURIComponent(id)}`,
+        robots: 'index, follow',
+      };
+    }
+  }
+
+  return null;
+}
+
 export default {
   async fetch(request: Request, env: WorkerEnv, ctx: unknown): Promise<Response> {
     const { pathname } = new URL(request.url);
+
+    if (
+      (request.method === 'GET' || request.method === 'HEAD') &&
+      env.ASSETS &&
+      isEdgeSeoRoute(pathname)
+    ) {
+      const assetResponse = await env.ASSETS.fetch(request);
+      const contentType = assetResponse.headers.get('content-type') || '';
+      if (contentType.includes('text/html')) {
+        const meta = await resolveEdgeSeoMeta(pathname);
+        if (meta) {
+          const headers = new Headers(assetResponse.headers);
+          headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+          headers.set('X-Content-Type-Options', 'nosniff');
+          headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+          headers.set('X-Frame-Options', 'SAMEORIGIN');
+
+          if (request.method === 'HEAD') {
+            return new Response(null, { status: meta.status ?? assetResponse.status, headers });
+          }
+
+          const html = await assetResponse.text();
+          const rewritten = injectSeoMetaIntoHtml(html, meta);
+          headers.delete('content-length');
+          return new Response(rewritten, {
+            status: meta.status ?? assetResponse.status,
+            headers,
+          });
+        }
+      }
+      return assetResponse;
+    }
+
     if (AUTH_LIMITED_PATHS.has(pathname)) {
       if (!env.AUTH_RATE_LIMITER) {
         return new Response(

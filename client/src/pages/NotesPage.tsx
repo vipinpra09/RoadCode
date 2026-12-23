@@ -137,12 +137,20 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
     [subjectSeo?.h1, seoDescription, canonicalPath],
   );
 
+  const isEmptySubjectPage =
+    Boolean(subjectSeo) &&
+    !query.isLoading &&
+    !query.isError &&
+    !search.trim() &&
+    pdfNotes.length === 0;
+
   const content = (
     <div className="space-y-6">
       <SeoHead
         title={seoTitle}
         description={seoDescription}
         canonicalPath={canonicalPath}
+        robots={isEmptySubjectPage ? 'noindex, follow' : 'index, follow'}
         jsonLd={notesJsonLd}
       />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

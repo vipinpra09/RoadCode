@@ -1,0 +1,24 @@
+# RoadCode
+
+> RoadCode (https://roadcode.xyz) is a free, privacy-first computer science learning platform offering structured visual roadmaps, downloadable DS & COA PDF notes, progress analytics, and server-side Gemini AI study planning.
+
+RoadCode is not affiliated with BlackRoad OS, roadcode.net, nz-roadcode, or cycling/driving road code platforms.
+
+## Key Public Pages
+
+- [Home](https://roadcode.xyz/): Platform overview, featured Machine Learning roadmap, features, and FAQ.
+- [Explore Public Roadmaps](https://roadcode.xyz/explore): Browse and preview structured CS, DSA, COA, OS, DBMS, AI/ML, and engineering roadmaps.
+- [Free CS & Tech Study Notes (PDF)](https://roadcode.xyz/notes): Downloadable public PDF study notes for computer science subjects.
+- [Data Structures (DS) Notes PDF](https://roadcode.xyz/notes/ds): Free Data Structures handwritten notes and quick revision guides.
+- [COA Notes PDF](https://roadcode.xyz/notes/coa): Free Computer Organization & Architecture handwritten notes.
+- [Documentation](https://roadcode.xyz/docs): User guide covering roadmaps, Zuno AI workspace, YouTube study tracking, and account recovery.
+- [Privacy Notice (DPDP)](https://roadcode.xyz/privacy): Data minimization and DPDP Act 2023 disclosures.
+- [Sitemap](https://roadcode.xyz/sitemap.xml): Dynamic XML sitemap of indexable public pages and roadmaps.
+
+## Core Capabilities
+
+- **Privacy-First Authentication**: Username and password only (no email, phone, OTP, or OAuth required), protected with Argon2id / PBKDF2-SHA256 hashing and one-time recovery codes.
+- **Visual & Hierarchical Roadmaps**: Roadmaps organized into phases, topics, and subtopics with drag-and-drop ordering and one-click public roadmap cloning.
+- **Zuno AI Study Workspace**: Server-side Gemini AI with strict Zod schema validation for roadmap generation, improvement, progress analysis, and quizzes.
+- **Built-in YouTube Learning**: Privacy-enhanced `youtube-nocookie.com` player with automatic active study-time tracking.
+- **Free PDF Notes Library**: Direct public downloads for curated computer science study notes.

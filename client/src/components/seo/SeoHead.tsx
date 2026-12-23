@@ -6,6 +6,7 @@ export interface SeoHeadProps {
   description: string;
   canonicalPath?: string;
   noindex?: boolean;
+  robots?: string;
   jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
 
@@ -29,7 +30,14 @@ function upsertCanonical(href: string) {
   el.setAttribute('href', href);
 }
 
-export function SeoHead({ title, description, canonicalPath, noindex, jsonLd }: SeoHeadProps) {
+export function SeoHead({
+  title,
+  description,
+  canonicalPath,
+  noindex,
+  robots,
+  jsonLd,
+}: SeoHeadProps) {
   const jsonLdSerialized = jsonLd ? JSON.stringify(jsonLd) : null;
 
   useEffect(() => {
@@ -43,7 +51,7 @@ export function SeoHead({ title, description, canonicalPath, noindex, jsonLd }: 
       'meta[name="robots"]',
       'name',
       'robots',
-      noindex ? 'noindex, nofollow' : 'index, follow',
+      robots ?? (noindex ? 'noindex, nofollow' : 'index, follow'),
     );
     upsertCanonical(fullUrl);
 
@@ -77,7 +85,7 @@ export function SeoHead({ title, description, canonicalPath, noindex, jsonLd }: 
         dynamicScript.remove();
       }
     };
-  }, [title, description, canonicalPath, noindex, jsonLdSerialized]);
+  }, [title, description, canonicalPath, noindex, robots, jsonLdSerialized]);
 
   return null;
 }

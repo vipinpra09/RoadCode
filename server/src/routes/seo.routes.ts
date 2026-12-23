@@ -1,4 +1,3 @@
-import { NOTE_CATEGORIES } from '@roadcode/shared';
 import { Router } from 'express';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
@@ -37,14 +36,49 @@ seoRouter.get('/sitemap.xml', async (_req, res) => {
     { loc: `${baseUrl}/`, changefreq: 'weekly', priority: '1.0' },
     { loc: `${baseUrl}/explore`, changefreq: 'daily', priority: '0.9' },
     { loc: `${baseUrl}/notes`, changefreq: 'daily', priority: '0.9' },
-    ...NOTE_CATEGORIES.map((category) => ({
-      loc: `${baseUrl}/notes/${categoryToSlug(category)}`,
-      changefreq: 'weekly' as const,
-      priority: '0.85',
-    })),
     { loc: `${baseUrl}/docs`, changefreq: 'monthly', priority: '0.8' },
     { loc: `${baseUrl}/privacy`, changefreq: 'yearly', priority: '0.3' },
   ];
+
+  try {
+    const publicNotes = await prisma.note.findMany({
+      where: { visibility: 'PUBLIC' },
+      select: { category: true, updatedAt: true },
+      orderBy: { updatedAt: 'desc' },
+    });
+
+    const latestNoteBySlug = new Map<string, string>();
+    let latestOverallNote: string | undefined;
+
+    for (const note of publicNotes) {
+      const slug = categoryToSlug(note.category || 'General');
+      if (!slug) continue;
+      const dateStr = note.updatedAt.toISOString().split('T')[0];
+      if (!latestOverallNote || dateStr > latestOverallNote) {
+        latestOverallNote = dateStr;
+      }
+      const existing = latestNoteBySlug.get(slug);
+      if (!existing || dateStr > existing) {
+        latestNoteBySlug.set(slug, dateStr);
+      }
+    }
+
+    const notesHub = entries.find((e) => e.loc === `${baseUrl}/notes`);
+    if (notesHub && latestOverallNote) {
+      notesHub.lastmod = latestOverallNote;
+    }
+
+    for (const [slug, lastmod] of latestNoteBySlug.entries()) {
+      entries.push({
+        loc: `${baseUrl}/notes/${encodeURIComponent(slug)}`,
+        lastmod,
+        changefreq: 'weekly',
+        priority: '0.85',
+      });
+    }
+  } catch {
+    // Skip dynamic note category URLs if DB is temporarily unavailable.
+  }
 
   try {
     const publicRoadmaps = await prisma.roadmap.findMany({
@@ -63,7 +97,7 @@ seoRouter.get('/sitemap.xml', async (_req, res) => {
       });
     }
   } catch {
-    // Serve static + subject URLs even if DB is temporarily unavailable.
+    // Serve static + available URLs even if DB is temporarily unavailable.
   }
 
   const xml = [

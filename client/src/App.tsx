@@ -190,9 +190,9 @@ class AppErrorBoundary extends React.Component<
 }
 
 const ROUTE_TITLES: Array<{ pattern: string; title: string }> = [
-  { pattern: '/', title: 'RoadCode — Your journey. Your progress.' },
-  { pattern: '/docs', title: 'Docs · RoadCode' },
-  { pattern: '/privacy', title: 'Privacy Notice · RoadCode' },
+  { pattern: '/', title: 'RoadCode — CS Roadmaps, DS & COA Notes PDF, AI Study Planner' },
+  { pattern: '/docs', title: 'Documentation — RoadCode Guides & Help' },
+  { pattern: '/privacy', title: 'Privacy Notice (DPDP) - RoadCode' },
   { pattern: '/login', title: 'Login · RoadCode' },
   { pattern: '/register', title: 'Register · RoadCode' },
   { pattern: '/dashboard', title: 'Dashboard · RoadCode' },
@@ -203,11 +203,11 @@ const ROUTE_TITLES: Array<{ pattern: string; title: string }> = [
   { pattern: '/roadmaps/:id/builder', title: 'Visual Builder · RoadCode' },
   { pattern: '/roadmaps/:id/edit', title: 'Edit Roadmap · RoadCode' },
   { pattern: '/roadmaps/:id', title: 'Roadmap · RoadCode' },
-  { pattern: '/explore', title: 'Explore Roadmaps · RoadCode' },
+  { pattern: '/explore', title: 'Explore CS, DSA, COA & Tech Roadmaps | RoadCode' },
   { pattern: '/ai', title: 'Zuno AI · RoadCode' },
   { pattern: '/analytics', title: 'Progress Analytics · RoadCode' },
   { pattern: '/leaderboard', title: 'Leaderboard · RoadCode' },
-  { pattern: '/notes', title: 'Notes · RoadCode' },
+  { pattern: '/notes', title: 'Free CS, DS, COA & Tech Study Notes PDF | RoadCode' },
   { pattern: '/resources', title: 'Resources · RoadCode' },
   { pattern: '/plans', title: 'Plans · RoadCode' },
   { pattern: '/settings', title: 'Settings · RoadCode' },

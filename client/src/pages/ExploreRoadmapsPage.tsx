@@ -178,8 +178,9 @@ export function ExploreRoadmapsPage({ standalone = false }: { standalone?: boole
             Explore Public Computer Science &amp; Tech Roadmaps
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Browse {allItems.length} public roadmaps across CS foundations, systems,
-            algorithms, AI, and engineering—preview any node graph or clone in one click.
+            Browse {query.isLoading ? 'curated' : allItems.length} public roadmaps across CS
+            foundations, systems, algorithms, AI, and engineering—preview any node graph or clone in
+            one click.
           </p>
         </div>
 

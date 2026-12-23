@@ -25,7 +25,15 @@
       "/api/*",
       "/health",
       "/health/*",
-      "/sitemap.xml"
+      "/sitemap.xml",
+      "/explore",
+      "/notes",
+      "/notes/*",
+      "/docs",
+      "/privacy",
+      "/roadmaps/public/*",
+      "/login",
+      "/register"
     ]
   },
   "vars": {
