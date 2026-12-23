@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '../src/db/prisma.js';
-import { incrementPublicNoteDownloadCount } from '../src/services/notes.service.js';
+import {
+  incrementPublicNoteDownloadCount,
+  listPublicNotes,
+} from '../src/services/notes.service.js';
 
 describe('notes PDF download count', () => {
   beforeEach(() => {
@@ -43,5 +46,18 @@ describe('notes PDF download count', () => {
       /Note not found/i,
     );
     expect(updateSpy).not.toHaveBeenCalled();
+  });
+
+  it('orders public notes with most downloaded first', async () => {
+    const findManySpy = vi.spyOn(prisma.note, 'findMany').mockResolvedValue([]);
+
+    await listPublicNotes();
+
+    expect(findManySpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { visibility: 'PUBLIC' },
+        orderBy: [{ downloadCount: 'desc' }, { createdAt: 'desc' }],
+      }),
+    );
   });
 });

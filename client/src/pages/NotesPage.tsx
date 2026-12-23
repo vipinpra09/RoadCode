@@ -151,7 +151,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
   const canonicalPath = subjectSeo ? `/notes/${subjectSeo.slug}` : '/notes';
   const seoTitle =
     subjectSeo?.title ??
-    'Free CS, DS, COA & Tech Study Notes PDF | RoadCode';
+    'Study Material — Free CS, DS, COA & Tech PDFs | RoadCode';
   const seoDescription =
     subjectSeo?.description ??
     'Download free computer science and technology PDF study notes for Data Structures (DS), COA, OS, CN, DBMS, DAA, and System Design on RoadCode.';
@@ -190,7 +190,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-navy-900 dark:text-white">
-            {subjectSeo ? subjectSeo.h1 : 'Downloadable CS & Tech Notes'}
+            {subjectSeo ? subjectSeo.h1 : 'Study Material'}
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             {subjectSeo

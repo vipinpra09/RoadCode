@@ -49,7 +49,7 @@ const navItems = [
   { to: '/ai', label: 'Zuno AI', icon: Sparkles },
   { to: '/analytics', label: 'Progress Analytics', icon: BarChart3 },
   { to: '/leaderboard', label: 'Leaderboard', icon: Trophy },
-  { to: '/notes', label: 'Notes', icon: FileText },
+  { to: '/notes', label: 'Study Material', icon: FileText },
   { to: '/company-packs', label: 'Company Packs', icon: Briefcase },
   { to: '/resources', label: 'Resources', icon: BookMarked },
   { to: '/plans', label: 'Plans', icon: CreditCard },

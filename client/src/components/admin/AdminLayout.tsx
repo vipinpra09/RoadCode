@@ -33,7 +33,7 @@ const adminNavItems = [
   { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/admin/users', label: 'Users', icon: Users, end: false },
   { to: '/admin/roadmaps', label: 'Roadmaps', icon: MapIcon, end: false },
-  { to: '/admin/notes', label: 'Notes', icon: FileText, end: false },
+  { to: '/admin/notes', label: 'Study Material', icon: FileText, end: false },
   { to: '/admin/company-packs', label: 'Company Packs', icon: Briefcase, end: false },
   { to: '/admin/resources', label: 'Resources', icon: BookMarked, end: false },
   { to: '/admin/ai-monitor', label: 'AI Monitor', icon: Activity, end: false },

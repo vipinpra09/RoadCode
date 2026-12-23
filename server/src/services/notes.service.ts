@@ -56,7 +56,7 @@ export async function listPublicNotes(opts: { search?: string; category?: string
 
   const rows = await prisma.note.findMany({
     where,
-    orderBy: { createdAt: 'desc' },
+    orderBy: [{ downloadCount: 'desc' }, { createdAt: 'desc' }],
     include: {
       user: { select: { id: true, username: true } },
     },

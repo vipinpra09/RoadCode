@@ -590,7 +590,7 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
             </Link>
             <Link to="/notes">
               <Button variant="ghost" size="sm">
-                Notes
+                Study Material
               </Button>
             </Link>
             <Link to="/login">

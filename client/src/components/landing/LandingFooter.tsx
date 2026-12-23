@@ -51,7 +51,7 @@ export function LandingFooter() {
                 </li>
                 <li>
                   <Link to="/notes" className="transition-colors hover:text-[var(--rc-text)]">
-                    Free Study Notes
+                    Study Material
                   </Link>
                 </li>
                 <li>

@@ -547,7 +547,7 @@ export function ExploreRoadmapsPage({ standalone = false }: { standalone?: boole
             </button>
             <Link to="/notes">
               <Button variant="ghost" size="sm">
-                Notes
+                Study Material
               </Button>
             </Link>
             <Link to="/docs">
