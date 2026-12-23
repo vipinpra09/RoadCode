@@ -149,6 +149,7 @@ export function createMockPrisma() {
     roadmapReaction: [],
     roadmapFeedback: [],
     note: [],
+    companyPack: [],
   };
 
   function hydrate(model: string, row: AnyRecord, include?: AnyRecord, select?: AnyRecord): AnyRecord {
@@ -558,6 +559,7 @@ export function createMockPrisma() {
             'roadmapReaction',
             'roadmapFeedback',
             'note',
+            'companyPack',
             'studySession',
             'studyPlan',
             'quiz',

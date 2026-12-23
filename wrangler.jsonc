@@ -29,6 +29,8 @@
       "/explore",
       "/notes",
       "/notes/*",
+      "/company-packs",
+      "/company-packs/*",
       "/docs",
       "/privacy",
       "/roadmaps/public/*",

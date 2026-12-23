@@ -36,6 +36,11 @@ const AdminOverviewPage = lazy(() =>
 const AdminNotesPage = lazy(() =>
   import('./pages/admin/AdminNotesPage').then((m) => ({ default: m.AdminNotesPage })),
 );
+const AdminCompanyPacksPage = lazy(() =>
+  import('./pages/admin/AdminCompanyPacksPage').then((m) => ({
+    default: m.AdminCompanyPacksPage,
+  })),
+);
 const AdminPrivacyPage = lazy(() =>
   import('./pages/admin/AdminPrivacyPage').then((m) => ({ default: m.AdminPrivacyPage })),
 );
@@ -77,6 +82,9 @@ const NotFoundPage = lazy(() =>
 );
 const NotesPage = lazy(() =>
   import('./pages/NotesPage').then((m) => ({ default: m.NotesPage })),
+);
+const CompanyPacksPage = lazy(() =>
+  import('./pages/CompanyPacksPage').then((m) => ({ default: m.CompanyPacksPage })),
 );
 const PlansPage = lazy(() => import('./pages/PlansPage').then((m) => ({ default: m.PlansPage })));
 const PrivacyPolicyPage = lazy(() =>
@@ -140,6 +148,13 @@ function NotesRoute() {
   const { user, loading } = useAuth();
   if (loading) return <FullScreenLoader />;
   if (!user) return <NotesPage standalone />;
+  return <AppShell />;
+}
+
+function CompanyPacksRoute() {
+  const { user, loading } = useAuth();
+  if (loading) return <FullScreenLoader />;
+  if (!user) return <CompanyPacksPage standalone />;
   return <AppShell />;
 }
 
@@ -212,6 +227,8 @@ const ROUTE_TITLES: Array<{ pattern: string; title: string }> = [
   { pattern: '/analytics', title: 'Progress Analytics · RoadCode' },
   { pattern: '/leaderboard', title: 'Leaderboard · RoadCode' },
   { pattern: '/notes', title: 'Free CS, DS, COA & Tech Study Notes PDF | RoadCode' },
+  { pattern: '/company-packs', title: 'Company Packs — Interview Questions PDF | RoadCode' },
+  { pattern: '/company-packs/:company', title: 'Company Packs — Interview Questions PDF | RoadCode' },
   { pattern: '/resources', title: 'Resources · RoadCode' },
   { pattern: '/plans', title: 'Plans · RoadCode' },
   { pattern: '/settings', title: 'Settings · RoadCode' },
@@ -219,6 +236,7 @@ const ROUTE_TITLES: Array<{ pattern: string; title: string }> = [
   { pattern: '/admin/users', title: 'Admin Users · RoadCode' },
   { pattern: '/admin/roadmaps', title: 'Admin Roadmaps · RoadCode' },
   { pattern: '/admin/notes', title: 'Admin Notes · RoadCode' },
+  { pattern: '/admin/company-packs', title: 'Admin Company Packs · RoadCode' },
   { pattern: '/admin/resources', title: 'Admin Resources · RoadCode' },
   { pattern: '/admin/ai-monitor', title: 'Admin AI Monitor · RoadCode' },
   { pattern: '/admin/analytics', title: 'Admin Analytics · RoadCode' },
@@ -254,6 +272,10 @@ export function App() {
           <Route element={<NotesRoute />}>
             <Route path="/notes" element={<NotesPage />} />
             <Route path="/notes/:subject" element={<NotesPage />} />
+          </Route>
+          <Route element={<CompanyPacksRoute />}>
+            <Route path="/company-packs" element={<CompanyPacksPage />} />
+            <Route path="/company-packs/:company" element={<CompanyPacksPage />} />
           </Route>
           <Route element={<ExploreRoute />}>
             <Route path="/explore" element={<ExploreRoadmapsPage />} />
@@ -310,6 +332,7 @@ export function App() {
             <Route path="users" element={<AdminUsersPage />} />
             <Route path="roadmaps" element={<AdminRoadmapsPage />} />
             <Route path="notes" element={<AdminNotesPage />} />
+            <Route path="company-packs" element={<AdminCompanyPacksPage />} />
             <Route path="resources" element={<AdminResourcesPage />} />
             <Route path="ai-monitor" element={<AdminAIMonitorPage />} />
             <Route path="analytics" element={<AdminAnalyticsPage />} />
