@@ -22,6 +22,7 @@ import { Skeleton } from '../components/ui/skeleton';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
 import { apiRequest } from '../lib/api';
+import { queryClient } from '../lib/queryClient';
 import { SITE_URL, categoryToSlug, getNoteSubjectSeo, slugToCategory } from '../lib/seo';
 import { cn, getSafeUrl } from '../lib/utils';
 
@@ -44,6 +45,11 @@ function formatFileSize(bytes: number): string {
   return `${(kb / 1024).toFixed(1)} MB`;
 }
 
+function formatDownloadCount(count?: number): string {
+  const safe = Number.isFinite(count) && (count ?? 0) > 0 ? Math.floor(count!) : 0;
+  return `${safe.toLocaleString()} ${safe === 1 ? 'download' : 'downloads'}`;
+}
+
 export function NotesPage({ standalone = false }: { standalone?: boolean }) {
   const { user } = useAuth();
   const { isDark, toggleTheme } = useTheme();
@@ -51,6 +57,34 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState('');
+
+  const trackDownload = (noteId: string) => {
+    // Optimistically bump the count in cached public notes lists
+    queryClient.setQueriesData<NoteItem[]>({ queryKey: ['notes', 'public'] }, (prev) => {
+      if (!Array.isArray(prev)) return prev;
+      return prev.map((item) =>
+        item.id === noteId
+          ? { ...item, downloadCount: (item.downloadCount ?? 0) + 1 }
+          : item,
+      );
+    });
+
+    void apiRequest<{ id: string; downloadCount: number }>(
+      `/notes/public/${noteId}/download`,
+      { method: 'POST' },
+    )
+      .then((res) => {
+        queryClient.setQueriesData<NoteItem[]>({ queryKey: ['notes', 'public'] }, (prev) => {
+          if (!Array.isArray(prev)) return prev;
+          return prev.map((item) =>
+            item.id === res.id ? { ...item, downloadCount: res.downloadCount } : item,
+          );
+        });
+      })
+      .catch(() => {
+        // Ignore transient tracking failures so the PDF download is never blocked
+      });
+  };
 
   const categoryFromSlug = useMemo(() => slugToCategory(subject), [subject]);
   const selectedCategory = categoryFromSlug || searchParams.get('category')?.trim() || 'ALL';
@@ -391,9 +425,15 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
                       <h2 className="font-bold leading-snug text-navy-900 dark:text-slate-100">
                         {note.title}
                       </h2>
-                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                        {note.ownerUsername ? `Published by @${note.ownerUsername}` : 'RoadCode'}
-                        {dateLabel ? ` · ${dateLabel}` : ''}
+                      <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        <span>
+                          {note.ownerUsername ? `Published by @${note.ownerUsername}` : 'RoadCode'}
+                          {dateLabel ? ` · ${dateLabel}` : ''}
+                        </span>
+                        <span className="inline-flex items-center gap-1 font-medium text-slate-600 dark:text-slate-300">
+                          · <Download className="h-3 w-3" />
+                          {formatDownloadCount(note.downloadCount)}
+                        </span>
                       </p>
                     </div>
 
@@ -411,6 +451,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
                         download={note.fileName}
                         target="_blank"
                         rel="noopener noreferrer"
+                        onClick={() => trackDownload(note.id)}
                         className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
                       >
                         <Download className="h-3.5 w-3.5" />

@@ -252,3 +252,29 @@ export async function deleteAdminNote(
 
   return { deleted: true, id: noteId };
 }
+
+export async function incrementPublicNoteDownloadCount(noteId: string): Promise<{
+  id: string;
+  downloadCount: number;
+  fileUrl: string;
+}> {
+  const existing = await prisma.note.findFirst({
+    where: { id: noteId, visibility: 'PUBLIC' },
+    select: { id: true },
+  });
+  if (!existing) {
+    throw new NotFoundError('Note not found');
+  }
+
+  const updated = await prisma.note.update({
+    where: { id: existing.id },
+    data: { downloadCount: { increment: 1 } },
+    select: { id: true, downloadCount: true, fileUrl: true },
+  });
+
+  return {
+    id: updated.id,
+    downloadCount: updated.downloadCount,
+    fileUrl: updated.fileUrl,
+  };
+}

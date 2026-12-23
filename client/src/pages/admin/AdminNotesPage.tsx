@@ -300,6 +300,7 @@ export function AdminNotesPage() {
                     <th className="px-4 py-3">Note</th>
                     <th className="px-4 py-3">Subject</th>
                     <th className="px-4 py-3">Size</th>
+                    <th className="px-4 py-3">Downloads</th>
                     <th className="px-4 py-3">Uploaded By</th>
                     <th className="px-4 py-3">Visibility</th>
                     <th className="px-4 py-3">Date</th>
@@ -341,6 +342,12 @@ export function AdminNotesPage() {
                         </td>
                         <td className="px-4 py-3 text-xs text-slate-500">
                           {formatFileSize(note.sizeBytes)}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                            <Download className="h-3 w-3 text-blue-600 dark:text-blue-400" />
+                            {(note.downloadCount ?? 0).toLocaleString()}
+                          </span>
                         </td>
                         <td className="px-4 py-3 font-mono text-xs">
                           @{note.ownerUsername || 'admin'}
