@@ -86,6 +86,9 @@ const NotesPage = lazy(() =>
 const CompanyPacksPage = lazy(() =>
   import('./pages/CompanyPacksPage').then((m) => ({ default: m.CompanyPacksPage })),
 );
+const JobsPage = lazy(() =>
+  import('./pages/JobsPage').then((m) => ({ default: m.JobsPage })),
+);
 const PlansPage = lazy(() => import('./pages/PlansPage').then((m) => ({ default: m.PlansPage })));
 const PrivacyPolicyPage = lazy(() =>
   import('./pages/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage })),
@@ -164,6 +167,13 @@ function CompanyPacksRoute() {
   return <AppShell />;
 }
 
+function JobsRoute() {
+  const { user, loading } = useAuth();
+  if (loading) return <FullScreenLoader />;
+  if (!user) return <JobsPage standalone />;
+  return <AppShell />;
+}
+
 function ExploreRoute() {
   const { user, loading } = useAuth();
   if (loading) return <FullScreenLoader />;
@@ -237,6 +247,7 @@ const ROUTE_TITLES: Array<{ pattern: string; title: string }> = [
   { pattern: '/notes', title: 'Study Material — Free CS, DS, COA & Tech PDFs | RoadCode' },
   { pattern: '/company-packs', title: 'Company Packs — Interview Questions PDF | RoadCode' },
   { pattern: '/company-packs/:company', title: 'Company Packs — Interview Questions PDF | RoadCode' },
+  { pattern: '/jobs', title: 'Latest Tech Jobs — Recently Released Roles | RoadCode' },
   { pattern: '/resources', title: 'Resources · RoadCode' },
   { pattern: '/plans', title: 'Plans · RoadCode' },
   { pattern: '/settings', title: 'Settings · RoadCode' },
@@ -286,6 +297,9 @@ export function App() {
           <Route element={<CompanyPacksRoute />}>
             <Route path="/company-packs" element={<CompanyPacksPage />} />
             <Route path="/company-packs/:company" element={<CompanyPacksPage />} />
+          </Route>
+          <Route element={<JobsRoute />}>
+            <Route path="/jobs" element={<JobsPage />} />
           </Route>
           <Route element={<ExploreRoute />}>
             <Route path="/explore" element={<ExploreRoadmapsPage />} />
