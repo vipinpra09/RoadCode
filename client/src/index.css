@@ -42,7 +42,7 @@
     --rc-text: #FAFAFA;
     --rc-text-secondary: #A1A1AA;
     --rc-text-muted: #71717A;
-    --rc-border: #000000;
+    --rc-border: #16A34A;
   }
 
   html {
@@ -217,14 +217,14 @@ html.dark .dark\:bg-slate-800 {
 :where(html.dark) .border-slate-100,
 :where(html.dark) .border-zinc-200,
 :where(html.dark) .border-\[\#E4E4E7\] {
-  border-color: #000000;
+  border-color: rgba(34, 197, 94, 0.35);
 }
 
 html.dark .dark\:border-slate-800,
 html.dark .dark\:border-slate-800\/80,
 html.dark .dark\:border-slate-700,
 html.dark .dark\:border-slate-700\/80 {
-  border-color: #000000;
+  border-color: rgba(34, 197, 94, 0.35);
 }
 
 :where(html.dark) .border-blue-100,
@@ -250,7 +250,7 @@ html.dark .dark\:border-slate-700\/80 {
 
 :where(html.dark) .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
 :where(html.dark) .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
-  border-color: rgba(51, 65, 85, 0.65);
+  border-color: rgba(34, 197, 94, 0.28);
 }
 
 /* High-contrast Night Mode Typography */
