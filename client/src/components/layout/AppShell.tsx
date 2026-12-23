@@ -147,7 +147,7 @@ export function AppShell() {
     navItems.find((item) => location.pathname.startsWith(item.to))?.label || 'RoadCode';
 
   const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => (
-    <div className="flex h-full flex-col justify-between bg-white dark:bg-[#0B101D]">
+    <div className="flex h-full flex-col justify-between bg-white dark:bg-black">
       <div>
         <div
           className={cn(
@@ -285,7 +285,7 @@ export function AppShell() {
   );
 
   return (
-    <div className="flex min-h-screen bg-white dark:bg-[#060A14]">
+    <div className="flex min-h-screen bg-white dark:bg-black">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-blue-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-elevated"
@@ -296,7 +296,7 @@ export function AppShell() {
       {/* Desktop Sidebar (Zinc Mist Technical Rail) */}
       <aside
         className={cn(
-          'hidden shrink-0 border-r border-[#E4E4E7] bg-[#F4F4F5] transition-[width] duration-200 dark:border-slate-800/80 dark:bg-[#0B101D] lg:block',
+          'hidden shrink-0 border-r border-[#E4E4E7] bg-[#F4F4F5] transition-[width] duration-200 dark:border-slate-800/80 dark:bg-black lg:block',
           collapsed ? 'w-[76px]' : 'w-64',
         )}
       >
@@ -325,7 +325,7 @@ export function AppShell() {
 
       {/* Main Content Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[#E4E4E7] bg-white/95 px-4 backdrop-blur-md dark:border-slate-800/80 dark:bg-[#0B101D]/90 sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[#E4E4E7] bg-white/95 px-4 backdrop-blur-md dark:border-slate-800/80 dark:bg-black/90 sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
