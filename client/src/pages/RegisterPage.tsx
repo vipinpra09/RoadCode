@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
+import { markOnboardingPending } from '../components/onboarding/OnboardingGuideModal';
 import { SeoHead } from '../components/seo/SeoHead';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
@@ -88,6 +89,7 @@ export function RegisterPage() {
       });
 
       setCsrfToken(data.csrfToken);
+      markOnboardingPending(data.user.id);
       setRegisteredUser(data.user);
       setRecoveryCode(data.recoveryCode);
       toast({
@@ -121,6 +123,7 @@ export function RegisterPage() {
 
   const finishRegistration = () => {
     if (registeredUser) {
+      markOnboardingPending(registeredUser.id);
       setUser(registeredUser);
       navigate('/dashboard');
     }

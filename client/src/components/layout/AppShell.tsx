@@ -7,6 +7,7 @@ import {
   CreditCard,
   FileText,
   Flame,
+  HelpCircle,
   LayoutDashboard,
   LogOut,
   Map as MapIcon,
@@ -35,6 +36,10 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { MarkdownRenderer } from '../ui/markdown-renderer';
 import { RoadcodeLogo } from './RoadcodeLogo';
+import {
+  OnboardingGuideModal,
+  openOnboardingGuide,
+} from '../onboarding/OnboardingGuideModal';
 
 const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -377,6 +382,17 @@ export function AppShell() {
 
             <button
               type="button"
+              onClick={openOnboardingGuide}
+              aria-label="Open website guide"
+              title="How to use RoadCode"
+              className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700/80 dark:bg-[#11192C] dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              <HelpCircle className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+              <span className="hidden sm:inline">Guide</span>
+            </button>
+
+            <button
+              type="button"
               onClick={toggleTheme}
               aria-label={isDark ? 'Switch to Day Mode' : 'Switch to Night Mode'}
               title={isDark ? 'Switch to Day Mode' : 'Switch to Night Mode'}
@@ -536,6 +552,10 @@ export function AppShell() {
           )}
         </div>
       </div>
+
+      {user && (
+        <OnboardingGuideModal userId={user.id} userName={user.name || user.username} />
+      )}
     </div>
   );
 }
