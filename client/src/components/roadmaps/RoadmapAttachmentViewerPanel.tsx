@@ -173,7 +173,10 @@ export function RoadmapAttachmentViewerPanel({
     setSheets([]);
     setActiveSheetIdx(0);
 
-    fetch(getDownloadUrl(attachment, false), { credentials: 'include' })
+    const downloadUrl = getDownloadUrl(attachment, false);
+    const isCrossOrigin = /^https?:\/\//i.test(downloadUrl) && !downloadUrl.startsWith(window.location.origin);
+
+    fetch(downloadUrl, isCrossOrigin ? { credentials: 'omit' } : { credentials: 'include' })
       .then((res) => {
         if (!res.ok) throw new Error(`Failed to load spreadsheet (${res.status}).`);
         return res.arrayBuffer();

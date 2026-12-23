@@ -46,7 +46,7 @@ export function createApp() {
             'https://www.youtube-nocookie.com',
             'https://www.youtube.com',
           ],
-          connectSrc: ["'self'", ...Array.from(allowedOrigins)],
+          connectSrc: ["'self'", 'https://*.ufs.sh', ...Array.from(allowedOrigins)],
           objectSrc: ["'none'"],
           frameAncestors: ["'none'"],
           baseUri: ["'self'"],

@@ -181,9 +181,12 @@ export function RoadmapVisualizer({
       }
       return items;
     });
-    setViewedAttachment((current) =>
-      current && items.some((i) => i.id === current.id) ? current : null,
-    );
+    setViewedAttachment((current) => {
+      if (!current) return null;
+      // Keep Study Material sheets open even though they are not in roadmap.attachments
+      if (current.storageType === 'object' && current.fileUrl) return current;
+      return items.some((i) => i.id === current.id) ? current : null;
+    });
   }, []);
 
   const getAttachmentDownloadUrl = useCallback(

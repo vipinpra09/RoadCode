@@ -10,7 +10,9 @@ import {
   Eye,
   FileSpreadsheet,
   FileText,
+  Loader2,
   Paperclip,
+  Search,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -76,6 +78,7 @@ export function RoadmapAttachmentsModal({
   const [isDragging, setIsDragging] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [sheetSearch, setSheetSearch] = useState('');
   const [pendingDelete, setPendingDelete] = useState<RoadmapAttachmentItem | null>(null);
 
   const isAuthenticated = Boolean(user);
@@ -93,19 +96,25 @@ export function RoadmapAttachmentsModal({
   });
 
   const studySheetsQuery = useQuery({
-    queryKey: ['notes', 'public', 'sheets'],
-    queryFn: () => apiRequest<NoteItem[]>('/study-material/public'),
+    queryKey: ['study-material', 'public', 'sheets'],
+    queryFn: () => apiRequest<NoteItem[]>('/study-material/public?category=Sheets'),
     enabled: open,
+    staleTime: 60_000,
   });
 
   const studySheets = useMemo(() => {
     const items = studySheetsQuery.data ?? [];
+    const q = sheetSearch.trim().toLowerCase();
     return items
       .filter(
         (item) =>
           item.fileName.toLowerCase().endsWith('.xlsx') ||
           item.mimeType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       )
+      .filter((item) => {
+        if (!q) return true;
+        return `${item.title} ${item.fileName} ${item.description}`.toLowerCase().includes(q);
+      })
       .map(
         (item): RoadmapAttachmentItem => ({
           id: item.id,
@@ -122,7 +131,7 @@ export function RoadmapAttachmentsModal({
           createdAt: item.createdAt,
         }),
       );
-  }, [roadmapId, studySheetsQuery.data]);
+  }, [roadmapId, sheetSearch, studySheetsQuery.data]);
 
   const attachments = useMemo(
     () => attachmentsQuery.data ?? initialAttachments ?? EMPTY_ATTACHMENTS,
@@ -412,17 +421,42 @@ export function RoadmapAttachmentsModal({
           )}
 
           {/* All Study Material Excel Sheets */}
-          {studySheets.length > 0 && (
-            <div className="space-y-2.5 border-t border-slate-200 pt-4 dark:border-slate-800">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  All Sheets (Study Material)
-                </p>
-                <Badge variant="green" className="text-[10px]">
-                  {studySheets.length} .xlsx
-                </Badge>
+          <div className="space-y-2.5 border-t border-slate-200 pt-4 dark:border-slate-800">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                All Sheets (Study Material)
+              </p>
+              <Badge variant="green" className="text-[10px]">
+                {studySheets.length} .xlsx
+              </Badge>
+            </div>
+
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={sheetSearch}
+                onChange={(e) => setSheetSearch(e.target.value)}
+                placeholder="Search sheets (Striver, NeetCode, Blind 75, SQL...)"
+                className="h-8 w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs text-slate-800 outline-none focus:border-emerald-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
+            </div>
+
+            {studySheetsQuery.isLoading ? (
+              <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 py-6 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
+                Loading sheets…
               </div>
-              <div className="space-y-2">
+            ) : studySheetsQuery.isError ? (
+              <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/30 dark:text-rose-300">
+                Could not load Study Material sheets. Please try reopening this modal.
+              </p>
+            ) : studySheets.length === 0 ? (
+              <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-4 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-[#0B1120] dark:text-slate-400">
+                No matching .xlsx sheets found.
+              </p>
+            ) : (
+              <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
                 {studySheets.map((sheet) => (
                   <div
                     key={sheet.id}
@@ -458,8 +492,8 @@ export function RoadmapAttachmentsModal({
                   </div>
                 ))}
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </Dialog>
 
