@@ -270,7 +270,7 @@ export function ResourcesPage() {
     { key: 'BOOK', label: 'Books' },
     { key: 'GITHUB', label: 'Repositories' },
     { key: 'COURSE', label: 'Courses' },
-    { key: 'OTHER', label: 'Sheets & Other' },
+    { key: 'OTHER', label: 'Other' },
   ];
 
   return (
@@ -293,7 +293,7 @@ export function ResourcesPage() {
           <p className="mt-1 text-sm text-zinc-600 dark:text-slate-400">
             {scope === 'mine'
               ? 'Save up to 5 documentation links, courses, videos, repositories, and personal study notes.'
-              : 'Browse community-shared learning resources, .xlsx DSA sheets, and markdown docs.'}
+              : 'Browse community-shared learning resources, guides, and markdown docs. Excel (.xlsx) sheets are now in Study Material.'}
           </p>
         </div>
 

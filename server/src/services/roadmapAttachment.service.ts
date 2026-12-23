@@ -23,7 +23,6 @@ import {
   uploadAttachmentToUploadThing,
 } from './uploadthing.service.js';
 
-const PDF_MAGIC = Buffer.from('%PDF-');
 const ZIP_LOCAL_HEADER = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
 const CONTENT_TYPES_MARKER = Buffer.from('[Content_Types].xml');
 const XLSX_DIR_MARKER = Buffer.from('xl/');
@@ -71,29 +70,10 @@ export function validateAttachmentFile(
   const ext = path.extname(originalFilename || '').toLowerCase();
   if (!ATTACHMENT_ALLOWED_EXTENSIONS.includes(ext as (typeof ATTACHMENT_ALLOWED_EXTENSIONS)[number])) {
     throw new AppError(
-      'Unsupported file format. Please attach a .pdf or .xlsx file.',
+      'Unsupported file format. Sheets can be uploaded in .xlsx format only.',
       400,
       'UNSUPPORTED_FILE_TYPE',
     );
-  }
-
-  const typedExt = ext as '.pdf' | '.xlsx';
-
-  if (typedExt === '.pdf') {
-    const headerSlice = buffer.subarray(0, Math.min(buffer.length, 1024));
-    if (headerSlice.indexOf(PDF_MAGIC) === -1) {
-      throw new AppError(
-        'The uploaded .pdf file does not have a valid PDF signature or is corrupted.',
-        400,
-        'UNSUPPORTED_OR_CORRUPTED_FILE',
-      );
-    }
-    return {
-      fileName: sanitizeAttachmentFilename(originalFilename, '.pdf'),
-      fileType: 'pdf',
-      mimeType: ATTACHMENT_MIME_BY_EXT['.pdf'],
-      sizeBytes: buffer.length,
-    };
   }
 
   // .xlsx validation: ZIP archive containing OOXML spreadsheet entries

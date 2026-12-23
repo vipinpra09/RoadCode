@@ -14,8 +14,10 @@ import {
 import {
   deleteUploadThingFileByKey,
   isUploadThingConfigured,
+  uploadAttachmentToUploadThing,
   uploadPublicPdfToUploadThing,
 } from '../../services/uploadthing.service.js';
+import { validateAttachmentFile } from '../../services/roadmapAttachment.service.js';
 import { AppError } from '../../utils/errors.js';
 
 const pdfUpload = multer({
@@ -26,10 +28,10 @@ const pdfUpload = multer({
   },
   fileFilter: (_req, file, cb) => {
     const ext = path.extname(file.originalname || '').toLowerCase();
-    if (ext !== '.pdf') {
+    if (ext !== '.pdf' && ext !== '.xlsx') {
       cb(
         new AppError(
-          'Unsupported file format. Please upload a .pdf file.',
+          'Unsupported file format. Upload a .pdf note or a .xlsx sheet only.',
           400,
           'UNSUPPORTED_FILE_TYPE',
         ),
@@ -125,23 +127,47 @@ adminNotesRouter.post(
 
     let uploadedKey: string | null = null;
     try {
-      const uploaded = await uploadPublicPdfToUploadThing({
-        buffer: file.buffer,
-        originalFilename: file.originalname,
-      });
+      const ext = path.extname(file.originalname || '').toLowerCase();
+      const isXlsx = ext === '.xlsx';
+      let uploaded: { key: string; ufsUrl: string; name: string; size: number };
+      let mimeType: string;
+
+      if (isXlsx) {
+        const validated = validateAttachmentFile(file.buffer, file.originalname);
+        uploaded = await uploadAttachmentToUploadThing({
+          buffer: file.buffer,
+          fileName: validated.fileName,
+          mimeType: validated.mimeType,
+        });
+        mimeType = validated.mimeType;
+      } else {
+        uploaded = await uploadPublicPdfToUploadThing({
+          buffer: file.buffer,
+          originalFilename: file.originalname,
+        });
+        mimeType = 'application/pdf';
+      }
       uploadedKey = uploaded.key;
 
-      const defaultTitle = uploaded.name.replace(/\.pdf$/i, '').trim() || 'PDF Note';
+      const defaultTitle =
+        uploaded.name.replace(/\.(pdf|xlsx)$/i, '').trim() ||
+        (isXlsx ? 'Study Sheet' : 'PDF Note');
       const title = parsedMeta.data.title?.trim() || defaultTitle;
+      const category = isXlsx
+        ? parsedMeta.data.category?.trim() && parsedMeta.data.category !== 'General'
+          ? parsedMeta.data.category.trim()
+          : 'Sheets'
+        : parsedMeta.data.category?.trim() || 'General';
 
       const created = await createAdminNote(
         {
           title,
           description: parsedMeta.data.description?.trim() || '',
-          category: parsedMeta.data.category?.trim() || 'General',
+          category,
           fileName: uploaded.name,
           fileKey: uploaded.key,
           fileUrl: uploaded.ufsUrl,
+          mimeType,
           sizeBytes: uploaded.size,
           visibility: parsedMeta.data.visibility,
         },

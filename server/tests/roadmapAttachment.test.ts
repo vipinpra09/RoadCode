@@ -40,17 +40,6 @@ describe('roadmapAttachment.service', () => {
   });
 
   describe('validateAttachmentFile', () => {
-    it('accepts valid PDF files', () => {
-      const buf = makeValidPdfBuffer();
-      const result = validateAttachmentFile(buf, 'Study Guide.pdf');
-      expect(result).toEqual({
-        fileName: 'Study Guide.pdf',
-        fileType: 'pdf',
-        mimeType: 'application/pdf',
-        sizeBytes: buf.length,
-      });
-    });
-
     it('accepts valid XLSX files', () => {
       const buf = makeValidXlsxBuffer();
       const result = validateAttachmentFile(buf, 'Tracker.xlsx');
@@ -66,19 +55,19 @@ describe('roadmapAttachment.service', () => {
       expect(() => validateAttachmentFile(Buffer.alloc(0), 'empty.pdf')).toThrowError(/empty/i);
     });
 
-    it('rejects unsupported extensions', () => {
+    it('rejects non-xlsx extensions including .pdf, .xls, and .docx', () => {
+      expect(() => validateAttachmentFile(makeValidPdfBuffer(), 'notes.pdf')).toThrowError(
+        /\.xlsx format only/i,
+      );
+      expect(() => validateAttachmentFile(makeValidXlsxBuffer(), 'old.xls')).toThrowError(
+        /\.xlsx format only/i,
+      );
       expect(() => validateAttachmentFile(makeValidPdfBuffer(), 'notes.docx')).toThrowError(
-        /pdf or \.xlsx/i,
+        /\.xlsx format only/i,
       );
       expect(() => validateAttachmentFile(makeValidPdfBuffer(), 'script.exe')).toThrowError(
-        /pdf or \.xlsx/i,
+        /\.xlsx format only/i,
       );
-    });
-
-    it('rejects spoofed PDF files missing PDF magic bytes', () => {
-      expect(() =>
-        validateAttachmentFile(Buffer.from('not actually a pdf'), 'fake.pdf'),
-      ).toThrowError(/valid PDF signature/i);
     });
 
     it('rejects spoofed XLSX files missing OOXML xl/ marker (e.g. renamed docx or zip)', () => {
@@ -91,14 +80,12 @@ describe('roadmapAttachment.service', () => {
       );
     });
 
-    it('accepts files up to 10 MB and rejects files larger than 10 MB', () => {
-      const baseLen = makeValidPdfBuffer().length;
-      const small = makeValidPdfBuffer('x'.repeat(1024));
-      expect(small.length).toBe(baseLen + 1024);
-      expect(() => validateAttachmentFile(small, 'ok.pdf')).not.toThrow();
+    it('accepts valid XLSX files up to 10 MB and rejects files larger than 10 MB', () => {
+      const small = makeValidXlsxBuffer();
+      expect(() => validateAttachmentFile(small, 'ok.xlsx')).not.toThrow();
 
       const oversized = Buffer.alloc(ATTACHMENT_MAX_FILE_SIZE_BYTES + 1, 0x20);
-      expect(() => validateAttachmentFile(oversized, 'huge.pdf')).toThrowError(/10 MB/i);
+      expect(() => validateAttachmentFile(oversized, 'huge.xlsx')).toThrowError(/10 MB/i);
     });
   });
 
@@ -192,8 +179,8 @@ describe('roadmapAttachment.service', () => {
 
       await expect(
         uploadRoadmapAttachment('rm-1', 'owner-1', {
-          buffer: makeValidPdfBuffer(),
-          originalname: 'extra.pdf',
+          buffer: makeValidXlsxBuffer(),
+          originalname: 'extra.xlsx',
         }),
       ).rejects.toThrowError(/Maximum limit of 5/i);
     });

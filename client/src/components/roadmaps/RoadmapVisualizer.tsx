@@ -188,6 +188,9 @@ export function RoadmapVisualizer({
 
   const getAttachmentDownloadUrl = useCallback(
     (att: RoadmapAttachmentItem, inline = false) => {
+      if (att.fileUrl && (att.fileUrl.startsWith('/resources/') || att.fileUrl.startsWith('https://'))) {
+        return att.fileUrl;
+      }
       const basePath =
         roadmap.isOwner || user
           ? `/api/v1/roadmaps/${roadmap.id}/attachments/${att.id}/download`

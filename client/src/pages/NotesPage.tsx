@@ -3,6 +3,7 @@ import { NOTE_CATEGORIES, NOTE_CATEGORY_LABELS, type NoteItem } from '@roadcode/
 import {
   Download,
   ExternalLink,
+  FileSpreadsheet,
   FileText,
   Moon,
   Search,
@@ -395,6 +396,9 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
             const dateLabel = formatDate(note.createdAt);
             const sizeLabel = formatFileSize(note.sizeBytes);
             const category = note.category?.trim() || 'General';
+            const isXlsx =
+              note.fileName.toLowerCase().endsWith('.xlsx') ||
+              note.mimeType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
             return (
               <Card
                 key={note.id}
@@ -410,14 +414,32 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
                         >
                           {category}
                         </Badge>
-                        <Badge variant="red" className="inline-flex items-center gap-1 uppercase">
-                          <FileText className="h-3 w-3" />
-                          PDF
+                        <Badge
+                          variant={isXlsx ? 'green' : 'red'}
+                          className="inline-flex items-center gap-1 uppercase"
+                        >
+                          {isXlsx ? (
+                            <FileSpreadsheet className="h-3 w-3" />
+                          ) : (
+                            <FileText className="h-3 w-3" />
+                          )}
+                          {isXlsx ? 'XLSX' : 'PDF'}
                         </Badge>
                         {sizeLabel && <Badge variant="slate">{sizeLabel}</Badge>}
                       </div>
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400">
-                        <FileText className="h-4 w-4" />
+                      <div
+                        className={cn(
+                          'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+                          isXlsx
+                            ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400'
+                            : 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400',
+                        )}
+                      >
+                        {isXlsx ? (
+                          <FileSpreadsheet className="h-4 w-4" />
+                        ) : (
+                          <FileText className="h-4 w-4" />
+                        )}
                       </div>
                     </div>
 
@@ -452,10 +474,15 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => trackDownload(note.id)}
-                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
+                        className={cn(
+                          'inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-white transition',
+                          isXlsx
+                            ? 'bg-emerald-600 hover:bg-emerald-700'
+                            : 'bg-blue-600 hover:bg-blue-700',
+                        )}
                       >
                         <Download className="h-3.5 w-3.5" />
-                        Download PDF
+                        {isXlsx ? 'Download .xlsx Sheet' : 'Download PDF'}
                       </a>
                       <a
                         href={safeUrl}

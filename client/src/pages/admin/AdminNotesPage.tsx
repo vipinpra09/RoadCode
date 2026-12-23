@@ -498,7 +498,7 @@ export function AdminNotesPage() {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".pdf,application/pdf"
+              accept=".pdf,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               className="hidden"
               disabled={uploadMutation.isPending}
               onChange={(e) => handleSelectPdf(e.target.files?.[0])}

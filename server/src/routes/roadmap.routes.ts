@@ -63,7 +63,7 @@ const attachmentUpload = multer({
     ) {
       cb(
         new AppError(
-          'Unsupported file format. Please attach a .pdf or .xlsx file.',
+          'Unsupported file format. Sheets can be uploaded in .xlsx format only.',
           400,
           'UNSUPPORTED_FILE_TYPE',
         ),

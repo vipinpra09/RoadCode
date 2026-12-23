@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '../db/prisma.js';
 import { NotFoundError } from '../utils/errors.js';
 import { recordAdminAuditLog } from './admin/audit.service.js';
+import { CURATED_PUBLIC_SHEETS } from './curated-resources.js';
 import { deleteUploadThingFileByKey } from './uploadthing.service.js';
 
 function serializeNote(row: {
@@ -62,7 +63,23 @@ export async function listPublicNotes(opts: { search?: string; category?: string
     },
   });
 
-  return rows.map(serializeNote);
+  const serialized = rows.map(serializeNote);
+
+  const curatedSheets = CURATED_PUBLIC_SHEETS.filter((sheet) => {
+    if (category && category.toUpperCase() !== 'ALL') {
+      if (sheet.category.toLowerCase() !== category.toLowerCase()) return false;
+    }
+    if (q) {
+      const hay = `${sheet.title} ${sheet.description} ${sheet.fileName} ${sheet.category}`.toLowerCase();
+      if (!hay.includes(q.toLowerCase())) return false;
+    }
+    return true;
+  });
+
+  return [...serialized, ...curatedSheets].sort((a, b) => {
+    if (b.downloadCount !== a.downloadCount) return b.downloadCount - a.downloadCount;
+    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+  });
 }
 
 export async function listAdminNotes(opts: {
@@ -127,6 +144,7 @@ export async function createAdminNote(
     fileName: string;
     fileKey: string;
     fileUrl: string;
+    mimeType?: string;
     sizeBytes: number;
     visibility: 'PUBLIC' | 'PRIVATE';
   },
@@ -143,7 +161,7 @@ export async function createAdminNote(
         fileName: input.fileName,
         fileKey: input.fileKey,
         fileUrl: input.fileUrl,
-        mimeType: 'application/pdf',
+        mimeType: input.mimeType || 'application/pdf',
         sizeBytes: input.sizeBytes,
         downloadCount: 0,
         visibility: input.visibility,
@@ -258,6 +276,15 @@ export async function incrementPublicNoteDownloadCount(noteId: string): Promise<
   downloadCount: number;
   fileUrl: string;
 }> {
+  const curated = CURATED_PUBLIC_SHEETS.find((s) => s.id === noteId);
+  if (curated) {
+    return {
+      id: curated.id,
+      downloadCount: curated.downloadCount,
+      fileUrl: curated.fileUrl,
+    };
+  }
+
   const existing = await prisma.note.findFirst({
     where: { id: noteId, visibility: 'PUBLIC' },
     select: { id: true },

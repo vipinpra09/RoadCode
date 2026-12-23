@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const NOTE_CATEGORIES = [
+  'Sheets',
   'COA',
   'CN',
   'OS',
@@ -22,6 +23,7 @@ export const NOTE_CATEGORIES = [
 export type NoteCategory = (typeof NOTE_CATEGORIES)[number];
 
 export const NOTE_CATEGORY_LABELS: Record<string, string> = {
+  Sheets: 'Excel Study Sheets (.xlsx)',
   COA: 'Computer Organization & Architecture',
   CN: 'Computer Networks',
   OS: 'Operating Systems',
@@ -42,6 +44,7 @@ export const NOTE_CATEGORY_LABELS: Record<string, string> = {
 
 export function inferNoteCategoryFromName(name: string): NoteCategory {
   const s = name.toLowerCase();
+  if (/\.xlsx$|sheet|tracker|blind[\s_-]*75|neetcode|grind[\s_-]*75|striver/.test(s)) return 'Sheets';
   if (/\bcoa\b|computer[\s_-]*organization|computer[\s_-]*architecture/.test(s)) return 'COA';
   if (/\bcn\b|computer[\s_-]*network|networking|\btcp\b|\bosi\b/.test(s)) return 'CN';
   if (/\bos\b|operating[\s_-]*system/.test(s)) return 'OS';

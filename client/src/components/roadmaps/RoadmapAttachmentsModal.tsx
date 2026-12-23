@@ -3,6 +3,7 @@ import {
   ATTACHMENT_ALLOWED_EXTENSIONS,
   ATTACHMENT_MAX_FILE_SIZE_BYTES,
   ATTACHMENT_MAX_PER_ROADMAP,
+  type NoteItem,
   type RoadmapAttachmentItem,
 } from '@roadcode/shared';
 import {
@@ -90,6 +91,38 @@ export function RoadmapAttachmentsModal({
     enabled: open && Boolean(roadmapId),
     initialData: initialAttachments,
   });
+
+  const studySheetsQuery = useQuery({
+    queryKey: ['notes', 'public', 'sheets'],
+    queryFn: () => apiRequest<NoteItem[]>('/notes/public'),
+    enabled: open,
+  });
+
+  const studySheets = useMemo(() => {
+    const items = studySheetsQuery.data ?? [];
+    return items
+      .filter(
+        (item) =>
+          item.fileName.toLowerCase().endsWith('.xlsx') ||
+          item.mimeType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      )
+      .map(
+        (item): RoadmapAttachmentItem => ({
+          id: item.id,
+          roadmapId,
+          fileName: item.title.toLowerCase().endsWith('.xlsx')
+            ? item.title
+            : item.fileName || `${item.title}.xlsx`,
+          fileType: 'xlsx',
+          mimeType:
+            item.mimeType || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          sizeBytes: item.sizeBytes,
+          fileUrl: item.fileUrl,
+          storageType: 'object',
+          createdAt: item.createdAt,
+        }),
+      );
+  }, [roadmapId, studySheetsQuery.data]);
 
   const attachments = useMemo(
     () => attachmentsQuery.data ?? initialAttachments ?? EMPTY_ATTACHMENTS,
@@ -185,7 +218,7 @@ export function RoadmapAttachmentsModal({
         ext as (typeof ATTACHMENT_ALLOWED_EXTENSIONS)[number],
       )
     ) {
-      setUploadError('Only .pdf and .xlsx files are supported.');
+      setUploadError('Sheets can be uploaded in .xlsx format only.');
       return;
     }
 
@@ -212,8 +245,8 @@ export function RoadmapAttachmentsModal({
       <Dialog
         open={open}
         onClose={onClose}
-        title="Attachments"
-        description={`${roadmapTitle} · PDF or Excel (.xlsx) files (${attachments.length}/${ATTACHMENT_MAX_PER_ROADMAP})`}
+        title="Attachments & Study Sheets"
+        description={`${roadmapTitle} · Upload sheets in .xlsx format only (${attachments.length}/${ATTACHMENT_MAX_PER_ROADMAP})`}
         maxWidth="max-w-xl"
       >
         <div className="space-y-5">
@@ -241,7 +274,7 @@ export function RoadmapAttachmentsModal({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".pdf,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                 className="hidden"
                 disabled={uploadMutation.isPending || limitReached}
                 onChange={(e) => handleSelectedFile(e.target.files?.[0])}
@@ -252,7 +285,7 @@ export function RoadmapAttachmentsModal({
               </div>
 
               <p className="mt-2.5 text-sm font-semibold text-navy-900 dark:text-slate-100">
-                Attach a PDF or XLSX file
+                Upload a sheet (.xlsx only)
               </p>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 Drag and drop here or click to browse · Up to {ATTACHMENT_MAX_PER_ROADMAP} files,
@@ -269,7 +302,7 @@ export function RoadmapAttachmentsModal({
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <Paperclip className="h-3.5 w-3.5" />
-                  {limitReached ? 'Attachment limit reached' : 'Choose PDF or XLSX'}
+                  {limitReached ? 'Attachment limit reached' : 'Choose .xlsx Sheet'}
                 </Button>
               </div>
 
@@ -375,6 +408,56 @@ export function RoadmapAttachmentsModal({
                   </div>
                 );
               })}
+            </div>
+          )}
+
+          {/* All Study Material Excel Sheets */}
+          {studySheets.length > 0 && (
+            <div className="space-y-2.5 border-t border-slate-200 pt-4 dark:border-slate-800">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  All Sheets (Study Material)
+                </p>
+                <Badge variant="green" className="text-[10px]">
+                  {studySheets.length} .xlsx
+                </Badge>
+              </div>
+              <div className="space-y-2">
+                {studySheets.map((sheet) => (
+                  <div
+                    key={sheet.id}
+                    className="flex flex-col gap-2.5 rounded-2xl border border-slate-200 bg-slate-50/60 p-3 transition hover:border-emerald-300 dark:border-slate-700/80 dark:bg-[#0B1120] dark:hover:border-emerald-500/40 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+                        <FileSpreadsheet className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p
+                          className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100"
+                          title={sheet.fileName}
+                        >
+                          {sheet.fileName}
+                        </p>
+                        <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                          <Badge variant="green" className="px-1.5 py-0 text-[10px] uppercase">
+                            XLSX
+                          </Badge>
+                          {sheet.sizeBytes > 0 && <span>{formatFileSize(sheet.sizeBytes)}</span>}
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onOpenFile(sheet)}
+                      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      <span>View Sheet</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>

@@ -187,10 +187,10 @@ export interface RoadmapProgressSummary {
 export const ATTACHMENT_MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB off-DB object storage
 export const ATTACHMENT_LEGACY_DB_MAX_BYTES = 50 * 1024; // 50 KB fallback when object storage is unconfigured in dev/test
 export const ATTACHMENT_MAX_PER_ROADMAP = 5;
-export const ATTACHMENT_ALLOWED_EXTENSIONS = ['.pdf', '.xlsx'] as const;
+export const ATTACHMENT_ALLOWED_EXTENSIONS = ['.xlsx'] as const;
 export type AttachmentFileType = 'pdf' | 'xlsx';
 
-export const ATTACHMENT_MIME_BY_EXT: Record<(typeof ATTACHMENT_ALLOWED_EXTENSIONS)[number], string> = {
+export const ATTACHMENT_MIME_BY_EXT: Record<string, string> = {
   '.pdf': 'application/pdf',
   '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 };
