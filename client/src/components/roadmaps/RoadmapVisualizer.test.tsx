@@ -106,115 +106,42 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('RoadmapVisualizer Videos strip collapse', () => {
-  it('shrinks the roadmap card to a strip when clicking Videos and expands back via Expand Roadmap', () => {
+describe('RoadmapVisualizer toolbar', () => {
+  it('does not render Collapse/Expand Roadmap controls', () => {
     renderVisualizer(true);
 
-    const videosBtn = screen.getByRole('button', { name: /Videos/i });
-    expect(videosBtn.getAttribute('aria-pressed')).toBe('false');
-    expect(screen.getByText(/Show Completed/i)).toBeTruthy();
-
-    fireEvent.click(videosBtn);
-
-    expect(videosBtn.getAttribute('aria-pressed')).toBe('true');
-    expect(screen.queryByText(/Show Completed/i)).toBeNull();
-    expect(screen.getByRole('button', { name: /Expand roadmap/i })).toBeTruthy();
-    expect(screen.getByText('1/2')).toBeTruthy();
-    expect(screen.getByText('50%')).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: /Expand roadmap/i }));
-
-    expect(videosBtn.getAttribute('aria-pressed')).toBe('false');
-    expect(screen.getByText(/Show Completed/i)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Collapse roadmap/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /Expand roadmap/i })).toBeNull();
-  });
-
-  it('toggles back open when clicking Videos again while shrunk', () => {
-    renderVisualizer(true);
-
-    const videosBtn = screen.getByRole('button', { name: /Videos/i });
-    fireEvent.click(videosBtn);
-    expect(videosBtn.getAttribute('aria-pressed')).toBe('true');
-
-    fireEvent.click(videosBtn);
-    expect(videosBtn.getAttribute('aria-pressed')).toBe('false');
     expect(screen.getByText(/Show Completed/i)).toBeTruthy();
-  });
-
-  it('expands into the selected view when clicking a view tab while shrunk', () => {
-    renderVisualizer(true);
-
-    fireEvent.click(screen.getByRole('button', { name: /Videos/i }));
-    expect(screen.getByRole('button', { name: /Expand roadmap/i })).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: /Visual Flowchart/i }));
-    expect(screen.queryByRole('button', { name: /Expand roadmap/i })).toBeNull();
-    expect(screen.getByRole('button', { name: /Videos/i }).getAttribute('aria-pressed')).toBe(
-      'false',
-    );
     expect(screen.getAllByText('Arrays').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Linked Lists').length).toBeGreaterThan(0);
   });
 
-  it('does not collapse when no videos section exists and opens YouTube search instead', () => {
-    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
-    renderVisualizer(false);
+  it('scrolls to the videos section when clicking Videos without collapsing the roadmap', () => {
+    renderVisualizer(true);
 
     const videosBtn = screen.getByRole('button', { name: /Videos/i });
     fireEvent.click(videosBtn);
 
-    expect(videosBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({
+      behavior: 'smooth',
+      block: 'start',
+    });
+    expect(screen.getByText(/Show Completed/i)).toBeTruthy();
+    expect(screen.getAllByText('Arrays').length).toBeGreaterThan(0);
+  });
+
+  it('opens YouTube search when no videos section exists', () => {
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    renderVisualizer(false);
+
+    fireEvent.click(screen.getByRole('button', { name: /Videos/i }));
+
     expect(screen.getByText(/Show Completed/i)).toBeTruthy();
     expect(openSpy).toHaveBeenCalledWith(
       'https://www.youtube.com/results?search_query=DSA%20Roadmap%20tutorial',
       '_blank',
       'noopener,noreferrer',
     );
-  });
-
-  it('always shows a permanent Collapse/Expand Roadmap button even without a videos section', () => {
-    renderVisualizer(false);
-
-    const collapseBtn = screen.getByRole('button', { name: /Collapse roadmap/i });
-    expect(collapseBtn.getAttribute('aria-expanded')).toBe('true');
-    const contentId = collapseBtn.getAttribute('aria-controls');
-    expect(contentId).toBeTruthy();
-    expect(document.getElementById(contentId!)).toBeTruthy();
-    expect(screen.getByText(/Show Completed/i)).toBeTruthy();
-
-    fireEvent.click(collapseBtn);
-
-    const expandBtn = screen.getByRole('button', { name: /Expand roadmap/i });
-    expect(expandBtn.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByRole('button', { name: /Collapse roadmap/i })).toBeNull();
-    expect(screen.queryByText(/Show Completed/i)).toBeNull();
-    expect(document.getElementById(contentId!)).toBeNull();
-    expect(screen.getByText('1/2')).toBeTruthy();
-    expect(screen.getByText('50%')).toBeTruthy();
-
-    fireEvent.click(expandBtn);
-
-    expect(screen.getByRole('button', { name: /Collapse roadmap/i }).getAttribute('aria-expanded')).toBe(
-      'true',
-    );
-    expect(screen.getByText(/Show Completed/i)).toBeTruthy();
-    expect(document.getElementById(contentId!)).toBeTruthy();
-  });
-
-  it('keeps the Collapse/Expand Roadmap toggle visible across view modes', () => {
-    renderVisualizer(true);
-
-    fireEvent.click(screen.getByRole('button', { name: /Visual Flowchart/i }));
-    const collapseBtn = screen.getByRole('button', { name: /Collapse roadmap/i });
-    expect(collapseBtn.getAttribute('aria-expanded')).toBe('true');
-
-    fireEvent.click(collapseBtn);
-    expect(screen.getByRole('button', { name: /Expand roadmap/i }).getAttribute('aria-expanded')).toBe(
-      'false',
-    );
-    expect(screen.queryByText('Arrays')).toBeNull();
-
-    fireEvent.click(screen.getByRole('button', { name: /Expand roadmap/i }));
-    expect(screen.getAllByText('Arrays').length).toBeGreaterThan(0);
   });
 });

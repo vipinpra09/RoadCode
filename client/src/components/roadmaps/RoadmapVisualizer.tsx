@@ -3,8 +3,6 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   ExternalLink,
   Flag,
   GitFork,
@@ -18,7 +16,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import {
   DIFFICULTY_LABELS,
@@ -100,8 +98,6 @@ export function RoadmapVisualizer({
   }>({ active: false, startX: 0, startY: 0, scrollLeft: 0, scrollTop: 0 });
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const toolbarRef = useRef<HTMLDivElement | null>(null);
-  const roadmapContentId = useId();
-  const [isRoadmapCollapsed, setIsRoadmapCollapsed] = useState<boolean>(false);
   const [focusedTopicId, setFocusedTopicId] = useState<string | null>(null);
   const [inspectedTopicId, setInspectedTopicId] = useState<string | null>(null);
   const { user } = useAuth();
@@ -175,10 +171,6 @@ export function RoadmapVisualizer({
     setAttachmentCount(next.length);
   }, [roadmap.id, roadmap.attachments]);
 
-  useEffect(() => {
-    setIsRoadmapCollapsed(false);
-  }, [roadmap.id]);
-
   const handleAttachmentsChange = useCallback((items: RoadmapAttachmentItem[]) => {
     setAttachmentsList((prev) => {
       if (
@@ -208,17 +200,9 @@ export function RoadmapVisualizer({
   const handleOpenAttachmentFile = useCallback((att: RoadmapAttachmentItem) => {
     setAttachmentsOpen(false);
     setViewedAttachment(att);
-    setIsRoadmapCollapsed(false);
     window.dispatchEvent(
       new CustomEvent('roadcode:sidebar-collapsed', { detail: { collapsed: true } }),
     );
-  }, []);
-
-  const handleToggleRoadmapCollapsed = useCallback(() => {
-    if (document.fullscreenElement) {
-      void document.exitFullscreen?.().catch(() => undefined);
-    }
-    setIsRoadmapCollapsed((prev) => !prev);
   }, []);
 
   const handleVideosClick = useCallback(() => {
@@ -226,7 +210,6 @@ export function RoadmapVisualizer({
       void document.exitFullscreen?.().catch(() => undefined);
     }
     if (onMainModeChange) {
-      setIsRoadmapCollapsed(false);
       onMainModeChange(mainMode === 'youtube' ? 'roadmap' : 'youtube');
       return;
     }
@@ -236,18 +219,7 @@ export function RoadmapVisualizer({
     }
     const target = document.getElementById('roadmap-videos-section');
     if (target) {
-      setIsRoadmapCollapsed((prev) => {
-        const next = !prev;
-        if (next) {
-          requestAnimationFrame(() => {
-            (toolbarRef.current ?? target).scrollIntoView({
-              behavior: 'smooth',
-              block: 'start',
-            });
-          });
-        }
-        return next;
-      });
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
     window.open(
@@ -1409,19 +1381,16 @@ export function RoadmapVisualizer({
   return (
     <OpenYouTubeContext.Provider value={onOpenYouTube}>
     <PhasePlaylistsContext.Provider value={phasePlaylistsMap}>
-    <div className={isRoadmapCollapsed ? 'space-y-0' : 'space-y-6'}>
-      {/* View Switcher Bar (shrinks to a compact strip when Videos is active) */}
+    <div className="space-y-6">
+      {/* View Switcher Bar */}
       <div
         ref={toolbarRef}
-        className={cn(
-          'scroll-mt-24 flex flex-wrap items-center justify-between rounded-2xl border border-slate-200 bg-white shadow-2xs transition-all dark:border-slate-800 dark:bg-[#0F172A]',
-          isRoadmapCollapsed ? 'gap-2 px-3 py-2' : 'gap-3 p-3',
-        )}
+        className="scroll-mt-24 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs transition-all dark:border-slate-800 dark:bg-[#0F172A]"
       >
         <div className="flex flex-wrap items-center gap-1.5">
           {viewTabs.map((tab) => {
             const Icon = tab.icon;
-            const active = !isRoadmapCollapsed && mainMode === 'roadmap' && viewMode === tab.id;
+            const active = mainMode === 'roadmap' && viewMode === tab.id;
             return (
               <button
                 key={tab.id}
@@ -1431,20 +1400,16 @@ export function RoadmapVisualizer({
                 onClick={() => {
                   onMainModeChange?.('roadmap');
                   setViewMode(tab.id);
-                  setIsRoadmapCollapsed(false);
                 }}
                 className={cn(
-                  'inline-flex items-center gap-2 rounded-xl text-xs font-semibold transition-all',
-                  isRoadmapCollapsed ? 'px-2.5 py-1.5' : 'px-3.5 py-2',
+                  'inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all',
                   active
                     ? 'roadcode-gradient-bg text-white shadow-soft'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white',
                 )}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
-                <span className={cn(isRoadmapCollapsed && 'hidden sm:inline')}>
-                  {tab.label}
-                </span>
+                <span>{tab.label}</span>
               </button>
             );
           })}
@@ -1454,13 +1419,10 @@ export function RoadmapVisualizer({
             title="Attachment"
             aria-label="Attachment"
             onClick={() => setAttachmentsOpen(true)}
-            className={cn(
-              'inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 transition-all hover:border-blue-300 hover:bg-blue-50/70 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-blue-500/50 dark:hover:bg-blue-950/40 dark:hover:text-blue-300',
-              isRoadmapCollapsed ? 'px-2.5 py-1.5' : 'px-3.5 py-2',
-            )}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition-all hover:border-blue-300 hover:bg-blue-50/70 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-blue-500/50 dark:hover:bg-blue-950/40 dark:hover:text-blue-300"
           >
             <Paperclip className="h-3.5 w-3.5 shrink-0" />
-            <span className={cn(isRoadmapCollapsed && 'hidden sm:inline')}>Attachment</span>
+            <span>Attachment</span>
             {attachmentCount > 0 && (
               <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
                 {attachmentCount}
@@ -1475,22 +1437,21 @@ export function RoadmapVisualizer({
                 aria-pressed={mainMode === 'youtube'}
                 onClick={handleVideosClick}
                 className={cn(
-                  'inline-flex items-center gap-2 rounded-xl border text-xs font-semibold transition-all',
+                  'inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all',
                   mainMode === 'youtube'
                     ? 'border-red-600 bg-red-600 text-white shadow-2xs ring-2 ring-red-500/30'
                     : 'border-red-200 bg-red-50/70 text-red-700 hover:border-red-300 hover:bg-red-100/80 dark:border-red-500/30 dark:bg-red-950/30 dark:text-red-300',
-                  isRoadmapCollapsed ? 'px-2.5 py-1.5' : 'px-3.5 py-2',
                 )}
               >
                 {mainMode === 'youtube' ? (
                   <>
                     <GitFork className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span className={cn(isRoadmapCollapsed && 'hidden sm:inline')}>Roadmap</span>
+                    <span>Roadmap</span>
                   </>
                 ) : (
                   <>
                     <Youtube className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span className={cn(isRoadmapCollapsed && 'hidden sm:inline')}>YouTube</span>
+                    <span>YouTube</span>
                   </>
                 )}
               </button>
@@ -1499,96 +1460,48 @@ export function RoadmapVisualizer({
                 type="button"
                 aria-pressed={dockTab === 'playlist'}
                 onClick={() => {
-                  setIsRoadmapCollapsed(false);
                   setDockTab((prev) => (prev === 'playlist' ? null : 'playlist'));
                 }}
                 className={cn(
-                  'inline-flex items-center gap-2 rounded-xl border text-xs font-semibold transition-all',
+                  'inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all',
                   dockTab === 'playlist'
                     ? 'border-red-600 bg-red-600 text-white shadow-2xs'
                     : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-red-300 hover:bg-red-50/70 hover:text-red-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-red-500/50 dark:hover:bg-red-950/40 dark:hover:text-red-300',
-                  isRoadmapCollapsed ? 'px-2.5 py-1.5' : 'px-3.5 py-2',
                 )}
               >
                 <ListVideo className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className={cn(isRoadmapCollapsed && 'hidden sm:inline')}>Playlist</span>
+                <span>Playlist</span>
               </button>
 
               <button
                 type="button"
                 aria-pressed={dockTab === 'ai'}
                 onClick={() => {
-                  setIsRoadmapCollapsed(false);
                   setDockTab((prev) => (prev === 'ai' ? null : 'ai'));
                 }}
                 className={cn(
-                  'inline-flex items-center gap-2 rounded-xl border text-xs font-semibold transition-all',
+                  'inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all',
                   dockTab === 'ai'
                     ? 'border-violet-600 bg-violet-600 text-white shadow-2xs'
                     : 'border-violet-200 bg-violet-50/70 text-violet-700 hover:border-violet-300 hover:bg-violet-100/80 dark:border-violet-500/30 dark:bg-violet-950/40 dark:text-violet-300 dark:hover:border-violet-400/50',
-                  isRoadmapCollapsed ? 'px-2.5 py-1.5' : 'px-3.5 py-2',
                 )}
               >
                 <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className={cn(isRoadmapCollapsed && 'hidden sm:inline')}>Zuno AI</span>
+                <span>Zuno AI</span>
               </button>
             </>
           ) : (
             <button
               type="button"
-              aria-pressed={isRoadmapCollapsed}
               onClick={handleVideosClick}
-              className={cn(
-                'inline-flex items-center gap-2 rounded-xl border border-red-600 bg-red-600 text-xs font-semibold text-white shadow-2xs transition-all hover:border-red-700 hover:bg-red-700 active:scale-[0.98] dark:border-red-500 dark:bg-red-600 dark:hover:border-red-400 dark:hover:bg-red-500',
-                isRoadmapCollapsed
-                  ? 'px-3 py-1.5 ring-2 ring-red-500/30 dark:ring-red-400/30'
-                  : 'px-3.5 py-2',
-              )}
+              className="inline-flex items-center gap-2 rounded-xl border border-red-600 bg-red-600 px-3.5 py-2 text-xs font-semibold text-white shadow-2xs transition-all hover:border-red-700 hover:bg-red-700 active:scale-[0.98] dark:border-red-500 dark:bg-red-600 dark:hover:border-red-400 dark:hover:bg-red-500"
             >
               <Youtube className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Videos</span>
             </button>
           )}
-
-          <button
-            type="button"
-            onClick={handleToggleRoadmapCollapsed}
-            aria-expanded={!isRoadmapCollapsed}
-            aria-controls={roadmapContentId}
-            aria-label={isRoadmapCollapsed ? 'Expand roadmap' : 'Collapse roadmap'}
-            title={isRoadmapCollapsed ? 'Expand roadmap' : 'Collapse roadmap'}
-            className={cn(
-              'inline-flex items-center gap-1.5 rounded-xl border text-xs font-semibold transition-all',
-              isRoadmapCollapsed
-                ? 'border-blue-300 bg-blue-50/70 px-2.5 py-1.5 text-blue-700 hover:bg-blue-100/80 dark:border-blue-500/50 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-950/70'
-                : 'border-slate-200 bg-slate-50 px-3.5 py-2 text-slate-700 hover:border-blue-300 hover:bg-blue-50/70 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-blue-500/50 dark:hover:bg-blue-950/40 dark:hover:text-blue-300',
-            )}
-          >
-            {isRoadmapCollapsed ? (
-              <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            ) : (
-              <ChevronUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            )}
-            <span className="hidden sm:inline">
-              {isRoadmapCollapsed ? 'Expand Roadmap' : 'Collapse Roadmap'}
-            </span>
-          </button>
         </div>
 
-        {isRoadmapCollapsed ? (
-          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <span className="hidden items-center gap-1.5 font-medium md:inline-flex">
-              <span className="font-semibold text-navy-900 dark:text-slate-100">
-                {roadmap.progress.completedTopics}/{roadmap.progress.totalTopics}
-              </span>
-              <span>topics</span>
-              <span className="text-slate-300 dark:text-slate-700">&middot;</span>
-              <span className="font-semibold text-navy-900 dark:text-slate-100">
-                {roadmap.progress.percentage}%
-              </span>
-            </span>
-          </div>
-        ) : (
         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 px-1">
           {mainMode === 'roadmap' && viewMode === 'graph' && (
             <>
@@ -1709,12 +1622,9 @@ export function RoadmapVisualizer({
             </>
           )}
         </div>
-        )}
       </div>
 
-      {!isRoadmapCollapsed && (
       <div
-        id={roadmapContentId}
         ref={splitContainerRef}
         className={cn(
           isDockOpen
@@ -3413,7 +3323,6 @@ export function RoadmapVisualizer({
           </>
         )}
       </div>
-      )}
 
       {/* TOPIC NODE INSPECTOR DIALOG */}
       <Dialog
