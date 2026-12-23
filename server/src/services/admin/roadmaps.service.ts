@@ -272,6 +272,21 @@ export async function getAdminRoadmapDetail(roadmapId: string) {
           },
         },
       },
+      resources: {
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          sectionId: true,
+          topicId: true,
+          title: true,
+          type: true,
+          url: true,
+          description: true,
+          visibility: true,
+          verified: true,
+          createdAt: true,
+        },
+      },
       _count: { select: { resources: true } },
     },
   });

@@ -2,8 +2,10 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import type { Difficulty, GeneratedRoadmap, ResourceType } from '@roadcode/shared';
 import {
   CheckCircle2,
+  ExternalLink,
   Eye,
   Globe,
+  ListVideo,
   Lock,
   Archive,
   Pencil,
@@ -53,6 +55,11 @@ export function AdminRoadmapsPage() {
   const [moderationStatus, setModerationStatus] = useState('ALL');
   const [page, setPage] = useState(1);
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [resTitle, setResTitle] = useState('');
+  const [resUrl, setResUrl] = useState('');
+  const [resType, setResType] = useState<ResourceType>('YOUTUBE');
+  const [resSectionId, setResSectionId] = useState('');
+  const [resDescription, setResDescription] = useState('');
   const [rejectTarget, setRejectTarget] = useState<AdminRoadmapRow | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
@@ -152,8 +159,63 @@ export function AdminRoadmapsPage() {
           title: string;
           topics: Array<{ id: string; title: string; difficulty: string }>;
         }>;
+        resources?: Array<{
+          id: string;
+          sectionId: string | null;
+          topicId: string | null;
+          title: string;
+          type: ResourceType;
+          url: string | null;
+          description: string;
+          visibility: 'PUBLIC' | 'PRIVATE';
+          verified: boolean;
+        }>;
       }>(`/admin/roadmaps/${detailId}`),
     enabled: Boolean(detailId),
+  });
+
+  const addResourceMutation = useMutation({
+    mutationFn: (payload: {
+      title: string;
+      url: string;
+      type: ResourceType;
+      sectionId: string | null;
+      description: string;
+    }) =>
+      apiRequest(`/admin/roadmaps/${detailId}/resources`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      toast({ variant: 'success', title: 'Playlist / resource attached to roadmap' });
+      setResTitle('');
+      setResUrl('');
+      setResSectionId('');
+      setResDescription('');
+      setResType('YOUTUBE');
+      queryClient.invalidateQueries({ queryKey: ['admin', 'roadmap-detail', detailId] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'roadmaps'] });
+      queryClient.invalidateQueries({ queryKey: ['roadmap', detailId] });
+      queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
+    },
+    onError: (err) =>
+      toast({ variant: 'error', title: 'Failed to add resource', description: err.message }),
+  });
+
+  const deleteResourceMutation = useMutation({
+    mutationFn: (resourceId: string) =>
+      apiRequest(`/admin/roadmaps/${detailId}/resources/${resourceId}`, {
+        method: 'DELETE',
+      }),
+    onSuccess: () => {
+      toast({ variant: 'success', title: 'Resource removed from roadmap' });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'roadmap-detail', detailId] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'roadmaps'] });
+      queryClient.invalidateQueries({ queryKey: ['roadmap', detailId] });
+      queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
+    },
+    onError: (err) =>
+      toast({ variant: 'error', title: 'Failed to remove resource', description: err.message }),
   });
 
   const moderateMutation = useMutation({
@@ -639,6 +701,14 @@ export function AdminRoadmapsPage() {
                           </Button>
                           <Button
                             size="sm"
+                            variant="ghost"
+                            onClick={() => setDetailId(rm.id)}
+                            title="Manage playlists & resources"
+                          >
+                            <ListVideo className="h-3.5 w-3.5 text-rose-600" />
+                          </Button>
+                          <Button
+                            size="sm"
                             variant="outline"
                             onClick={() => void openManualEditor(rm)}
                             title="Edit roadmap manually"
@@ -789,7 +859,7 @@ export function AdminRoadmapsPage() {
                 Clones: {detailQuery.data.cloneCount}
               </p>
             </div>
-            <div className="max-h-72 space-y-2 overflow-y-auto">
+            <div className="max-h-56 space-y-2 overflow-y-auto">
               {detailQuery.data.sections.map((sec) => (
                 <div
                   key={sec.id}
@@ -809,6 +879,188 @@ export function AdminRoadmapsPage() {
                   </p>
                 </div>
               ))}
+            </div>
+
+            <div className="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <ListVideo className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+                  <h4 className="text-sm font-bold">Playlists &amp; Resources</h4>
+                </div>
+                <span className="text-[11px] text-slate-500">
+                  Inherits roadmap visibility ({detailQuery.data.visibility}) · Verified
+                </span>
+              </div>
+
+              <form
+                className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/50"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!resTitle.trim() || !resUrl.trim()) return;
+                  addResourceMutation.mutate({
+                    title: resTitle.trim(),
+                    url: resUrl.trim(),
+                    type: resType,
+                    sectionId: resSectionId || null,
+                    description: resDescription.trim(),
+                  });
+                }}
+              >
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label htmlFor="admin-rm-res-title" className="text-xs">
+                      Title
+                    </Label>
+                    <Input
+                      id="admin-rm-res-title"
+                      required
+                      value={resTitle}
+                      onChange={(e) => setResTitle(e.target.value)}
+                      placeholder="e.g. EN: Complete DSA Playlist"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="admin-rm-res-type" className="text-xs">
+                      Type
+                    </Label>
+                    <Select
+                      id="admin-rm-res-type"
+                      value={resType}
+                      onChange={(e) => setResType(e.target.value as ResourceType)}
+                    >
+                      <option value="YOUTUBE">YOUTUBE</option>
+                      <option value="COURSE">COURSE</option>
+                      <option value="DOCUMENTATION">DOCUMENTATION</option>
+                      <option value="ARTICLE">ARTICLE</option>
+                      <option value="GITHUB">GITHUB</option>
+                      <option value="BOOK">BOOK</option>
+                      <option value="OTHER">OTHER</option>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label htmlFor="admin-rm-res-url" className="text-xs">
+                      Playlist / Resource URL
+                    </Label>
+                    <Input
+                      id="admin-rm-res-url"
+                      type="url"
+                      required
+                      value={resUrl}
+                      onChange={(e) => setResUrl(e.target.value)}
+                      placeholder="https://www.youtube.com/playlist?list=..."
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="admin-rm-res-section" className="text-xs">
+                      Attach to Phase (optional)
+                    </Label>
+                    <Select
+                      id="admin-rm-res-section"
+                      value={resSectionId}
+                      onChange={(e) => setResSectionId(e.target.value)}
+                    >
+                      <option value="">Entire roadmap</option>
+                      {detailQuery.data.sections.map((sec) => (
+                        <option key={sec.id} value={sec.id}>
+                          {sec.phaseLabel ? `${sec.phaseLabel}: ` : ''}
+                          {sec.title}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="admin-rm-res-desc" className="text-xs">
+                    Description (optional)
+                  </Label>
+                  <Input
+                    id="admin-rm-res-desc"
+                    value={resDescription}
+                    onChange={(e) => setResDescription(e.target.value)}
+                    placeholder="Short note about this playlist or resource"
+                  />
+                </div>
+
+                <div className="flex justify-end">
+                  <Button
+                    type="submit"
+                    size="sm"
+                    variant="gradient"
+                    disabled={
+                      addResourceMutation.isPending || !resTitle.trim() || !resUrl.trim()
+                    }
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    {addResourceMutation.isPending ? 'Adding...' : 'Add Playlist / Resource'}
+                  </Button>
+                </div>
+              </form>
+
+              {(detailQuery.data.resources ?? []).length === 0 ? (
+                <p className="py-2 text-center text-xs text-slate-500">
+                  No playlists or resources attached to this roadmap yet.
+                </p>
+              ) : (
+                <div className="max-h-56 space-y-2 overflow-y-auto">
+                  {(detailQuery.data.resources ?? []).map((res) => {
+                    const sec = res.sectionId
+                      ? detailQuery.data?.sections.find((s) => s.id === res.sectionId)
+                      : null;
+                    return (
+                      <div
+                        key={res.id}
+                        className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-2.5 dark:border-slate-800"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="truncate text-xs font-semibold">{res.title}</p>
+                            <Badge variant={res.type === 'YOUTUBE' ? 'red' : 'slate'}>
+                              {res.type}
+                            </Badge>
+                            <Badge variant={res.visibility === 'PUBLIC' ? 'green' : 'slate'}>
+                              {res.visibility}
+                            </Badge>
+                          </div>
+                          <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                            {sec
+                              ? `${sec.phaseLabel ? `${sec.phaseLabel}: ` : ''}${sec.title}`
+                              : res.topicId
+                                ? 'Topic-level resource'
+                                : 'Entire roadmap'}
+                            {res.url ? ` · ${res.url}` : ''}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                          {res.url && (
+                            <a
+                              href={res.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="Open link"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-navy-900 dark:hover:bg-slate-800 dark:hover:text-white"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </a>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            title="Remove resource"
+                            disabled={deleteResourceMutation.isPending}
+                            onClick={() => deleteResourceMutation.mutate(res.id)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5 text-red-600" />
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         ) : null}
