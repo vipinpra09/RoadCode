@@ -1,10 +1,14 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
+  Bookmark,
+  Clock,
   Compass,
   Copy,
   GitFork,
+  Heart,
   LayoutGrid,
   List,
+  MessageSquare,
   Moon,
   Search,
   Sun,
@@ -13,6 +17,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
 import { RoadmapCard, type RoadmapListItem } from '../components/roadmaps/RoadmapCard';
+import { RoadmapFeedbackModal } from '../components/roadmaps/RoadmapFeedbackModal';
 import { RoadmapSubjectIllustration } from '../components/roadmaps/RoadmapSubjectIllustration';
 import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
 import {
@@ -48,6 +53,7 @@ export function ExploreRoadmapsPage({ standalone = false }: { standalone?: boole
   const [layout, setLayout] = useState<ExploreLayout>('directory');
   const [cloningId, setCloningId] = useState<string | null>(null);
   const [previewRoadmapId, setPreviewRoadmapId] = useState<string | null>(null);
+  const [feedbackTarget, setFeedbackTarget] = useState<{ id: string; title: string } | null>(null);
   const [externalYouTube, setExternalYouTube] = useState<YouTubeExternalSelection | null>(null);
 
   const handleOpenYouTube = useCallback((url: string, title?: string) => {
@@ -367,6 +373,36 @@ export function ExploreRoadmapsPage({ standalone = false }: { standalone?: boole
                     {rm.title}
                   </Link>
                   <p className="text-xs text-slate-600 line-clamp-1 dark:text-slate-300">{rm.description}</p>
+                  {rm.community && (
+                    <div className="flex flex-wrap items-center gap-3 pt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      <span className="inline-flex items-center gap-1">
+                        <Heart className={cn('h-3 w-3', rm.community.userLiked && 'fill-rose-500 text-rose-500')} />
+                        {rm.community.likeCount}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Bookmark className={cn('h-3 w-3', rm.community.userBookmarked && 'fill-amber-500 text-amber-500')} />
+                        {rm.community.bookmarkCount}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Copy className="h-3 w-3" />
+                        {rm.community.cloneCount} clones
+                      </span>
+                      {rm.community.avgHoursSpent && (
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3 w-3" />
+                          ~{rm.community.avgHoursSpent}h avg
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setFeedbackTarget({ id: rm.id, title: rm.title })}
+                        className="inline-flex items-center gap-1 text-blue-600 hover:underline dark:text-blue-400"
+                      >
+                        <MessageSquare className="h-3 w-3" />
+                        {rm.community.feedbackCount} feedback
+                      </button>
+                    </div>
+                  )}
                   </div>
                 </div>
 
@@ -477,6 +513,15 @@ export function ExploreRoadmapsPage({ standalone = false }: { standalone?: boole
           </div>
         ) : null}
       </Dialog>
+
+      {feedbackTarget && (
+        <RoadmapFeedbackModal
+          open={Boolean(feedbackTarget)}
+          onClose={() => setFeedbackTarget(null)}
+          roadmapId={feedbackTarget.id}
+          roadmapTitle={feedbackTarget.title}
+        />
+      )}
     </div>
   );
 

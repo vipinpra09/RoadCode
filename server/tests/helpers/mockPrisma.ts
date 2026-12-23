@@ -146,6 +146,8 @@ export function createMockPrisma() {
     aIUsageLog: [],
     platformSetting: [],
     roadmapAttachment: [],
+    roadmapReaction: [],
+    roadmapFeedback: [],
     note: [],
   };
 
@@ -553,6 +555,8 @@ export function createMockPrisma() {
             'topic',
             'resource',
             'roadmapAttachment',
+            'roadmapReaction',
+            'roadmapFeedback',
             'note',
             'studySession',
             'studyPlan',
@@ -573,6 +577,19 @@ export function createMockPrisma() {
         const before = db[model].length;
         db[model] = db[model].filter((r) => !matchesWhere(r, args.where));
         return { count: before - db[model].length };
+      },
+      async groupBy(args: AnyRecord = {}) {
+        const byField = Array.isArray(args.by) ? args.by[0] : args.by;
+        const rows = db[model].filter((r) => matchesWhere(r, args.where));
+        const counts = new Map<any, number>();
+        for (const r of rows) {
+          const key = r[byField];
+          counts.set(key, (counts.get(key) ?? 0) + 1);
+        }
+        return Array.from(counts.entries()).map(([key, count]) => ({
+          [byField]: key,
+          _count: { _all: count },
+        }));
       },
     };
   }

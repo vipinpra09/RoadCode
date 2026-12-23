@@ -120,6 +120,8 @@ model User {
   aiUsageLogs      AIUsageLog[]
   roadmapAttachments RoadmapAttachment[]
   notes              Note[]
+  roadmapReactions   RoadmapReaction[]
+  roadmapFeedbacks   RoadmapFeedback[]
 
   @@index([createdAt])
   @@index([role, status])
@@ -190,6 +192,9 @@ model Roadmap {
   moderatedAt          DateTime?
   moderatedById        String?          @db.Uuid
   clonedFromId         String?          @db.Uuid
+  upstreamSyncedAt     DateTime?
+  shareSlug            String?          @unique @db.VarChar(64)
+  shareProgressEnabled Boolean          @default(false)
   graphData            Json?
   lastActivityAt       DateTime      @default(now())
   createdAt            DateTime      @default(now())
@@ -205,6 +210,8 @@ model Roadmap {
   conversations ChatConversation[]
   attachments   RoadmapAttachment[]
   notes         Note[]
+  reactions     RoadmapReaction[]
+  feedbacks     RoadmapFeedback[]
 
   @@index([userId])
   @@index([visibility, status])
@@ -573,12 +580,50 @@ model RoadmapAttachment {
   fileType  String   @db.VarChar(16)
   mimeType  String   @db.VarChar(120)
   sizeBytes Int
-  data      Bytes
+  fileKey   String?  @unique @db.VarChar(255)
+  fileUrl   String?  @db.VarChar(1000)
+  data      Bytes?
   createdAt DateTime @default(now())
 
   roadmap Roadmap @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([roadmapId, createdAt])
+  @@index([userId])
+}
+
+model RoadmapReaction {
+  id         String   @id @default(uuid()) @db.Uuid
+  roadmapId  String   @db.Uuid
+  userId     String   @db.Uuid
+  liked      Boolean  @default(false)
+  bookmarked Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  roadmap Roadmap @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roadmapId, userId])
+  @@index([roadmapId, liked])
+  @@index([roadmapId, bookmarked])
+  @@index([userId])
+}
+
+model RoadmapFeedback {
+  id                  String      @id @default(uuid()) @db.Uuid
+  roadmapId           String      @db.Uuid
+  userId              String      @db.Uuid
+  perceivedDifficulty Difficulty?
+  hoursSpent          Int?
+  comment             String      @default("") @db.VarChar(600)
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  roadmap Roadmap @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roadmapId, userId])
   @@index([roadmapId, createdAt])
   @@index([userId])
 }

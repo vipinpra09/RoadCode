@@ -94,6 +94,9 @@ const RoadmapDetailPage = lazy(() =>
 const RoadmapEditorPage = lazy(() =>
   import('./pages/RoadmapEditorPage').then((m) => ({ default: m.RoadmapEditorPage })),
 );
+const ShareProgressCardPage = lazy(() =>
+  import('./pages/ShareProgressCardPage').then((m) => ({ default: m.ShareProgressCardPage })),
+);
 const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
@@ -200,6 +203,7 @@ const ROUTE_TITLES: Array<{ pattern: string; title: string }> = [
   { pattern: '/roadmaps/import', title: 'Import Roadmap · RoadCode' },
   { pattern: '/roadmaps/builder', title: 'Visual Builder · RoadCode' },
   { pattern: '/roadmaps/public/:id', title: 'Public Roadmap · RoadCode' },
+  { pattern: '/share/:slug', title: 'Shared Progress Card · RoadCode' },
   { pattern: '/roadmaps/:id/builder', title: 'Visual Builder · RoadCode' },
   { pattern: '/roadmaps/:id/edit', title: 'Edit Roadmap · RoadCode' },
   { pattern: '/roadmaps/:id', title: 'Roadmap · RoadCode' },
@@ -246,6 +250,7 @@ export function App() {
           <Route path="/docs" element={<DocsPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/roadmaps/public/:id" element={<PublicRoadmapChartPage />} />
+          <Route path="/share/:slug" element={<ShareProgressCardPage />} />
           <Route element={<NotesRoute />}>
             <Route path="/notes" element={<NotesPage />} />
             <Route path="/notes/:subject" element={<NotesPage />} />

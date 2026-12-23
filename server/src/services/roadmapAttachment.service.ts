@@ -1,14 +1,27 @@
 import path from 'node:path';
 import {
   ATTACHMENT_ALLOWED_EXTENSIONS,
+  ATTACHMENT_LEGACY_DB_MAX_BYTES,
   ATTACHMENT_MAX_FILE_SIZE_BYTES,
   ATTACHMENT_MAX_PER_ROADMAP,
   ATTACHMENT_MIME_BY_EXT,
   type AttachmentFileType,
   type RoadmapAttachmentItem,
 } from '@roadcode/shared';
+import { env } from '../config/env.js';
+import { logger } from '../config/logger.js';
 import { prisma } from '../db/prisma.js';
-import { AppError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+import {
+  AppError,
+  ForbiddenError,
+  NotFoundError,
+  ServiceUnavailableError,
+} from '../utils/errors.js';
+import {
+  deleteUploadThingFileByKey,
+  isUploadThingConfigured,
+  uploadAttachmentToUploadThing,
+} from './uploadthing.service.js';
 
 const PDF_MAGIC = Buffer.from('%PDF-');
 const ZIP_LOCAL_HEADER = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
@@ -22,6 +35,7 @@ const ATTACHMENT_METADATA_SELECT = {
   fileType: true,
   mimeType: true,
   sizeBytes: true,
+  fileUrl: true,
   createdAt: true,
 } as const;
 
@@ -44,11 +58,11 @@ export function validateAttachmentFile(
     throw new AppError('The uploaded file is empty.', 400, 'ATTACHMENT_EMPTY');
   }
 
-  if (buffer.length >= ATTACHMENT_MAX_FILE_SIZE_BYTES) {
+  if (buffer.length > ATTACHMENT_MAX_FILE_SIZE_BYTES) {
     throw new AppError(
-      `File is too large. Each attachment must be smaller than ${Math.round(
-        ATTACHMENT_MAX_FILE_SIZE_BYTES / 1024,
-      )} KB.`,
+      `File is too large. Each attachment must be ${Math.round(
+        ATTACHMENT_MAX_FILE_SIZE_BYTES / (1024 * 1024),
+      )} MB or smaller.`,
       413,
       'FILE_TOO_LARGE',
     );
@@ -120,6 +134,7 @@ function serializeAttachment(row: {
   fileType: string;
   mimeType: string;
   sizeBytes: number;
+  fileUrl?: string | null;
   createdAt: Date | string;
 }): RoadmapAttachmentItem {
   return {
@@ -129,6 +144,8 @@ function serializeAttachment(row: {
     fileType: row.fileType === 'xlsx' ? 'xlsx' : 'pdf',
     mimeType: row.mimeType,
     sizeBytes: row.sizeBytes,
+    fileUrl: row.fileUrl ?? null,
+    storageType: row.fileUrl ? 'object' : 'legacy_db',
     createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : String(row.createdAt),
   };
 }
@@ -207,6 +224,45 @@ export async function uploadRoadmapAttachment(
     );
   }
 
+  if (isUploadThingConfigured()) {
+    const uploaded = await uploadAttachmentToUploadThing({
+      buffer: file.buffer,
+      fileName: validated.fileName,
+      mimeType: validated.mimeType,
+    });
+
+    try {
+      const created = await prisma.roadmapAttachment.create({
+        data: {
+          roadmapId,
+          userId,
+          fileName: validated.fileName,
+          fileType: validated.fileType,
+          mimeType: validated.mimeType,
+          sizeBytes: uploaded.size || validated.sizeBytes,
+          fileKey: uploaded.key,
+          fileUrl: uploaded.ufsUrl,
+          data: null,
+        },
+        select: ATTACHMENT_METADATA_SELECT,
+      });
+
+      return serializeAttachment(created);
+    } catch (err) {
+      await deleteUploadThingFileByKey(uploaded.key);
+      throw err;
+    }
+  }
+
+  // Fallback for local dev / automated tests when UPLOADTHING_TOKEN is unset:
+  // only allow legacy in-DB storage for small files (< 50 KB) outside production.
+  if (env.nodeEnv === 'production' || validated.sizeBytes >= ATTACHMENT_LEGACY_DB_MAX_BYTES) {
+    throw new ServiceUnavailableError(
+      'Object storage is not configured. Set UPLOADTHING_TOKEN to attach files up to 10 MB.',
+      'UPLOADTHING_NOT_CONFIGURED',
+    );
+  }
+
   const created = await prisma.roadmapAttachment.create({
     data: {
       roadmapId,
@@ -215,6 +271,8 @@ export async function uploadRoadmapAttachment(
       fileType: validated.fileType,
       mimeType: validated.mimeType,
       sizeBytes: validated.sizeBytes,
+      fileKey: null,
+      fileUrl: null,
       data: new Uint8Array(file.buffer),
     },
     select: ATTACHMENT_METADATA_SELECT,
@@ -244,6 +302,7 @@ export async function getRoadmapAttachmentFile(
       fileType: true,
       mimeType: true,
       sizeBytes: true,
+      fileUrl: true,
       data: true,
     },
   });
@@ -252,12 +311,34 @@ export async function getRoadmapAttachmentFile(
     throw new NotFoundError('Attachment not found');
   }
 
+  let data: Buffer;
+  if (attachment.fileUrl) {
+    const response = await fetch(attachment.fileUrl);
+    if (!response.ok) {
+      logger.error(
+        { attachmentId, roadmapId, status: response.status },
+        'Failed to fetch roadmap attachment from object storage',
+      );
+      throw new AppError(
+        'Could not retrieve attachment file from storage.',
+        502,
+        'ATTACHMENT_FETCH_FAILED',
+      );
+    }
+    const arrayBuffer = await response.arrayBuffer();
+    data = Buffer.from(arrayBuffer);
+  } else if (attachment.data) {
+    data = Buffer.from(attachment.data);
+  } else {
+    throw new NotFoundError('Attachment content is no longer available');
+  }
+
   return {
     fileName: attachment.fileName,
     fileType: attachment.fileType === 'xlsx' ? 'xlsx' : 'pdf',
     mimeType: attachment.mimeType,
     sizeBytes: attachment.sizeBytes,
-    data: Buffer.from(attachment.data),
+    data,
     isPublic: roadmap.visibility === 'PUBLIC',
   };
 }
@@ -279,11 +360,34 @@ export async function deleteRoadmapAttachment(
     throw new ForbiddenError('Only the roadmap owner can delete attachments');
   }
 
-  const deleted = await prisma.roadmapAttachment.deleteMany({
+  const existing = await prisma.roadmapAttachment.findFirst({
     where: { id: attachmentId, roadmapId },
+    select: { id: true, fileKey: true },
   });
 
-  if (deleted.count === 0) {
+  if (!existing) {
     throw new NotFoundError('Attachment not found');
   }
+
+  await prisma.roadmapAttachment.delete({
+    where: { id: existing.id },
+  });
+
+  if (existing.fileKey) {
+    await deleteUploadThingFileByKey(existing.fileKey);
+  }
+}
+
+export async function cleanupRoadmapAttachmentObjects(roadmapId: string): Promise<void> {
+  const rows = await prisma.roadmapAttachment.findMany({
+    where: { roadmapId, fileKey: { not: null } },
+    select: { fileKey: true },
+  });
+
+  await Promise.all(
+    rows
+      .map((row) => row.fileKey)
+      .filter((key): key is string => Boolean(key))
+      .map((key) => deleteUploadThingFileByKey(key)),
+  );
 }

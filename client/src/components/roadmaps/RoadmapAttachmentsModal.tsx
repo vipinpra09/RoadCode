@@ -194,11 +194,11 @@ export function RoadmapAttachmentsModal({
       return;
     }
 
-    if (file.size >= ATTACHMENT_MAX_FILE_SIZE_BYTES) {
+    if (file.size > ATTACHMENT_MAX_FILE_SIZE_BYTES) {
       setUploadError(
-        `File is too large. Each attachment must be smaller than ${Math.round(
-          ATTACHMENT_MAX_FILE_SIZE_BYTES / 1024,
-        )} KB.`,
+        `File is too large. Each attachment must be ${Math.round(
+          ATTACHMENT_MAX_FILE_SIZE_BYTES / (1024 * 1024),
+        )} MB or smaller.`,
       );
       return;
     }
@@ -256,7 +256,7 @@ export function RoadmapAttachmentsModal({
               </p>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 Drag and drop here or click to browse · Up to {ATTACHMENT_MAX_PER_ROADMAP} files,
-                each under {Math.round(ATTACHMENT_MAX_FILE_SIZE_BYTES / 1024)} KB
+                each up to {Math.round(ATTACHMENT_MAX_FILE_SIZE_BYTES / (1024 * 1024))} MB
               </p>
 
               <div className="mt-3.5">

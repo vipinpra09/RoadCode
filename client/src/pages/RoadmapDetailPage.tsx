@@ -3,24 +3,34 @@ import type {
   GraphEdgeInput,
   GraphNodeInput,
   RoadmapAttachmentItem,
+  RoadmapCommunitySummary,
   RoadmapProgressSummary,
+  RoadmapUpstreamUpdateInfo,
   SubtopicItem,
   TopicStatus,
 } from '@roadcode/shared';
 import {
   ArrowLeft,
+  Bookmark,
   ChevronDown,
   Copy,
   Download,
   Edit3,
   FileText,
   GitFork,
+  Heart,
+  MessageSquare,
+  Printer,
+  RefreshCw,
+  Share2,
   Sparkles,
   Youtube,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { RoadmapFeedbackModal } from '../components/roadmaps/RoadmapFeedbackModal';
 import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
+import { ShareProgressModal } from '../components/roadmaps/ShareProgressModal';
 import {
   YouTubeLearningSection,
   type YouTubeExternalSelection,
@@ -33,6 +43,7 @@ import { Skeleton } from '../components/ui/skeleton';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
+import { exportRoadmapAsPrintablePdf } from '../lib/roadmapPdfExport';
 
 export interface TopicDetail {
   id: string;
@@ -74,6 +85,11 @@ export interface RoadmapFull {
   status: string;
   ownerUsername: string;
   isOwner: boolean;
+  clonedFromId?: string | null;
+  shareSlug?: string | null;
+  shareProgressEnabled?: boolean;
+  community?: RoadmapCommunitySummary;
+  upstreamUpdate?: RoadmapUpstreamUpdateInfo | null;
   progress: RoadmapProgressSummary;
   attachments?: RoadmapAttachmentItem[];
   graphData?: {
@@ -170,6 +186,8 @@ export function RoadmapDetailPage() {
   const [externalYouTube, setExternalYouTube] = useState<YouTubeExternalSelection | null>(null);
   const [mainMode, setMainMode] = useState<'roadmap' | 'youtube'>('roadmap');
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -308,6 +326,53 @@ export function RoadmapDetailPage() {
         title: 'Clone failed',
         description: err instanceof Error ? err.message : undefined,
       });
+    },
+  });
+
+  const syncUpstreamMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<{ addedSections: number; addedTopics: number }>(
+        `/roadmaps/${id}/sync-upstream`,
+        { method: 'POST' },
+      ),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['roadmap', id] });
+      toast({
+        variant: 'success',
+        title: 'Roadmap synced',
+        description:
+          res.addedTopics > 0 || res.addedSections > 0
+            ? `Added ${res.addedSections} section(s) and ${res.addedTopics} new topic(s). Existing progress preserved.`
+            : 'Already up to date with the upstream roadmap.',
+      });
+    },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Sync failed',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
+  });
+
+  const likeMutation = useMutation({
+    mutationFn: () => apiRequest<RoadmapCommunitySummary>(`/roadmaps/${id}/like`, { method: 'POST' }),
+    onSuccess: (community) => {
+      queryClient.setQueryData<RoadmapFull | undefined>(['roadmap', id], (prev) =>
+        prev ? { ...prev, community } : prev,
+      );
+      queryClient.invalidateQueries({ queryKey: ['roadmaps', 'public'] });
+    },
+  });
+
+  const bookmarkMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<RoadmapCommunitySummary>(`/roadmaps/${id}/bookmark`, { method: 'POST' }),
+    onSuccess: (community) => {
+      queryClient.setQueryData<RoadmapFull | undefined>(['roadmap', id], (prev) =>
+        prev ? { ...prev, community } : prev,
+      );
+      queryClient.invalidateQueries({ queryKey: ['roadmaps', 'public'] });
     },
   });
 
@@ -510,9 +575,83 @@ export function RoadmapDetailPage() {
                       <FileText className="h-3.5 w-3.5" />
                       Export Markdown
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        const opened = exportRoadmapAsPrintablePdf(roadmap);
+                        if (!opened) {
+                          toast({
+                            variant: 'error',
+                            title: 'Popup blocked',
+                            description: 'Allow popups to open the printable PDF view.',
+                          });
+                        }
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                      Export PDF
+                    </button>
                   </div>
                 )}
               </div>
+
+              {roadmap.isOwner && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShareModalOpen(true)}
+                >
+                  <Share2 className="h-3.5 w-3.5 text-blue-600" />
+                  Share
+                </Button>
+              )}
+
+              {(roadmap.visibility === 'PUBLIC' || roadmap.community) && (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => likeMutation.mutate()}
+                    className={
+                      roadmap.community?.userLiked
+                        ? 'border-rose-300 bg-rose-50 text-rose-600 dark:border-rose-500/40 dark:bg-rose-950/30 dark:text-rose-300'
+                        : ''
+                    }
+                    aria-label="Like roadmap"
+                  >
+                    <Heart
+                      className={`h-3.5 w-3.5 ${roadmap.community?.userLiked ? 'fill-current' : ''}`}
+                    />
+                    {roadmap.community?.likeCount ?? 0}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => bookmarkMutation.mutate()}
+                    className={
+                      roadmap.community?.userBookmarked
+                        ? 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-500/40 dark:bg-amber-950/30 dark:text-amber-300'
+                        : ''
+                    }
+                    aria-label="Bookmark roadmap"
+                  >
+                    <Bookmark
+                      className={`h-3.5 w-3.5 ${roadmap.community?.userBookmarked ? 'fill-current' : ''}`}
+                    />
+                    {roadmap.community?.bookmarkCount ?? 0}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setFeedbackModalOpen(true)}
+                  >
+                    <MessageSquare className="h-3.5 w-3.5" />
+                    {roadmap.community?.feedbackCount ?? 0}
+                  </Button>
+                </>
+              )}
 
               {roadmap.isOwner ? (
                 <>
@@ -556,6 +695,33 @@ export function RoadmapDetailPage() {
           </div>
         </CardContent>
       </Card>
+
+      {roadmap.isOwner && roadmap.upstreamUpdate?.available && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50/80 px-4 py-3 text-sm dark:border-blue-500/40 dark:bg-blue-950/35">
+          <div className="min-w-0">
+            <p className="font-semibold text-blue-900 dark:text-blue-200">
+              Update available from &ldquo;{roadmap.upstreamUpdate.sourceTitle}&rdquo;
+            </p>
+            <p className="text-xs text-blue-700/90 dark:text-blue-300/90">
+              {roadmap.upstreamUpdate.newTopicsCount} new topic
+              {roadmap.upstreamUpdate.newTopicsCount === 1 ? '' : 's'}
+              {roadmap.upstreamUpdate.addedSectionTitles.length > 0
+                ? ` across ${roadmap.upstreamUpdate.addedSectionTitles.length} new section(s)`
+                : ''}
+              . Syncing only adds new items and keeps your existing progress intact.
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant="primary"
+            loading={syncUpstreamMutation.isPending}
+            onClick={() => syncUpstreamMutation.mutate()}
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Sync Updates
+          </Button>
+        </div>
+      )}
 
       {roadmap.sections.length === 0 ? (
         <Card>
@@ -611,6 +777,30 @@ export function RoadmapDetailPage() {
           )}
         />
       )}
+
+      {roadmap.isOwner && (
+        <ShareProgressModal
+          open={shareModalOpen}
+          onClose={() => setShareModalOpen(false)}
+          roadmapId={roadmap.id}
+          roadmapTitle={displayTitle}
+          category={roadmap.category}
+          difficulty={roadmap.difficulty}
+          progressPercentage={roadmap.progress.percentage}
+          completedTopics={roadmap.progress.completedTopics}
+          totalTopics={roadmap.progress.totalTopics}
+          totalActualMinutes={roadmap.progress.totalActualMinutes}
+          shareSlug={roadmap.shareSlug}
+          shareProgressEnabled={roadmap.shareProgressEnabled}
+        />
+      )}
+
+      <RoadmapFeedbackModal
+        open={feedbackModalOpen}
+        onClose={() => setFeedbackModalOpen(false)}
+        roadmapId={roadmap.id}
+        roadmapTitle={displayTitle}
+      />
     </div>
   );
 }

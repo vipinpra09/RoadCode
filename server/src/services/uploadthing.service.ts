@@ -114,6 +114,46 @@ export async function uploadPublicPdfToUploadThing(input: {
   };
 }
 
+export async function uploadAttachmentToUploadThing(input: {
+  buffer: Buffer;
+  fileName: string;
+  mimeType: string;
+}): Promise<{
+  key: string;
+  ufsUrl: string;
+  name: string;
+  size: number;
+}> {
+  const utapi = getUtApi();
+
+  const file = new UTFile([new Uint8Array(input.buffer)], input.fileName, {
+    type: input.mimeType,
+  });
+
+  const result = await utapi.uploadFiles(file, {
+    contentDisposition: 'attachment',
+    ...(env.uploadthingAllowAclOverride ? { acl: 'public-read' as const } : {}),
+  });
+
+  if (result.error || !result.data) {
+    const message = result.error?.message || 'UploadThing rejected the attachment upload.';
+    logger.warn({ error: result.error }, 'UploadThing attachment upload failed');
+    throw new AppError(message, 502, 'UPLOADTHING_UPLOAD_FAILED');
+  }
+
+  const ufsUrl = result.data.ufsUrl || result.data.url;
+  if (!ufsUrl) {
+    throw new AppError('UploadThing did not return a download URL.', 502, 'UPLOADTHING_UPLOAD_FAILED');
+  }
+
+  return {
+    key: result.data.key,
+    ufsUrl,
+    name: result.data.name || input.fileName,
+    size: result.data.size || input.buffer.length,
+  };
+}
+
 export async function deleteUploadThingFileByKey(
   key: string | null | undefined,
 ): Promise<{ deleted: boolean; skipped?: boolean; error?: string }> {

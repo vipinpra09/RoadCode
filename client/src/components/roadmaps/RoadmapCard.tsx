@@ -1,10 +1,13 @@
-import type { RoadmapProgressSummary } from '@roadcode/shared';
+import type { RoadmapCommunitySummary, RoadmapProgressSummary } from '@roadcode/shared';
 import {
   ArrowRight,
+  Bookmark,
   Check,
   Clock,
+  Copy,
   Flame,
   Globe,
+  Heart,
   Lock,
   Settings2,
   Sparkles,
@@ -48,6 +51,7 @@ export interface RoadmapListItem {
   lastActivityAt: string;
   sectionCount?: number;
   resourceCount?: number;
+  community?: RoadmapCommunitySummary;
   ownerUsername?: string;
   sectionPreviews?: RoadmapSectionPreview[];
   progress: RoadmapProgressSummary;
@@ -298,6 +302,38 @@ export function RoadmapCard({
             </Button>
           )}
         </div>
+        {!isOwner && roadmap.community && (
+          <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-2.5 text-[11px] font-medium text-slate-500 dark:border-slate-800 dark:text-slate-400">
+            <span className="inline-flex items-center gap-1">
+              <Heart
+                className={cn(
+                  'h-3 w-3',
+                  roadmap.community.userLiked && 'fill-rose-500 text-rose-500',
+                )}
+              />
+              {roadmap.community.likeCount}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Bookmark
+                className={cn(
+                  'h-3 w-3',
+                  roadmap.community.userBookmarked && 'fill-amber-500 text-amber-500',
+                )}
+              />
+              {roadmap.community.bookmarkCount}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Copy className="h-3 w-3" />
+              {roadmap.community.cloneCount}
+            </span>
+            {roadmap.community.avgHoursSpent && (
+              <span className="inline-flex items-center gap-1">
+                <Clock className="h-3 w-3" />
+                ~{roadmap.community.avgHoursSpent}h avg
+              </span>
+            )}
+          </div>
+        )}
       </CardContent>
     </Card>
   );

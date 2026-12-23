@@ -19,6 +19,11 @@ import { AppError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { hasUnlimitedUserQuotas } from '../utils/quotas.js';
 import { calculateRoadmapProgress } from '../utils/progress.js';
 import { getPlatformSettings } from './admin/settings.service.js';
+import { cleanupRoadmapAttachmentObjects } from './roadmapAttachment.service.js';
+import {
+  getRoadmapCommunitySummaries,
+  getUpstreamUpdateInfo,
+} from './roadmapCommunity.service.js';
 
 function escapeLikePattern(raw: string): string {
   return raw.replace(/[\\%_]/g, '\\$&');
@@ -238,7 +243,7 @@ export async function listRoadmaps(
           ? await prisma.roadmap.count({ where })
           : 0;
 
-    const items = rows.map((rm) => {
+    const itemsRaw = rows.map((rm) => {
       const totalTopics = Number(rm.totalTopics) || 0;
       const completedTopics = isPublicScope ? 0 : Number(rm.completedTopics) || 0;
       const inProgressTopics = isPublicScope ? 0 : Number(rm.inProgressTopics) || 0;
@@ -281,6 +286,24 @@ export async function listRoadmaps(
         },
       };
     });
+
+    const communityMap = await getRoadmapCommunitySummaries(
+      itemsRaw.map((rm) => rm.id),
+      userId,
+    );
+    const items = itemsRaw.map((rm) => ({
+      ...rm,
+      community: communityMap.get(rm.id) ?? {
+        likeCount: 0,
+        bookmarkCount: 0,
+        cloneCount: 0,
+        userLiked: false,
+        userBookmarked: false,
+        feedbackCount: 0,
+        avgHoursSpent: null,
+        topDifficulty: null,
+      },
+    }));
 
     return {
       items,
@@ -422,6 +445,9 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
     moderatedAt: Date | null;
     moderatedById: string | null;
     clonedFromId: string | null;
+    upstreamSyncedAt?: Date | string | null;
+    shareSlug?: string | null;
+    shareProgressEnabled?: boolean;
     graphData: Prisma.JsonValue | null;
     lastActivityAt: Date;
     createdAt: Date;
@@ -451,6 +477,9 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
     moderatedAt: Date | null;
     moderatedById: string | null;
     clonedFromId: string | null;
+    upstreamSyncedAt?: Date | string | null;
+    shareSlug?: string | null;
+    shareProgressEnabled?: boolean;
     graphData: Prisma.JsonValue | null;
     lastActivityAt: Date;
     createdAt: Date;
@@ -562,6 +591,9 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
         r."moderatedAt",
         r."moderatedById",
         r."clonedFromId",
+        r."upstreamSyncedAt",
+        r."shareSlug",
+        r."shareProgressEnabled",
         r."graphData",
         r."lastActivityAt",
         r."createdAt",
@@ -818,7 +850,28 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
         status: roadmap.status === 'COMPLETED' ? ('ACTIVE' as const) : roadmap.status,
         moderatedById: null,
         moderationReason: null,
+        shareSlug: roadmap.shareProgressEnabled ? roadmap.shareSlug : null,
       };
+
+  const [communityMap, upstreamUpdate] = await Promise.all([
+    getRoadmapCommunitySummaries([roadmap.id], userId),
+    isOwner && roadmap.clonedFromId
+      ? getUpstreamUpdateInfo({
+          id: roadmap.id,
+          userId: roadmap.userId,
+          clonedFromId: roadmap.clonedFromId,
+          upstreamSyncedAt: (roadmap as { upstreamSyncedAt?: Date | string | null }).upstreamSyncedAt
+            ? new Date((roadmap as { upstreamSyncedAt?: Date | string | null }).upstreamSyncedAt!)
+            : null,
+          createdAt:
+            roadmap.createdAt instanceof Date ? roadmap.createdAt : new Date(roadmap.createdAt),
+          sections: roadmap.sections.map((s) => ({
+            title: s.title,
+            topics: s.topics.map((t) => ({ title: t.title })),
+          })),
+        })
+      : Promise.resolve(null),
+  ]);
 
   return {
     ...safeRoadmap,
@@ -832,6 +885,17 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
     ownerUsername: roadmap.user.username,
     isOwner,
     progress: calculateRoadmapProgress(allTopics),
+    community: communityMap.get(roadmap.id) ?? {
+      likeCount: 0,
+      bookmarkCount: 0,
+      cloneCount: 0,
+      userLiked: false,
+      userBookmarked: false,
+      feedbackCount: 0,
+      avgHoursSpent: null,
+      topDifficulty: null,
+    },
+    upstreamUpdate,
   };
 }
 
@@ -989,6 +1053,7 @@ export async function deleteRoadmap(roadmapId: string, userId: string): Promise<
   if (!existing) throw new NotFoundError('Roadmap not found');
   if (existing.userId !== userId) throw new ForbiddenError('Access denied');
 
+  await cleanupRoadmapAttachmentObjects(roadmapId).catch(() => {});
   await prisma.roadmap.delete({ where: { id: roadmapId } });
 }
 
@@ -1031,6 +1096,7 @@ export async function clonePublicRoadmap(roadmapId: string, userId: string) {
           visibility: 'PRIVATE',
           status: 'ACTIVE',
           clonedFromId: source.id,
+          upstreamSyncedAt: new Date(),
         },
       });
 

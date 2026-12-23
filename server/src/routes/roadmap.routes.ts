@@ -5,6 +5,8 @@ import {
   createRoadmapFromGraphSchema,
   createRoadmapSchema,
   createSectionSchema,
+  roadmapFeedbackInputSchema,
+  toggleShareCardSchema,
   updateRoadmapGraphSchema,
   updateRoadmapSchema,
 } from '@roadcode/shared';
@@ -21,6 +23,18 @@ import {
   listRoadmapAttachments,
   uploadRoadmapAttachment,
 } from '../services/roadmapAttachment.service.js';
+import {
+  listRoadmapFeedback,
+  syncRoadmapFromUpstream,
+  toggleRoadmapBookmark,
+  toggleRoadmapLike,
+  upsertRoadmapFeedback,
+} from '../services/roadmapCommunity.service.js';
+import {
+  getShareProgressCardBySlug,
+  renderShareProgressBadgeSvg,
+  toggleRoadmapShareCard,
+} from '../services/roadmapShare.service.js';
 import {
   clonePublicRoadmap,
   createRoadmap,
@@ -70,9 +84,9 @@ function handleAttachmentUpload(req: AuthenticatedRequest, res: Response, next: 
       if (err.code === 'LIMIT_FILE_SIZE') {
         next(
           new AppError(
-            `File is too large. Each attachment must be smaller than ${Math.round(
-              ATTACHMENT_MAX_FILE_SIZE_BYTES / 1024,
-            )} KB.`,
+            `File is too large. Each attachment must be ${Math.round(
+              ATTACHMENT_MAX_FILE_SIZE_BYTES / (1024 * 1024),
+            )} MB or smaller.`,
             413,
             'FILE_TOO_LARGE',
           ),
@@ -167,6 +181,41 @@ roadmapRouter.get('/public/:id/attachments/:attachmentId/download', async (req, 
       '',
     );
     sendAttachmentResponse(res, file, req.query.inline === '1');
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Public community feedback listing for public roadmaps
+roadmapRouter.get('/public/:id/feedback', async (req, res, next) => {
+  try {
+    const data = await listRoadmapFeedback(paramUuid(req.params.id), '');
+    res.setHeader('Cache-Control', 'public, max-age=15, s-maxage=30');
+    res.json({ success: true, data });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Public shareable progress snapshot & SVG badge
+roadmapRouter.get('/share/:slug/badge.svg', async (req, res, next) => {
+  try {
+    const card = await getShareProgressCardBySlug(String(req.params.slug || ''));
+    const svg = renderShareProgressBadgeSvg(card);
+    res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=120, s-maxage=300');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.send(svg);
+  } catch (err) {
+    next(err);
+  }
+});
+
+roadmapRouter.get('/share/:slug', async (req, res, next) => {
+  try {
+    const card = await getShareProgressCardBySlug(String(req.params.slug || ''));
+    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60');
+    res.json({ success: true, data: card });
   } catch (err) {
     next(err);
   }
@@ -343,6 +392,72 @@ roadmapRouter.post('/:id/clone', async (req: AuthenticatedRequest, res, next) =>
     next(err);
   }
 });
+
+roadmapRouter.post('/:id/like', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const summary = await toggleRoadmapLike(paramUuid(req.params.id), req.user!.id);
+    res.json({ success: true, data: summary });
+  } catch (err) {
+    next(err);
+  }
+});
+
+roadmapRouter.post('/:id/bookmark', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const summary = await toggleRoadmapBookmark(paramUuid(req.params.id), req.user!.id);
+    res.json({ success: true, data: summary });
+  } catch (err) {
+    next(err);
+  }
+});
+
+roadmapRouter.get('/:id/feedback', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const data = await listRoadmapFeedback(paramUuid(req.params.id), req.user!.id);
+    res.json({ success: true, data });
+  } catch (err) {
+    next(err);
+  }
+});
+
+roadmapRouter.put(
+  '/:id/feedback',
+  validateBody(roadmapFeedbackInputSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const data = await upsertRoadmapFeedback(paramUuid(req.params.id), req.user!.id, req.body);
+      res.json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+roadmapRouter.post('/:id/sync-upstream', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const data = await syncRoadmapFromUpstream(paramUuid(req.params.id), req.user!.id);
+    res.json({ success: true, data });
+  } catch (err) {
+    next(err);
+  }
+});
+
+roadmapRouter.post(
+  '/:id/share-card',
+  validateBody(toggleShareCardSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const data = await toggleRoadmapShareCard(
+        paramUuid(req.params.id),
+        req.user!.id,
+        req.body.enabled,
+      );
+      res.json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 
 roadmapRouter.post(
   '/:id/sections',

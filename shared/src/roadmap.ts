@@ -184,8 +184,9 @@ export interface RoadmapProgressSummary {
   totalActualMinutes: number;
 }
 
-export const ATTACHMENT_MAX_FILE_SIZE_BYTES = 50 * 1024; // strictly less than 50 KB
-export const ATTACHMENT_MAX_PER_ROADMAP = 2;
+export const ATTACHMENT_MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB off-DB object storage
+export const ATTACHMENT_LEGACY_DB_MAX_BYTES = 50 * 1024; // 50 KB fallback when object storage is unconfigured in dev/test
+export const ATTACHMENT_MAX_PER_ROADMAP = 5;
 export const ATTACHMENT_ALLOWED_EXTENSIONS = ['.pdf', '.xlsx'] as const;
 export type AttachmentFileType = 'pdf' | 'xlsx';
 
@@ -201,5 +202,72 @@ export interface RoadmapAttachmentItem {
   fileType: AttachmentFileType;
   mimeType: string;
   sizeBytes: number;
+  fileUrl?: string | null;
+  storageType?: 'object' | 'legacy_db';
   createdAt: string;
+}
+
+export const roadmapFeedbackInputSchema = z.object({
+  perceivedDifficulty: DifficultyEnum.nullable().optional(),
+  hoursSpent: z.number().int().min(1).max(2000).nullable().optional(),
+  comment: z.string().trim().max(600).optional().default(''),
+});
+
+export type RoadmapFeedbackInput = z.infer<typeof roadmapFeedbackInputSchema>;
+
+export const toggleShareCardSchema = z.object({
+  enabled: z.boolean(),
+});
+
+export type ToggleShareCardInput = z.infer<typeof toggleShareCardSchema>;
+
+export interface RoadmapCommunitySummary {
+  likeCount: number;
+  bookmarkCount: number;
+  cloneCount: number;
+  userLiked: boolean;
+  userBookmarked: boolean;
+  feedbackCount: number;
+  avgHoursSpent: number | null;
+  topDifficulty: Difficulty | null;
+}
+
+export interface RoadmapUpstreamUpdateInfo {
+  available: boolean;
+  sourceId: string;
+  sourceTitle: string;
+  sourceUpdatedAt: string;
+  newTopicsCount: number;
+  addedSectionTitles: string[];
+}
+
+export interface RoadmapFeedbackEntry {
+  id: string;
+  userId: string;
+  username: string;
+  perceivedDifficulty: Difficulty | null;
+  hoursSpent: number | null;
+  comment: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ShareProgressCardData {
+  slug: string;
+  roadmapId: string;
+  title: string;
+  description: string;
+  category: string;
+  difficulty: Difficulty;
+  ownerUsername: string;
+  ownerName: string;
+  progress: RoadmapProgressSummary;
+  sections: Array<{
+    title: string;
+    totalTopics: number;
+    completedTopics: number;
+    percentage: number;
+  }>;
+  isPublicRoadmap: boolean;
+  updatedAt: string;
 }
