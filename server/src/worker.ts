@@ -75,6 +75,25 @@ async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null>
     };
   }
 
+  if (normalized.startsWith('/company-packs/')) {
+    const slug = decodeURIComponent(normalized.slice('/company-packs/'.length)).toLowerCase();
+    const displayCompany = slug
+      .split('-')
+      .filter(Boolean)
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(' ');
+    return {
+      title: displayCompany
+        ? `${displayCompany} Interview Questions PDF | Company Packs — RoadCode`
+        : 'Company Packs — Interview Questions PDF | RoadCode',
+      description: displayCompany
+        ? `Download curated ${displayCompany} interview question PDF packs by role, timeframe, and difficulty on RoadCode.`
+        : 'Download free company-wise interview question PDF packs on RoadCode.',
+      canonicalPath: `/company-packs/${encodeURIComponent(slug)}`,
+      robots: 'index, follow',
+    };
+  }
+
   if (normalized.startsWith('/roadmaps/public/')) {
     const id = decodeURIComponent(normalized.slice('/roadmaps/public/'.length));
     if (!isUuid(id)) {

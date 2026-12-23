@@ -17,10 +17,17 @@ const STATIC_ROUTE_SEO: Record<string, PageSeoMeta> = {
     robots: 'index, follow',
   },
   '/notes': {
-    title: 'Free CS, DS, COA & Tech Study Notes PDF | RoadCode',
+    title: 'Study Material — Free CS, DS, COA & Tech PDFs | RoadCode',
     description:
-      'Download free computer science and technology PDF study notes for Data Structures (DS), COA, OS, CN, DBMS, DAA, and System Design on RoadCode.',
+      'Download free computer science and technology PDF study material for Data Structures (DS), COA, OS, CN, DBMS, DAA, and System Design on RoadCode.',
     canonicalPath: '/notes',
+    robots: 'index, follow',
+  },
+  '/company-packs': {
+    title: 'Company Packs — Free Company-Wise Interview Questions PDF | RoadCode',
+    description:
+      'Download free company-wise interview question PDF packs for Google, Amazon, Microsoft, Meta, Flipkart, and the top 50 tech companies on RoadCode.',
+    canonicalPath: '/company-packs',
     robots: 'index, follow',
   },
   '/docs': {
@@ -163,6 +170,7 @@ export function isEdgeSeoRoute(pathname: string): boolean {
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   if (normalized in STATIC_ROUTE_SEO) return true;
   if (normalized.startsWith('/notes/')) return true;
+  if (normalized.startsWith('/company-packs/')) return true;
   if (normalized.startsWith('/roadmaps/public/')) return true;
   return false;
 }

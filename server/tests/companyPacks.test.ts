@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { toCompanySlug, updateCompanyPackSchema } from '@roadcode/shared';
 import { prisma } from '../src/db/prisma.js';
 import { incrementPublicCompanyPackDownloadCount } from '../src/services/companyPacks.service.js';
+import { getStaticRouteSeo, isEdgeSeoRoute } from '../src/utils/seoMeta.js';
 
 describe('Company Packs', () => {
   beforeEach(() => {
@@ -63,5 +64,12 @@ describe('Company Packs', () => {
       /Company pack not found/i,
     );
     expect(updateSpy).not.toHaveBeenCalled();
+  });
+
+  it('registers /company-packs and /company-packs/:slug as edge SEO SPA routes', () => {
+    expect(isEdgeSeoRoute('/company-packs')).toBe(true);
+    expect(isEdgeSeoRoute('/company-packs/')).toBe(true);
+    expect(isEdgeSeoRoute('/company-packs/google')).toBe(true);
+    expect(getStaticRouteSeo('/company-packs')?.title).toContain('Company Packs');
   });
 });
