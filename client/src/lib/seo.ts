@@ -13,6 +13,17 @@ export interface NoteSubjectSeo {
 }
 
 const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
+  sheets: {
+    slug: 'sheets',
+    category: 'Sheets',
+    label: 'Excel Study Sheets (.xlsx)',
+    h1: 'Excel Study Sheets (.xlsx) — Striver, NeetCode & Blind 75',
+    title: 'Excel Study Sheets (.xlsx) — DSA Trackers | RoadCode',
+    description:
+      'Download free Excel (.xlsx) DSA tracker sheets including Striver A2Z, Striver SDE, NeetCode 150, Blind 75, Grind 75, and Love Babbar 450 on RoadCode.',
+    topicsSummary:
+      'Includes Striver A2Z DSA Sheet, Striver SDE Sheet, NeetCode 150, Blind 75, Grind 75, and Love Babbar 450 in .xlsx format.',
+  },
   ds: {
     slug: 'ds',
     category: 'DS',

@@ -71,7 +71,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
     });
 
     void apiRequest<{ id: string; downloadCount: number }>(
-      `/notes/public/${noteId}/download`,
+      `/study-material/public/${noteId}/download`,
       { method: 'POST' },
     )
       .then((res) => {
@@ -103,7 +103,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
 
   const query = useQuery({
     queryKey: ['public-notes'],
-    queryFn: () => apiRequest<NoteItem[]>('/notes/public'),
+    queryFn: () => apiRequest<NoteItem[]>('/study-material/public'),
     staleTime: 30_000,
   });
 
@@ -149,7 +149,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
   const isAdmin = user?.role === 'ADMIN';
   const hasActiveFilter = selectedCategory !== 'ALL' || Boolean(search.trim());
 
-  const canonicalPath = subjectSeo ? `/notes/${subjectSeo.slug}` : '/notes';
+  const canonicalPath = subjectSeo ? `/study-material/${subjectSeo.slug}` : '/study-material';
   const seoTitle =
     subjectSeo?.title ??
     'Study Material — Free CS, DS, COA & Tech PDFs | RoadCode';
@@ -236,7 +236,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
               onClick={() => {
                 setSearch('');
                 if (subject) {
-                  navigate('/notes');
+                  navigate('/study-material');
                 } else {
                   setSelectedCategory('ALL');
                 }
@@ -254,7 +254,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
           aria-label="Filter notes by subject"
         >
           <Link
-            to="/notes"
+            to="/study-material"
             onClick={() => setSearch('')}
             aria-current={selectedCategory === 'ALL' ? 'page' : undefined}
             className={cn(
@@ -290,7 +290,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
             return (
               <Link
                 key={cat}
-                to={`/notes/${catSlug}`}
+                to={`/study-material/${catSlug}`}
                 title={fullLabel}
                 aria-current={active ? 'page' : undefined}
                 className={cn(

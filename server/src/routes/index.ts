@@ -31,6 +31,7 @@ apiV1Router.use('/study-sessions', studySessionsRouter);
 apiV1Router.use('/study-plans', studyPlansRouter);
 apiV1Router.use('/analytics', analyticsRouter);
 apiV1Router.use('/resources', resourceRouter);
+apiV1Router.use('/study-material', notesRouter);
 apiV1Router.use('/notes', notesRouter);
 apiV1Router.use('/company-packs', companyPacksRouter);
 apiV1Router.use('/users', settingsRouter);

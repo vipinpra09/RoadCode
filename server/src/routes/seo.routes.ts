@@ -35,7 +35,9 @@ seoRouter.get('/sitemap.xml', async (_req, res) => {
   const entries: SitemapEntry[] = [
     { loc: `${baseUrl}/`, changefreq: 'weekly', priority: '1.0' },
     { loc: `${baseUrl}/explore`, changefreq: 'daily', priority: '0.9' },
-    { loc: `${baseUrl}/notes`, changefreq: 'daily', priority: '0.9' },
+    { loc: `${baseUrl}/study-material`, changefreq: 'daily', priority: '0.9' },
+    { loc: `${baseUrl}/study-material/sheets`, changefreq: 'weekly', priority: '0.85' },
+    { loc: `${baseUrl}/company-packs`, changefreq: 'daily', priority: '0.9' },
     { loc: `${baseUrl}/docs`, changefreq: 'monthly', priority: '0.8' },
     { loc: `${baseUrl}/privacy`, changefreq: 'yearly', priority: '0.3' },
   ];
@@ -63,21 +65,22 @@ seoRouter.get('/sitemap.xml', async (_req, res) => {
       }
     }
 
-    const notesHub = entries.find((e) => e.loc === `${baseUrl}/notes`);
-    if (notesHub && latestOverallNote) {
-      notesHub.lastmod = latestOverallNote;
+    const materialHub = entries.find((e) => e.loc === `${baseUrl}/study-material`);
+    if (materialHub && latestOverallNote) {
+      materialHub.lastmod = latestOverallNote;
     }
 
     for (const [slug, lastmod] of latestNoteBySlug.entries()) {
+      if (slug === 'sheets') continue;
       entries.push({
-        loc: `${baseUrl}/notes/${encodeURIComponent(slug)}`,
+        loc: `${baseUrl}/study-material/${encodeURIComponent(slug)}`,
         lastmod,
         changefreq: 'weekly',
         priority: '0.85',
       });
     }
   } catch {
-    // Skip dynamic note category URLs if DB is temporarily unavailable.
+    // Skip dynamic study material category URLs if DB is temporarily unavailable.
   }
 
   try {

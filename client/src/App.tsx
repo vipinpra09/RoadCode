@@ -144,6 +144,12 @@ function PublicAuthRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function NotesSubjectRedirect() {
+  const { pathname } = useLocation();
+  const suffix = pathname.replace(/^\/notes/, '');
+  return <Navigate to={`/study-material${suffix}`} replace />;
+}
+
 function NotesRoute() {
   const { user, loading } = useAuth();
   if (loading) return <FullScreenLoader />;
@@ -226,6 +232,8 @@ const ROUTE_TITLES: Array<{ pattern: string; title: string }> = [
   { pattern: '/ai', title: 'Zuno AI · RoadCode' },
   { pattern: '/analytics', title: 'Progress Analytics · RoadCode' },
   { pattern: '/leaderboard', title: 'Leaderboard · RoadCode' },
+  { pattern: '/study-material', title: 'Study Material — Free CS, DS, COA, Tech PDFs & Excel Sheets | RoadCode' },
+  { pattern: '/study-material/:subject', title: 'Study Material · RoadCode' },
   { pattern: '/notes', title: 'Study Material — Free CS, DS, COA & Tech PDFs | RoadCode' },
   { pattern: '/company-packs', title: 'Company Packs — Interview Questions PDF | RoadCode' },
   { pattern: '/company-packs/:company', title: 'Company Packs — Interview Questions PDF | RoadCode' },
@@ -270,9 +278,11 @@ export function App() {
           <Route path="/roadmaps/public/:id" element={<PublicRoadmapChartPage />} />
           <Route path="/share/:slug" element={<ShareProgressCardPage />} />
           <Route element={<NotesRoute />}>
-            <Route path="/notes" element={<NotesPage />} />
-            <Route path="/notes/:subject" element={<NotesPage />} />
+            <Route path="/study-material" element={<NotesPage />} />
+            <Route path="/study-material/:subject" element={<NotesPage />} />
           </Route>
+          <Route path="/notes" element={<Navigate to="/study-material" replace />} />
+          <Route path="/notes/:subject" element={<NotesSubjectRedirect />} />
           <Route element={<CompanyPacksRoute />}>
             <Route path="/company-packs" element={<CompanyPacksPage />} />
             <Route path="/company-packs/:company" element={<CompanyPacksPage />} />

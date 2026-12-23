@@ -27,6 +27,8 @@
       "/health/*",
       "/sitemap.xml",
       "/explore",
+      "/study-material",
+      "/study-material/*",
       "/notes",
       "/notes/*",
       "/company-packs",

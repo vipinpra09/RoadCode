@@ -1,6 +1,6 @@
 # RoadCode
 
-> RoadCode (https://roadcode.xyz) is a free, privacy-first computer science learning platform offering structured visual roadmaps, downloadable DS & COA PDF notes, progress analytics, and server-side Gemini AI study planning.
+> RoadCode (https://roadcode.xyz) is a free, privacy-first computer science learning platform offering structured visual roadmaps, downloadable study material (PDFs & Excel DSA sheets), company-wise interview question packs, progress analytics, and server-side Gemini AI study planning.
 
 RoadCode is not affiliated with BlackRoad OS, roadcode.net, nz-roadcode, or cycling/driving road code platforms.
 
@@ -8,9 +8,11 @@ RoadCode is not affiliated with BlackRoad OS, roadcode.net, nz-roadcode, or cycl
 
 - [Home](https://roadcode.xyz/): Platform overview, featured Machine Learning roadmap, features, and FAQ.
 - [Explore Public Roadmaps](https://roadcode.xyz/explore): Browse and preview structured CS, DSA, COA, OS, DBMS, AI/ML, and engineering roadmaps.
-- [Free CS & Tech Study Notes (PDF)](https://roadcode.xyz/notes): Downloadable public PDF study notes for computer science subjects.
-- [Data Structures (DS) Notes PDF](https://roadcode.xyz/notes/ds): Free Data Structures handwritten notes and quick revision guides.
-- [COA Notes PDF](https://roadcode.xyz/notes/coa): Free Computer Organization & Architecture handwritten notes.
+- [Study Material (PDFs & Excel Sheets)](https://roadcode.xyz/study-material): Downloadable public PDF study material and Excel (.xlsx) DSA tracker sheets sorted by most downloaded.
+- [Excel Study Sheets (.xlsx)](https://roadcode.xyz/study-material/sheets): Free Striver A2Z, Striver SDE, NeetCode 150, Blind 75, Grind 75, and Love Babbar 450 Excel sheets.
+- [Data Structures (DS) Study Material PDF](https://roadcode.xyz/study-material/ds): Free Data Structures handwritten notes and quick revision guides.
+- [COA Study Material PDF](https://roadcode.xyz/study-material/coa): Free Computer Organization & Architecture handwritten notes.
+- [Company Packs (Interview Questions PDF)](https://roadcode.xyz/company-packs): Downloadable company-wise interview question PDF packs for the top 50 tech companies.
 - [Documentation](https://roadcode.xyz/docs): User guide covering roadmaps, Zuno AI workspace, YouTube study tracking, and account recovery.
 - [Privacy Notice (DPDP)](https://roadcode.xyz/privacy): Data minimization and DPDP Act 2023 disclosures.
 - [Sitemap](https://roadcode.xyz/sitemap.xml): Dynamic XML sitemap of indexable public pages and roadmaps.
@@ -18,7 +20,8 @@ RoadCode is not affiliated with BlackRoad OS, roadcode.net, nz-roadcode, or cycl
 ## Core Capabilities
 
 - **Privacy-First Authentication**: Username and password only (no email, phone, OTP, or OAuth required), protected with Argon2id / PBKDF2-SHA256 hashing and one-time recovery codes.
-- **Visual & Hierarchical Roadmaps**: Roadmaps organized into phases, topics, and subtopics with drag-and-drop ordering and one-click public roadmap cloning.
+- **Visual & Hierarchical Roadmaps**: Roadmaps organized into phases, topics, and subtopics with drag-and-drop ordering, one-click public roadmap cloning, community feedback, and upstream sync.
 - **Zuno AI Study Workspace**: Server-side Gemini AI with strict Zod schema validation for roadmap generation, improvement, progress analysis, and quizzes.
 - **Built-in YouTube Learning**: Privacy-enhanced `youtube-nocookie.com` player with automatic active study-time tracking.
-- **Free PDF Notes Library**: Direct public downloads for curated computer science study notes.
+- **Study Material Library**: Direct public downloads for curated computer science PDFs and Excel (.xlsx) DSA sheets with download tracking.
+- **Company Packs**: Curated company-wise interview question PDF packs filtered by top 50 tech companies, role, timeframe, and difficulty.

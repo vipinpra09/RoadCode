@@ -1,11 +1,17 @@
 User-agent: *
 Allow: /
 Allow: /explore
+Allow: /study-material
+Allow: /study-material/
+Allow: /company-packs
+Allow: /company-packs/
 Allow: /notes
 Allow: /notes/
 Allow: /docs
 Allow: /privacy
 Allow: /roadmaps/public/
+Allow: /api/v1/study-material/public
+Allow: /api/v1/company-packs/public
 Allow: /api/v1/notes/public
 Allow: /api/v1/roadmaps/public
 Disallow: /api/

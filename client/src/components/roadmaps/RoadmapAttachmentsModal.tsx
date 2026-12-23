@@ -94,7 +94,7 @@ export function RoadmapAttachmentsModal({
 
   const studySheetsQuery = useQuery({
     queryKey: ['notes', 'public', 'sheets'],
-    queryFn: () => apiRequest<NoteItem[]>('/notes/public'),
+    queryFn: () => apiRequest<NoteItem[]>('/study-material/public'),
     enabled: open,
   });
 

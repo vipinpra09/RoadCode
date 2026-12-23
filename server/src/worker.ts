@@ -33,13 +33,23 @@ async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null>
   const staticMeta = getStaticRouteSeo(normalized);
   if (staticMeta) return staticMeta;
 
-  if (normalized.startsWith('/notes/')) {
-    const slug = decodeURIComponent(normalized.slice('/notes/'.length)).toLowerCase();
+  if (normalized.startsWith('/study-material/') || normalized.startsWith('/notes/')) {
+    const prefix = normalized.startsWith('/study-material/') ? '/study-material/' : '/notes/';
+    const slug = decodeURIComponent(normalized.slice(prefix.length)).toLowerCase();
+    if (slug === 'sheets') {
+      return {
+        title: 'Excel Study Sheets (.xlsx) — Striver, NeetCode, Blind 75 | RoadCode',
+        description:
+          'Download free Excel (.xlsx) DSA tracker sheets including Striver A2Z, Striver SDE, NeetCode 150, Blind 75, Grind 75, and Love Babbar 450 on RoadCode.',
+        canonicalPath: '/study-material/sheets',
+        robots: 'index, follow',
+      };
+    }
     const subject = NOTE_SUBJECT_SEO[slug];
     if (!subject) {
       return {
         title: 'Page Not Found · RoadCode',
-        description: 'The requested notes category could not be found on RoadCode.',
+        description: 'The requested study material category could not be found on RoadCode.',
         canonicalPath: normalized,
         robots: 'noindex, nofollow',
         status: 404,
@@ -70,7 +80,7 @@ async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null>
     return {
       title: subject.title,
       description: subject.description,
-      canonicalPath: `/notes/${slug}`,
+      canonicalPath: `/study-material/${slug}`,
       robots,
     };
   }

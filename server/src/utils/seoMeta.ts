@@ -16,11 +16,18 @@ const STATIC_ROUTE_SEO: Record<string, PageSeoMeta> = {
     canonicalPath: '/explore',
     robots: 'index, follow',
   },
-  '/notes': {
-    title: 'Study Material — Free CS, DS, COA & Tech PDFs | RoadCode',
+  '/study-material': {
+    title: 'Study Material — Free CS, DS, COA, Tech PDFs & Excel Sheets | RoadCode',
     description:
-      'Download free computer science and technology PDF study material for Data Structures (DS), COA, OS, CN, DBMS, DAA, and System Design on RoadCode.',
-    canonicalPath: '/notes',
+      'Download free computer science and technology PDF study material and Excel (.xlsx) DSA sheets for Data Structures (DS), COA, OS, CN, DBMS, DAA, and System Design on RoadCode.',
+    canonicalPath: '/study-material',
+    robots: 'index, follow',
+  },
+  '/notes': {
+    title: 'Study Material — Free CS, DS, COA, Tech PDFs & Excel Sheets | RoadCode',
+    description:
+      'Download free computer science and technology PDF study material and Excel (.xlsx) DSA sheets for Data Structures (DS), COA, OS, CN, DBMS, DAA, and System Design on RoadCode.',
+    canonicalPath: '/study-material',
     robots: 'index, follow',
   },
   '/company-packs': {
@@ -169,6 +176,7 @@ export function getStaticRouteSeo(pathname: string): PageSeoMeta | null {
 export function isEdgeSeoRoute(pathname: string): boolean {
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   if (normalized in STATIC_ROUTE_SEO) return true;
+  if (normalized.startsWith('/study-material/')) return true;
   if (normalized.startsWith('/notes/')) return true;
   if (normalized.startsWith('/company-packs/')) return true;
   if (normalized.startsWith('/roadmaps/public/')) return true;

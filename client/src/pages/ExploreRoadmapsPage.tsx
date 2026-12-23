@@ -545,7 +545,7 @@ export function ExploreRoadmapsPage({ standalone = false }: { standalone?: boole
             >
               {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
             </button>
-            <Link to="/notes">
+            <Link to="/study-material">
               <Button variant="ghost" size="sm">
                 Study Material
               </Button>

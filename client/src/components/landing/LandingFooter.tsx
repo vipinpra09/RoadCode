@@ -50,13 +50,23 @@ export function LandingFooter() {
                   </Link>
                 </li>
                 <li>
-                  <Link to="/notes" className="transition-colors hover:text-[var(--rc-text)]">
+                  <Link to="/study-material" className="transition-colors hover:text-[var(--rc-text)]">
                     Study Material
                   </Link>
                 </li>
                 <li>
-                  <Link to="/notes/ds" className="transition-colors hover:text-[var(--rc-text)]">
-                    DS Notes PDF
+                  <Link to="/study-material/sheets" className="transition-colors hover:text-[var(--rc-text)]">
+                    Excel Study Sheets
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/company-packs" className="transition-colors hover:text-[var(--rc-text)]">
+                    Company Packs
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/study-material/ds" className="transition-colors hover:text-[var(--rc-text)]">
+                    DS Study Material PDF
                   </Link>
                 </li>
                 <li>
