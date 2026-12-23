@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import {
   BarChart3,
   BookMarked,
@@ -7,7 +6,6 @@ import {
   Compass,
   CreditCard,
   FileText,
-  Flame,
   HelpCircle,
   LayoutDashboard,
   LogOut,
@@ -51,7 +49,6 @@ const navItems = [
   { to: '/leaderboard', label: 'Leaderboard', icon: Trophy },
   { to: '/study-material', label: 'Study Material', icon: FileText },
   { to: '/company-packs', label: 'Company Packs', icon: Briefcase },
-  { to: '/resources', label: 'Resources', icon: BookMarked },
   { to: '/plans', label: 'Plans', icon: CreditCard },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
@@ -68,16 +65,6 @@ export function AppShell() {
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
   const [quickSearch, setQuickSearch] = useState('');
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-
-  const overviewQuery = useQuery({
-    queryKey: ['analytics', 'overview'],
-    queryFn: () =>
-      apiRequest<{
-        currentStreakDays: number;
-        completedTopics: number;
-      }>('/analytics/overview'),
-    staleTime: 60_000,
-  });
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -372,15 +359,19 @@ export function AppShell() {
           </form>
 
           <div className="flex items-center gap-2">
-            {overviewQuery.data && (
-              <div
-                title="Current study streak from completed sessions"
-                className="hidden xl:inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300"
-              >
-                <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="tabular-nums">{overviewQuery.data.currentStreakDays}-Day Streak</span>
-              </div>
-            )}
+            <Link
+              to="/resources"
+              title="Resources"
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
+                location.pathname.startsWith('/resources')
+                  ? 'border-blue-600 bg-blue-600 text-white'
+                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-300 hover:text-blue-600 dark:border-green-500/40 dark:bg-black dark:text-slate-200 dark:hover:border-green-400',
+              )}
+            >
+              <BookMarked className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Resources</span>
+            </Link>
 
             <button
               type="button"
