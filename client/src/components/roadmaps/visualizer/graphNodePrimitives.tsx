@@ -40,7 +40,7 @@ export function topicCardBorder(status: TopicStatus) {
     case 'IN_PROGRESS':
       return 'border-amber-400 bg-white hover:border-blue-500 shadow-[0_10px_28px_-8px_rgba(245,158,11,0.25)] dark:border-amber-400/80 dark:bg-[#141726] dark:shadow-[0_0_28px_-10px_rgba(245,158,11,0.4)]';
     case 'ON_HOLD':
-      return 'border-amber-300 bg-white hover:border-amber-400 shadow-soft dark:border-amber-500/50 dark:bg-[#161925]';
+      return 'border-dashed border-amber-400/80 bg-amber-50/30 hover:border-amber-500 shadow-soft dark:border-amber-500/50 dark:bg-[#161925]';
     default:
       return 'border-slate-200/90 bg-slate-50/90 hover:border-blue-400 shadow-2xs dark:border-slate-700/75 dark:bg-[#121A2B]/90 dark:hover:border-blue-500/60';
   }
@@ -258,12 +258,28 @@ export function GraphTopicNodeCard({
   const isInProgress = status === 'IN_PROGRESS';
   const isPositioned = left !== undefined && top !== undefined && width !== undefined;
   const subtopics = topic?.subtopics || [];
-  void nodeUrl;
+  const primaryLink =
+    getSafeUrl(nodeUrl, false) ||
+    topic?.resources?.map((r) => getSafeUrl(r.url, false)).find(Boolean) ||
+    null;
+  const isLeetCodeNode = Boolean(primaryLink && /leetcode\.com/i.test(primaryLink));
+  const rawDifficulty = (topic?.difficulty || nodeDifficulty || 'BEGINNER').toUpperCase();
+  const difficultyBadgeCls =
+    rawDifficulty === 'ADVANCED' || rawDifficulty === 'HARD'
+      ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/30'
+      : rawDifficulty === 'INTERMEDIATE' || rawDifficulty === 'MEDIUM'
+        ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30'
+        : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30';
 
   return (
     <div
       role={topic ? 'button' : undefined}
       tabIndex={topic ? 0 : undefined}
+      aria-label={
+        topic
+          ? `${topic.title}, ${DIFFICULTY_LABELS[rawDifficulty] || rawDifficulty}, ${status.replace('_', ' ').toLowerCase()}`
+          : undefined
+      }
       onMouseEnter={() => onHoverChange?.(true)}
       onMouseLeave={() => onHoverChange?.(false)}
       onClick={() => topic && onOpen?.()}
@@ -284,7 +300,7 @@ export function GraphTopicNodeCard({
           : undefined
       }
       className={cn(
-        'flex flex-col justify-between rounded-2xl border-2 p-4 transition-all duration-200',
+        'flex flex-col justify-between rounded-2xl border-2 p-4 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#060A14]',
         isPositioned ? 'absolute overflow-hidden' : 'h-full',
         topic ? 'cursor-pointer hover:-translate-y-0.5' : '',
         dimmed && 'opacity-45',
@@ -298,25 +314,42 @@ export function GraphTopicNodeCard({
       <div>
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p
-              className={cn(
-                'text-[10px] font-bold uppercase tracking-wider',
-                topic?.priority === 'CRITICAL'
-                  ? 'text-emerald-600 dark:text-emerald-400'
-                  : isInProgress
-                    ? 'text-amber-600 dark:text-amber-400'
-                    : 'text-slate-400 dark:text-slate-400',
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p
+                className={cn(
+                  'text-[10px] font-bold uppercase tracking-wider',
+                  topic?.priority === 'CRITICAL'
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : isInProgress
+                      ? 'text-amber-600 dark:text-amber-400'
+                      : 'text-slate-400 dark:text-slate-400',
+                )}
+              >
+                {labelPrefix ? `${labelPrefix} · ` : ''}
+                {topic?.priority || nodePriority || DIFFICULTY_LABELS[nodeDifficulty || 'BEGINNER']}
+              </p>
+              {isLeetCodeNode && (
+                <span className="inline-flex items-center rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wide text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+                  LeetCode
+                </span>
               )}
-            >
-              {labelPrefix ? `${labelPrefix} · ` : ''}
-              {topic?.priority || nodePriority || DIFFICULTY_LABELS[nodeDifficulty || 'BEGINNER']}
-            </p>
+            </div>
             <h5 className="mt-0.5 font-display text-sm font-bold leading-snug text-navy-900 dark:text-white line-clamp-1">
               {topic?.title || nodeTitle}
             </h5>
-            <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-              {formatMinutes(estMins)}
-            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-medium tabular-nums text-slate-500 dark:text-slate-400">
+                {formatMinutes(estMins)}
+              </span>
+              <span
+                className={cn(
+                  'inline-flex items-center rounded-md border px-1.5 py-0 text-[10px] font-semibold',
+                  difficultyBadgeCls,
+                )}
+              >
+                {DIFFICULTY_LABELS[rawDifficulty] || rawDifficulty}
+              </span>
+            </div>
           </div>
 
           {status === 'COMPLETED' ? (

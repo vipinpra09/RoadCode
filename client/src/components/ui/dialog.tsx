@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import React, { useEffect } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { cn } from '../../lib/utils';
 import { Button } from './button';
 
@@ -18,13 +18,31 @@ export function Dialog({
   children: React.ReactNode;
   maxWidth?: string;
 }) {
+  const titleId = useId();
+  const descriptionId = useId();
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
     if (!open) return;
+    const previousActive = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    // Focus dialog panel for keyboard/Escape accessibility
+    const timer = window.setTimeout(() => {
+      panelRef.current?.focus();
+    }, 0);
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+      previousActive?.focus?.();
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -34,33 +52,38 @@ export function Dialog({
       className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/50 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="dialog-title"
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         className={cn(
-          'relative max-h-[90vh] w-full overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-6 shadow-elevated dark:border-slate-800 dark:bg-[#0F172A] dark:text-slate-100',
+          'rc-dialog-in relative max-h-[90dvh] w-full overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-6 shadow-elevated focus:outline-none dark:border-slate-800 dark:bg-[#0F172A] dark:text-slate-100',
           maxWidth,
         )}
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 id="dialog-title" className="text-lg font-bold text-navy-900 dark:text-slate-100">
+            <h2 id={titleId} className="text-lg font-bold text-navy-900 dark:text-slate-100">
               {title}
             </h2>
             {description && (
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{description}</p>
+              <p id={descriptionId} className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                {description}
+              </p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
         <div className="mt-5">{children}</div>

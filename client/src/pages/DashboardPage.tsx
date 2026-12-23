@@ -11,6 +11,7 @@ import {
   Layers,
   Map as MapIcon,
   Plus,
+  Search,
   Sparkles,
   TrendingUp,
 } from 'lucide-react';
@@ -34,6 +35,7 @@ import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { ConfirmDialog } from '../components/ui/dialog';
 import { EmptyState } from '../components/ui/empty-state';
+import { Input } from '../components/ui/input';
 import { Skeleton } from '../components/ui/skeleton';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
@@ -76,6 +78,8 @@ export function DashboardPage() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [deleteTarget, setDeleteTarget] = useState<RoadmapListItem | null>(null);
+  const [roadmapSearch, setRoadmapSearch] = useState('');
+  const [roadmapStatusFilter, setRoadmapStatusFilter] = useState<'ALL' | 'ACTIVE' | 'COMPLETED'>('ALL');
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
@@ -150,6 +154,18 @@ export function DashboardPage() {
 
   const overview = overviewQuery.data;
   const roadmaps = roadmapsQuery.data?.items || [];
+  const filteredRoadmaps = useMemo(() => {
+    const q = roadmapSearch.trim().toLowerCase();
+    return roadmaps.filter((rm) => {
+      if (roadmapStatusFilter === 'COMPLETED' && rm.progress.percentage < 100) return false;
+      if (roadmapStatusFilter === 'ACTIVE' && rm.progress.percentage >= 100) return false;
+      if (q) {
+        const hay = `${rm.title} ${rm.category} ${rm.description}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [roadmaps, roadmapSearch, roadmapStatusFilter]);
   const weeklyData = (activityQuery.data?.daily || []).slice(-7).map((d) => ({
     label: d.date.slice(5),
     minutes: d.studyMinutes,
@@ -284,6 +300,41 @@ export function DashboardPage() {
               </div>
             </div>
 
+            {roadmaps.length > 0 && (
+              <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+                <div className="relative flex-1">
+                  <Search
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                    aria-hidden="true"
+                  />
+                  <Input
+                    value={roadmapSearch}
+                    onChange={(e) => setRoadmapSearch(e.target.value)}
+                    placeholder="Filter your roadmaps by title or category..."
+                    aria-label="Filter your roadmaps"
+                    className="h-9 pl-9 text-xs"
+                  />
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {(['ALL', 'ACTIVE', 'COMPLETED'] as const).map((status) => (
+                    <button
+                      key={status}
+                      type="button"
+                      onClick={() => setRoadmapStatusFilter(status)}
+                      className={cn(
+                        'h-9 rounded-xl border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
+                        roadmapStatusFilter === status
+                          ? 'border-blue-600 bg-blue-600 text-white'
+                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700/80 dark:bg-[#11192C] dark:text-slate-300 dark:hover:bg-slate-800',
+                      )}
+                    >
+                      {status === 'ALL' ? 'All' : status === 'ACTIVE' ? 'In Progress' : 'Completed'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {roadmapsQuery.isLoading ? (
               <div className="grid gap-5 md:grid-cols-2">
                 {Array.from({ length: 2 }).map((_, i) => (
@@ -310,9 +361,27 @@ export function DashboardPage() {
                   </div>
                 }
               />
+            ) : filteredRoadmaps.length === 0 ? (
+              <EmptyState
+                icon={Search}
+                title="No matching roadmaps"
+                description="Try adjusting your search query or status filter."
+                action={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setRoadmapSearch('');
+                      setRoadmapStatusFilter('ALL');
+                    }}
+                  >
+                    Clear Filters
+                  </Button>
+                }
+              />
             ) : (
               <div className="grid gap-5 md:grid-cols-2">
-                {roadmaps.map((rm) => (
+                {filteredRoadmaps.map((rm) => (
                   <RoadmapCard
                     key={rm.id}
                     roadmap={rm}
