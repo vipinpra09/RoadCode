@@ -27,22 +27,22 @@
   }
 
   .dark {
-    --background: 222 47% 5%;
-    --foreground: 210 40% 96%;
+    --background: 0 0% 0%;
+    --foreground: 0 0% 96%;
 
-    /* Midnight Developer Design Tokens (Dark) */
-    --rc-bg: #080D1A;
-    --rc-bg-secondary: #0D1424;
-    --rc-surface: #111827;
-    --rc-surface-elevated: #182235;
+    /* True Black AMOLED Design Tokens (Dark) */
+    --rc-bg: #000000;
+    --rc-bg-secondary: #050505;
+    --rc-surface: #0A0A0A;
+    --rc-surface-elevated: #141414;
     --rc-primary: #3B82F6;
     --rc-primary-hover: #2563EB;
     --rc-ai: #8B5CF6;
     --rc-cyan: #22D3EE;
-    --rc-text: #F8FAFC;
-    --rc-text-secondary: #94A3B8;
-    --rc-text-muted: #64748B;
-    --rc-border: #263449;
+    --rc-text: #FAFAFA;
+    --rc-text-secondary: #A1A1AA;
+    --rc-text-muted: #71717A;
+    --rc-border: #222226;
   }
 
   html {
@@ -56,7 +56,7 @@
   }
 
   body {
-    @apply bg-white text-[#09090B] font-sans transition-colors duration-200 dark:bg-[#060A14] dark:text-slate-100;
+    @apply bg-white text-[#09090B] font-sans transition-colors duration-200 dark:bg-black dark:text-zinc-100;
     -webkit-tap-highlight-color: rgba(37, 99, 235, 0.14);
   }
 
@@ -102,16 +102,16 @@ html.dark .roadcode-studio-grid {
   background-size: 12px 12px;
 }
 
-/* Night Mode harmonization (0,1,0 specificity: beats light utilities, yields to explicit dark:* 0,2,0) */
+/* True Black Dark Mode harmonization */
 :where(html.dark) .bg-white {
-  background-color: #0F172A;
+  background-color: #0A0A0A;
 }
 
 :where(html.dark) .bg-white\/95,
 :where(html.dark) .bg-white\/90,
 :where(html.dark) .bg-white\/80,
 :where(html.dark) .bg-white\/70 {
-  background-color: rgba(15, 23, 42, 0.92);
+  background-color: rgba(10, 10, 10, 0.92);
 }
 
 :where(html.dark) .bg-slate-50,
@@ -124,18 +124,52 @@ html.dark .roadcode-studio-grid {
 :where(html.dark) .bg-zinc-50,
 :where(html.dark) .bg-\[\#FAFAFA\],
 :where(html.dark) .bg-\[\#F8FAFC\] {
-  background-color: #0B111E;
+  background-color: #050505;
 }
 
 :where(html.dark) .bg-slate-100,
 :where(html.dark) .bg-slate-100\/80,
 :where(html.dark) .bg-zinc-100 {
-  background-color: #162033;
+  background-color: #121212;
 }
 
 :where(html.dark) .bg-slate-200,
 :where(html.dark) .bg-zinc-200 {
-  background-color: #1E293B;
+  background-color: #1A1A1A;
+}
+
+/* Override hardcoded navy dark:* backgrounds across pages with true black / charcoal */
+html.dark .dark\:bg-\[\#060A14\],
+html.dark .dark\:bg-\[\#080D1A\],
+html.dark .dark\:bg-slate-950 {
+  background-color: #000000;
+}
+
+html.dark .dark\:bg-\[\#0B1120\],
+html.dark .dark\:bg-\[\#0B111E\],
+html.dark .dark\:bg-\[\#0B1221\] {
+  background-color: #050505;
+}
+
+html.dark .dark\:bg-\[\#0B1120\]\/85 {
+  background-color: rgba(0, 0, 0, 0.88);
+}
+
+html.dark .dark\:bg-\[\#0F172A\],
+html.dark .dark\:bg-slate-900,
+html.dark .dark\:bg-slate-900\/90,
+html.dark .dark\:bg-slate-900\/60,
+html.dark .dark\:bg-slate-900\/50 {
+  background-color: #0A0A0A;
+}
+
+html.dark .dark\:bg-\[\#11192C\],
+html.dark .dark\:bg-\[\#111827\] {
+  background-color: #111111;
+}
+
+html.dark .dark\:bg-slate-800 {
+  background-color: #18181B;
 }
 
 /* Pastel status & callout backgrounds */
@@ -183,7 +217,14 @@ html.dark .roadcode-studio-grid {
 :where(html.dark) .border-slate-100,
 :where(html.dark) .border-zinc-200,
 :where(html.dark) .border-\[\#E4E4E7\] {
-  border-color: rgba(51, 65, 85, 0.72);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+html.dark .dark\:border-slate-800,
+html.dark .dark\:border-slate-800\/80,
+html.dark .dark\:border-slate-700,
+html.dark .dark\:border-slate-700\/80 {
+  border-color: #222226;
 }
 
 :where(html.dark) .border-blue-100,
@@ -280,7 +321,13 @@ html.dark .roadcode-studio-grid {
 :where(html.dark) .hover\:bg-slate-50\/70:hover,
 :where(html.dark) .hover\:bg-slate-50\/60:hover,
 :where(html.dark) .hover\:bg-slate-100:hover {
-  background-color: #1E293B;
+  background-color: #1A1A1A;
+}
+
+html.dark .dark\:hover\:bg-slate-800:hover,
+html.dark .dark\:hover\:bg-slate-800\/50:hover,
+html.dark .dark\:hover\:bg-slate-900\/40:hover {
+  background-color: #18181B;
 }
 
 :where(html.dark) .hover\:bg-blue-50:hover,
@@ -306,8 +353,8 @@ html.dark .roadcode-studio-grid {
 }
 
 html.dark .roadcode-dot-canvas {
-  background-color: #080D1A;
-  background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+  background-color: #000000;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
@@ -352,7 +399,7 @@ html.dark .roadcode-dot-canvas {
 }
 
 html.dark ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #27272A;
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -360,5 +407,5 @@ html.dark ::-webkit-scrollbar-thumb {
 }
 
 html.dark ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #3F3F46;
 }
