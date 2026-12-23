@@ -47,7 +47,6 @@ const navItems = [
   { to: '/explore', label: 'Explore Roadmaps', icon: Compass },
   { to: '/ai', label: 'Zuno AI', icon: Sparkles },
   { to: '/analytics', label: 'Progress Analytics', icon: BarChart3 },
-  { to: '/leaderboard', label: 'Leaderboard', icon: Trophy },
   { to: '/study-material', label: 'Study Material', icon: FileText },
   { to: '/company-packs', label: 'Company Packs', icon: Briefcase },
   { to: '/jobs', label: 'Tech Jobs', icon: Radar },
@@ -144,7 +143,12 @@ export function AppShell() {
   };
 
   const currentPage =
-    navItems.find((item) => location.pathname.startsWith(item.to))?.label || 'RoadCode';
+    navItems.find((item) => location.pathname.startsWith(item.to))?.label ||
+    (location.pathname.startsWith('/leaderboard')
+      ? 'Leaderboard'
+      : location.pathname.startsWith('/resources')
+        ? 'Resources'
+        : 'RoadCode');
 
   const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => (
     <div className="flex h-full flex-col justify-between bg-white dark:bg-black">
@@ -348,10 +352,10 @@ export function AppShell() {
               if (!q) return;
               navigate(`/roadmaps?search=${encodeURIComponent(q)}`);
             }}
-            className="hidden max-w-md flex-1 md:block"
+            className="hidden w-52 lg:w-64 md:block"
           >
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" aria-hidden="true" />
+              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
               <input
                 ref={searchInputRef}
                 type="search"
@@ -359,16 +363,30 @@ export function AppShell() {
                 aria-label="Search roadmaps or topics"
                 value={quickSearch}
                 onChange={(e) => setQuickSearch(e.target.value)}
-                placeholder="Search roadmaps or topics…"
-                className="h-9 w-full rounded-xl border border-slate-200/90 bg-slate-50/90 pl-9 pr-16 text-xs text-navy-900 placeholder:text-slate-400 transition-colors focus:border-blue-500 focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/20 dark:border-slate-700/80 dark:bg-[#11192C] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-[#0F172A]"
+                placeholder="Search roadmaps…"
+                className="h-8 w-full rounded-xl border border-slate-200/90 bg-slate-50/90 pl-8 pr-14 text-xs text-navy-900 placeholder:text-slate-400 transition-colors focus:border-blue-500 focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/20 dark:border-slate-700/80 dark:bg-[#11192C] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-[#0F172A]"
               />
-              <kbd className="pointer-events-none absolute right-2.5 top-1.5 hidden rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 sm:inline-block">
+              <kbd className="pointer-events-none absolute right-2 top-1.5 hidden rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 sm:inline-block">
                 Ctrl K
               </kbd>
             </div>
           </form>
 
           <div className="flex items-center gap-2">
+            <Link
+              to="/leaderboard"
+              title="Leaderboard"
+              className={cn(
+                'inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
+                location.pathname.startsWith('/leaderboard')
+                  ? 'border-blue-600 bg-blue-600 text-white'
+                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-300 hover:text-blue-600 dark:border-slate-700/80 dark:bg-[#11192C] dark:text-slate-200 dark:hover:border-blue-500/40 dark:hover:text-blue-300',
+              )}
+            >
+              <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Leaderboard</span>
+            </Link>
+
             <Link
               to="/resources"
               title="Resources"
