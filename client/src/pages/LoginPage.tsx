@@ -7,18 +7,22 @@ import {
   type RecoverAccountInput,
 } from '@roadcode/shared';
 import { Check, Copy, KeyRound, Lock, UserCheck } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
-import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
+import { AuthLayout } from '../components/auth/AuthLayout';
+import type { PandaState } from '../components/auth/PandaMascot';
+import { PasswordInput } from '../components/auth/PasswordInput';
 import { SeoHead } from '../components/seo/SeoHead';
 import { Button } from '../components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader } from '../components/ui/card';
 import { Dialog } from '../components/ui/dialog';
 import { Input, Label } from '../components/ui/input';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { apiRequest, setCsrfToken } from '../lib/api';
+
+const authInputClass =
+  'h-11 rounded-xl border-slate-200/90 bg-white/95 shadow-sm transition-[border-color,box-shadow,background-color] duration-150 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-slate-700/80 dark:bg-[#0B0F14] dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20';
 
 export function LoginPage() {
   const { setUser } = useAuth();
@@ -31,9 +35,24 @@ export function LoginPage() {
   const [newRecoveryCode, setNewRecoveryCode] = useState<string | null>(null);
   const [copiedRecoveryCode, setCopiedRecoveryCode] = useState(false);
 
+  // Interactive panda state drivers
+  const [activeField, setActiveField] = useState<'username' | 'password' | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [statusOverride, setStatusOverride] = useState<'success' | 'error' | null>(null);
+  const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
+      if (successTimerRef.current) clearTimeout(successTimerRef.current);
+    };
+  }, []);
+
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
@@ -50,20 +69,55 @@ export function LoginPage() {
     },
   });
 
+  const usernameVal = watch('username') || '';
+  const usernameField = register('username');
+  const passwordField = register('password');
+
+  const triggerErrorState = () => {
+    if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
+    setStatusOverride('error');
+    errorTimerRef.current = setTimeout(() => {
+      setStatusOverride((current) => (current === 'error' ? null : current));
+    }, 2400);
+  };
+
+  const pandaState: PandaState = useMemo(() => {
+    if (statusOverride === 'success') return 'success';
+    if (statusOverride === 'error') return 'error';
+    if (activeField === 'password') {
+      return showPassword ? 'password-visible' : 'password';
+    }
+    if (activeField === 'username') return 'typing';
+    return 'idle';
+  }, [activeField, showPassword, statusOverride]);
+
+  const lookProgress = Math.min(1, usernameVal.length / 20);
+  const lookY = activeField === 'password' ? 0.35 : -0.15;
+
   const onLogin = async (values: LoginInput) => {
     setServerError(null);
+    setStatusOverride(null);
     try {
       const data = await apiRequest<{ user: AuthUser; csrfToken: string }>('/auth/login', {
         method: 'POST',
         body: JSON.stringify(values),
       });
       setCsrfToken(data.csrfToken);
-      setUser(data.user);
+      setStatusOverride('success');
       toast({ variant: 'success', title: `Welcome back, ${data.user.name || data.user.username}!` });
-      navigate('/dashboard');
+      // Allow the celebratory panda animation to play briefly after auth succeeds
+      successTimerRef.current = setTimeout(() => {
+        setUser(data.user);
+        navigate('/dashboard');
+      }, 950);
     } catch (err) {
       setServerError(err instanceof Error ? err.message : 'Login failed');
+      triggerErrorState();
     }
+  };
+
+  const onInvalidSubmit = () => {
+    triggerErrorState();
   };
 
   const onRecover = async (values: RecoverAccountInput) => {
@@ -88,110 +142,133 @@ export function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-dvh flex-col justify-center roadcode-dot-canvas px-4 py-12">
+    <AuthLayout
+      pandaState={pandaState}
+      lookProgress={lookProgress}
+      lookY={lookY}
+      compactForm
+      showcaseTitle="Welcome back, learner."
+      showcaseSubtitle="Pick up right where you left off with your roadmaps, notes, and daily streak."
+    >
       <SeoHead
         title="Login · RoadCode"
         description="Sign in to your RoadCode learning workspace."
         canonicalPath="/login"
         noindex
       />
-      <div className="mx-auto w-full max-w-md">
-        <div className="mb-8 flex justify-center">
-          <Link to="/">
-            <RoadcodeLogo />
-          </Link>
+
+      <div className="mb-6">
+        <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/90 px-3 py-1 text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+          <UserCheck className="size-3.5" aria-hidden="true" />
+          Username &amp; password only — no email required
+        </div>
+        <h1 className="font-display text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:text-[1.75rem] dark:text-white">
+          Welcome back
+        </h1>
+        <p className="mt-1.5 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+          Sign in with your RoadCode username and password to continue your learning roadmaps.
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit(onLogin, onInvalidSubmit)} className="space-y-4" noValidate>
+        {serverError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700 dark:border-red-500/35 dark:bg-red-500/15 dark:text-red-300"
+          >
+            {serverError}
+          </div>
+        )}
+
+        <div>
+          <Label htmlFor="login-username">Username</Label>
+          <Input
+            id="login-username"
+            autoComplete="username"
+            spellCheck={false}
+            placeholder="Your username…"
+            className={authInputClass}
+            {...usernameField}
+            onFocus={() => {
+              if (statusOverride === 'error') setStatusOverride(null);
+              setActiveField('username');
+            }}
+            onBlur={(e) => {
+              usernameField.onBlur(e);
+              setActiveField((current) => (current === 'username' ? null : current));
+            }}
+          />
+          {errors.username && (
+            <p role="alert" className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
+              {errors.username.message}
+            </p>
+          )}
         </div>
 
-        <Card className="shadow-elevated">
-          <CardHeader>
-            <div className="mb-3 inline-flex items-center gap-1.5 self-start rounded-full border border-blue-200/80 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300">
-              <UserCheck className="size-3.5" aria-hidden="true" />
-              Username &amp; password only — no email required
-            </div>
-            <h1 className="font-display text-2xl font-bold leading-tight tracking-tight text-slate-900 dark:text-white">
-              Welcome back to RoadCode
-            </h1>
-            <CardDescription>
-              Sign in with your username and password to continue your learning roadmaps.
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent>
-            <form onSubmit={handleSubmit(onLogin)} className="space-y-4" noValidate>
-              {serverError && (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
-                >
-                  {serverError}
-                </div>
-              )}
-
-              <div>
-                <Label htmlFor="login-username">Username</Label>
-                <Input
-                  id="login-username"
-                  autoComplete="username"
-                  spellCheck={false}
-                  placeholder="Your username…"
-                  {...register('username')}
-                />
-                {errors.username && (
-                  <p className="mt-1 text-xs font-medium text-red-600">
-                    {errors.username.message}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="login-password">Password</Label>
-                  <button
-                    type="button"
-                    onClick={() => setRecoverOpen(true)}
-                    className="mb-1.5 text-xs font-medium text-blue-600 hover:underline"
-                  >
-                    Use recovery code
-                  </button>
-                </div>
-                <Input
-                  id="login-password"
-                  type="password"
-                  autoComplete="current-password"
-                  placeholder="Your password"
-                  {...register('password')}
-                />
-                {errors.password && (
-                  <p className="mt-1 text-xs font-medium text-red-600">
-                    {errors.password.message}
-                  </p>
-                )}
-              </div>
-
-              <Button
-                type="submit"
-                variant="primary"
-                className="w-full"
-                loading={isSubmitting}
-              >
-                <Lock className="size-4" aria-hidden="true" />
-                Sign In
-              </Button>
-            </form>
-
-            <p className="mt-6 text-center text-sm text-slate-500">
-              New to RoadCode?{' '}
-              <Link to="/register" className="font-semibold text-blue-600 hover:underline">
-                Create an account
-              </Link>
-              {' · '}
-              <Link to="/privacy" className="font-semibold text-slate-600 hover:underline dark:text-slate-300">
-                Privacy Notice
-              </Link>
+        <div>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="login-password">Password</Label>
+            <button
+              type="button"
+              onClick={() => setRecoverOpen(true)}
+              className="mb-1.5 text-xs font-medium text-emerald-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1 rounded dark:text-emerald-400"
+            >
+              Use recovery code
+            </button>
+          </div>
+          <PasswordInput
+            id="login-password"
+            autoComplete="current-password"
+            placeholder="Your password"
+            visible={showPassword}
+            onVisibilityChange={(nextVisible) => {
+              if (statusOverride === 'error') setStatusOverride(null);
+              setShowPassword(nextVisible);
+            }}
+            {...passwordField}
+            onFocus={() => {
+              if (statusOverride === 'error') setStatusOverride(null);
+              setActiveField('password');
+            }}
+            onBlur={(e) => {
+              passwordField.onBlur(e);
+              setActiveField((current) => (current === 'password' ? null : current));
+            }}
+          />
+          {errors.password && (
+            <p role="alert" className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
+              {errors.password.message}
             </p>
-          </CardContent>
-        </Card>
-      </div>
+          )}
+        </div>
+
+        <Button
+          type="submit"
+          disabled={statusOverride === 'success'}
+          loading={isSubmitting}
+          className="h-11 w-full rounded-xl bg-emerald-700 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-emerald-800 hover:shadow-md focus-visible:ring-emerald-600 active:scale-[0.985] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+        >
+          <Lock className="size-4" aria-hidden="true" />
+          {statusOverride === 'success' ? 'Signing you in…' : 'Sign In'}
+        </Button>
+      </form>
+
+      <p className="mt-6 text-center text-sm text-slate-500 dark:text-slate-400">
+        New to RoadCode?{' '}
+        <Link
+          to="/register"
+          className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+        >
+          Create an account
+        </Link>
+        {' · '}
+        <Link
+          to="/privacy"
+          className="font-semibold text-slate-600 hover:underline dark:text-slate-300"
+        >
+          Privacy Notice
+        </Link>
+      </p>
 
       <Dialog
         open={recoverOpen}
@@ -201,7 +278,10 @@ export function LoginPage() {
       >
         <form onSubmit={recoverForm.handleSubmit(onRecover)} className="space-y-4">
           {recoverError && (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <div
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/35 dark:bg-red-500/15 dark:text-red-300"
+            >
               {recoverError}
             </div>
           )}
@@ -312,6 +392,6 @@ export function LoginPage() {
           </div>
         </div>
       </Dialog>
-    </main>
+    </AuthLayout>
   );
 }
