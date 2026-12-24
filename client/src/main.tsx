@@ -3,6 +3,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { App } from './App';
+import { PandaMascotProvider } from './components/panda';
 import { AuthProvider } from './hooks/useAuth';
 import { ThemeProvider } from './hooks/useTheme';
 import { ToastProvider } from './hooks/useToast';
@@ -16,7 +17,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <ThemeProvider>
           <ToastProvider>
             <AuthProvider>
-              <App />
+              <PandaMascotProvider>
+                <App />
+              </PandaMascotProvider>
             </AuthProvider>
           </ToastProvider>
         </ThemeProvider>

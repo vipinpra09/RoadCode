@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { usePandaMascot } from '../components/panda';
 import { RoadmapFeedbackModal } from '../components/roadmaps/RoadmapFeedbackModal';
 import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
 import { ShareProgressModal } from '../components/roadmaps/ShareProgressModal';
@@ -183,6 +184,7 @@ export function RoadmapDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { triggerEvent: triggerPandaEvent, progress: pandaProgress } = usePandaMascot();
   const [externalYouTube, setExternalYouTube] = useState<YouTubeExternalSelection | null>(null);
   const [mainMode, setMainMode] = useState<'roadmap' | 'youtube'>('roadmap');
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
@@ -249,10 +251,39 @@ export function RoadmapDetailPage() {
       }
       return { previous };
     },
-    onSuccess: (updatedTopic, { topicId }) => {
-      queryClient.setQueryData<RoadmapFull>(['roadmap', id], (current) =>
-        current ? patchTopicInRoadmap(current, topicId, updatedTopic) : current,
-      );
+    onSuccess: (updatedTopic, { topicId, status }) => {
+      let nextRoadmap: RoadmapFull | undefined;
+      queryClient.setQueryData<RoadmapFull>(['roadmap', id], (current) => {
+        if (!current) return current;
+        nextRoadmap = patchTopicInRoadmap(current, topicId, updatedTopic);
+        return nextRoadmap;
+      });
+      if (status === 'COMPLETED' && nextRoadmap) {
+        const { totalTopics, completedTopics } = nextRoadmap.progress;
+        if (totalTopics > 0 && completedTopics >= totalTopics) {
+          triggerPandaEvent({
+            type: 'ROADMAP_COMPLETED',
+            dedupeKey: `roadmap-complete:${nextRoadmap.id}`,
+            contextTitle: nextRoadmap.title,
+            badge: 'Roadmap Completed',
+          });
+        } else {
+          const newTotalCompleted = (pandaProgress?.completedTopics ?? 0) + 1;
+          if (newTotalCompleted > 0 && newTotalCompleted % 5 === 0) {
+            triggerPandaEvent({
+              type: 'MILESTONE_5',
+              dedupeKey: `milestone-5:${newTotalCompleted}`,
+              badge: `${newTotalCompleted} Topics`,
+            });
+          } else {
+            triggerPandaEvent({
+              type: 'TOPIC_COMPLETED',
+              dedupeKey: `topic-complete:${topicId}`,
+              contextTitle: updatedTopic.title,
+            });
+          }
+        }
+      }
       queryClient.invalidateQueries({ queryKey: ['roadmaps'], refetchType: 'none' });
       queryClient.invalidateQueries({ queryKey: ['analytics'], refetchType: 'none' });
     },
@@ -318,6 +349,11 @@ export function RoadmapDetailPage() {
       apiRequest<{ id: string }>(`/roadmaps/${id}/clone`, { method: 'POST' }),
     onSuccess: (cloned) => {
       toast({ variant: 'success', title: 'Cloned to your roadmaps' });
+      triggerPandaEvent({
+        type: 'ROADMAP_STARTED',
+        dedupeKey: `roadmap-start:${cloned.id}`,
+        contextTitle: query.data?.title,
+      });
       navigate(`/roadmaps/${cloned.id}`);
     },
     onError: (err) => {

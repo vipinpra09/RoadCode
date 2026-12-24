@@ -4,6 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PandaMascotProvider } from '../components/panda';
 import { SettingsPage } from './SettingsPage';
 import { queryClient } from '../lib/queryClient';
 
@@ -89,7 +90,9 @@ describe('SettingsPage logout', () => {
     render(
       <MemoryRouter>
         <QueryClientProvider client={queryClient}>
-          <SettingsPage />
+          <PandaMascotProvider>
+            <SettingsPage />
+          </PandaMascotProvider>
         </QueryClientProvider>
       </MemoryRouter>,
     );
@@ -112,7 +115,9 @@ describe('SettingsPage logout', () => {
     render(
       <MemoryRouter>
         <QueryClientProvider client={queryClient}>
-          <SettingsPage />
+          <PandaMascotProvider>
+            <SettingsPage />
+          </PandaMascotProvider>
         </QueryClientProvider>
       </MemoryRouter>,
     );

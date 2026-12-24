@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect } from 'react';
 import { Navigate, Route, Routes, matchPath, useLocation } from 'react-router-dom';
+import { PandaMascot } from './components/panda';
 import { ConsentBanner } from './components/privacy/ConsentBanner';
 import { useAuth } from './hooks/useAuth';
 
@@ -372,6 +373,7 @@ export function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
+      <PandaMascot />
       <ConsentBanner />
     </AppErrorBoundary>
   );
