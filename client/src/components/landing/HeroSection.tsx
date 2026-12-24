@@ -9,17 +9,17 @@ import { Skeleton } from '../ui/skeleton';
 
 interface HeroSectionProps {
   isAuthenticated: boolean;
-  mlRoadmap: RoadmapListItem | null;
-  mlDetail: RoadmapFull | undefined;
-  mlDetailLoading: boolean;
+  featuredRoadmap: RoadmapListItem | null;
+  featuredDetail: RoadmapFull | undefined;
+  featuredDetailLoading: boolean;
   onToast: (opts: { title: string; description?: string }) => void;
 }
 
 export function HeroSection({
   isAuthenticated,
-  mlRoadmap,
-  mlDetail,
-  mlDetailLoading,
+  featuredRoadmap,
+  featuredDetail,
+  featuredDetailLoading,
   onToast,
 }: HeroSectionProps) {
   const shouldReduceMotion = useReducedMotion();
@@ -27,7 +27,7 @@ export function HeroSection({
   const promptGuestAuth = (actionLabel: string) => {
     onToast({
       title: `Create a free account to ${actionLabel}`,
-      description: 'You are exploring the Machine Learning visual chart in guest preview mode.',
+      description: 'You are exploring the DSA Pattern visual chart in guest preview mode.',
     });
   };
 
@@ -105,12 +105,12 @@ export function HeroSection({
                   Free Live Chart
                 </span>
                 <span className="truncate font-mono text-sm font-medium text-white">
-                  {mlRoadmap?.title || 'Machine Learning Roadmap'}
+                  {featuredRoadmap?.title || 'DSA Pattern Roadmap'}
                 </span>
               </div>
-              {mlRoadmap && (
+              {featuredRoadmap && (
                 <Link
-                  to={`/roadmaps/public/${mlRoadmap.id}`}
+                  to={`/roadmaps/public/${featuredRoadmap.id}`}
                   className="inline-flex shrink-0 items-center gap-1.5 rounded-[6px] border border-white/15 bg-white/10 px-2.5 py-1 font-mono text-xs font-medium text-white transition-colors hover:bg-white/20"
                 >
                   <Maximize2 className="h-3.5 w-3.5 text-blue-300" aria-hidden="true" />
@@ -119,12 +119,12 @@ export function HeroSection({
               )}
             </div>
 
-            {mlDetailLoading || (!mlDetail && mlRoadmap) ? (
+            {featuredDetailLoading || (!featuredDetail && featuredRoadmap) ? (
               <Skeleton className="h-[460px] w-full rounded-xl bg-white/10" />
-            ) : mlDetail ? (
+            ) : featuredDetail ? (
               <div className="max-h-[500px] overflow-auto rounded-xl bg-white dark:bg-[#0B1120]">
                 <RoadmapVisualizer
-                  roadmap={mlDetail}
+                  roadmap={featuredDetail}
                   onStatusChange={() =>
                     isAuthenticated
                       ? onToast({
@@ -164,7 +164,7 @@ export function HeroSection({
               </div>
             ) : (
               <div className="flex h-[340px] items-center justify-center rounded-xl border border-white/10 bg-white/5 p-6 text-center font-mono text-sm text-blue-100/80">
-                Interactive Machine Learning roadmap chart is loading.
+                Interactive DSA Pattern roadmap chart is loading.
               </div>
             )}
           </div>

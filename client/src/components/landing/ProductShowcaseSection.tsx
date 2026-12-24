@@ -30,21 +30,21 @@ const SHOWCASE_TABS: { id: ShowcaseTab; label: string; icon: typeof Layers }[] =
 
 interface ProductShowcaseProps {
   isAuthenticated: boolean;
-  mlRoadmap: RoadmapListItem | null;
-  mlDetail: RoadmapFull | undefined;
-  mlDetailLoading: boolean;
-  showMlChart: boolean;
-  onToggleMlChart: () => void;
+  featuredRoadmap: RoadmapListItem | null;
+  featuredDetail: RoadmapFull | undefined;
+  featuredDetailLoading: boolean;
+  showFeaturedChart: boolean;
+  onToggleFeaturedChart: () => void;
   onToast: (opts: { title: string; description?: string }) => void;
 }
 
 export function ProductShowcaseSection({
   isAuthenticated,
-  mlRoadmap,
-  mlDetail,
-  mlDetailLoading,
-  showMlChart,
-  onToggleMlChart,
+  featuredRoadmap,
+  featuredDetail,
+  featuredDetailLoading,
+  showFeaturedChart,
+  onToggleFeaturedChart,
   onToast,
 }: ProductShowcaseProps) {
   const [activeTab, setActiveTab] = useState<ShowcaseTab>('roadmap');
@@ -52,7 +52,7 @@ export function ProductShowcaseSection({
   const promptGuestAuth = (actionLabel: string) => {
     onToast({
       title: `Create a free account to ${actionLabel}`,
-      description: 'You are exploring the Machine Learning visual chart in guest preview mode.',
+      description: 'You are exploring the DSA Pattern visual chart in guest preview mode.',
     });
   };
 
@@ -283,30 +283,30 @@ export function ProductShowcaseSection({
           </div>
         </div>
 
-        {/* Live Featured Public Machine Learning Roadmap (Preserved) */}
-        {mlRoadmap && (
-          <div id="ml-roadmap" className="mt-14">
+        {/* Live Featured Public DSA Pattern Roadmap */}
+        {featuredRoadmap && (
+          <div id="dsa-roadmap" className="mt-14">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
                 <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--rc-primary)]">
                   Live Public Track
                 </span>
                 <h3 className="mt-1 font-display text-2xl font-bold text-[var(--rc-text)] sm:text-3xl">
-                  Machine Learning Roadmap
+                  DSA Pattern Roadmap
                 </h3>
                 <p className="mt-1.5 max-w-2xl text-sm text-[var(--rc-text-secondary)]">
-                  Preview the complete Machine Learning curriculum and open its interactive visual
-                  chart right here—no account or login required.
+                  Preview the complete Data Structures &amp; Algorithms pattern curriculum and open
+                  its interactive visual chart right here—no account or login required.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
                 <Button
                   type="button"
-                  variant={showMlChart ? 'secondary' : 'gradient'}
-                  onClick={onToggleMlChart}
+                  variant={showFeaturedChart ? 'secondary' : 'gradient'}
+                  onClick={onToggleFeaturedChart}
                   className="rounded-[10px]"
                 >
-                  {showMlChart ? (
+                  {showFeaturedChart ? (
                     <>
                       <EyeOff className="h-4 w-4" aria-hidden="true" />
                       Hide Visual Chart
@@ -318,7 +318,7 @@ export function ProductShowcaseSection({
                     </>
                   )}
                 </Button>
-                <Link to={`/roadmaps/public/${mlRoadmap.id}`}>
+                <Link to={`/roadmaps/public/${featuredRoadmap.id}`}>
                   <Button variant="outline" className="rounded-[10px]">
                     <Maximize2 className="h-4 w-4" aria-hidden="true" />
                     Full Page Chart
@@ -331,26 +331,27 @@ export function ProductShowcaseSection({
               <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
                 <div className="flex max-w-2xl items-start gap-4">
                   <RoadmapSubjectIllustration
-                    category={mlRoadmap.category}
-                    title={mlRoadmap.title}
+                    category={featuredRoadmap.category}
+                    title={featuredRoadmap.title}
                     className="hidden sm:flex"
                   />
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="blue">{mlRoadmap.category}</Badge>
+                      <Badge variant="blue">{featuredRoadmap.category}</Badge>
                       <Badge variant="slate">
-                        {DIFFICULTY_LABELS[mlRoadmap.difficulty] || mlRoadmap.difficulty}
+                        {DIFFICULTY_LABELS[featuredRoadmap.difficulty] ||
+                          featuredRoadmap.difficulty}
                       </Badge>
                       <span className="text-xs font-medium text-[var(--rc-text-muted)]">
-                        {mlRoadmap.sectionCount || 0} phases · {mlRoadmap.progress.totalTopics}{' '}
-                        topics
+                        {featuredRoadmap.sectionCount || 0} phases ·{' '}
+                        {featuredRoadmap.progress.totalTopics} topics
                       </span>
                     </div>
                     <h4 className="mt-3 font-display text-xl font-bold text-[var(--rc-text)] sm:text-2xl">
-                      {mlRoadmap.title}
+                      {featuredRoadmap.title}
                     </h4>
                     <p className="mt-2 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
-                      {mlRoadmap.description}
+                      {featuredRoadmap.description}
                     </p>
                   </div>
                 </div>
@@ -359,12 +360,12 @@ export function ProductShowcaseSection({
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={onToggleMlChart}
+                    onClick={onToggleFeaturedChart}
                     className="rounded-[10px]"
                   >
-                    {showMlChart ? 'Collapse Visual Chart' : 'Preview Visual Chart Free'}
+                    {showFeaturedChart ? 'Collapse Visual Chart' : 'Preview Visual Chart Free'}
                   </Button>
-                  <Link to={isAuthenticated ? `/roadmaps/${mlRoadmap.id}` : '/register'}>
+                  <Link to={isAuthenticated ? `/roadmaps/${featuredRoadmap.id}` : '/register'}>
                     <Button variant="gradient" className="rounded-[10px]">
                       <GitFork className="h-4 w-4" aria-hidden="true" />
                       {isAuthenticated ? 'Open in Workspace' : 'Clone & Track Free'}
@@ -375,18 +376,18 @@ export function ProductShowcaseSection({
 
               <div className="mt-5">
                 <RoadmapMiniDiagram
-                  sections={mlRoadmap.sectionPreviews || []}
-                  totalTopics={mlRoadmap.progress.totalTopics}
+                  sections={featuredRoadmap.sectionPreviews || []}
+                  totalTopics={featuredRoadmap.progress.totalTopics}
                 />
               </div>
 
-              {showMlChart && (
+              {showFeaturedChart && (
                 <div className="mt-6 border-t border-[var(--rc-border)] pt-6">
-                  {mlDetailLoading ? (
+                  {featuredDetailLoading ? (
                     <Skeleton className="h-[460px] w-full rounded-2xl" />
-                  ) : mlDetail ? (
+                  ) : featuredDetail ? (
                     <RoadmapVisualizer
-                      roadmap={mlDetail}
+                      roadmap={featuredDetail}
                       onStatusChange={() =>
                         isAuthenticated
                           ? onToast({

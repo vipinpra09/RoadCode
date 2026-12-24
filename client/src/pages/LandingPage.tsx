@@ -21,22 +21,27 @@ import type { RoadmapFull } from './RoadmapDetailPage';
 export function LandingPage() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [showMlChart, setShowMlChart] = useState(false);
+  const [showFeaturedChart, setShowFeaturedChart] = useState(false);
 
-  const mlCatalogQuery = useQuery({
-    queryKey: ['public-ml-roadmap-landing'],
+  const featuredCatalogQuery = useQuery({
+    queryKey: ['public-dsa-roadmap-landing'],
     queryFn: () =>
       apiRequest<{ items: RoadmapListItem[] }>(
-        '/roadmaps/public?category=Machine%20Learning&limit=1',
+        '/roadmaps/public?category=Algorithms%20%26%20Theory&search=Data%20Structures&limit=5',
       ),
   });
 
-  const mlRoadmap = mlCatalogQuery.data?.items?.[0] || null;
+  const featuredRoadmap =
+    featuredCatalogQuery.data?.items?.find((r) =>
+      r.title.toLowerCase().includes('data structures'),
+    ) ||
+    featuredCatalogQuery.data?.items?.[0] ||
+    null;
 
-  const mlDetailQuery = useQuery({
-    queryKey: ['public-roadmap-detail', mlRoadmap?.id],
-    queryFn: () => apiRequest<RoadmapFull>(`/roadmaps/public/${mlRoadmap!.id}`),
-    enabled: Boolean(mlRoadmap?.id),
+  const featuredDetailQuery = useQuery({
+    queryKey: ['public-roadmap-detail', featuredRoadmap?.id],
+    queryFn: () => apiRequest<RoadmapFull>(`/roadmaps/public/${featuredRoadmap!.id}`),
+    enabled: Boolean(featuredRoadmap?.id),
   });
 
   const isAuthenticated = Boolean(user);
@@ -91,19 +96,19 @@ export function LandingPage() {
       <main>
         <HeroSection
           isAuthenticated={isAuthenticated}
-          mlRoadmap={mlRoadmap}
-          mlDetail={mlDetailQuery.data}
-          mlDetailLoading={mlDetailQuery.isLoading}
+          featuredRoadmap={featuredRoadmap}
+          featuredDetail={featuredDetailQuery.data}
+          featuredDetailLoading={featuredDetailQuery.isLoading}
           onToast={toast}
         />
 
         <ProductShowcaseSection
           isAuthenticated={isAuthenticated}
-          mlRoadmap={mlRoadmap}
-          mlDetail={mlDetailQuery.data}
-          mlDetailLoading={mlDetailQuery.isLoading}
-          showMlChart={showMlChart}
-          onToggleMlChart={() => setShowMlChart((prev) => !prev)}
+          featuredRoadmap={featuredRoadmap}
+          featuredDetail={featuredDetailQuery.data}
+          featuredDetailLoading={featuredDetailQuery.isLoading}
+          showFeaturedChart={showFeaturedChart}
+          onToggleFeaturedChart={() => setShowFeaturedChart((prev) => !prev)}
           onToast={toast}
         />
 
