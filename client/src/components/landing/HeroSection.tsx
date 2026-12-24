@@ -122,9 +122,10 @@ export function HeroSection({
             {featuredDetailLoading || (!featuredDetail && featuredRoadmap) ? (
               <Skeleton className="h-[460px] w-full rounded-xl bg-white/10" />
             ) : featuredDetail ? (
-              <div className="max-h-[500px] overflow-auto rounded-xl bg-white dark:bg-[#0B1120]">
+              <div className="overflow-hidden rounded-xl bg-white dark:bg-[#0B1120]">
                 <RoadmapVisualizer
                   roadmap={featuredDetail}
+                  compactPreview
                   onStatusChange={() =>
                     isAuthenticated
                       ? onToast({

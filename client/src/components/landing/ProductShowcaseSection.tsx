@@ -1,24 +1,6 @@
-import {
-  BarChart3,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  GitFork,
-  Layers,
-  Maximize2,
-  Sparkles,
-} from 'lucide-react';
+import { BarChart3, CheckCircle2, Layers, Sparkles } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { DIFFICULTY_LABELS, cn } from '../../lib/utils';
-import type { RoadmapFull } from '../../pages/RoadmapDetailPage';
-import type { RoadmapListItem } from '../roadmaps/RoadmapCard';
-import { RoadmapMiniDiagram } from '../roadmaps/RoadmapMiniDiagram';
-import { RoadmapSubjectIllustration } from '../roadmaps/RoadmapSubjectIllustration';
-import { RoadmapVisualizer } from '../roadmaps/RoadmapVisualizer';
-import { Badge } from '../ui/badge';
-import { Button } from '../ui/button';
-import { Skeleton } from '../ui/skeleton';
+import { cn } from '../../lib/utils';
 
 type ShowcaseTab = 'roadmap' | 'analytics' | 'ai';
 
@@ -28,33 +10,8 @@ const SHOWCASE_TABS: { id: ShowcaseTab; label: string; icon: typeof Layers }[] =
   { id: 'ai', label: 'Zuno AI', icon: Sparkles },
 ];
 
-interface ProductShowcaseProps {
-  isAuthenticated: boolean;
-  featuredRoadmap: RoadmapListItem | null;
-  featuredDetail: RoadmapFull | undefined;
-  featuredDetailLoading: boolean;
-  showFeaturedChart: boolean;
-  onToggleFeaturedChart: () => void;
-  onToast: (opts: { title: string; description?: string }) => void;
-}
-
-export function ProductShowcaseSection({
-  isAuthenticated,
-  featuredRoadmap,
-  featuredDetail,
-  featuredDetailLoading,
-  showFeaturedChart,
-  onToggleFeaturedChart,
-  onToast,
-}: ProductShowcaseProps) {
+export function ProductShowcaseSection() {
   const [activeTab, setActiveTab] = useState<ShowcaseTab>('roadmap');
-
-  const promptGuestAuth = (actionLabel: string) => {
-    onToast({
-      title: `Create a free account to ${actionLabel}`,
-      description: 'You are exploring the DSA Pattern visual chart in guest preview mode.',
-    });
-  };
 
   return (
     <section
@@ -282,158 +239,6 @@ export function ProductShowcaseSection({
             )}
           </div>
         </div>
-
-        {/* Live Featured Public DSA Pattern Roadmap */}
-        {featuredRoadmap && (
-          <div id="dsa-roadmap" className="mt-14">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
-                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--rc-primary)]">
-                  Live Public Track
-                </span>
-                <h3 className="mt-1 font-display text-2xl font-bold text-[var(--rc-text)] sm:text-3xl">
-                  DSA Pattern Roadmap
-                </h3>
-                <p className="mt-1.5 max-w-2xl text-sm text-[var(--rc-text-secondary)]">
-                  Preview the complete Data Structures &amp; Algorithms pattern curriculum and open
-                  its interactive visual chart right here—no account or login required.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <Button
-                  type="button"
-                  variant={showFeaturedChart ? 'secondary' : 'gradient'}
-                  onClick={onToggleFeaturedChart}
-                  className="rounded-[10px]"
-                >
-                  {showFeaturedChart ? (
-                    <>
-                      <EyeOff className="h-4 w-4" aria-hidden="true" />
-                      Hide Visual Chart
-                    </>
-                  ) : (
-                    <>
-                      <Eye className="h-4 w-4" aria-hidden="true" />
-                      Show Visual Chart
-                    </>
-                  )}
-                </Button>
-                <Link to={`/roadmaps/public/${featuredRoadmap.id}`}>
-                  <Button variant="outline" className="rounded-[10px]">
-                    <Maximize2 className="h-4 w-4" aria-hidden="true" />
-                    Full Page Chart
-                  </Button>
-                </Link>
-              </div>
-            </div>
-
-            <div className="mt-6 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 shadow-soft">
-              <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-                <div className="flex max-w-2xl items-start gap-4">
-                  <RoadmapSubjectIllustration
-                    category={featuredRoadmap.category}
-                    title={featuredRoadmap.title}
-                    className="hidden sm:flex"
-                  />
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="blue">{featuredRoadmap.category}</Badge>
-                      <Badge variant="slate">
-                        {DIFFICULTY_LABELS[featuredRoadmap.difficulty] ||
-                          featuredRoadmap.difficulty}
-                      </Badge>
-                      <span className="text-xs font-medium text-[var(--rc-text-muted)]">
-                        {featuredRoadmap.sectionCount || 0} phases ·{' '}
-                        {featuredRoadmap.progress.totalTopics} topics
-                      </span>
-                    </div>
-                    <h4 className="mt-3 font-display text-xl font-bold text-[var(--rc-text)] sm:text-2xl">
-                      {featuredRoadmap.title}
-                    </h4>
-                    <p className="mt-2 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
-                      {featuredRoadmap.description}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex shrink-0 flex-wrap items-center gap-3">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={onToggleFeaturedChart}
-                    className="rounded-[10px]"
-                  >
-                    {showFeaturedChart ? 'Collapse Visual Chart' : 'Preview Visual Chart Free'}
-                  </Button>
-                  <Link to={isAuthenticated ? `/roadmaps/${featuredRoadmap.id}` : '/register'}>
-                    <Button variant="gradient" className="rounded-[10px]">
-                      <GitFork className="h-4 w-4" aria-hidden="true" />
-                      {isAuthenticated ? 'Open in Workspace' : 'Clone & Track Free'}
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-
-              <div className="mt-5">
-                <RoadmapMiniDiagram
-                  sections={featuredRoadmap.sectionPreviews || []}
-                  totalTopics={featuredRoadmap.progress.totalTopics}
-                />
-              </div>
-
-              {showFeaturedChart && (
-                <div className="mt-6 border-t border-[var(--rc-border)] pt-6">
-                  {featuredDetailLoading ? (
-                    <Skeleton className="h-[460px] w-full rounded-2xl" />
-                  ) : featuredDetail ? (
-                    <RoadmapVisualizer
-                      roadmap={featuredDetail}
-                      onStatusChange={() =>
-                        isAuthenticated
-                          ? onToast({
-                              title: 'Open this roadmap in your workspace to update progress',
-                            })
-                          : promptGuestAuth('track topic status')
-                      }
-                      onToggleSubtopic={() =>
-                        isAuthenticated
-                          ? onToast({
-                              title: 'Open this roadmap in your workspace to check off subtopics',
-                            })
-                          : promptGuestAuth('check off subtopics')
-                      }
-                      onSaveNotes={() =>
-                        isAuthenticated
-                          ? onToast({
-                              title: 'Open this roadmap in your workspace to save notes',
-                            })
-                          : promptGuestAuth('save study notes')
-                      }
-                      onStudyTopic={() =>
-                        isAuthenticated
-                          ? onToast({
-                              title: 'Open this roadmap in your workspace to log study sessions',
-                            })
-                          : promptGuestAuth('log study sessions')
-                      }
-                      onQuizTopic={() =>
-                        isAuthenticated
-                          ? onToast({
-                              title: 'Open this roadmap in your workspace to take AI quizzes',
-                            })
-                          : promptGuestAuth('take AI quizzes')
-                      }
-                    />
-                  ) : (
-                    <p className="text-sm text-[var(--rc-text-muted)]">
-                      Unable to load the visual chart right now. Please try again.
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
       </div>
     </section>
   );

@@ -62,6 +62,7 @@ export function RoadmapVisualizer({
   mainMode = 'roadmap',
   onMainModeChange,
   renderYoutubePlayer,
+  compactPreview = false,
 }: {
   roadmap: RoadmapFull;
   onStatusChange: (topicId: string, status: TopicStatus) => void;
@@ -79,12 +80,13 @@ export function RoadmapVisualizer({
     playlistContainer: HTMLElement | null;
     aiContainer: HTMLElement | null;
   }) => React.ReactNode;
+  compactPreview?: boolean;
 }) {
   const [viewMode, setViewMode] = useState<RoadmapViewMode>('graph');
   const [flowchartStyle, setFlowchartStyle] = useState<
     'roadcode-flow' | 'tree' | 'mindmap' | 'flow' | 'custom'
   >(() => (roadmap.graphData?.nodes?.length ? 'custom' : 'roadcode-flow'));
-  const [zoom, setZoom] = useState<number>(1);
+  const [zoom, setZoom] = useState<number>(compactPreview ? 0.75 : 1);
   const [showCompleted, setShowCompleted] = useState<boolean>(true);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [isPanning, setIsPanning] = useState<boolean>(false);
@@ -150,6 +152,17 @@ export function RoadmapVisualizer({
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
   }, []);
+
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const frame = requestAnimationFrame(() => {
+      if (el.scrollWidth > el.clientWidth) {
+        el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [roadmap.id, flowchartStyle, compactPreview]);
 
   useEffect(() => {
     if (viewedAttachment) {
@@ -1387,12 +1400,13 @@ export function RoadmapVisualizer({
   return (
     <OpenYouTubeContext.Provider value={onOpenYouTube}>
     <PhasePlaylistsContext.Provider value={phasePlaylistsMap}>
-    <div className="space-y-6">
+    <div className={compactPreview ? '' : 'space-y-6'}>
       {/* View Switcher Bar */}
-      <div
-        ref={toolbarRef}
-        className="scroll-mt-24 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs transition-all dark:border-slate-800 dark:bg-[#0F172A]"
-      >
+      {!compactPreview && (
+        <div
+          ref={toolbarRef}
+          className="scroll-mt-24 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs transition-all dark:border-slate-800 dark:bg-[#0F172A]"
+        >
         <div className="flex flex-wrap items-center gap-1.5">
           {viewTabs.map((tab) => {
             const Icon = tab.icon;
@@ -1628,7 +1642,8 @@ export function RoadmapVisualizer({
             </>
           )}
         </div>
-      </div>
+        </div>
+      )}
 
       <div
         ref={splitContainerRef}
@@ -1692,7 +1707,10 @@ export function RoadmapVisualizer({
               setIsPanning(false);
             }}
             className={cn(
-              'w-full rounded-3xl border border-slate-200/90 p-4 sm:p-5 dark:border-slate-800/80 md:h-[72vh] md:min-h-[620px] md:overflow-auto md:select-none fullscreen:h-screen fullscreen:min-h-0 fullscreen:overflow-auto fullscreen:rounded-none',
+              'w-full border border-slate-200/90 p-4 sm:p-5 dark:border-slate-800/80 md:select-none fullscreen:h-screen fullscreen:min-h-0 fullscreen:overflow-auto fullscreen:rounded-none',
+              compactPreview
+                ? 'h-[460px] overflow-auto rounded-xl'
+                : 'rounded-3xl md:h-[72vh] md:min-h-[620px] md:overflow-auto',
               flowchartStyle === 'flow'
                 ? 'bg-slate-50/90 dark:bg-[#161412]'
                 : flowchartStyle === 'tree' || flowchartStyle === 'roadcode-flow'
@@ -3139,7 +3157,12 @@ export function RoadmapVisualizer({
           </div>
 
           {/* Floating Zoom Controls (Bottom-Right) */}
-          <div className="pointer-events-auto absolute bottom-3 right-3 z-20 hidden md:flex items-center gap-1 rounded-xl border border-slate-200/90 bg-white/95 px-1.5 py-1 text-xs shadow-sm backdrop-blur-sm dark:border-slate-700/80 dark:bg-[#0F172A]/95">
+          <div
+            className={cn(
+              'pointer-events-auto absolute bottom-3 right-3 z-20 items-center gap-1 rounded-xl border border-slate-200/90 bg-white/95 px-1.5 py-1 text-xs shadow-sm backdrop-blur-sm dark:border-slate-700/80 dark:bg-[#0F172A]/95',
+              compactPreview ? 'flex' : 'hidden md:flex',
+            )}
+          >
             <button
               type="button"
               onClick={() => setZoom((z) => Math.max(0.55, Number((z - 0.1).toFixed(2))))}

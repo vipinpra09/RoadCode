@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
 import { CoreFeaturesSection } from '../components/landing/CoreFeaturesSection';
 import { FaqSection } from '../components/landing/FaqSection';
 import { FinalCtaSection } from '../components/landing/FinalCtaSection';
@@ -21,7 +20,6 @@ import type { RoadmapFull } from './RoadmapDetailPage';
 export function LandingPage() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [showFeaturedChart, setShowFeaturedChart] = useState(false);
 
   const featuredCatalogQuery = useQuery({
     queryKey: ['public-dsa-roadmap-landing'],
@@ -102,15 +100,7 @@ export function LandingPage() {
           onToast={toast}
         />
 
-        <ProductShowcaseSection
-          isAuthenticated={isAuthenticated}
-          featuredRoadmap={featuredRoadmap}
-          featuredDetail={featuredDetailQuery.data}
-          featuredDetailLoading={featuredDetailQuery.isLoading}
-          showFeaturedChart={showFeaturedChart}
-          onToggleFeaturedChart={() => setShowFeaturedChart((prev) => !prev)}
-          onToast={toast}
-        />
+        <ProductShowcaseSection />
 
         <CoreFeaturesSection />
 
