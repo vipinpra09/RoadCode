@@ -128,6 +128,25 @@ export const CURATED_PUBLIC_SHEETS = [
 ];
 
 export const CURATED_PUBLIC_RESOURCES: CuratedPublicResource[] = [
+  ...CURATED_PUBLIC_SHEETS.map((sheet) => ({
+    id: `10000000-0000-4000-8000-${sheet.id.slice(-12)}`,
+    userId: '00000000-0000-4000-8000-000000000000',
+    roadmapId: null,
+    topicId: null,
+    title: sheet.title,
+    url: sheet.fileUrl,
+    description: sheet.description,
+    type: 'DOCUMENTATION' as const,
+    visibility: 'PUBLIC' as const,
+    notes: '',
+    verified: true,
+    createdAt: CURATED_CREATED_AT,
+    updatedAt: CURATED_CREATED_AT,
+    ownerUsername: 'roadcode_curated',
+    isOwner: false as const,
+    roadmap: null,
+    topic: null,
+  })),
   {
     id: '10000000-0000-4000-8000-000000000107',
     userId: '00000000-0000-4000-8000-000000000000',

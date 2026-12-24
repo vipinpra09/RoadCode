@@ -16,7 +16,6 @@ import { SeoHead } from '../components/seo/SeoHead';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
-import { SITE_URL } from '../lib/seo';
 import type { RoadmapFull } from './RoadmapDetailPage';
 
 export function LandingPage() {
@@ -48,23 +47,44 @@ export function LandingPage() {
         title="RoadCode — CS Roadmaps, DS & COA Notes PDF, AI Study Planner"
         description="Free computer science roadmaps, Data Structures (DS) & COA PDF notes, visual learning paths, and AI study planning on RoadCode."
         canonicalPath="/"
-        jsonLd={[
-          {
-            '@context': 'https://schema.org',
-            '@type': 'WebSite',
-            name: 'RoadCode',
-            url: `${SITE_URL}/`,
-            description:
-              'AI-powered learning management platform for structured CS roadmaps, Data Structures (DS), COA, free PDF study notes, and measurable progress.',
-          },
-          {
-            '@context': 'https://schema.org',
-            '@type': 'Organization',
-            name: 'RoadCode',
-            url: `${SITE_URL}/`,
-            logo: `${SITE_URL}/images/roadcode-logo-512.png`,
-          },
-        ]}
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: [
+            {
+              '@type': 'Question',
+              name: 'Why does RoadCode only ask for a username and password?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'RoadCode is built for distraction-free, privacy-respecting learning. No email address, phone number, OTP, or social OAuth account is required to create roadmaps or track your study progress.',
+              },
+            },
+            {
+              '@type': 'Question',
+              name: 'How can I recover my account without an email address?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'During registration, RoadCode generates a one-time recovery code that you can copy or download. Only its cryptographic hash is stored on the server. If you lose both your password and recovery code, account recovery cannot be guaranteed.',
+              },
+            },
+            {
+              '@type': 'Question',
+              name: 'Does Zuno AI overwrite my custom roadmaps?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'Never. Whether you generate a new roadmap or ask Zuno AI to improve an existing one, RoadCode displays an editable structured preview first and only saves changes after you confirm.',
+              },
+            },
+            {
+              '@type': 'Question',
+              name: 'How is roadmap progress calculated?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'Progress is always computed dynamically from your actual topic statuses (Completed Topics / Total Topics × 100) rather than an arbitrary editable number.',
+              },
+            },
+          ],
+        }}
       />
       <LandingNavbar />
 

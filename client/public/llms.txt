@@ -13,6 +13,7 @@ RoadCode is not affiliated with BlackRoad OS, roadcode.net, nz-roadcode, or cycl
 - [Data Structures (DS) Study Material PDF](https://roadcode.xyz/study-material/ds): Free Data Structures handwritten notes and quick revision guides.
 - [COA Study Material PDF](https://roadcode.xyz/study-material/coa): Free Computer Organization & Architecture handwritten notes.
 - [Company Packs (Interview Questions PDF)](https://roadcode.xyz/company-packs): Downloadable company-wise interview question PDF packs for the top 50 tech companies.
+- [Latest Tech Jobs](https://roadcode.xyz/jobs): Recently released software engineering, AI/ML, DevOps, and remote tech job listings with direct application links.
 - [Documentation](https://roadcode.xyz/docs): User guide covering roadmaps, Zuno AI workspace, YouTube study tracking, and account recovery.
 - [Privacy Notice (DPDP)](https://roadcode.xyz/privacy): Data minimization and DPDP Act 2023 disclosures.
 - [Sitemap](https://roadcode.xyz/sitemap.xml): Dynamic XML sitemap of indexable public pages and roadmaps.
@@ -25,3 +26,4 @@ RoadCode is not affiliated with BlackRoad OS, roadcode.net, nz-roadcode, or cycl
 - **Built-in YouTube Learning**: Privacy-enhanced `youtube-nocookie.com` player with automatic active study-time tracking.
 - **Study Material Library**: Direct public downloads for curated computer science PDFs and Excel (.xlsx) DSA sheets with download tracking.
 - **Company Packs**: Curated company-wise interview question PDF packs filtered by top 50 tech companies, role, timeframe, and difficulty.
+- **Tech Jobs Feed**: Live aggregation of recently released engineering and developer job openings with direct application links.

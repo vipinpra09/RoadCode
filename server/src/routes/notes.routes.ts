@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { paramUuid } from '../middleware/validate.js';
 import {
+  getPublicNoteDownloadUrl,
   incrementPublicNoteDownloadCount,
   listPublicNotes,
 } from '../services/notes.service.js';
@@ -36,11 +37,11 @@ notesRouter.post('/public/:id/download', async (req, res, next) => {
   }
 });
 
-// Direct redirect endpoint that counts downloads before redirecting to the PDF file URL
+// GET is read-only; the POST endpoint records download counts.
 notesRouter.get('/public/:id/download', async (req, res, next) => {
   try {
-    const result = await incrementPublicNoteDownloadCount(paramUuid(req.params.id));
-    res.redirect(302, result.fileUrl);
+    const fileUrl = await getPublicNoteDownloadUrl(paramUuid(req.params.id));
+    res.redirect(302, fileUrl);
   } catch (err) {
     next(err);
   }

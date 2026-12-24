@@ -271,6 +271,18 @@ export async function deleteAdminNote(
   return { deleted: true, id: noteId };
 }
 
+export async function getPublicNoteDownloadUrl(noteId: string): Promise<string> {
+  const curated = CURATED_PUBLIC_SHEETS.find((sheet) => sheet.id === noteId);
+  if (curated) return curated.fileUrl;
+
+  const note = await prisma.note.findFirst({
+    where: { id: noteId, visibility: 'PUBLIC' },
+    select: { fileUrl: true },
+  });
+  if (!note) throw new NotFoundError('Note not found');
+  return note.fileUrl;
+}
+
 export async function incrementPublicNoteDownloadCount(noteId: string): Promise<{
   id: string;
   downloadCount: number;

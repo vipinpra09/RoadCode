@@ -33,6 +33,7 @@
       "/notes/*",
       "/company-packs",
       "/company-packs/*",
+      "/jobs",
       "/docs",
       "/privacy",
       "/roadmaps/public/*",

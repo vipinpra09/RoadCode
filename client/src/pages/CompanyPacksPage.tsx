@@ -216,13 +216,38 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
         title={seoTitle}
         description={seoDescription}
         canonicalPath={canonicalPath}
-        jsonLd={{
-          '@context': 'https://schema.org',
-          '@type': 'CollectionPage',
-          name: selectedCompanyName ? `${selectedCompanyName} Company Packs` : 'Company Packs',
-          description: seoDescription,
-          url: `${SITE_URL}${canonicalPath}`,
-        }}
+        jsonLd={[
+          {
+            '@context': 'https://schema.org',
+            '@type': 'CollectionPage',
+            name: selectedCompanyName ? `${selectedCompanyName} Company Packs` : 'Company Packs',
+            description: seoDescription,
+            url: `${SITE_URL}${canonicalPath}`,
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+              {
+                '@type': 'ListItem',
+                position: 2,
+                name: 'Company Packs',
+                item: `${SITE_URL}/company-packs`,
+              },
+              ...(selectedCompanyName
+                ? [
+                    {
+                      '@type': 'ListItem',
+                      position: 3,
+                      name: selectedCompanyName,
+                      item: `${SITE_URL}${canonicalPath}`,
+                    },
+                  ]
+                : []),
+            ],
+          },
+        ]}
       />
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

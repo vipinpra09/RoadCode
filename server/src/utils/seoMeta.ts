@@ -4,6 +4,8 @@ export interface PageSeoMeta {
   canonicalPath: string;
   robots?: string;
   status?: number;
+  ogImage?: string;
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
 
 const SITE_URL = 'https://roadcode.xyz';
@@ -35,6 +37,13 @@ const STATIC_ROUTE_SEO: Record<string, PageSeoMeta> = {
     description:
       'Download free company-wise interview question PDF packs for Google, Amazon, Microsoft, Meta, Flipkart, and the top 50 tech companies on RoadCode.',
     canonicalPath: '/company-packs',
+    robots: 'index, follow',
+  },
+  '/jobs': {
+    title: 'Latest Tech Jobs — Recently Released Engineering & Developer Roles | RoadCode',
+    description:
+      'Browse recently released software engineering, frontend, backend, AI/ML, DevOps, and remote tech jobs with direct application links.',
+    canonicalPath: '/jobs',
     robots: 'index, follow',
   },
   '/docs': {
@@ -241,6 +250,45 @@ export function injectSeoMetaIntoHtml(html: string, meta: PageSeoMeta): string {
     /<meta\s+name="twitter:description"[\s\S]*?\/?>/i,
     `<meta name="twitter:description" content="${safeDescAttr}" />`,
   );
+
+  if (meta.ogImage) {
+    const safeImageAttr = escapeHtmlAttr(meta.ogImage);
+    out = out.replace(
+      /<meta\s+property="og:image"[\s\S]*?\/?>/i,
+      `<meta property="og:image" content="${safeImageAttr}" />`,
+    );
+    out = out.replace(
+      /<meta\s+name="twitter:image"[\s\S]*?\/?>/i,
+      `<meta name="twitter:image" content="${safeImageAttr}" />`,
+    );
+  }
+
+  const jsonLdPayload =
+    meta.jsonLd ??
+    (safeRobotsAttr.startsWith('noindex')
+      ? null
+      : {
+          '@context': 'https://schema.org',
+          '@type': 'WebPage',
+          name: meta.title,
+          description: meta.description,
+          url: fullUrl,
+        });
+
+  if (jsonLdPayload) {
+    const serialized = JSON.stringify(jsonLdPayload).replace(/<\/script/gi, '<\\/script');
+    out = out.replace(
+      /<\/head>/i,
+      `  <script type="application/ld+json" data-seo-jsonld="true">${serialized}</script>\n  </head>`,
+    );
+  }
+
+  if (!safeRobotsAttr.startsWith('noindex')) {
+    out = out.replace(
+      /<div id="root"><\/div>/i,
+      `<div id="root"><noscript><main><h1>${safeTitle}</h1><p>${escapeHtmlText(meta.description)}</p></main></noscript></div>`,
+    );
+  }
 
   return out;
 }

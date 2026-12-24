@@ -148,8 +148,10 @@ adminCompanyPacksRouter.post(
       uploadedKey = uploaded.key;
 
       const defaultTitle =
-        `${parsedMeta.data.company} ${parsedMeta.data.role} Interview Questions` ||
-        uploaded.name.replace(/\.pdf$/i, '').trim();
+        [parsedMeta.data.company, parsedMeta.data.role, 'Interview Questions']
+          .filter(Boolean)
+          .join(' ')
+          .trim() || uploaded.name.replace(/\.pdf$/i, '').trim();
       const title = parsedMeta.data.title?.trim() || defaultTitle;
 
       const created = await createAdminCompanyPack(

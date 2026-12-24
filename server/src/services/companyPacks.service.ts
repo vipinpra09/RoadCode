@@ -309,6 +309,15 @@ export async function deleteAdminCompanyPack(
   return { deleted: true, id: packId };
 }
 
+export async function getPublicCompanyPackDownloadUrl(packId: string): Promise<string> {
+  const pack = await prisma.companyPack.findFirst({
+    where: { id: packId, visibility: 'PUBLIC' },
+    select: { fileUrl: true },
+  });
+  if (!pack) throw new NotFoundError('Company pack not found');
+  return pack.fileUrl;
+}
+
 export async function incrementPublicCompanyPackDownloadCount(packId: string): Promise<{
   id: string;
   downloadCount: number;

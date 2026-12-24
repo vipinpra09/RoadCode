@@ -7,6 +7,7 @@ export interface SeoHeadProps {
   canonicalPath?: string;
   noindex?: boolean;
   robots?: string;
+  ogImage?: string;
   jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
 
@@ -36,6 +37,7 @@ export function SeoHead({
   canonicalPath,
   noindex,
   robots,
+  ogImage,
   jsonLd,
 }: SeoHeadProps) {
   const jsonLdSerialized = jsonLd ? JSON.stringify(jsonLd) : null;
@@ -55,12 +57,15 @@ export function SeoHead({
     );
     upsertCanonical(fullUrl);
 
+    const resolvedImage = ogImage ?? `${SITE_URL}/images/roadcode-og.png`;
     upsertMeta('meta[property="og:title"]', 'property', 'og:title', title);
     upsertMeta('meta[property="og:description"]', 'property', 'og:description', description);
     upsertMeta('meta[property="og:url"]', 'property', 'og:url', fullUrl);
+    upsertMeta('meta[property="og:image"]', 'property', 'og:image', resolvedImage);
 
     upsertMeta('meta[name="twitter:title"]', 'name', 'twitter:title', title);
     upsertMeta('meta[name="twitter:description"]', 'name', 'twitter:description', description);
+    upsertMeta('meta[name="twitter:image"]', 'name', 'twitter:image', resolvedImage);
 
     const existingScript = document.head.querySelector<HTMLScriptElement>(
       'script[data-seo-jsonld="true"]',
@@ -85,7 +90,7 @@ export function SeoHead({
         dynamicScript.remove();
       }
     };
-  }, [title, description, canonicalPath, noindex, robots, jsonLdSerialized]);
+  }, [title, description, canonicalPath, noindex, robots, ogImage, jsonLdSerialized]);
 
   return null;
 }

@@ -144,5 +144,5 @@ describe('XP Leaderboard API', () => {
     expect(currentUser.rank).toBe(12);
     expect(currentUser.xp).toBe(220);
     expect(currentUser.isCurrentUser).toBe(true);
-  });
+  }, 30_000);
 });

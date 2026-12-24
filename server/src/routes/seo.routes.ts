@@ -38,6 +38,7 @@ seoRouter.get('/sitemap.xml', async (_req, res) => {
     { loc: `${baseUrl}/study-material`, changefreq: 'daily', priority: '0.9' },
     { loc: `${baseUrl}/study-material/sheets`, changefreq: 'weekly', priority: '0.85' },
     { loc: `${baseUrl}/company-packs`, changefreq: 'daily', priority: '0.9' },
+    { loc: `${baseUrl}/jobs`, changefreq: 'daily', priority: '0.9' },
     { loc: `${baseUrl}/docs`, changefreq: 'monthly', priority: '0.8' },
     { loc: `${baseUrl}/privacy`, changefreq: 'yearly', priority: '0.3' },
   ];
@@ -81,6 +82,46 @@ seoRouter.get('/sitemap.xml', async (_req, res) => {
     }
   } catch {
     // Skip dynamic study material category URLs if DB is temporarily unavailable.
+  }
+
+  try {
+    const publicPacks = await prisma.companyPack.findMany({
+      where: { visibility: 'PUBLIC' },
+      select: { companySlug: true, updatedAt: true },
+      orderBy: { updatedAt: 'desc' },
+    });
+
+    const latestPackBySlug = new Map<string, string>();
+    let latestOverallPack: string | undefined;
+
+    for (const pack of publicPacks) {
+      const slug = (pack.companySlug || '').trim().toLowerCase();
+      if (!slug) continue;
+      const dateStr = pack.updatedAt.toISOString().split('T')[0];
+      if (!latestOverallPack || dateStr > latestOverallPack) {
+        latestOverallPack = dateStr;
+      }
+      const existing = latestPackBySlug.get(slug);
+      if (!existing || dateStr > existing) {
+        latestPackBySlug.set(slug, dateStr);
+      }
+    }
+
+    const packsHub = entries.find((e) => e.loc === `${baseUrl}/company-packs`);
+    if (packsHub && latestOverallPack) {
+      packsHub.lastmod = latestOverallPack;
+    }
+
+    for (const [slug, lastmod] of latestPackBySlug.entries()) {
+      entries.push({
+        loc: `${baseUrl}/company-packs/${encodeURIComponent(slug)}`,
+        lastmod,
+        changefreq: 'weekly',
+        priority: '0.85',
+      });
+    }
+  } catch {
+    // Skip dynamic company pack URLs if DB is temporarily unavailable.
   }
 
   try {

@@ -14,7 +14,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
 import { RoadmapCard, type RoadmapListItem } from '../components/roadmaps/RoadmapCard';
 import { RoadmapFeedbackModal } from '../components/roadmaps/RoadmapFeedbackModal';
@@ -48,7 +48,25 @@ export function ExploreRoadmapsPage({ standalone = false }: { standalone?: boole
   const { isDark, toggleTheme } = useTheme();
   const { toast } = useToast();
   const navigate = useNavigate();
-  const [search, setSearch] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const search = searchParams.get('q') ?? '';
+  const setSearch = useCallback(
+    (value: string) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (value) {
+            next.set('q', value);
+          } else {
+            next.delete('q');
+          }
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
   const [category, setCategory] = useState('ALL');
   const [layout, setLayout] = useState<ExploreLayout>('directory');
   const [cloningId, setCloningId] = useState<string | null>(null);

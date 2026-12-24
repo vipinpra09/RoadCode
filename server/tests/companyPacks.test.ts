@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { toCompanySlug, updateCompanyPackSchema } from '@roadcode/shared';
 import { prisma } from '../src/db/prisma.js';
-import { incrementPublicCompanyPackDownloadCount } from '../src/services/companyPacks.service.js';
+import {
+  getPublicCompanyPackDownloadUrl,
+  incrementPublicCompanyPackDownloadCount,
+} from '../src/services/companyPacks.service.js';
 import { getStaticRouteSeo, isEdgeSeoRoute } from '../src/utils/seoMeta.js';
 
 describe('Company Packs', () => {
@@ -30,6 +33,22 @@ describe('Company Packs', () => {
         questionCount: -5,
       }).success,
     ).toBe(false);
+  });
+
+  it('resolves a public pack download URL without mutating its download count', async () => {
+    const findFirstSpy = vi.spyOn(prisma.companyPack, 'findFirst').mockResolvedValue({
+      fileUrl: 'https://files.example/pack.pdf',
+    } as never);
+    const updateSpy = vi.spyOn(prisma.companyPack, 'update');
+
+    await expect(getPublicCompanyPackDownloadUrl('pack-1')).resolves.toBe(
+      'https://files.example/pack.pdf',
+    );
+    expect(findFirstSpy).toHaveBeenCalledWith({
+      where: { id: 'pack-1', visibility: 'PUBLIC' },
+      select: { fileUrl: true },
+    });
+    expect(updateSpy).not.toHaveBeenCalled();
   });
 
   it('atomically increments downloadCount for a public company pack', async () => {

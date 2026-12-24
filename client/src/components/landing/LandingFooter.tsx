@@ -65,6 +65,11 @@ export function LandingFooter() {
                   </Link>
                 </li>
                 <li>
+                  <Link to="/jobs" className="transition-colors hover:text-[var(--rc-text)]">
+                    Latest Tech Jobs
+                  </Link>
+                </li>
+                <li>
                   <Link to="/study-material/ds" className="transition-colors hover:text-[var(--rc-text)]">
                     DS Study Material PDF
                   </Link>

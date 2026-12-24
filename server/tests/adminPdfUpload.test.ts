@@ -169,8 +169,9 @@ describe('Admin Notes UploadThing PDF Uploads (separate from Resources)', () => 
     // Public Notes endpoint exposes it without authentication and supports category filter
     const publicNotes = await request(app).get('/api/v1/notes/public');
     expect(publicNotes.status).toBe(200);
-    expect(publicNotes.body.data).toHaveLength(1);
-    expect(publicNotes.body.data[0].id).toBe(uploadRes.body.data.id);
+    expect(
+      publicNotes.body.data.some((note: { id: string }) => note.id === uploadRes.body.data.id),
+    ).toBe(true);
 
     const dsFiltered = await request(app).get('/api/v1/notes/public?category=ds');
     expect(dsFiltered.status).toBe(200);
@@ -209,7 +210,9 @@ describe('Admin Notes UploadThing PDF Uploads (separate from Resources)', () => 
     expect(patchRes.body.data.visibility).toBe('PRIVATE');
 
     const publicAfterHide = await request(app).get('/api/v1/notes/public');
-    expect(publicAfterHide.body.data).toHaveLength(0);
+    expect(
+      publicAfterHide.body.data.some((note: { id: string }) => note.id === uploadRes.body.data.id),
+    ).toBe(false);
 
     // Deleting from admin removes DB row and deletes remote UploadThing file
     const delRes = await request(app)

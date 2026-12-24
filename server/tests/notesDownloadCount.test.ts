@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '../src/db/prisma.js';
 import {
+  getPublicNoteDownloadUrl,
   incrementPublicNoteDownloadCount,
   listPublicNotes,
 } from '../src/services/notes.service.js';
@@ -8,6 +9,22 @@ import {
 describe('notes PDF download count', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('resolves a public note download URL without mutating its download count', async () => {
+    const findFirstSpy = vi.spyOn(prisma.note, 'findFirst').mockResolvedValue({
+      fileUrl: 'https://files.example/note.pdf',
+    } as never);
+    const updateSpy = vi.spyOn(prisma.note, 'update');
+
+    await expect(getPublicNoteDownloadUrl('note-public-1')).resolves.toBe(
+      'https://files.example/note.pdf',
+    );
+    expect(findFirstSpy).toHaveBeenCalledWith({
+      where: { id: 'note-public-1', visibility: 'PUBLIC' },
+      select: { fileUrl: true },
+    });
+    expect(updateSpy).not.toHaveBeenCalled();
   });
 
   it('atomically increments downloadCount for a public PDF note', async () => {

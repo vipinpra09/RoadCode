@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { paramUuid } from '../middleware/validate.js';
 import {
+  getPublicCompanyPackDownloadUrl,
   incrementPublicCompanyPackDownloadCount,
   listPublicCompanyPacks,
 } from '../services/companyPacks.service.js';
@@ -39,11 +40,11 @@ companyPacksRouter.post('/public/:id/download', async (req, res, next) => {
   }
 });
 
-// Increment download count and redirect to the PDF file URL
+// GET is read-only; the POST endpoint records download counts.
 companyPacksRouter.get('/public/:id/download', async (req, res, next) => {
   try {
-    const result = await incrementPublicCompanyPackDownloadCount(paramUuid(req.params.id));
-    res.redirect(302, result.fileUrl);
+    const fileUrl = await getPublicCompanyPackDownloadUrl(paramUuid(req.params.id));
+    res.redirect(302, fileUrl);
   } catch (err) {
     next(err);
   }
