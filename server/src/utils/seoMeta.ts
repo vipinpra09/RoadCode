@@ -17,6 +17,24 @@ const STATIC_ROUTE_SEO: Record<string, PageSeoMeta> = {
       'Browse free structured roadmaps for Data Structures & Algorithms (DSA), Computer Organization & Architecture (COA), OS, DBMS, AI/ML, and System Design on RoadCode.',
     canonicalPath: '/explore',
     robots: 'index, follow',
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: 'Explore CS, DSA, COA & Tech Roadmaps | RoadCode',
+        description:
+          'Browse free structured roadmaps for Data Structures & Algorithms (DSA), Computer Organization & Architecture (COA), OS, DBMS, AI/ML, and System Design on RoadCode.',
+        url: `${SITE_URL}/explore`,
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+          { '@type': 'ListItem', position: 2, name: 'Explore Roadmaps', item: `${SITE_URL}/explore` },
+        ],
+      },
+    ],
   },
   '/study-material': {
     title: 'Study Material — Free CS, DS, COA, Tech PDFs & Excel Sheets | RoadCode',
@@ -24,6 +42,24 @@ const STATIC_ROUTE_SEO: Record<string, PageSeoMeta> = {
       'Download free computer science and technology PDF study material and Excel (.xlsx) DSA sheets for Data Structures (DS), COA, OS, CN, DBMS, DAA, and System Design on RoadCode.',
     canonicalPath: '/study-material',
     robots: 'index, follow',
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: 'Study Material — Free CS, DS, COA, Tech PDFs & Excel Sheets | RoadCode',
+        description:
+          'Download free computer science and technology PDF study material and Excel (.xlsx) DSA sheets for Data Structures (DS), COA, OS, CN, DBMS, DAA, and System Design on RoadCode.',
+        url: `${SITE_URL}/study-material`,
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+          { '@type': 'ListItem', position: 2, name: 'Study Material', item: `${SITE_URL}/study-material` },
+        ],
+      },
+    ],
   },
   '/notes': {
     title: 'Study Material — Free CS, DS, COA, Tech PDFs & Excel Sheets | RoadCode',
@@ -38,6 +74,24 @@ const STATIC_ROUTE_SEO: Record<string, PageSeoMeta> = {
       'Download free company-wise interview question PDF packs for Google, Amazon, Microsoft, Meta, Flipkart, and the top 50 tech companies on RoadCode.',
     canonicalPath: '/company-packs',
     robots: 'index, follow',
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: 'Company Packs — Free Company-Wise Interview Questions PDF | RoadCode',
+        description:
+          'Download free company-wise interview question PDF packs for Google, Amazon, Microsoft, Meta, Flipkart, and the top 50 tech companies on RoadCode.',
+        url: `${SITE_URL}/company-packs`,
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+          { '@type': 'ListItem', position: 2, name: 'Company Packs', item: `${SITE_URL}/company-packs` },
+        ],
+      },
+    ],
   },
   '/jobs': {
     title: 'Latest Tech Jobs — Recently Released Engineering & Developer Roles | RoadCode',
@@ -45,6 +99,24 @@ const STATIC_ROUTE_SEO: Record<string, PageSeoMeta> = {
       'Browse recently released software engineering, frontend, backend, AI/ML, DevOps, and remote tech jobs with direct application links.',
     canonicalPath: '/jobs',
     robots: 'index, follow',
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: 'Latest Tech Jobs — Recently Released Engineering & Developer Roles | RoadCode',
+        description:
+          'Browse recently released software engineering, frontend, backend, AI/ML, DevOps, and remote tech jobs with direct application links.',
+        url: `${SITE_URL}/jobs`,
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+          { '@type': 'ListItem', position: 2, name: 'Latest Tech Jobs', item: `${SITE_URL}/jobs` },
+        ],
+      },
+    ],
   },
   '/docs': {
     title: 'Documentation — RoadCode Guides & Help',
@@ -189,6 +261,32 @@ export function isEdgeSeoRoute(pathname: string): boolean {
   if (normalized.startsWith('/notes/')) return true;
   if (normalized.startsWith('/company-packs/')) return true;
   if (normalized.startsWith('/roadmaps/public/')) return true;
+  return false;
+}
+
+const PRIVATE_SPA_EXACT_ROUTES = new Set([
+  '/dashboard',
+  '/roadmaps',
+  '/roadmaps/import',
+  '/roadmaps/builder',
+  '/ai',
+  '/planner',
+  '/analytics',
+  '/leaderboard',
+  '/resources',
+  '/plans',
+  '/settings',
+  '/admin',
+]);
+
+export function isKnownSpaRoute(pathname: string): boolean {
+  const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  if (normalized === '/') return true;
+  if (isEdgeSeoRoute(normalized)) return true;
+  if (PRIVATE_SPA_EXACT_ROUTES.has(normalized)) return true;
+  if (normalized.startsWith('/admin/')) return true;
+  if (/^\/share\/[^/]+$/.test(normalized)) return true;
+  if (/^\/roadmaps\/[^/]+(\/(builder|edit))?$/.test(normalized)) return true;
   return false;
 }
 

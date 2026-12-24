@@ -6,7 +6,7 @@ RoadCode is not affiliated with BlackRoad OS, roadcode.net, nz-roadcode, or cycl
 
 ## Key Public Pages
 
-- [Home](https://roadcode.xyz/): Platform overview, featured Machine Learning roadmap, features, and FAQ.
+- [Home](https://roadcode.xyz/): Platform overview, featured DSA Pattern (Data Structures & Algorithms) roadmap, features, and FAQ.
 - [Explore Public Roadmaps](https://roadcode.xyz/explore): Browse and preview structured CS, DSA, COA, OS, DBMS, AI/ML, and engineering roadmaps.
 - [Study Material (PDFs & Excel Sheets)](https://roadcode.xyz/study-material): Downloadable public PDF study material and Excel (.xlsx) DSA tracker sheets sorted by most downloaded.
 - [Excel Study Sheets (.xlsx)](https://roadcode.xyz/study-material/sheets): Free Striver A2Z, Striver SDE, NeetCode 150, Blind 75, Grind 75, and Love Babbar 450 Excel sheets.

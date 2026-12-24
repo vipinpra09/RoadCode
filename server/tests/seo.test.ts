@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { getStaticRouteSeo, injectSeoMetaIntoHtml, isEdgeSeoRoute } from '../src/utils/seoMeta.js';
+import {
+  getStaticRouteSeo,
+  injectSeoMetaIntoHtml,
+  isEdgeSeoRoute,
+  isKnownSpaRoute,
+} from '../src/utils/seoMeta.js';
 
 describe('SEO Edge Meta Utilities', () => {
   it('recognizes /jobs and public SEO routes in isEdgeSeoRoute and getStaticRouteSeo', () => {
@@ -46,5 +51,15 @@ describe('SEO Edge Meta Utilities', () => {
     expect(html).toContain('<meta name="robots" content="noindex, follow" />');
     expect(html).not.toContain('data-seo-jsonld="true"');
     expect(html).not.toContain('<noscript>');
+  });
+
+  it('distinguishes known SPA routes from unknown 404 paths', () => {
+    expect(isKnownSpaRoute('/')).toBe(true);
+    expect(isKnownSpaRoute('/dashboard')).toBe(true);
+    expect(isKnownSpaRoute('/roadmaps/abc-123/edit')).toBe(true);
+    expect(isKnownSpaRoute('/share/my-card')).toBe(true);
+    expect(isKnownSpaRoute('/admin/users')).toBe(true);
+    expect(isKnownSpaRoute('/this-page-does-not-exist')).toBe(false);
+    expect(isKnownSpaRoute('/random/nested/unknown')).toBe(false);
   });
 });

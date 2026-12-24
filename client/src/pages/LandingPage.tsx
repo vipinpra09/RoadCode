@@ -27,13 +27,13 @@ export function LandingPage() {
     queryKey: ['public-dsa-roadmap-landing'],
     queryFn: () =>
       apiRequest<{ items: RoadmapListItem[] }>(
-        '/roadmaps/public?category=Algorithms%20%26%20Theory&search=Data%20Structures&limit=5',
+        '/roadmaps/public?search=DSA%20Pattern&limit=5',
       ),
   });
 
   const featuredRoadmap =
     featuredCatalogQuery.data?.items?.find((r) =>
-      r.title.toLowerCase().includes('data structures'),
+      r.title.toLowerCase().includes('dsa pattern'),
     ) ||
     featuredCatalogQuery.data?.items?.[0] ||
     null;

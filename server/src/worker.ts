@@ -4,6 +4,7 @@ import {
   getStaticRouteSeo,
   injectSeoMetaIntoHtml,
   isEdgeSeoRoute,
+  isKnownSpaRoute,
   isUuid,
   type PageSeoMeta,
 } from './utils/seoMeta.js';
@@ -166,39 +167,89 @@ export default {
     if (
       (request.method === 'GET' || request.method === 'HEAD') &&
       env.ASSETS &&
-      isEdgeSeoRoute(pathname)
+      !pathname.startsWith('/api/') &&
+      pathname !== '/health' &&
+      !pathname.startsWith('/health/') &&
+      pathname !== '/sitemap.xml'
     ) {
-      const assetResponse = await env.ASSETS.fetch(request);
-      const contentType = assetResponse.headers.get('content-type') || '';
-      if (contentType.includes('text/html')) {
-        const meta = await resolveEdgeSeoMeta(pathname);
-        if (meta) {
-          const headers = new Headers(assetResponse.headers);
-          headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-          headers.set('X-Content-Type-Options', 'nosniff');
-          headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-          headers.set('X-Frame-Options', 'SAMEORIGIN');
-          headers.set('Permissions-Policy', 'geolocation=(), camera=(), microphone=()');
-          headers.set(
-            'Content-Security-Policy',
-            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; frame-src 'self' blob: https://www.youtube-nocookie.com https://www.youtube.com; connect-src 'self' https://*.ufs.sh https://roadcode.xyz https://roadcode.zunoweb.workers.dev; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests",
-          );
-          headers.set('Cache-Control', 'no-cache');
+      if (isEdgeSeoRoute(pathname)) {
+        const assetResponse = await env.ASSETS.fetch(request);
+        const contentType = assetResponse.headers.get('content-type') || '';
+        if (contentType.includes('text/html')) {
+          const meta = await resolveEdgeSeoMeta(pathname);
+          if (meta) {
+            const headers = new Headers(assetResponse.headers);
+            headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+            headers.set('X-Content-Type-Options', 'nosniff');
+            headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+            headers.set('X-Frame-Options', 'SAMEORIGIN');
+            headers.set('Permissions-Policy', 'geolocation=(), camera=(), microphone=()');
+            headers.set(
+              'Content-Security-Policy',
+              "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; frame-src 'self' blob: https://www.youtube-nocookie.com https://www.youtube.com; connect-src 'self' https://*.ufs.sh https://roadcode.xyz https://roadcode.zunoweb.workers.dev; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests",
+            );
+            headers.set('Cache-Control', 'no-cache');
 
-          if (request.method === 'HEAD') {
-            return new Response(null, { status: meta.status ?? assetResponse.status, headers });
+            if (request.method === 'HEAD') {
+              return new Response(null, { status: meta.status ?? assetResponse.status, headers });
+            }
+
+            const html = await assetResponse.text();
+            const rewritten = injectSeoMetaIntoHtml(html, meta);
+            headers.delete('content-length');
+            return new Response(rewritten, {
+              status: meta.status ?? assetResponse.status,
+              headers,
+            });
           }
-
-          const html = await assetResponse.text();
-          const rewritten = injectSeoMetaIntoHtml(html, meta);
-          headers.delete('content-length');
-          return new Response(rewritten, {
-            status: meta.status ?? assetResponse.status,
-            headers,
-          });
         }
+        return assetResponse;
       }
-      return assetResponse;
+
+      // Non-asset, non-API route: serve SPA index.html for known routes (noindex) or 404 for unknown URLs.
+      const indexUrl = new URL('/index.html', request.url);
+      const indexResponse = await env.ASSETS.fetch(new Request(indexUrl, { method: 'GET' }));
+      const indexContentType = indexResponse.headers.get('content-type') || '';
+      if (indexContentType.includes('text/html')) {
+        const headers = new Headers(indexResponse.headers);
+        headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        headers.set('X-Content-Type-Options', 'nosniff');
+        headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        headers.set('X-Frame-Options', 'SAMEORIGIN');
+        headers.set('Permissions-Policy', 'geolocation=(), camera=(), microphone=()');
+        headers.set(
+          'Content-Security-Policy',
+          "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; frame-src 'self' blob: https://www.youtube-nocookie.com https://www.youtube.com; connect-src 'self' https://*.ufs.sh https://roadcode.xyz https://roadcode.zunoweb.workers.dev; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests",
+        );
+        headers.set('Cache-Control', 'no-cache');
+
+        const knownSpa = isKnownSpaRoute(pathname);
+        const status = knownSpa ? 200 : 404;
+        const meta: PageSeoMeta = knownSpa
+          ? {
+              title: 'RoadCode',
+              description: 'RoadCode learning workspace.',
+              canonicalPath: pathname,
+              robots: 'noindex, nofollow',
+            }
+          : {
+              title: 'Page Not Found · RoadCode',
+              description: 'The requested page could not be found on RoadCode.',
+              canonicalPath: pathname,
+              robots: 'noindex, nofollow',
+              status: 404,
+            };
+
+        if (request.method === 'HEAD') {
+          return new Response(null, { status, headers });
+        }
+
+        const html = await indexResponse.text();
+        const rewritten = injectSeoMetaIntoHtml(html, meta);
+        headers.delete('content-length');
+        return new Response(rewritten, { status, headers });
+      }
+      return indexResponse;
     }
 
     if (AUTH_LIMITED_PATHS.has(pathname)) {
