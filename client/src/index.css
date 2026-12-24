@@ -68,6 +68,10 @@
     -webkit-tap-highlight-color: rgba(37, 99, 235, 0.14);
   }
 
+  p {
+    text-wrap: pretty;
+  }
+
   h1, h2, h3, h4 {
     @apply font-display tracking-tight text-[#09090B] dark:text-slate-100;
     text-wrap: balance;
@@ -105,21 +109,21 @@ html.dark .roadcode-studio-grid {
 }
 
 .mlh-navy-panel {
-  background-color: #08203e;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.075) 1px, transparent 1px);
-  background-size: 12px 12px;
+  background-color: #0B1220;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 
 /* Pure Black Dark Mode surface & border harmonization */
 :where(html.dark) .bg-white {
-  background-color: #000000;
+  background-color: #09090B;
 }
 
 :where(html.dark) .bg-white\/95,
 :where(html.dark) .bg-white\/90,
 :where(html.dark) .bg-white\/80,
 :where(html.dark) .bg-white\/70 {
-  background-color: rgba(0, 0, 0, 0.94);
+  background-color: rgba(9, 9, 11, 0.92);
 }
 
 :where(html.dark) .bg-slate-50,
@@ -138,12 +142,12 @@ html.dark .roadcode-studio-grid {
 :where(html.dark) .bg-slate-100,
 :where(html.dark) .bg-slate-100\/80,
 :where(html.dark) .bg-zinc-100 {
-  background-color: #09090B;
+  background-color: #111114;
 }
 
 :where(html.dark) .bg-slate-200,
 :where(html.dark) .bg-zinc-200 {
-  background-color: #121216;
+  background-color: #18181B;
 }
 
 /* Canvas & surface hierarchy -> Pure Black */
@@ -171,7 +175,7 @@ html.dark .dark\:bg-slate-900,
 html.dark .dark\:bg-slate-900\/90,
 html.dark .dark\:bg-slate-900\/60,
 html.dark .dark\:bg-slate-900\/50 {
-  background-color: #000000;
+  background-color: #0B0D12;
 }
 
 html.dark .dark\:bg-\[\#11192C\],

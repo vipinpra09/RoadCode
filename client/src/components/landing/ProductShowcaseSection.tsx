@@ -16,31 +16,28 @@ export function ProductShowcaseSection() {
   return (
     <section
       aria-labelledby="showcase-heading"
-      className="border-b border-slate-200/80 bg-[#F8FAFC] py-16 sm:py-24 lg:py-28 dark:border-slate-800/80 dark:bg-[#0B1120]"
+      className="border-b border-slate-200/80 bg-[#F8FAFC] py-16 sm:py-24 dark:border-slate-800/80 dark:bg-black"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <span className="font-mono text-xs font-semibold uppercase tracking-widest text-[#2563EB] dark:text-blue-400">
-            Inside the Workspace
-          </span>
           <h2
             id="showcase-heading"
-            className="mt-2.5 font-condensed text-4xl font-extrabold uppercase tracking-[0.01em] text-[#081C3A] sm:text-5xl dark:text-white"
+            className="font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white"
           >
             One workspace from curriculum to mastery
           </h2>
-          <p className="mt-3 font-mono text-[14px] leading-relaxed text-[#334155] sm:text-[15px] dark:text-slate-300">
-            Switch between structured roadmaps, daily study tasks, real-data analytics, and
-            Zuno AI assistance without leaving your flow.
+          <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-400">
+            Switch between structured roadmaps, real-data analytics, and Zuno AI assistance without
+            leaving your study flow.
           </p>
         </div>
 
         {/* Interactive Workspace Tab Preview */}
-        <div className="mlh-navy-panel mt-10 rounded-2xl border border-[#12325B] p-4 shadow-elevated sm:p-6">
+        <div className="mt-10 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-[#0B0D12]">
           <div
             role="tablist"
             aria-label="Product workspace views"
-            className="flex flex-wrap gap-2 border-b border-white/10 pb-4"
+            className="inline-flex flex-wrap gap-1 rounded-lg border border-slate-200/80 bg-slate-50 p-1 dark:border-slate-800 dark:bg-black"
           >
             {SHOWCASE_TABS.map((tab) => {
               const Icon = tab.icon;
@@ -53,20 +50,20 @@ export function ProductShowcaseSection() {
                   aria-selected={selected}
                   onClick={() => setActiveTab(tab.id)}
                   className={cn(
-                    'inline-flex min-h-[40px] items-center gap-2 rounded-[8px] px-3.5 py-2 font-mono text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 sm:text-[13px]',
+                    'inline-flex min-h-[38px] items-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
                     selected
-                      ? 'bg-white text-[#081C3A] shadow-2xs'
-                      : 'bg-white/10 text-blue-100/80 hover:bg-white/15 hover:text-white',
+                      ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100',
                   )}
                 >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  <Icon className="size-4" aria-hidden="true" />
                   <span>{tab.label}</span>
                 </button>
               );
             })}
           </div>
 
-          <div className="mt-5 rounded-xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-[#080D1A]">
+          <div className="mt-5 rounded-xl border border-slate-200/80 bg-[#F8FAFC] p-4 sm:p-6 dark:border-slate-800 dark:bg-black">
             {activeTab === 'roadmap' && (
               <div className="grid gap-4 md:grid-cols-3">
                 {[

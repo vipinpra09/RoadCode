@@ -119,11 +119,11 @@ const VisualRoadmapBuilderPage = lazy(() =>
 
 function FullScreenLoader() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#F8FAFC] dark:bg-black">
+    <main className="flex min-h-dvh items-center justify-center bg-[#F8FAFC] dark:bg-black">
       <div
         role="status"
         aria-label="Loading page"
-        className="h-9 w-9 animate-spin rounded-full border-3 border-blue-600 border-t-transparent"
+        className="h-8 w-8 animate-spin rounded-full border-2 border-blue-600 border-t-transparent"
       />
     </main>
   );
@@ -201,7 +201,7 @@ class AppErrorBoundary extends React.Component<
   render() {
     if (this.state.error) {
       return (
-        <main className="flex min-h-screen flex-col items-center justify-center bg-[#F7F9FC] p-6 text-center dark:bg-[#060A14]">
+        <main className="flex min-h-dvh flex-col items-center justify-center bg-[#F8FAFC] p-6 text-center dark:bg-black">
           <div className="max-w-md rounded-2xl border border-red-200 bg-white p-6 shadow-elevated dark:border-red-500/30 dark:bg-[#0F172A]">
             <h1 className="font-display text-lg font-bold text-navy-900 dark:text-white">
               Something went wrong rendering this page

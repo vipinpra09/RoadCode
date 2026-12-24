@@ -32,22 +32,19 @@ export function WhyRoadcodeSection() {
   return (
     <section
       aria-labelledby="why-roadcode-heading"
-      className="border-b border-slate-200/80 bg-white py-16 sm:py-24 lg:py-28 dark:border-slate-800/80 dark:bg-[#080D1A]"
+      className="border-b border-slate-200/80 bg-white py-16 sm:py-24 dark:border-slate-800/80 dark:bg-black"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <span className="font-mono text-xs font-semibold uppercase tracking-widest text-[#2563EB] dark:text-blue-400">
-            Why a Dedicated Learning OS
-          </span>
           <h2
             id="why-roadcode-heading"
-            className="mt-2.5 font-condensed text-4xl font-extrabold uppercase tracking-[0.01em] text-[#081C3A] sm:text-5xl dark:text-white"
+            className="font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white"
           >
             Built for technical mastery, not scattered notes
           </h2>
-          <p className="mt-3 font-mono text-[14px] leading-relaxed text-[#334155] sm:text-[15px] dark:text-slate-300">
-            General note apps and spreadsheets are flexible, but technical learning benefits from
-            a workspace where your curriculum, study planner, analytics, and AI stay connected.
+          <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-400">
+            General note apps and spreadsheets are flexible, but technical learning works best when
+            your curriculum, analytics, and AI stay connected.
           </p>
         </div>
 

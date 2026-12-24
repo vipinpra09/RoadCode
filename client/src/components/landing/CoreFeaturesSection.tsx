@@ -13,28 +13,25 @@ export function CoreFeaturesSection() {
     <section
       id="features"
       aria-labelledby="features-heading"
-      className="border-b border-slate-200/80 bg-white py-16 sm:py-24 lg:py-28 dark:border-slate-800/80 dark:bg-[#080D1A]"
+      className="border-b border-slate-200/80 bg-white py-16 sm:py-24 dark:border-slate-800/80 dark:bg-black"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <span className="font-mono text-xs font-semibold uppercase tracking-widest text-[#2563EB] dark:text-blue-400">
-            Core Capabilities
-          </span>
           <h2
             id="features-heading"
-            className="mt-2.5 font-condensed text-4xl font-extrabold uppercase tracking-[0.01em] text-[#081C3A] sm:text-5xl dark:text-white"
+            className="font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white"
           >
             Built for structured technical mastery
           </h2>
-          <p className="mt-3 font-mono text-[14px] leading-relaxed text-[#334155] sm:text-[15px] dark:text-slate-300">
-            Every pillar of RoadCode is engineered to keep your curriculum, sessions, and metrics
+          <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-400">
+            Every pillar of RoadCode keeps your curriculum, study sessions, and progress metrics
             tightly connected.
           </p>
         </div>
 
-        <div className="mt-14 grid gap-6 lg:grid-cols-2">
-          {/* Feature 1: Hierarchical Roadmap Management */}
-          <article className="group flex flex-col justify-between rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-7 shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:shadow-elevated sm:p-8">
+        <div className="mt-12 grid gap-5 lg:grid-cols-6">
+          {/* Feature 1: Hierarchical Roadmap Management (Spans 3 of 6) */}
+          <article className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-6 shadow-sm sm:p-7 lg:col-span-3 dark:border-slate-800 dark:bg-[#0B0D12]">
             <div>
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-500/10 text-[var(--rc-primary)]">
                 <Layers className="h-5 w-5" aria-hidden="true" />
@@ -83,8 +80,8 @@ export function CoreFeaturesSection() {
             </div>
           </article>
 
-          {/* Feature 2: Zuno AI Learning Intelligence */}
-          <article className="group flex flex-col justify-between rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-7 shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:shadow-elevated sm:p-8">
+          {/* Feature 2: Zuno AI Learning Intelligence (Spans 3 of 6) */}
+          <article className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-6 shadow-sm sm:p-7 lg:col-span-3 dark:border-slate-800 dark:bg-[#0B0D12]">
             <div>
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-500/10 text-[var(--rc-ai)]">
                 <Sparkles className="h-5 w-5" aria-hidden="true" />
@@ -131,8 +128,8 @@ export function CoreFeaturesSection() {
             </div>
           </article>
 
-          {/* Feature 4: Real-Data Progress Analytics */}
-          <article className="group flex flex-col justify-between rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-7 shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:shadow-elevated sm:p-8">
+          {/* Feature 4: Real-Data Progress Analytics (Spans 2 of 6) */}
+          <article className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-6 shadow-sm sm:p-7 lg:col-span-2 dark:border-slate-800 dark:bg-[#0B0D12]">
             <div>
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                 <BarChart3 className="h-5 w-5" aria-hidden="true" />
@@ -173,8 +170,8 @@ export function CoreFeaturesSection() {
             </div>
           </article>
 
-          {/* Feature 5: Learn with YouTube & Auto Study Time */}
-          <article className="group flex flex-col justify-between rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-7 shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:shadow-elevated sm:p-8">
+          {/* Feature 5: Learn with YouTube & Auto Study Time (Spans 2 of 6) */}
+          <article className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-6 shadow-sm sm:p-7 lg:col-span-2 dark:border-slate-800 dark:bg-[#0B0D12]">
             <div>
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-500/10 text-red-600 dark:text-red-400">
                 <Youtube className="h-5 w-5" aria-hidden="true" />
@@ -220,8 +217,8 @@ export function CoreFeaturesSection() {
             </div>
           </article>
 
-          {/* Feature 6: Inline Attachments & Instant Updates */}
-          <article className="group flex flex-col justify-between rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-7 shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:shadow-elevated sm:p-8">
+          {/* Feature 6: Inline Attachments & Instant Updates (Spans 2 of 6) */}
+          <article className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-6 shadow-sm sm:p-7 lg:col-span-2 dark:border-slate-800 dark:bg-[#0B0D12]">
             <div>
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
                 <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />

@@ -30,56 +30,47 @@ export function HowItWorksSection() {
     <section
       id="how-it-works"
       aria-labelledby="how-it-works-heading"
-      className="border-b border-slate-200/80 bg-[#F8FAFC] py-16 sm:py-24 lg:py-28 dark:border-slate-800/80 dark:bg-[#0B1120]"
+      className="border-b border-slate-200/80 bg-[#F8FAFC] py-16 sm:py-24 dark:border-slate-800/80 dark:bg-black"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <span className="font-mono text-xs font-semibold uppercase tracking-widest text-[#2563EB] dark:text-blue-400">
-            Workflow
-          </span>
           <h2
             id="how-it-works-heading"
-            className="mt-2.5 font-condensed text-4xl font-extrabold uppercase tracking-[0.01em] text-[#081C3A] sm:text-5xl dark:text-white"
+            className="font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white"
           >
             How RoadCode turns ambition into execution
           </h2>
-          <p className="mt-3 font-mono text-[14px] leading-relaxed text-[#334155] sm:text-[15px] dark:text-slate-300">
-            A calm, high-clarity operating system built around how developers and self-learners
-            actually master complex skills.
+          <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-400">
+            A calm, high-clarity workspace built around how developers and self-learners actually
+            master complex skills.
           </p>
         </div>
 
-        <div className="relative mt-14 grid gap-6 md:grid-cols-3">
-          {/* Desktop connector line */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute left-[16%] right-[16%] top-12 hidden h-px bg-gradient-to-r from-blue-500/40 via-violet-500/40 to-emerald-500/40 md:block"
-          />
-
+        <div className="mt-12 grid gap-5 md:grid-cols-3">
           {STEPS.map((item) => {
             const Icon = item.icon;
             return (
               <div
                 key={item.step}
-                className="relative rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-7 shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:shadow-elevated"
+                className="relative rounded-xl border border-slate-200/90 bg-white p-6 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-[#0B0D12]"
               >
                 <div className="flex items-center justify-between">
                   <div
                     className={cn(
-                      'inline-flex h-11 w-11 items-center justify-center rounded-xl border',
+                      'inline-flex size-10 items-center justify-center rounded-lg border',
                       item.accent,
                     )}
                   >
-                    <Icon className="h-5 w-5" aria-hidden="true" />
+                    <Icon className="size-5" aria-hidden="true" />
                   </div>
-                  <span className="font-mono text-xs font-bold tracking-widest text-[var(--rc-text-muted)]">
-                    STEP {item.step}
+                  <span className="font-mono text-xs font-semibold tabular-nums text-slate-400 dark:text-slate-500">
+                    {item.step}
                   </span>
                 </div>
-                <h3 className="mt-6 font-display text-lg font-bold text-[var(--rc-text)] sm:text-xl">
+                <h3 className="mt-5 font-display text-lg font-bold text-slate-900 dark:text-white">
                   {item.title}
                 </h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
+                <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                   {item.desc}
                 </p>
               </div>

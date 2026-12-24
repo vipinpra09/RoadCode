@@ -236,42 +236,43 @@ export function DashboardPage() {
       <div className="grid gap-6 xl:grid-cols-12">
         {/* Left Main Column */}
         <div className="space-y-6 xl:col-span-8">
-          {/* Golden Streak Banner */}
-          <div className="relative overflow-hidden flex flex-col justify-between gap-4 rounded-2xl border border-amber-300 bg-gradient-to-r from-[#FDE047] via-[#FACC15] to-[#FEF08A] p-5 shadow-soft dark:border-amber-500/40 dark:from-amber-500/25 dark:via-amber-500/15 dark:to-yellow-500/10 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/80 text-orange-600 shadow-2xs dark:bg-amber-500/20 dark:text-amber-300">
-                <Flame className="h-6 w-6" />
-              </div>
-              <div>
-                <h2 className="font-display text-lg font-extrabold text-[#09090B] dark:text-white sm:text-xl">
-                  Keep Learning, {user?.name || user?.username}!
+          {/* Calm Workspace Welcome Strip */}
+          <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800/80 dark:bg-[#0B0D12] sm:flex-row sm:items-center sm:p-6">
+            <div className="min-w-0 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="font-display text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+                  Welcome back, {user?.name || user?.username}
                 </h2>
-                <p className="text-sm font-medium text-amber-950/80 dark:text-amber-200/90">
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300">
+                  <Flame className="size-3.5 text-amber-500" aria-hidden="true" />
                   {overview?.currentStreakDays
-                    ? `Today is day ${overview.currentStreakDays} of your streak.`
-                    : 'Complete a topic or study session today to start your streak.'}
-                </p>
+                    ? `${overview.currentStreakDays}-day streak`
+                    : 'Start streak'}
+                </span>
               </div>
+              <p className="text-sm text-slate-600 dark:text-slate-400">
+                {overview?.currentStreakDays
+                  ? 'Keep your momentum going with a focused study session today.'
+                  : 'Complete a topic or study session today to start your learning streak.'}
+              </p>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => navigate('/roadmaps?new=1')}
-                className="rounded-xl border-amber-950/15 bg-white/90 text-[#09090B] hover:bg-white dark:border-amber-400/30 dark:bg-slate-900/80 dark:text-white"
-              >
-                <Plus className="h-4 w-4" />
-                New Roadmap
-              </Button>
+            <div className="flex shrink-0 flex-wrap gap-2">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => navigate('/roadmaps/builder')}
-                className="rounded-xl border-amber-950/15 bg-white/90 text-[#09090B] hover:bg-white dark:border-amber-400/30 dark:bg-slate-900/80 dark:text-white"
               >
-                <GitFork className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                <GitFork className="size-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
                 Visual Builder
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => navigate('/roadmaps?new=1')}
+              >
+                <Plus className="size-3.5" aria-hidden="true" />
+                New Roadmap
               </Button>
             </div>
           </div>
@@ -619,11 +620,11 @@ export function DashboardPage() {
 
         {/* Zuno AI Widget & Recently Completed */}
         <div className="space-y-6">
-          <Card className="border-blue-100 bg-gradient-to-br from-white via-white to-blue-50/50">
+          <Card className="border-slate-200/90 dark:border-slate-800/80">
             <CardHeader>
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl roadcode-gradient-bg text-white">
-                  <Sparkles className="h-4 w-4" />
+              <div className="flex items-center gap-2.5">
+                <div className="flex size-8 items-center justify-center rounded-lg bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300">
+                  <Sparkles className="size-4" aria-hidden="true" />
                 </div>
                 <div>
                   <CardTitle className="text-base">Zuno AI Suggestions</CardTitle>
@@ -631,7 +632,7 @@ export function DashboardPage() {
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="space-y-2.5">
+            <CardContent className="space-y-2">
               {[
                 {
                   label: 'What should I learn next?',
@@ -654,10 +655,10 @@ export function DashboardPage() {
                   key={action.label}
                   type="button"
                   onClick={() => navigate(action.to)}
-                  className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left text-sm font-medium text-navy-900 transition hover:border-blue-300 hover:bg-blue-50/40"
+                  className="flex w-full items-center justify-between rounded-lg border border-slate-200/90 bg-slate-50/70 px-3.5 py-2.5 text-left text-sm font-medium text-slate-900 transition-colors hover:border-blue-300 hover:bg-blue-50/40 dark:border-slate-800 dark:bg-white/[0.03] dark:text-slate-100 dark:hover:border-blue-500/40 dark:hover:bg-blue-500/10"
                 >
                   <span>{action.label}</span>
-                  <ArrowRight className="h-4 w-4 text-blue-600" />
+                  <ArrowRight className="size-4 text-slate-400" aria-hidden="true" />
                 </button>
               ))}
             </CardContent>
@@ -666,29 +667,32 @@ export function DashboardPage() {
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-emerald-600" />
-                <CardTitle className="text-base">Recently Completed Topics</CardTitle>
+                <TrendingUp className="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                <CardTitle className="text-base">Recently Completed</CardTitle>
               </div>
             </CardHeader>
             <CardContent>
               {overview?.recentCompletedTopics && overview.recentCompletedTopics.length > 0 ? (
-                <ul className="space-y-2.5">
+                <ul className="space-y-2">
                   {overview.recentCompletedTopics.map((item) => (
-                    <li key={item.id} className="rounded-xl bg-slate-50 p-3">
+                    <li
+                      key={item.id}
+                      className="rounded-lg border border-slate-100 bg-slate-50/80 p-3 dark:border-slate-800/80 dark:bg-white/[0.03]"
+                    >
                       <Link
                         to={`/roadmaps/${item.roadmapId}`}
-                        className="text-sm font-semibold text-navy-900 hover:text-blue-600"
+                        className="text-sm font-semibold text-slate-900 transition-colors hover:text-blue-600 dark:text-slate-100 dark:hover:text-blue-400"
                       >
                         {item.title}
                       </Link>
-                      <p className="mt-0.5 text-xs text-slate-500">
+                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                         {item.roadmapTitle} · {formatRelativeDate(item.completedAt)}
                       </p>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-slate-500 dark:text-slate-400">
                   Complete your first topic to see your learning milestones here.
                 </p>
               )}

@@ -151,11 +151,11 @@ export function AppShell() {
         : 'RoadCode');
 
   const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => (
-    <div className="flex h-full flex-col justify-between bg-white dark:bg-black">
+    <div className="flex h-full flex-col justify-between bg-[#FAFAFA] dark:bg-[#050608]">
       <div>
         <div
           className={cn(
-            'flex h-16 items-center border-b border-slate-100 px-4 dark:border-slate-800/80',
+            'flex h-16 items-center border-b border-slate-200/80 px-4 dark:border-slate-800/80',
             collapsed && !isMobile ? 'justify-center' : 'justify-between',
           )}
         >
@@ -167,12 +167,12 @@ export function AppShell() {
               type="button"
               onClick={() => setCollapsed((v) => !v)}
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="hidden rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-navy-900 dark:hover:bg-slate-800 dark:hover:text-white lg:inline-flex"
+              className="hidden rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-200/60 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white lg:inline-flex"
             >
               {collapsed ? (
-                <PanelLeftOpen className="h-4 w-4" />
+                <PanelLeftOpen className="size-4" />
               ) : (
-                <PanelLeftClose className="h-4 w-4" />
+                <PanelLeftClose className="size-4" />
               )}
             </button>
           )}
@@ -181,14 +181,14 @@ export function AppShell() {
               type="button"
               onClick={() => setMobileOpen(false)}
               aria-label="Close navigation menu"
-              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-200/60 dark:hover:bg-slate-800"
             >
-              <X className="h-5 w-5" />
+              <X className="size-5" />
             </button>
           )}
         </div>
 
-        <nav className="space-y-1 p-3" aria-label="Main navigation">
+        <nav className="space-y-0.5 p-3" aria-label="Main navigation">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -198,17 +198,17 @@ export function AppShell() {
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
                   cn(
-                    'relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
+                    'relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
                     isActive
-                      ? 'bg-white text-[#09090B] font-semibold shadow-2xs ring-1 ring-[#E4E4E7] dark:bg-blue-500/15 dark:text-blue-200 dark:ring-1 dark:ring-blue-500/30'
-                      : 'text-zinc-600 hover:bg-zinc-200/60 hover:text-[#09090B] dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-100',
+                      ? 'bg-white text-slate-900 font-semibold shadow-sm ring-1 ring-slate-200/90 dark:bg-blue-500/15 dark:text-blue-200 dark:ring-blue-500/30'
+                      : 'text-slate-600 hover:bg-slate-200/50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-slate-100',
                     collapsed && !isMobile && 'justify-center px-2',
                   )
                 }
                 title={collapsed && !isMobile ? item.label : undefined}
               >
-                <Icon className="h-4.5 w-4.5 shrink-0" />
-                {(!collapsed || isMobile) && <span>{item.label}</span>}
+                <Icon className="h-[18px] w-[18px] shrink-0" />
+                {(!collapsed || isMobile) && <span className="truncate">{item.label}</span>}
               </NavLink>
             );
           })}
@@ -216,71 +216,67 @@ export function AppShell() {
             <NavLink
               to="/admin"
               onClick={() => setMobileOpen(false)}
-              className="mt-2 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-200/60 hover:text-[#09090B] dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-100"
+              className="mt-2 flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200/50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-slate-100"
               title={collapsed && !isMobile ? 'Admin Console' : undefined}
             >
-              <ShieldCheck className="h-4.5 w-4.5 shrink-0 text-blue-600 dark:text-blue-400" />
-              {(!collapsed || isMobile) && <span>Admin Console</span>}
+              <ShieldCheck className="h-[18px] w-[18px] shrink-0 text-blue-600 dark:text-blue-400" />
+              {(!collapsed || isMobile) && <span className="truncate">Admin Console</span>}
             </NavLink>
           )}
         </nav>
       </div>
 
-      <div className="border-t border-[#E4E4E7] p-3 dark:border-slate-800/80">
+      <div className="border-t border-slate-200/80 p-3 dark:border-slate-800/80">
         <div
           className={cn(
-            'flex items-center gap-3 rounded-xl bg-zinc-200/70 p-2.5 dark:bg-slate-900/90',
+            'flex items-center gap-3 rounded-lg border border-slate-200/80 bg-white p-2.5 dark:border-slate-800 dark:bg-[#0B0D12]',
             collapsed && !isMobile && 'justify-center p-2',
           )}
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 font-bold text-sm dark:bg-blue-500/20 dark:text-blue-300">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-xs font-bold text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">
             {(user?.name || user?.username)?.slice(0, 2).toUpperCase() || (
-              <User className="h-4 w-4" />
+              <User className="size-4" />
             )}
           </div>
           {(!collapsed || isMobile) && (
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100">
+              <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
                 {user?.name || user?.username}
               </p>
-              <p className="truncate text-xs text-slate-600 dark:text-slate-300">
+              <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                 {user?.name ? `@${user.username}` : 'Username-only account'}
               </p>
             </div>
           )}
         </div>
 
-        <div className={cn('mt-2 flex gap-1.5', collapsed && !isMobile && 'flex-col')}>
+        <div className={cn('mt-2 flex gap-1', collapsed && !isMobile && 'flex-col')}>
           <a
             href="/docs"
             target="_blank"
             rel="noopener noreferrer"
-            className={cn(
-              'flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-navy-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100',
-            )}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-200/60 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-slate-100"
             title="Documentation (opens in new tab)"
           >
-            <BookOpen className="h-3.5 w-3.5" />
+            <BookOpen className="size-3.5" />
             {(!collapsed || isMobile) && <span>Docs</span>}
           </a>
           <Link
             to="/settings"
             onClick={() => setMobileOpen(false)}
-            className={cn(
-              'flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-navy-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100',
-            )}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-200/60 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-slate-100"
             title="Account Settings"
           >
-            <Settings className="h-3.5 w-3.5" />
+            <Settings className="size-3.5" />
             {(!collapsed || isMobile) && <span>Settings</span>}
           </Link>
           <button
             type="button"
             onClick={handleLogout}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
             title="Logout"
           >
-            <LogOut className="h-3.5 w-3.5" />
+            <LogOut className="size-3.5" />
             {(!collapsed || isMobile) && <span>Logout</span>}
           </button>
         </div>
@@ -289,19 +285,19 @@ export function AppShell() {
   );
 
   return (
-    <div className="flex min-h-screen bg-white dark:bg-black">
+    <div className="flex min-h-dvh bg-[#F8FAFC] dark:bg-black">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-blue-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-elevated"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-blue-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-elevated"
       >
         Skip to main content
       </a>
 
-      {/* Desktop Sidebar (Zinc Mist Technical Rail) */}
+      {/* Desktop Sidebar */}
       <aside
         className={cn(
-          'hidden shrink-0 border-r border-[#E4E4E7] bg-[#F4F4F5] transition-[width] duration-200 dark:border-slate-800/80 dark:bg-black lg:block',
-          collapsed ? 'w-[76px]' : 'w-64',
+          'hidden shrink-0 border-r border-slate-200/80 bg-[#FAFAFA] transition-[width] duration-200 dark:border-slate-800/80 dark:bg-[#050608] lg:block',
+          collapsed ? 'w-[72px]' : 'w-60',
         )}
       >
         <div className="sticky top-0 h-dvh">
@@ -318,10 +314,10 @@ export function AppShell() {
           aria-label="Mobile navigation"
         >
           <div
-            className="fixed inset-0 bg-navy-950/50 backdrop-blur-xs"
+            className="fixed inset-0 bg-slate-950/50"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 h-dvh w-72 max-w-[85vw] overscroll-contain border-r border-[#E4E4E7] bg-[#F4F4F5] shadow-elevated dark:border-slate-800 dark:bg-[#0B101D]">
+          <aside className="relative z-10 h-dvh w-72 max-w-[85vw] overscroll-contain border-r border-slate-200 bg-[#FAFAFA] shadow-elevated dark:border-slate-800 dark:bg-[#050608]">
             <SidebarContent isMobile />
           </aside>
         </div>
@@ -329,17 +325,17 @@ export function AppShell() {
 
       {/* Main Content Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[#E4E4E7] bg-white/95 px-4 backdrop-blur-md dark:border-slate-800/80 dark:bg-black/90 sm:px-6">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-md dark:border-slate-800/80 dark:bg-black/90 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation menu"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden"
+              className="inline-flex size-9 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden"
             >
-              <Menu className="h-5 w-5" aria-hidden="true" />
+              <Menu className="size-5" aria-hidden="true" />
             </button>
-            <h1 className="truncate text-base font-bold text-navy-900 dark:text-white sm:text-lg">
+            <h1 className="truncate text-base font-bold text-slate-900 dark:text-white sm:text-lg">
               {currentPage}
             </h1>
           </div>
@@ -352,10 +348,10 @@ export function AppShell() {
               if (!q) return;
               navigate(`/roadmaps?search=${encodeURIComponent(q)}`);
             }}
-            className="hidden w-52 lg:w-64 md:block"
+            className="hidden w-52 md:block lg:w-72"
           >
             <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+              <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" aria-hidden="true" />
               <input
                 ref={searchInputRef}
                 type="search"
@@ -364,71 +360,66 @@ export function AppShell() {
                 value={quickSearch}
                 onChange={(e) => setQuickSearch(e.target.value)}
                 placeholder="Search roadmaps…"
-                className="h-8 w-full rounded-xl border border-slate-200/90 bg-slate-50/90 pl-8 pr-14 text-xs text-navy-900 placeholder:text-slate-500 transition-colors focus:border-blue-500 focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/20 dark:border-slate-700/80 dark:bg-[#11192C] dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:bg-[#0F172A]"
+                className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-14 text-xs text-slate-900 placeholder:text-slate-500 transition-colors focus:border-blue-600 focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/20 dark:border-slate-800 dark:bg-[#0B0D12] dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-blue-500"
               />
-              <kbd className="pointer-events-none absolute right-2 top-1.5 hidden rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 sm:inline-block">
+              <kbd className="pointer-events-none absolute right-2 top-2 hidden rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 sm:inline-block">
                 Ctrl K
               </kbd>
             </div>
           </form>
 
-          <div className="flex items-center gap-2">
-            <Link
-              to="/leaderboard"
-              title="Leaderboard"
-              className={cn(
-                'inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
-                location.pathname.startsWith('/leaderboard')
-                  ? 'border-blue-600 bg-blue-600 text-white'
-                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-300 hover:text-blue-600 dark:border-slate-700/80 dark:bg-[#11192C] dark:text-slate-200 dark:hover:border-blue-500/40 dark:hover:text-blue-300',
-              )}
-            >
-              <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Leaderboard</span>
-            </Link>
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="hidden items-center gap-1 rounded-lg border border-slate-200/80 bg-slate-50/70 p-0.5 dark:border-slate-800 dark:bg-[#0B0D12] lg:flex">
+              <Link
+                to="/leaderboard"
+                title="Leaderboard"
+                className={cn(
+                  'inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
+                  location.pathname.startsWith('/leaderboard')
+                    ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100',
+                )}
+              >
+                <Trophy className="size-3.5" aria-hidden="true" />
+                <span>Leaderboard</span>
+              </Link>
 
-            <Link
-              to="/resources"
-              title="Resources"
-              className={cn(
-                'inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
-                location.pathname.startsWith('/resources')
-                  ? 'border-blue-600 bg-blue-600 text-white'
-                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-300 hover:text-blue-600 dark:border-slate-700/80 dark:bg-[#11192C] dark:text-slate-200 dark:hover:border-blue-500/40 dark:hover:text-blue-300',
-              )}
-            >
-              <BookMarked className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Resources</span>
-            </Link>
+              <Link
+                to="/resources"
+                title="Resources"
+                className={cn(
+                  'inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
+                  location.pathname.startsWith('/resources')
+                    ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100',
+                )}
+              >
+                <BookMarked className="size-3.5" aria-hidden="true" />
+                <span>Resources</span>
+              </Link>
+            </div>
 
             <button
               type="button"
               onClick={openOnboardingGuide}
               aria-label="Open website guide"
               title="How to use RoadCode"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-700/80 dark:bg-[#11192C] dark:text-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-800 dark:bg-[#0B0D12] dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
             >
-              <HelpCircle className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-              <span className="hidden sm:inline">Guide</span>
+              <HelpCircle className="size-4" aria-hidden="true" />
             </button>
 
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label={isDark ? 'Switch to Day Mode' : 'Switch to Night Mode'}
-              title={isDark ? 'Switch to Day Mode' : 'Switch to Night Mode'}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-700/80 dark:bg-[#11192C] dark:text-slate-200 dark:hover:bg-slate-800"
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-800 dark:bg-[#0B0D12] dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
             >
               {isDark ? (
-                <>
-                  <Sun className="h-3.5 w-3.5 text-amber-400" />
-                  <span className="hidden sm:inline">Day</span>
-                </>
+                <Sun className="size-4 text-amber-400" aria-hidden="true" />
               ) : (
-                <>
-                  <Moon className="h-3.5 w-3.5 text-indigo-600" />
-                  <span className="hidden sm:inline">Night</span>
-                </>
+                <Moon className="size-4 text-slate-700" aria-hidden="true" />
               )}
             </button>
 
@@ -436,9 +427,9 @@ export function AppShell() {
               variant="outline"
               size="sm"
               onClick={() => navigate('/roadmaps?new=1')}
-              className="hidden sm:inline-flex"
+              className="hidden h-9 sm:inline-flex"
             >
-              + New Roadmap
+              New Roadmap
             </Button>
             {location.pathname !== '/ai' && (
               <Button
@@ -449,9 +440,9 @@ export function AppShell() {
                     ? navigate('/ai?tab=generate')
                     : setAiDrawerOpen((v) => !v)
                 }
-                className="shadow-[0_0_20px_-4px_rgba(99,102,241,0.55)]"
+                className="h-9"
               >
-                <Sparkles className="h-4 w-4" />
+                <Sparkles className="size-3.5" aria-hidden="true" />
                 <span>{location.pathname === '/roadmaps' ? 'Generate with AI' : 'Zuno AI'}</span>
               </Button>
             )}

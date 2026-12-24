@@ -88,7 +88,7 @@ export function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen flex-col justify-center roadcode-dot-canvas px-4 py-12">
+    <main className="flex min-h-dvh flex-col justify-center roadcode-dot-canvas px-4 py-12">
       <SeoHead
         title="Login · RoadCode"
         description="Sign in to your RoadCode learning workspace."
@@ -104,11 +104,11 @@ export function LoginPage() {
 
         <Card className="shadow-elevated">
           <CardHeader>
-            <div className="mb-3 inline-flex items-center gap-1.5 self-start rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-              <UserCheck className="h-3.5 w-3.5" />
-              Username + Password only — no email required
+            <div className="mb-3 inline-flex items-center gap-1.5 self-start rounded-full border border-blue-200/80 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300">
+              <UserCheck className="size-3.5" aria-hidden="true" />
+              Username &amp; password only — no email required
             </div>
-            <h1 className="font-display text-2xl font-bold leading-none tracking-tight text-navy-900 dark:text-slate-100">
+            <h1 className="font-display text-2xl font-bold leading-tight tracking-tight text-slate-900 dark:text-white">
               Welcome back to RoadCode
             </h1>
             <CardDescription>
@@ -170,11 +170,11 @@ export function LoginPage() {
 
               <Button
                 type="submit"
-                variant="gradient"
+                variant="primary"
                 className="w-full"
                 loading={isSubmitting}
               >
-                <Lock className="h-4 w-4" />
+                <Lock className="size-4" aria-hidden="true" />
                 Sign In
               </Button>
             </form>
