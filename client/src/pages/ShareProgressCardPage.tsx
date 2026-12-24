@@ -20,15 +20,19 @@ export function ShareProgressCardPage() {
 
   if (query.isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
-        <div className="h-9 w-9 animate-spin rounded-full border-3 border-blue-500 border-t-transparent" />
-      </div>
+      <main className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
+        <div
+          role="status"
+          aria-label="Loading progress card"
+          className="h-9 w-9 animate-spin rounded-full border-3 border-blue-500 border-t-transparent"
+        />
+      </main>
     );
   }
 
   if (query.isError || !query.data) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-950 p-6 text-center text-white">
+      <main className="flex min-h-screen flex-col items-center justify-center bg-slate-950 p-6 text-center text-white">
         <RoadcodeLogo className="mb-6" />
         <h1 className="font-display text-2xl font-bold">Progress card unavailable</h1>
         <p className="mt-2 max-w-md text-sm text-slate-400">
@@ -37,7 +41,7 @@ export function ShareProgressCardPage() {
         <Link to="/" className="mt-6">
           <Button variant="primary">Back to RoadCode</Button>
         </Link>
-      </div>
+      </main>
     );
   }
 
@@ -45,7 +49,7 @@ export function ShareProgressCardPage() {
   const hours = (card.progress.totalActualMinutes / 60).toFixed(1);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 px-4 py-10 text-white sm:py-16">
+    <main className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 px-4 py-10 text-white sm:py-16">
       <div className="mx-auto max-w-2xl">
         <div className="mb-6 flex items-center justify-between">
           <Link to="/" className="inline-flex items-center gap-2">
@@ -140,6 +144,6 @@ export function ShareProgressCardPage() {
           </div>
         </article>
       </div>
-    </div>
+    </main>
   );
 }

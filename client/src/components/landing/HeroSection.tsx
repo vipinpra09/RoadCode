@@ -72,7 +72,7 @@ export function HeroSection({
             </a>
           </div>
 
-          <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2.5 border-t border-slate-200/80 pt-6 font-mono text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+          <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2.5 border-t border-slate-200/80 pt-6 font-mono text-xs text-slate-600 dark:border-slate-800 dark:text-slate-300">
             <span className="flex items-center gap-1.5">
               <Lock className="h-3.5 w-3.5 text-[#081C3A] dark:text-blue-400" aria-hidden="true" />
               Username + Password only

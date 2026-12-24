@@ -13,7 +13,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
 import { SeoHead } from '../components/seo/SeoHead';
 import { Button } from '../components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader } from '../components/ui/card';
 import { Dialog } from '../components/ui/dialog';
 import { Input, Label } from '../components/ui/input';
 import { useAuth } from '../hooks/useAuth';
@@ -88,7 +88,7 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-center roadcode-dot-canvas px-4 py-12">
+    <main className="flex min-h-screen flex-col justify-center roadcode-dot-canvas px-4 py-12">
       <SeoHead
         title="Login · RoadCode"
         description="Sign in to your RoadCode learning workspace."
@@ -108,7 +108,9 @@ export function LoginPage() {
               <UserCheck className="h-3.5 w-3.5" />
               Username + Password only — no email required
             </div>
-            <CardTitle className="text-2xl">Welcome back to RoadCode</CardTitle>
+            <h1 className="font-display text-2xl font-bold leading-none tracking-tight text-navy-900 dark:text-slate-100">
+              Welcome back to RoadCode
+            </h1>
             <CardDescription>
               Sign in with your username and password to continue your learning roadmaps.
             </CardDescription>
@@ -310,6 +312,6 @@ export function LoginPage() {
           </div>
         </div>
       </Dialog>
-    </div>
+    </main>
   );
 }

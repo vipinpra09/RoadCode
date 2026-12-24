@@ -6,7 +6,7 @@ import { Button } from '../components/ui/button';
 
 export function NotFoundPage() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F8FAFC] px-4 text-center">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-[#F8FAFC] px-4 text-center dark:bg-[#060A14]">
       <SeoHead
         title="Page Not Found · RoadCode"
         description="The requested page could not be found on RoadCode."
@@ -34,6 +34,6 @@ export function NotFoundPage() {
           <Button variant="outline">Home</Button>
         </Link>
       </div>
-    </div>
+    </main>
   );
 }

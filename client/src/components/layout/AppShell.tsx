@@ -243,7 +243,7 @@ export function AppShell() {
               <p className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100">
                 {user?.name || user?.username}
               </p>
-              <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+              <p className="truncate text-xs text-slate-600 dark:text-slate-300">
                 {user?.name ? `@${user.username}` : 'Username-only account'}
               </p>
             </div>
@@ -364,7 +364,7 @@ export function AppShell() {
                 value={quickSearch}
                 onChange={(e) => setQuickSearch(e.target.value)}
                 placeholder="Search roadmaps…"
-                className="h-8 w-full rounded-xl border border-slate-200/90 bg-slate-50/90 pl-8 pr-14 text-xs text-navy-900 placeholder:text-slate-400 transition-colors focus:border-blue-500 focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/20 dark:border-slate-700/80 dark:bg-[#11192C] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-[#0F172A]"
+                className="h-8 w-full rounded-xl border border-slate-200/90 bg-slate-50/90 pl-8 pr-14 text-xs text-navy-900 placeholder:text-slate-500 transition-colors focus:border-blue-500 focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/20 dark:border-slate-700/80 dark:bg-[#11192C] dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:bg-[#0F172A]"
               />
               <kbd className="pointer-events-none absolute right-2 top-1.5 hidden rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 sm:inline-block">
                 Ctrl K

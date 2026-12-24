@@ -10,7 +10,7 @@ interface UpcomingPlanConfig {
 }
 
 export const UPCOMING_PLANS_NOTICE =
-  'Paid plans are not active yet and will be available in a future update. Everyone can continue using Roadcode’s Free plan as usual.';
+  'Free access is active for all learners today. Lite and Pro tiers are planned for a future release.';
 
 export const UPCOMING_PLANS: UpcomingPlanConfig[] = [
   {
@@ -19,8 +19,8 @@ export const UPCOMING_PLANS: UpcomingPlanConfig[] = [
     audience: 'Built for regular students',
     summary:
       'Extra AI study support, deeper analytics, and room for more active learning tracks.',
-    statusLabel: 'COMING SOON',
-    ctaLabel: 'Coming Soon',
+    statusLabel: 'PLANNED',
+    ctaLabel: 'Planned for Future Release',
     highlighted: false,
     features: [
       'More AI requests',
@@ -36,8 +36,8 @@ export const UPCOMING_PLANS: UpcomingPlanConfig[] = [
     audience: 'Built for intensive learners',
     summary:
       'Full AI mentorship, personalized paths, exports, and priority access for deep mastery.',
-    statusLabel: 'COMING SOON',
-    ctaLabel: 'Coming Soon',
+    statusLabel: 'PLANNED',
+    ctaLabel: 'Planned for Future Release',
     highlighted: true,
     features: [
       'Everything included in Lite',

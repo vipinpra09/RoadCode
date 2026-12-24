@@ -13,7 +13,7 @@ export function LandingFooter() {
             >
               <RoadcodeLogo />
             </Link>
-            <p className="mt-3 max-w-sm text-xs leading-relaxed text-[#475569] dark:text-slate-400">
+            <p className="mt-3 max-w-sm text-xs leading-relaxed text-[#334155] dark:text-slate-300">
               RoadCode — Your journey. Your progress. Learn smarter. Build faster.
             </p>
           </div>

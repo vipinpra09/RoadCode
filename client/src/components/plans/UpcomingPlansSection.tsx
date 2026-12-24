@@ -58,7 +58,7 @@ export function UpcomingPlansSection({
                 )}
               >
                 <div>
-                  {/* Header: Icon + Name + COMING SOON badge */}
+                  {/* Header: Icon + Name + Planned badge */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <div
@@ -112,14 +112,14 @@ export function UpcomingPlansSection({
                   </ul>
                 </div>
 
-                {/* Non-interactive Coming Soon action */}
+                {/* Non-interactive Planned Tier action */}
                 <div className="mt-8 pt-2">
                   <Button
                     type="button"
                     variant="secondary"
                     disabled
                     aria-disabled="true"
-                    className="w-full cursor-not-allowed rounded-[10px] opacity-75"
+                    className="w-full cursor-not-allowed rounded-[10px] border border-slate-200 bg-slate-100 text-slate-700 disabled:opacity-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                   >
                     {plan.ctaLabel}
                   </Button>

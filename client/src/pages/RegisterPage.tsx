@@ -16,7 +16,7 @@ import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
 import { markOnboardingPending } from '../components/onboarding/OnboardingGuideModal';
 import { SeoHead } from '../components/seo/SeoHead';
 import { Button } from '../components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader } from '../components/ui/card';
 import { Input, Label } from '../components/ui/input';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
@@ -130,7 +130,7 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-center roadcode-dot-canvas px-4 py-12">
+    <main className="flex min-h-screen flex-col justify-center roadcode-dot-canvas px-4 py-12">
       <SeoHead
         title="Register · RoadCode"
         description="Create a free RoadCode account to track CS roadmaps and study sessions."
@@ -150,7 +150,9 @@ export function RegisterPage() {
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
                 <ShieldCheck className="h-6 w-6" />
               </div>
-              <CardTitle className="mt-3">Save Your Recovery Code</CardTitle>
+              <h1 className="mt-3 font-display text-lg font-bold leading-none tracking-tight text-navy-900 dark:text-slate-100">
+                Save Your Recovery Code
+              </h1>
               <CardDescription>
                 Welcome,{' '}
                 <span className="font-semibold text-navy-900">
@@ -198,7 +200,9 @@ export function RegisterPage() {
                 <UserCheck className="h-3.5 w-3.5" />
                 No email or phone number required
               </div>
-              <CardTitle className="text-2xl">Create your RoadCode account</CardTitle>
+              <h1 className="font-display text-2xl font-bold leading-none tracking-tight text-navy-900 dark:text-slate-100">
+                Create your RoadCode account
+              </h1>
               <CardDescription>
                 Choose a unique username and a strong password to start building your
                 learning roadmaps.
@@ -405,6 +409,6 @@ export function RegisterPage() {
           </Card>
         )}
       </div>
-    </div>
+    </main>
   );
 }

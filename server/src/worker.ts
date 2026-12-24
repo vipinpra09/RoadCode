@@ -178,6 +178,12 @@ export default {
           headers.set('X-Content-Type-Options', 'nosniff');
           headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
           headers.set('X-Frame-Options', 'SAMEORIGIN');
+          headers.set('Permissions-Policy', 'geolocation=(), camera=(), microphone=()');
+          headers.set(
+            'Content-Security-Policy',
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; frame-src 'self' blob: https://www.youtube-nocookie.com https://www.youtube.com; connect-src 'self' https://*.ufs.sh https://roadcode.xyz https://roadcode.zunoweb.workers.dev; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests",
+          );
+          headers.set('Cache-Control', 'no-cache');
 
           if (request.method === 'HEAD') {
             return new Response(null, { status: meta.status ?? assetResponse.status, headers });
