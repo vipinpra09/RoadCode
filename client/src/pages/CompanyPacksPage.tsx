@@ -26,7 +26,7 @@ import { SeoHead } from '../components/seo/SeoHead';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
-import { EmptyState } from '../components/ui/empty-state';
+import { PandaEmptyState } from '../components/empty-state';
 import { Input } from '../components/ui/input';
 import { Skeleton } from '../components/ui/skeleton';
 import { useAuth } from '../hooks/useAuth';
@@ -473,8 +473,8 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
           </CardContent>
         </Card>
       ) : filteredPacks.length === 0 ? (
-        <EmptyState
-          icon={Building2}
+        <PandaEmptyState
+          type={hasActiveFilter ? 'search' : 'generic'}
           title={hasActiveFilter ? 'No matching Company Packs' : 'No Company Packs published yet'}
           description={
             hasActiveFilter

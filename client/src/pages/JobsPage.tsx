@@ -20,7 +20,7 @@ import { SeoHead } from '../components/seo/SeoHead';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
-import { EmptyState } from '../components/ui/empty-state';
+import { PandaEmptyState } from '../components/empty-state';
 import { Input } from '../components/ui/input';
 import { Skeleton } from '../components/ui/skeleton';
 import { useTheme } from '../hooks/useTheme';
@@ -391,38 +391,34 @@ export function JobsPage({ standalone = false }: { standalone?: boolean }) {
           ))}
         </div>
       ) : query.isError ? (
-        <EmptyState
-          icon={Briefcase}
-          title="Could not load tech jobs"
-          description={
-            query.error instanceof Error
-              ? query.error.message
-              : 'Upstream job feeds are temporarily unavailable.'
-          }
-          action={
+        <Card className="border-red-200 bg-red-50/70 dark:border-red-900/50 dark:bg-red-950/30">
+          <CardContent className="flex flex-col items-center justify-between gap-3 p-6 text-center sm:flex-row sm:text-left">
+            <div>
+              <p className="font-semibold text-red-900 dark:text-red-200">
+                Could not load tech jobs
+              </p>
+              <p className="text-sm text-red-700 dark:text-red-300">
+                {query.error instanceof Error
+                  ? query.error.message
+                  : 'Upstream job feeds are temporarily unavailable.'}
+              </p>
+            </div>
             <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
               Try Again
             </Button>
-          }
-        />
+          </CardContent>
+        </Card>
       ) : filteredJobs.length === 0 ? (
-        <EmptyState
-          icon={Search}
-          title="No matching tech jobs found"
-          description="Try clearing your search or switching to All Sources."
-          action={
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setSearch('');
-                setRemoteOnly(false);
-                setSourceFilter('all');
-              }}
-            >
-              Reset Filters
-            </Button>
-          }
+        <PandaEmptyState
+          type="search"
+          title="Hmm... where did everything go?"
+          description="Your panda couldn't find any tech jobs matching your search. Try clearing filters or switching to All Sources."
+          actionLabel="Reset Filters"
+          onAction={() => {
+            setSearch('');
+            setRemoteOnly(false);
+            setSourceFilter('all');
+          }}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

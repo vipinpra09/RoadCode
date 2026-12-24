@@ -29,7 +29,7 @@ import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
 import { Dialog } from '../components/ui/dialog';
-import { EmptyState } from '../components/ui/empty-state';
+import { PandaEmptyState } from '../components/empty-state';
 import { Input } from '../components/ui/input';
 import { Skeleton } from '../components/ui/skeleton';
 import { useAuth } from '../hooks/useAuth';
@@ -318,8 +318,8 @@ export function ExploreRoadmapsPage({ standalone = false }: { standalone?: boole
           </CardContent>
         </Card>
       ) : filteredItems.length === 0 ? (
-        <EmptyState
-          icon={Compass}
+        <PandaEmptyState
+          type="search"
           title="No matching public roadmaps"
           description="Try clearing your search or selecting another Computer Science category."
         />

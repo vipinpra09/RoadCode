@@ -27,7 +27,7 @@ import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
 import { ConfirmDialog, Dialog } from '../components/ui/dialog';
-import { EmptyState } from '../components/ui/empty-state';
+import { PandaEmptyState } from '../components/empty-state';
 import { Input, Label, Select, Textarea } from '../components/ui/input';
 import { Progress } from '../components/ui/progress';
 import { Skeleton } from '../components/ui/skeleton';
@@ -428,44 +428,32 @@ export function ResourcesPage() {
         </div>
       ) : items.length === 0 ? (
         hasActiveFilters ? (
-          <EmptyState
-            icon={Search}
-            title="No matching resources"
-            description="Try clearing your search or changing the type/roadmap filter."
-            action={
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setSearch('');
-                  setTypeFilter('ALL');
-                  setRoadmapFilter('ALL');
-                }}
-              >
-                Clear Filters
-              </Button>
-            }
+          <PandaEmptyState
+            type="search"
+            title="Hmm... where did everything go?"
+            description="Your panda couldn't find any resources matching your search or filter."
+            actionLabel="Clear Filters"
+            onAction={() => {
+              setSearch('');
+              setTypeFilter('ALL');
+              setRoadmapFilter('ALL');
+            }}
           />
         ) : scope === 'public' ? (
-          <EmptyState
-            icon={Globe}
+          <PandaEmptyState
+            type="generic"
             title="No public resources yet"
             description="Share one of your resources publicly so other learners can discover and save it."
-            action={
-              <Button variant="gradient" onClick={openCreate}>
-                Share a Resource
-              </Button>
-            }
+            actionLabel="Share a Resource"
+            onAction={openCreate}
           />
         ) : (
-          <EmptyState
-            icon={BookMarked}
-            title="No saved resources yet"
-            description="Save documentation, tutorials, or books manually—or discover verified links with Zuno AI Resource Finder."
-            action={
-              <Button variant="gradient" onClick={openCreate}>
-                Add First Resource
-              </Button>
-            }
+          <PandaEmptyState
+            type="bookmarks"
+            title="Nothing saved for later."
+            description="Found something useful? Save documentation, tutorials, or books here so your panda can help you find them again."
+            actionLabel="Add First Resource"
+            onAction={openCreate}
           />
         )
       ) : (

@@ -22,12 +22,13 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { usePandaMascot } from '../components/panda';
 import { CreateRoadmapDialog } from '../components/roadmaps/CreateRoadmapDialog';
 import { type RoadmapListItem } from '../components/roadmaps/RoadmapCard';
 import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
 import { ConfirmDialog } from '../components/ui/dialog';
-import { EmptyState } from '../components/ui/empty-state';
+import { PandaEmptyState } from '../components/empty-state';
 import { Select } from '../components/ui/input';
 import { Skeleton } from '../components/ui/skeleton';
 import { useToast } from '../hooks/useToast';
@@ -209,6 +210,7 @@ function RoadmapOverflowMenu({
 
 export function RoadmapsPage() {
   const { toast } = useToast();
+  const { triggerEvent: triggerPandaEvent } = usePandaMascot();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -262,8 +264,13 @@ export function RoadmapsPage() {
         method: 'POST',
         body: JSON.stringify(values),
       }),
-    onSuccess: (created) => {
+    onSuccess: (created, values) => {
       toast({ variant: 'success', title: 'Roadmap created' });
+      triggerPandaEvent({
+        type: 'ROADMAP_STARTED',
+        dedupeKey: `roadmap-start:${created.id}`,
+        contextTitle: values.title,
+      });
       setCreateOpen(false);
       queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
       queryClient.invalidateQueries({ queryKey: ['analytics'] });
@@ -382,27 +389,40 @@ export function RoadmapsPage() {
           </CardContent>
         </Card>
       ) : sortedRoadmaps.length === 0 ? (
-        <EmptyState
-          icon={MapIcon}
-          title={search || statusFilter !== 'ALL' ? 'No matching roadmaps' : 'Create your first roadmap'}
-          description="Start from a blank roadmap, import a PDF/DOCX syllabus, or let Zuno AI architect a multi-phase curriculum for you."
-          action={
-            <div className="flex flex-wrap justify-center gap-2.5">
-              <Button variant="outline" onClick={() => setCreateOpen(true)}>
-                <Plus className="h-4 w-4" />
-                Create Manually
-              </Button>
-              <Button variant="outline" onClick={() => navigate('/roadmaps/import')}>
-                <FileUp className="h-4 w-4 text-indigo-600" />
-                Import Roadmap
-              </Button>
-              <Button variant="gradient" onClick={() => navigate('/ai?tab=generate')}>
-                <Sparkles className="h-4 w-4" />
-                Generate with AI
-              </Button>
-            </div>
-          }
-        />
+        search || statusFilter !== 'ALL' ? (
+          <PandaEmptyState
+            type="search"
+            title="Hmm... where did everything go?"
+            description="Your panda couldn't find any roadmaps matching your search or filter."
+            actionLabel="Clear Filters"
+            onAction={() => {
+              setSearch('');
+              setStatusFilter('ALL');
+            }}
+          />
+        ) : (
+          <PandaEmptyState
+            type="roadmaps"
+            title="Your learning journey starts here."
+            description="Start from a blank roadmap, import a PDF/DOCX syllabus, or let Zuno AI architect a multi-phase curriculum for you."
+            action={
+              <div className="flex flex-wrap justify-center gap-2.5">
+                <Button variant="outline" onClick={() => setCreateOpen(true)}>
+                  <Plus className="h-4 w-4" />
+                  Create Manually
+                </Button>
+                <Button variant="outline" onClick={() => navigate('/roadmaps/import')}>
+                  <FileUp className="h-4 w-4 text-indigo-600" />
+                  Import Roadmap
+                </Button>
+                <Button variant="gradient" onClick={() => navigate('/ai?tab=generate')}>
+                  <Sparkles className="h-4 w-4" />
+                  Generate with AI
+                </Button>
+              </div>
+            }
+          />
+        )
       ) : (
         <>
           {/* Dark Midnight Hero Spotlight Card */}

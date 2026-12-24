@@ -28,6 +28,7 @@ import {
   YAxis,
 } from 'recharts';
 import { ExternalActivityTracker } from '../components/analytics/ExternalActivityTracker';
+import { PandaEmptyState } from '../components/empty-state';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Select } from '../components/ui/input';
@@ -649,9 +650,19 @@ export function AnalyticsPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             {roadmaps.length === 0 ? (
-              <p className="text-sm text-slate-500 dark:text-slate-400">
-                No roadmaps yet. Create or clone a roadmap to track milestones.
-              </p>
+              <PandaEmptyState
+                type="roadmaps"
+                size="sm"
+                title="Your learning journey starts here."
+                description="Create or clone a roadmap to track your milestones."
+                action={
+                  <Link to="/explore">
+                    <Button size="sm" variant="outline" className="rounded-xl">
+                      Explore Roadmaps
+                    </Button>
+                  </Link>
+                }
+              />
             ) : (
               roadmaps.map((rm) => (
                 <div key={rm.id} className="space-y-1.5">
@@ -752,7 +763,19 @@ export function AnalyticsPage() {
         </CardHeader>
         <CardContent>
           {(activity?.heatmap || []).length === 0 ? (
-            <p className="text-sm text-slate-500">No activity recorded in this range.</p>
+            <PandaEmptyState
+              type="activity"
+              size="sm"
+              title="Your learning story begins today."
+              description="Complete a topic or log a study session to light up your heatmap."
+              action={
+                <Link to="/roadmaps">
+                  <Button size="sm" variant="outline" className="rounded-xl">
+                    Continue Learning
+                  </Button>
+                </Link>
+              }
+            />
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {activity?.heatmap.map((cell) => (

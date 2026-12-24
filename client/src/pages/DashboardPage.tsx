@@ -34,7 +34,7 @@ import {
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { ConfirmDialog } from '../components/ui/dialog';
-import { EmptyState } from '../components/ui/empty-state';
+import { PandaEmptyState } from '../components/empty-state';
 import { Input } from '../components/ui/input';
 import { Skeleton } from '../components/ui/skeleton';
 import { useAuth } from '../hooks/useAuth';
@@ -342,11 +342,29 @@ export function DashboardPage() {
                   <Skeleton key={i} className="h-72 w-full" />
                 ))}
               </div>
+            ) : roadmapsQuery.isError ? (
+              <Card className="border-red-200 bg-red-50/70 dark:border-red-900/50 dark:bg-red-950/30">
+                <CardContent className="flex flex-col items-center justify-between gap-3 p-6 text-center sm:flex-row sm:text-left">
+                  <div>
+                    <p className="font-semibold text-red-900 dark:text-red-200">
+                      Could not load your roadmaps
+                    </p>
+                    <p className="text-sm text-red-700 dark:text-red-300">
+                      {roadmapsQuery.error instanceof Error
+                        ? roadmapsQuery.error.message
+                        : 'Please try again.'}
+                    </p>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={() => roadmapsQuery.refetch()}>
+                    Retry
+                  </Button>
+                </CardContent>
+              </Card>
             ) : roadmaps.length === 0 ? (
-              <EmptyState
-                icon={MapIcon}
-                title="No learning roadmaps yet"
-                description="Create a roadmap manually or ask Zuno AI to build a structured curriculum tailored to your goals."
+              <PandaEmptyState
+                type="roadmaps"
+                title="Your learning journey starts here."
+                description="Your panda is waiting for its first roadmap. Create one manually, import a syllabus, or ask Zuno AI."
                 action={
                   <div className="flex flex-wrap justify-center gap-2.5">
                     <Button variant="gradient" onClick={() => navigate('/ai?tab=generate')}>
@@ -363,22 +381,15 @@ export function DashboardPage() {
                 }
               />
             ) : filteredRoadmaps.length === 0 ? (
-              <EmptyState
-                icon={Search}
-                title="No matching roadmaps"
-                description="Try adjusting your search query or status filter."
-                action={
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setRoadmapSearch('');
-                      setRoadmapStatusFilter('ALL');
-                    }}
-                  >
-                    Clear Filters
-                  </Button>
-                }
+              <PandaEmptyState
+                type="search"
+                title="Hmm... where did everything go?"
+                description="Your panda couldn't find any roadmaps matching that search or filter."
+                actionLabel="Clear Filters"
+                onAction={() => {
+                  setRoadmapSearch('');
+                  setRoadmapStatusFilter('ALL');
+                }}
               />
             ) : (
               <div className="grid gap-5 md:grid-cols-2">
