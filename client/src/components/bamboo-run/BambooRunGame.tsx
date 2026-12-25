@@ -3,6 +3,9 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  Award,
+  Heart,
+  LogOut,
   Pause,
   Play,
   RotateCcw,
@@ -11,18 +14,35 @@ import {
   Trophy,
   Volume2,
   VolumeX,
+  Wind,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTheme } from '../../hooks/useTheme';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
 import { BambooRunEngine } from './engine';
 import {
+  readAmbienceMuted,
   readHighScore,
   readMuted,
+  readQuality,
+  readUnlockedAchievements,
+  writeAmbienceMuted,
   writeMuted,
+  writeQuality,
   type BambooRunHudSnapshot,
+  type GraphicsQuality,
+  type PowerUpKind,
 } from './types';
+
+const POWERUP_META: Record<PowerUpKind, { label: string; colorClass: string }> = {
+  magnet: { label: 'Magnet', colorClass: 'border-blue-300/60 bg-blue-600/85' },
+  double_score: { label: '2x Score', colorClass: 'border-amber-300/60 bg-amber-600/85' },
+  speed_boost: { label: 'Dash', colorClass: 'border-pink-300/60 bg-pink-600/85' },
+  invincibility: { label: 'Invincible', colorClass: 'border-yellow-300/60 bg-yellow-600/85' },
+  glider: { label: 'Glider', colorClass: 'border-teal-300/60 bg-teal-600/85' },
+};
 
 export function BambooRunGame() {
   const { isDark } = useTheme();
@@ -31,6 +51,10 @@ export function BambooRunGame() {
   const isDarkRef = useRef(isDark);
   const [muted, setMuted] = useState<boolean>(readMuted);
   const mutedRef = useRef(muted);
+  const [ambienceMuted, setAmbienceMuted] = useState<boolean>(readAmbienceMuted);
+  const ambienceMutedRef = useRef(ambienceMuted);
+  const [quality, setQuality] = useState<GraphicsQuality>(readQuality);
+  const qualityRef = useRef(quality);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const [hud, setHud] = useState<BambooRunHudSnapshot>(() => ({
@@ -40,8 +64,17 @@ export function BambooRunGame() {
     distanceMeters: 0,
     multiplier: 1,
     shootsCollected: 0,
+    collectStreak: 0,
     hasShield: false,
-    chaseLead: 0.65,
+    revivesLeft: 1,
+    chaseLead: 0.68,
+    pandaMood: 'calm',
+    biomeId: 'bamboo_forest',
+    biomeName: 'Bamboo Forest',
+    activePowerUps: [],
+    milestoneText: null,
+    achievementToast: null,
+    unlockedAchievements: readUnlockedAchievements(),
     isNewBest: false,
   }));
 
@@ -51,7 +84,18 @@ export function BambooRunGame() {
 
   useEffect(() => {
     mutedRef.current = muted;
+    engineRef.current?.syncAmbience();
   }, [muted]);
+
+  useEffect(() => {
+    ambienceMutedRef.current = ambienceMuted;
+    engineRef.current?.syncAmbience();
+  }, [ambienceMuted]);
+
+  useEffect(() => {
+    qualityRef.current = quality;
+    engineRef.current?.resize();
+  }, [quality]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -61,6 +105,8 @@ export function BambooRunGame() {
       onHudUpdate: setHud,
       getIsDark: () => isDarkRef.current,
       getIsMuted: () => mutedRef.current,
+      getAmbienceMuted: () => ambienceMutedRef.current,
+      getQuality: () => qualityRef.current,
     });
     engineRef.current = engine;
     engine.startLoop();
@@ -117,6 +163,22 @@ export function BambooRunGame() {
     });
   };
 
+  const toggleAmbience = () => {
+    setAmbienceMuted((prev) => {
+      const next = !prev;
+      writeAmbienceMuted(next);
+      return next;
+    });
+  };
+
+  const toggleQuality = () => {
+    setQuality((prev) => {
+      const next: GraphicsQuality = prev === 'high' ? 'low' : 'high';
+      writeQuality(next);
+      return next;
+    });
+  };
+
   const handleTouchStart = (e: React.TouchEvent) => {
     const touch = e.touches[0];
     if (!touch) return;
@@ -149,12 +211,12 @@ export function BambooRunGame() {
 
   return (
     <div className="space-y-4">
-      {/* Main Canvas Arena */}
       <div
-        className="relative h-[420px] w-full touch-none overflow-hidden rounded-2xl border border-emerald-500/30 bg-[#0d2217] shadow-elevated sm:h-[500px] lg:h-[540px]"
+        className="relative h-[430px] w-full touch-none overflow-hidden rounded-2xl border border-emerald-500/30 bg-[#0d2217] shadow-elevated sm:h-[520px] lg:h-[560px]"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         data-bamboo-run-phase={hud.phase}
+        data-bamboo-run-biome={hud.biomeId}
       >
         <canvas
           ref={canvasRef}
@@ -164,44 +226,84 @@ export function BambooRunGame() {
 
         {/* Top HUD Overlay */}
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 sm:p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="rounded-xl border border-white/20 bg-black/55 px-3 py-1.5 text-white backdrop-blur-md">
-              <p className="text-[10px] font-medium uppercase tracking-wider text-emerald-300">
-                Score
-              </p>
-              <p className="font-mono text-lg font-bold leading-tight tabular-nums">
-                {hud.score}
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-white/20 bg-black/55 px-3 py-1.5 text-white backdrop-blur-md">
-              <p className="text-[10px] font-medium uppercase tracking-wider text-amber-300">
-                Best
-              </p>
-              <p className="flex items-center gap-1 font-mono text-lg font-bold leading-tight tabular-nums">
-                <Trophy className="size-3.5 text-amber-400" aria-hidden="true" />
-                {hud.highScore}
-              </p>
-            </div>
-
-            {hud.multiplier > 1 && (
-              <div className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/85 px-2.5 py-1 text-xs font-bold text-white shadow-sm">
-                <Sparkles className="size-3" aria-hidden="true" />
-                {hud.multiplier}x
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="rounded-xl border border-white/20 bg-black/55 px-3 py-1.5 text-white backdrop-blur-md">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-emerald-300">
+                  Score
+                </p>
+                <p className="font-mono text-lg font-bold leading-tight tabular-nums">
+                  {hud.score}
+                </p>
               </div>
-            )}
 
-            {hud.hasShield && (
-              <div className="inline-flex items-center gap-1 rounded-full border border-emerald-300/60 bg-emerald-600/85 px-2.5 py-1 text-xs font-bold text-white shadow-sm">
-                <Shield className="size-3" aria-hidden="true" />
-                Shield
+              <div className="rounded-xl border border-white/20 bg-black/55 px-3 py-1.5 text-white backdrop-blur-md">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-amber-300">
+                  Best
+                </p>
+                <p className="flex items-center gap-1 font-mono text-lg font-bold leading-tight tabular-nums">
+                  <Trophy className="size-3.5 text-amber-400" aria-hidden="true" />
+                  {hud.highScore}
+                </p>
+              </div>
+
+              {hud.phase === 'PLAYING' && (
+                <div className="hidden rounded-xl border border-white/20 bg-black/55 px-3 py-1.5 text-white backdrop-blur-md sm:block">
+                  <p className="text-[10px] font-medium uppercase tracking-wider text-sky-300">
+                    {hud.biomeName}
+                  </p>
+                  <p className="font-mono text-sm font-semibold leading-tight tabular-nums">
+                    {hud.distanceMeters}m · {hud.shootsCollected} shoots
+                  </p>
+                </div>
+              )}
+
+              {hud.multiplier > 1 && (
+                <div className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/85 px-2.5 py-1 text-xs font-bold text-white shadow-sm">
+                  <Sparkles className="size-3" aria-hidden="true" />
+                  {hud.multiplier}x
+                </div>
+              )}
+
+              {hud.hasShield && (
+                <div className="inline-flex items-center gap-1 rounded-full border border-emerald-300/60 bg-emerald-600/85 px-2.5 py-1 text-xs font-bold text-white shadow-sm">
+                  <Shield className="size-3" aria-hidden="true" />
+                  Shield
+                </div>
+              )}
+            </div>
+
+            {/* Active timed power-up progress pills */}
+            {hud.activePowerUps.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {hud.activePowerUps.map((pu) => {
+                  const meta = POWERUP_META[pu.kind];
+                  const pct = Math.max(0, Math.min(100, (pu.remaining / pu.duration) * 100));
+                  return (
+                    <div
+                      key={pu.kind}
+                      className={cn(
+                        'overflow-hidden rounded-full border px-2.5 py-0.5 text-[11px] font-bold text-white shadow-sm',
+                        meta.colorClass,
+                      )}
+                    >
+                      <span>{meta.label}</span>
+                      <span className="ml-1.5 font-mono text-[10px] opacity-90">
+                        {Math.ceil(pu.remaining)}s
+                      </span>
+                      <div className="mt-0.5 h-0.5 w-full rounded-full bg-black/25">
+                        <div className="h-full rounded-full bg-white" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
 
           <div className="pointer-events-auto flex items-center gap-1.5">
             {hud.phase === 'PLAYING' && (
-              <div className="hidden items-center gap-2 rounded-xl border border-white/20 bg-black/55 px-3 py-2 text-white backdrop-blur-md sm:flex">
+              <div className="hidden items-center gap-2 rounded-xl border border-white/20 bg-black/55 px-3 py-2 text-white backdrop-blur-md md:flex">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-200">
                   Panda
                 </span>
@@ -209,13 +311,40 @@ export function BambooRunGame() {
                   <div
                     className={cn(
                       'h-full rounded-full transition-all duration-200',
-                      dangerPercent > 65 ? 'bg-red-400' : dangerPercent > 35 ? 'bg-amber-400' : 'bg-emerald-400',
+                      dangerPercent > 65
+                        ? 'bg-red-400'
+                        : dangerPercent > 35
+                          ? 'bg-amber-400'
+                          : 'bg-emerald-400',
                     )}
                     style={{ width: `${Math.max(12, dangerPercent)}%` }}
                   />
                 </div>
               </div>
             )}
+
+            <button
+              type="button"
+              onClick={toggleQuality}
+              aria-label={`Graphics quality: ${quality === 'high' ? 'High' : 'Low'}. Click to toggle`}
+              title={`Graphics: ${quality === 'high' ? 'HD' : 'Lite'}`}
+              className="inline-flex h-9 items-center justify-center rounded-xl border border-white/20 bg-black/55 px-2.5 text-[11px] font-bold text-white backdrop-blur-md transition-colors hover:bg-black/75"
+            >
+              {quality === 'high' ? 'HD' : 'Lite'}
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleAmbience}
+              aria-label={ambienceMuted ? 'Enable forest ambience' : 'Mute forest ambience'}
+              title={ambienceMuted ? 'Ambience Off' : 'Ambience On'}
+              className={cn(
+                'inline-flex size-9 items-center justify-center rounded-xl border border-white/20 bg-black/55 backdrop-blur-md transition-colors hover:bg-black/75',
+                ambienceMuted ? 'text-slate-400' : 'text-emerald-300',
+              )}
+            >
+              <Wind className="size-4" />
+            </button>
 
             <button
               type="button"
@@ -243,17 +372,36 @@ export function BambooRunGame() {
           </div>
         </div>
 
+        {/* Live Milestone / Biome Banner */}
+        {hud.milestoneText && hud.phase === 'PLAYING' && (
+          <div className="pointer-events-none absolute inset-x-0 top-20 flex justify-center">
+            <div className="rounded-full border border-emerald-300/50 bg-black/65 px-4 py-1 text-xs font-bold tracking-wide text-emerald-200 shadow-lg backdrop-blur-md">
+              {hud.milestoneText}
+            </div>
+          </div>
+        )}
+
+        {/* Achievement Toast */}
+        {hud.achievementToast && (
+          <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2">
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/60 bg-black/75 px-4 py-1.5 text-xs font-bold text-amber-200 shadow-elevated backdrop-blur-md">
+              <Award className="size-4 text-amber-400" aria-hidden="true" />
+              <span>Achievement: {hud.achievementToast.label}</span>
+            </div>
+          </div>
+        )}
+
         {/* Ready Overlay */}
         {hud.phase === 'READY' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/35 p-6 text-center backdrop-blur-[2px]">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/40 bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-100">
-              Study Break Mini-Game
+              5 Dynamic Biomes · Study Break Runner
             </span>
             <h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-white drop-shadow sm:text-4xl">
               Bamboo Run
             </h2>
             <p className="mt-2 max-w-md text-sm text-emerald-50/90">
-              Outrun Roadcode&apos;s playful panda through the bamboo jungle! Jump logs, slide under gates, dodge boulders, and grab golden scrolls.
+              Outrun Roadcode&apos;s playful panda across the Bamboo Forest, Ancient Temple, Mountain Bridge, Waterfall Valley, and Dark Jungle!
             </p>
             <Button
               variant="gradient"
@@ -269,9 +417,12 @@ export function BambooRunGame() {
 
         {/* Paused Overlay */}
         {hud.phase === 'PAUSED' && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 p-6 text-center backdrop-blur-sm">
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/55 p-6 text-center backdrop-blur-sm">
             <h2 className="font-display text-2xl font-bold text-white">Paused</h2>
-            <div className="mt-4 flex gap-3">
+            <p className="mt-1 text-xs text-emerald-200/85">
+              {hud.biomeName} · {hud.distanceMeters}m
+            </p>
+            <div className="mt-4 flex flex-wrap justify-center gap-2.5">
               <Button
                 variant="gradient"
                 onClick={() => engineRef.current?.togglePause()}
@@ -288,13 +439,21 @@ export function BambooRunGame() {
                 <RotateCcw className="size-4" aria-hidden="true" />
                 Restart
               </Button>
+              <Button
+                variant="outline"
+                onClick={() => engineRef.current?.exitToReady()}
+                className="gap-2 border-white/30 bg-white/10 text-white hover:bg-white/20"
+              >
+                <LogOut className="size-4" aria-hidden="true" />
+                Exit
+              </Button>
             </div>
           </div>
         )}
 
         {/* Game Over Overlay */}
         {hud.phase === 'GAME_OVER' && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/55 p-6 text-center backdrop-blur-sm">
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 p-6 text-center backdrop-blur-sm">
             <span className="rounded-full border border-amber-300/50 bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-200">
               {hud.isNewBest ? 'New High Score!' : 'Caught by the Panda!'}
             </span>
@@ -304,17 +463,41 @@ export function BambooRunGame() {
             <div className="mt-3 flex flex-wrap justify-center gap-4 text-xs text-emerald-100/90">
               <span>Distance: {hud.distanceMeters}m</span>
               <span>Shoots: {hud.shootsCollected}</span>
+              <span>Biome: {hud.biomeName}</span>
               <span>Best: {hud.highScore}</span>
             </div>
-            <Button
-              variant="gradient"
-              size="lg"
-              onClick={() => engineRef.current?.startGame()}
-              className="mt-5 gap-2"
-            >
-              <RotateCcw className="size-4" aria-hidden="true" />
-              Play Again
-            </Button>
+
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
+              {hud.revivesLeft > 0 && (
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={() => engineRef.current?.useRevive()}
+                  className="gap-2 border-amber-300/60 bg-amber-500/25 text-amber-100 hover:bg-amber-500/40"
+                >
+                  <Heart className="size-4 text-amber-300" aria-hidden="true" />
+                  Rescue Revive ({hud.revivesLeft})
+                </Button>
+              )}
+              <Button
+                variant="gradient"
+                size="lg"
+                onClick={() => engineRef.current?.startGame()}
+                className="gap-2"
+              >
+                <RotateCcw className="size-4" aria-hidden="true" />
+                Play Again
+              </Button>
+              <Link to="/dashboard">
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="gap-2 border-white/30 bg-white/10 text-white hover:bg-white/20"
+                >
+                  Return to Roadcode
+                </Button>
+              </Link>
+            </div>
           </div>
         )}
       </div>

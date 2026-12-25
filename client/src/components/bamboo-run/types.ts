@@ -2,9 +2,56 @@ export type GamePhase = 'READY' | 'PLAYING' | 'PAUSED' | 'GAME_OVER';
 
 export type Lane = -1 | 0 | 1;
 
-export type ObstacleKind = 'log' | 'gate' | 'boulder';
+export type BiomeId =
+  | 'bamboo_forest'
+  | 'ancient_temple'
+  | 'mountain_bridge'
+  | 'waterfall_valley'
+  | 'dark_jungle';
 
-export type CollectibleKind = 'shoot' | 'scroll' | 'shield';
+export type GraphicsQuality = 'high' | 'low';
+
+export type ObstacleKind =
+  | 'log'
+  | 'gate'
+  | 'boulder'
+  | 'bridge_gap'
+  | 'falling_bamboo'
+  | 'swinging_log'
+  | 'rolling_boulder'
+  | 'fire_trap'
+  | 'water_gap'
+  | 'temple_gate'
+  | 'low_branch'
+  | 'spinner'
+  | 'moving_platform';
+
+export type CollectibleKind =
+  | 'shoot'
+  | 'golden_bamboo'
+  | 'scroll'
+  | 'shield'
+  | 'magnet'
+  | 'double_score'
+  | 'speed_boost'
+  | 'invincibility'
+  | 'glider'
+  | 'revive';
+
+export type PowerUpKind =
+  | 'magnet'
+  | 'double_score'
+  | 'speed_boost'
+  | 'invincibility'
+  | 'glider';
+
+export interface ActivePowerUp {
+  kind: PowerUpKind;
+  remaining: number;
+  duration: number;
+}
+
+export type PandaChaseMood = 'calm' | 'focused' | 'excited' | 'aggressive' | 'pounce';
 
 export interface ObstacleEntity {
   id: number;
@@ -12,6 +59,7 @@ export interface ObstacleEntity {
   lane: Lane;
   /** Normalized depth: 1.0 = far horizon, 0.0 = player plane, < 0 = behind player */
   z: number;
+  phaseOffset: number;
   hit: boolean;
 }
 
@@ -25,6 +73,7 @@ export interface CollectibleEntity {
 }
 
 export interface Particle {
+  active: boolean;
   x: number;
   y: number;
   vx: number;
@@ -33,6 +82,17 @@ export interface Particle {
   life: number;
   maxLife: number;
   color: string;
+}
+
+export interface FloatingText {
+  active: boolean;
+  x: number;
+  y: number;
+  vy: number;
+  text: string;
+  color: string;
+  life: number;
+  maxLife: number;
 }
 
 export interface Firefly {
@@ -44,6 +104,11 @@ export interface Firefly {
   warm: boolean;
 }
 
+export interface AchievementBadge {
+  id: string;
+  label: string;
+}
+
 export interface BambooRunHudSnapshot {
   phase: GamePhase;
   score: number;
@@ -51,14 +116,26 @@ export interface BambooRunHudSnapshot {
   distanceMeters: number;
   multiplier: number;
   shootsCollected: number;
+  collectStreak: number;
   hasShield: boolean;
+  revivesLeft: number;
   /** 0 = panda right behind you (danger!), 1 = safe lead */
   chaseLead: number;
+  pandaMood: PandaChaseMood;
+  biomeId: BiomeId;
+  biomeName: string;
+  activePowerUps: ActivePowerUp[];
+  milestoneText: string | null;
+  achievementToast: AchievementBadge | null;
+  unlockedAchievements: string[];
   isNewBest: boolean;
 }
 
 export const BAMBOO_RUN_HIGH_SCORE_KEY = 'roadcode-bamboo-run-highscore';
 export const BAMBOO_RUN_MUTED_KEY = 'roadcode-bamboo-run-muted';
+export const BAMBOO_RUN_AMBIENCE_MUTED_KEY = 'roadcode-bamboo-run-ambience-muted';
+export const BAMBOO_RUN_QUALITY_KEY = 'roadcode-bamboo-run-quality';
+export const BAMBOO_RUN_ACHIEVEMENTS_KEY = 'roadcode-bamboo-run-achievements';
 
 export function readHighScore(): number {
   if (typeof window === 'undefined') return 0;
@@ -93,6 +170,65 @@ export function writeMuted(muted: boolean): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(BAMBOO_RUN_MUTED_KEY, muted ? 'true' : 'false');
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function readAmbienceMuted(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(BAMBOO_RUN_AMBIENCE_MUTED_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function writeAmbienceMuted(muted: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(BAMBOO_RUN_AMBIENCE_MUTED_KEY, muted ? 'true' : 'false');
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function readQuality(): GraphicsQuality {
+  if (typeof window === 'undefined') return 'high';
+  try {
+    const raw = window.localStorage.getItem(BAMBOO_RUN_QUALITY_KEY);
+    if (raw === 'low' || raw === 'high') return raw;
+  } catch {
+    // ignore storage errors
+  }
+  return 'high';
+}
+
+export function writeQuality(quality: GraphicsQuality): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(BAMBOO_RUN_QUALITY_KEY, quality);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function readUnlockedAchievements(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(BAMBOO_RUN_ACHIEVEMENTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function writeUnlockedAchievements(ids: string[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(BAMBOO_RUN_ACHIEVEMENTS_KEY, JSON.stringify(ids));
   } catch {
     // ignore storage errors
   }
