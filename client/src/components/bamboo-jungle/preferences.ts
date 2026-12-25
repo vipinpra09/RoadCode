@@ -8,7 +8,7 @@ export const BAMBOO_CELEBRATE_EVENT = 'roadcode:bamboo-celebrate';
 const VALID_MODES: BambooJungleMode[] = ['auto', 'header', 'edge', 'off'];
 
 export function readBambooJungleMode(): BambooJungleMode {
-  if (typeof window === 'undefined') return 'auto';
+  if (typeof window === 'undefined') return 'header';
   try {
     const raw = window.localStorage.getItem(BAMBOO_PREFS_STORAGE_KEY);
     if (raw && VALID_MODES.includes(raw as BambooJungleMode)) {
@@ -17,7 +17,7 @@ export function readBambooJungleMode(): BambooJungleMode {
   } catch {
     // ignore storage errors
   }
-  return 'auto';
+  return 'header';
 }
 
 export function writeBambooJungleMode(mode: BambooJungleMode): void {

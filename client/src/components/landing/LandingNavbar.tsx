@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useTheme } from '../../hooks/useTheme';
 import { cn } from '../../lib/utils';
+import { BambooJungle, useBambooJungleMode } from '../bamboo-jungle';
 import { RoadcodeLogo } from '../layout/RoadcodeLogo';
 import { Button } from '../ui/button';
 
@@ -20,6 +21,8 @@ export function LandingNavbar() {
   const { isDark, toggleTheme } = useTheme();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [bambooMode] = useBambooJungleMode();
+  const showHeaderBamboo = bambooMode === 'header' || bambooMode === 'auto';
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -46,7 +49,13 @@ export function LandingNavbar() {
           : 'border-slate-200/60 bg-white dark:border-slate-800/60 dark:bg-black',
       )}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      {showHeaderBamboo && (
+        <BambooJungle
+          orientation="horizontal"
+          className="!absolute !inset-0 !h-full !w-full !rounded-none !border-0 !bg-transparent z-0"
+        />
+      )}
+      <div className="relative z-10 mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           to="/"
           className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"

@@ -62,10 +62,8 @@ export function AppShell() {
   const navigate = useNavigate();
   const location = useLocation();
   const [bambooMode] = useBambooJungleMode();
-  const showHeaderBamboo =
-    bambooMode === 'header' || (bambooMode === 'auto' && location.pathname === '/dashboard');
-  const showEdgeBamboo =
-    bambooMode === 'edge' || (bambooMode === 'auto' && location.pathname !== '/dashboard');
+  const showHeaderBamboo = bambooMode === 'header' || bambooMode === 'auto';
+  const showEdgeBamboo = bambooMode === 'edge';
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);

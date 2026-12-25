@@ -124,7 +124,6 @@ export function PandaSettings() {
               onChange={(e) => setBambooMode(e.target.value as BambooJungleMode)}
               className="h-9 w-36"
             >
-              <option value="auto">Auto (Smart)</option>
               <option value="header">Header Strip</option>
               <option value="edge">Side Edge</option>
               <option value="off">Off</option>

@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { BambooJungle } from '../components/bamboo-jungle';
 import { CoreFeaturesSection } from '../components/landing/CoreFeaturesSection';
 import { FaqSection } from '../components/landing/FaqSection';
 import { FinalCtaSection } from '../components/landing/FinalCtaSection';
@@ -119,7 +118,6 @@ export function LandingPage() {
       </main>
 
       <LandingFooter />
-      <BambooJungle />
     </div>
   );
 }
