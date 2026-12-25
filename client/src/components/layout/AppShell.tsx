@@ -6,6 +6,7 @@ import {
   Compass,
   CreditCard,
   FileText,
+  Gamepad2,
   HelpCircle,
   LayoutDashboard,
   LogOut,
@@ -51,6 +52,7 @@ const navItems = [
   { to: '/study-material', label: 'Study Material', icon: FileText },
   { to: '/company-packs', label: 'Company Packs', icon: Briefcase },
   { to: '/jobs', label: 'Tech Jobs', icon: Radar },
+  { to: '/bamboo-run', label: 'Bamboo Run', icon: Gamepad2 },
   { to: '/plans', label: 'Plans', icon: CreditCard },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];

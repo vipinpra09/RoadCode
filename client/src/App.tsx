@@ -69,6 +69,9 @@ const AiWorkspacePage = lazy(() =>
 const AnalyticsPage = lazy(() =>
   import('./pages/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })),
 );
+const BambooRunPage = lazy(() =>
+  import('./pages/BambooRunPage').then((m) => ({ default: m.BambooRunPage })),
+);
 const ExploreRoadmapsPage = lazy(() =>
   import('./pages/ExploreRoadmapsPage').then((m) => ({ default: m.ExploreRoadmapsPage })),
 );
@@ -179,6 +182,13 @@ function JobsRoute() {
   return <AppShell />;
 }
 
+function BambooRunRoute() {
+  const { user, loading } = useAuth();
+  if (loading) return <FullScreenLoader />;
+  if (!user) return <BambooRunPage standalone />;
+  return <AppShell />;
+}
+
 function ExploreRoute() {
   const { user, loading } = useAuth();
   if (loading) return <FullScreenLoader />;
@@ -253,6 +263,7 @@ const ROUTE_TITLES: Array<{ pattern: string; title: string }> = [
   { pattern: '/company-packs', title: 'Company Packs — Interview Questions PDF | RoadCode' },
   { pattern: '/company-packs/:company', title: 'Company Packs — Interview Questions PDF | RoadCode' },
   { pattern: '/jobs', title: 'Latest Tech Jobs — Recently Released Roles | RoadCode' },
+  { pattern: '/bamboo-run', title: 'Bamboo Run · RoadCode Study Break Game' },
   { pattern: '/resources', title: 'Resources · RoadCode' },
   { pattern: '/plans', title: 'Plans · RoadCode' },
   { pattern: '/settings', title: 'Settings · RoadCode' },
@@ -305,6 +316,9 @@ export function App() {
           </Route>
           <Route element={<JobsRoute />}>
             <Route path="/jobs" element={<JobsPage />} />
+          </Route>
+          <Route element={<BambooRunRoute />}>
+            <Route path="/bamboo-run" element={<BambooRunPage />} />
           </Route>
           <Route element={<ExploreRoute />}>
             <Route path="/explore" element={<ExploreRoadmapsPage />} />
