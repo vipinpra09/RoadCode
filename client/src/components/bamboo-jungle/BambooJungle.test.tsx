@@ -161,6 +161,15 @@ describe('BambooJungle', () => {
     expect(root?.className).toContain('bj-paused');
   });
 
+  it('supports horizontal orientation for the dashboard top strip', () => {
+    render(<BambooJungle orientation="horizontal" />);
+    const root = document.querySelector('[data-bamboo-jungle="true"]');
+    expect(root?.getAttribute('data-orientation')).toBe('horizontal');
+    expect(root?.className).toContain('relative');
+    expect(root?.className).toContain('w-full');
+    expect(root?.className).not.toContain('fixed');
+  });
+
   it('cleans up scroll, pointer, resize, and visibility listeners on unmount', () => {
     const removeWin = vi.spyOn(window, 'removeEventListener');
     const removeDoc = vi.spyOn(document, 'removeEventListener');

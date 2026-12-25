@@ -566,7 +566,7 @@ export function AppShell() {
         </div>
       </div>
 
-      <BambooJungle />
+      {location.pathname !== '/dashboard' && <BambooJungle />}
 
       {user && (
         <OnboardingGuideModal userId={user.id} userName={user.name || user.username} />

@@ -4,6 +4,7 @@ import type { BambooLayerDepth } from './BambooStalks';
 
 export interface BambooLeavesProps {
   depth: BambooLayerDepth;
+  orientation?: 'vertical' | 'horizontal';
   /** Gently pause CSS breeze animations when page hidden or reduced motion */
   animate?: boolean;
   /** Show drifting falling leaf for the panda catch interaction */
@@ -58,6 +59,7 @@ function getClusters(depth: BambooLayerDepth): LeafClusterSpec[] {
  */
 export const BambooLeaves = memo(function BambooLeaves({
   depth,
+  orientation = 'vertical',
   animate = true,
   showFallingLeaf = false,
   className,
@@ -65,11 +67,12 @@ export const BambooLeaves = memo(function BambooLeaves({
   const uid = useId().replace(/:/g, '');
   const leafGradId = `${uid}-leaf-${depth}`;
   const clusters = getClusters(depth);
+  const isHorizontal = orientation === 'horizontal';
 
   return (
     <svg
-      viewBox="0 0 100 1000"
-      preserveAspectRatio="xMaxYMid slice"
+      viewBox={isHorizontal ? '0 0 1000 100' : '0 0 100 1000'}
+      preserveAspectRatio={isHorizontal ? 'xMidYMin slice' : 'xMaxYMid slice'}
       className={cn(
         'pointer-events-none absolute inset-0 h-full w-full overflow-visible select-none',
         className,
@@ -102,6 +105,7 @@ export const BambooLeaves = memo(function BambooLeaves({
         </linearGradient>
       </defs>
 
+      <g transform={isHorizontal ? 'translate(1000, 0) rotate(90)' : undefined}>
       {clusters.map((cluster, idx) => (
         <g
           key={idx}
@@ -144,6 +148,7 @@ export const BambooLeaves = memo(function BambooLeaves({
           </g>
         </g>
       ))}
+      </g>
 
       {/* Occasional gently falling bamboo leaf during LEAF_CATCH */}
       {depth === 'front' && showFallingLeaf && animate && (

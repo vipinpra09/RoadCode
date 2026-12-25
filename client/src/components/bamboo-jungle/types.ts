@@ -15,6 +15,8 @@ export type ScrollDirection = 'idle' | 'down' | 'up';
 export type PeekVariant = 'eyes' | 'ears' | 'half-face' | 'side-lean';
 
 export interface BambooJungleProps {
+  /** Layout orientation: right-edge vertical strip (default) or top horizontal canopy strip */
+  orientation?: 'vertical' | 'horizontal';
   /** Optional override to disable the jungle on very small screens */
   hideOnMobile?: boolean;
   /** Optional extra CSS class */

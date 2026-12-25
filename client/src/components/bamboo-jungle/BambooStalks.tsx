@@ -5,6 +5,7 @@ export type BambooLayerDepth = 'back' | 'mid' | 'front';
 
 export interface BambooStalksProps {
   depth: BambooLayerDepth;
+  orientation?: 'vertical' | 'horizontal';
   className?: string;
 }
 
@@ -81,16 +82,21 @@ function getStalkSpecs(depth: BambooLayerDepth): StalkSpec[] {
  * Renders a layered vertical SVG sheet of bamboo stalks with subtle nodes,
  * specular highlights, and side twigs. Harmonized for light & dark themes.
  */
-export const BambooStalks = memo(function BambooStalks({ depth, className }: BambooStalksProps) {
+export const BambooStalks = memo(function BambooStalks({
+  depth,
+  orientation = 'vertical',
+  className,
+}: BambooStalksProps) {
   const uid = useId().replace(/:/g, '');
   const gradId = `${uid}-stalk-${depth}`;
   const highlightId = `${uid}-hi-${depth}`;
   const stalks = getStalkSpecs(depth);
+  const isHorizontal = orientation === 'horizontal';
 
   return (
     <svg
-      viewBox="0 0 100 1000"
-      preserveAspectRatio="xMaxYMid slice"
+      viewBox={isHorizontal ? '0 0 1000 100' : '0 0 100 1000'}
+      preserveAspectRatio={isHorizontal ? 'xMidYMin slice' : 'xMaxYMid slice'}
       className={cn(
         'pointer-events-none absolute inset-0 h-full w-full overflow-visible select-none',
         className,
@@ -100,33 +106,58 @@ export const BambooStalks = memo(function BambooStalks({ depth, className }: Bam
     >
       <defs>
         {depth === 'back' && (
-          <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="0%">
+          <linearGradient
+            id={gradId}
+            x1="0%"
+            y1="0%"
+            x2={isHorizontal ? '0%' : '100%'}
+            y2={isHorizontal ? '100%' : '0%'}
+          >
             <stop offset="0%" stopColor="var(--bj-stalk-back-a)" />
             <stop offset="50%" stopColor="var(--bj-stalk-back-b)" />
             <stop offset="100%" stopColor="var(--bj-stalk-back-c)" />
           </linearGradient>
         )}
         {depth === 'mid' && (
-          <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="0%">
+          <linearGradient
+            id={gradId}
+            x1="0%"
+            y1="0%"
+            x2={isHorizontal ? '0%' : '100%'}
+            y2={isHorizontal ? '100%' : '0%'}
+          >
             <stop offset="0%" stopColor="var(--bj-stalk-mid-a)" />
             <stop offset="38%" stopColor="var(--bj-stalk-mid-b)" />
             <stop offset="100%" stopColor="var(--bj-stalk-mid-c)" />
           </linearGradient>
         )}
         {depth === 'front' && (
-          <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="0%">
+          <linearGradient
+            id={gradId}
+            x1="0%"
+            y1="0%"
+            x2={isHorizontal ? '0%' : '100%'}
+            y2={isHorizontal ? '100%' : '0%'}
+          >
             <stop offset="0%" stopColor="var(--bj-stalk-front-a)" />
             <stop offset="35%" stopColor="var(--bj-stalk-front-b)" />
             <stop offset="100%" stopColor="var(--bj-stalk-front-c)" />
           </linearGradient>
         )}
-        <linearGradient id={highlightId} x1="0%" y1="0%" x2="100%" y2="0%">
+        <linearGradient
+          id={highlightId}
+          x1="0%"
+          y1="0%"
+          x2={isHorizontal ? '0%' : '100%'}
+          y2={isHorizontal ? '100%' : '0%'}
+        >
           <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
           <stop offset="45%" stopColor="#FFFFFF" stopOpacity={depth === 'back' ? '0.18' : '0.28'} />
           <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
         </linearGradient>
       </defs>
 
+      <g transform={isHorizontal ? 'translate(1000, 0) rotate(90)' : undefined}>
       {stalks.map((stalk, idx) => (
         <g
           key={idx}
@@ -196,6 +227,7 @@ export const BambooStalks = memo(function BambooStalks({ depth, className }: Bam
           })}
         </g>
       ))}
+      </g>
     </svg>
   );
 });

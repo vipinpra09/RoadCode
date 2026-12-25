@@ -25,6 +25,7 @@ function pickRandomPeek(previous: PeekVariant): PeekVariant {
 }
 
 export interface UsePandaScrollControllerOptions {
+  orientation?: 'vertical' | 'horizontal';
   disabled?: boolean;
 }
 
@@ -33,7 +34,7 @@ export interface UsePandaScrollControllerOptions {
  * while emitting only coarse state transitions to React to prevent unnecessary re-renders.
  */
 export function usePandaScrollController(options: UsePandaScrollControllerOptions = {}) {
-  const { disabled = false } = options;
+  const { orientation = 'vertical', disabled = false } = options;
 
   // High-frequency transform targets (mutated inside rAF, zero React re-renders)
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -156,33 +157,7 @@ export function usePandaScrollController(options: UsePandaScrollControllerOption
     };
 
     const applyTransforms = (vh: number) => {
-      // Keep panda safely inside viewport and clear of bottom-right PandaMascot button
-      const minY = Math.round(vh * 0.11);
-      const maxY = Math.max(minY + 120, Math.round(vh * 0.72));
-      const pandaY = minY + currentYNorm * (maxY - minY);
-
       const s = stateRef.current;
-      // Subtle horizontal peek / emerge offset so panda lives inside the bamboo stalks
-      let targetShiftX = 28; // tucked behind bamboo
-      if (s === 'PEEKING') {
-        targetShiftX =
-          peekVariantRef.current === 'ears'
-            ? 24
-            : peekVariantRef.current === 'eyes'
-              ? 18
-              : 10;
-      } else if (s === 'SCROLLING_DOWN' || s === 'SCROLLING_UP') {
-        targetShiftX = -4;
-      } else if (s === 'FAST_SCROLL') {
-        targetShiftX = 2;
-      } else if (s === 'STOPPED' || s === 'BITING_BAMBOO' || s === 'LEAF_CATCH') {
-        targetShiftX = -2;
-      } else if (s === 'BOTTOM_WAVE') {
-        targetShiftX = -10;
-      } else if (s === 'CURSOR_SHY') {
-        targetShiftX = 30;
-      }
-
       const speedFactor = Math.min(1, Math.abs(smoothVelocity) / 1400);
       const tiltDeg =
         s === 'SCROLLING_DOWN'
@@ -197,24 +172,92 @@ export function usePandaScrollController(options: UsePandaScrollControllerOption
                   ? -3
                   : 0;
 
-      if (pandaAnchorRef.current) {
-        pandaAnchorRef.current.style.transform = `translate3d(${targetShiftX}px, ${pandaY.toFixed(1)}px, 0) rotate(${tiltDeg.toFixed(1)}deg)`;
-        pandaAnchorRef.current.style.setProperty('--bj-look-x', `${lookX.toFixed(2)}px`);
-        pandaAnchorRef.current.style.setProperty('--bj-look-y', `${lookY.toFixed(2)}px`);
-        pandaAnchorRef.current.style.setProperty('--bj-climb-sin', `${Math.sin(climbPhase).toFixed(3)}`);
+      const parallaxOffset = (currentProgress - 0.5) * -28;
+
+      if (orientation === 'horizontal') {
+        const containerWidth = rootRef.current?.clientWidth || window.innerWidth || 800;
+        const pandaWidth = pandaAnchorRef.current?.offsetWidth || 72;
+        const minX = 12;
+        const maxX = Math.max(minX + 60, containerWidth - pandaWidth - 16);
+        const pandaX = minX + currentYNorm * (maxX - minX);
+
+        let targetShiftY = 20; // tucked low behind horizontal bamboo
+        if (s === 'PEEKING') {
+          targetShiftY = peekVariantRef.current === 'ears' ? 14 : 6;
+        } else if (s === 'SCROLLING_DOWN' || s === 'SCROLLING_UP') {
+          targetShiftY = -4;
+        } else if (s === 'FAST_SCROLL') {
+          targetShiftY = 0;
+        } else if (s === 'STOPPED' || s === 'BITING_BAMBOO' || s === 'LEAF_CATCH') {
+          targetShiftY = -2;
+        } else if (s === 'BOTTOM_WAVE') {
+          targetShiftY = -8;
+        } else if (s === 'CURSOR_SHY') {
+          targetShiftY = 24;
+        }
+
+        if (pandaAnchorRef.current) {
+          pandaAnchorRef.current.style.transform = `translate3d(${pandaX.toFixed(1)}px, ${targetShiftY}px, 0) rotate(${tiltDeg.toFixed(1)}deg)`;
+          pandaAnchorRef.current.style.setProperty('--bj-look-x', `${lookX.toFixed(2)}px`);
+          pandaAnchorRef.current.style.setProperty('--bj-look-y', `${lookY.toFixed(2)}px`);
+          pandaAnchorRef.current.style.setProperty('--bj-climb-sin', `${Math.sin(climbPhase).toFixed(3)}`);
+        }
+
+        if (backLayerRef.current) {
+          backLayerRef.current.style.transform = `translate3d(${(parallaxOffset * 0.45).toFixed(1)}px, 0, 0)`;
+        }
+        if (midLayerRef.current) {
+          midLayerRef.current.style.transform = `translate3d(${(parallaxOffset * 0.85).toFixed(1)}px, 0, 0)`;
+        }
+        if (frontLayerRef.current) {
+          frontLayerRef.current.style.transform = `translate3d(${(parallaxOffset * 1.15).toFixed(1)}px, 0, 0)`;
+        }
+      } else {
+        // Keep panda safely inside viewport and clear of bottom-right PandaMascot button
+        const minY = Math.round(vh * 0.11);
+        const maxY = Math.max(minY + 120, Math.round(vh * 0.72));
+        const pandaY = minY + currentYNorm * (maxY - minY);
+
+        // Subtle horizontal peek / emerge offset so panda lives inside the bamboo stalks
+        let targetShiftX = 28; // tucked behind bamboo
+        if (s === 'PEEKING') {
+          targetShiftX =
+            peekVariantRef.current === 'ears'
+              ? 24
+              : peekVariantRef.current === 'eyes'
+                ? 18
+                : 10;
+        } else if (s === 'SCROLLING_DOWN' || s === 'SCROLLING_UP') {
+          targetShiftX = -4;
+        } else if (s === 'FAST_SCROLL') {
+          targetShiftX = 2;
+        } else if (s === 'STOPPED' || s === 'BITING_BAMBOO' || s === 'LEAF_CATCH') {
+          targetShiftX = -2;
+        } else if (s === 'BOTTOM_WAVE') {
+          targetShiftX = -10;
+        } else if (s === 'CURSOR_SHY') {
+          targetShiftX = 30;
+        }
+
+        if (pandaAnchorRef.current) {
+          pandaAnchorRef.current.style.transform = `translate3d(${targetShiftX}px, ${pandaY.toFixed(1)}px, 0) rotate(${tiltDeg.toFixed(1)}deg)`;
+          pandaAnchorRef.current.style.setProperty('--bj-look-x', `${lookX.toFixed(2)}px`);
+          pandaAnchorRef.current.style.setProperty('--bj-look-y', `${lookY.toFixed(2)}px`);
+          pandaAnchorRef.current.style.setProperty('--bj-climb-sin', `${Math.sin(climbPhase).toFixed(3)}`);
+        }
+
+        // Subtle parallax on bamboo layers + velocity leaf sway
+        if (backLayerRef.current) {
+          backLayerRef.current.style.transform = `translate3d(0, ${(parallaxOffset * 0.45).toFixed(1)}px, 0)`;
+        }
+        if (midLayerRef.current) {
+          midLayerRef.current.style.transform = `translate3d(0, ${(parallaxOffset * 0.85).toFixed(1)}px, 0)`;
+        }
+        if (frontLayerRef.current) {
+          frontLayerRef.current.style.transform = `translate3d(0, ${(parallaxOffset * 1.15).toFixed(1)}px, 0)`;
+        }
       }
 
-      // Subtle parallax on bamboo layers + velocity leaf sway
-      const parallaxOffset = (currentProgress - 0.5) * -28;
-      if (backLayerRef.current) {
-        backLayerRef.current.style.transform = `translate3d(0, ${(parallaxOffset * 0.45).toFixed(1)}px, 0)`;
-      }
-      if (midLayerRef.current) {
-        midLayerRef.current.style.transform = `translate3d(0, ${(parallaxOffset * 0.85).toFixed(1)}px, 0)`;
-      }
-      if (frontLayerRef.current) {
-        frontLayerRef.current.style.transform = `translate3d(0, ${(parallaxOffset * 1.15).toFixed(1)}px, 0)`;
-      }
       if (rootRef.current) {
         rootRef.current.style.setProperty('--bj-leaf-sway', `${leafSway.toFixed(2)}deg`);
       }
@@ -556,7 +599,7 @@ export function usePandaScrollController(options: UsePandaScrollControllerOption
         mq.removeEventListener('change', onMotionChange);
       }
     };
-  }, [disabled]);
+  }, [disabled, orientation]);
 
   return {
     rootRef,
