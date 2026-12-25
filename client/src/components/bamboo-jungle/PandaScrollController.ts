@@ -1,5 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BAMBOO_CELEBRATE_EVENT, getBambooTimeOfDay } from './preferences';
 import type { BambooJungleSnapshot, JunglePandaState, PeekVariant, ScrollDirection } from './types';
+
+// Lightweight module-level continuity so navigating between routes feels seamless
+let persistedProgress = 0;
+let persistedDirection: ScrollDirection = 'idle';
 
 function readPrefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -45,21 +50,55 @@ export function usePandaScrollController(options: UsePandaScrollControllerOption
 
   const [snapshot, setSnapshot] = useState<BambooJungleSnapshot>(() => ({
     state: 'HIDDEN',
-    direction: 'idle',
+    direction: persistedDirection,
     peekVariant: 'eyes',
     isReducedMotion: readPrefersReducedMotion(),
     isPageVisible: typeof document === 'undefined' ? true : document.visibilityState !== 'hidden',
     isAtBottom: false,
     isClimbing: false,
+    timeOfDay: getBambooTimeOfDay(),
+    shedLeafTick: 0,
   }));
 
   // Mutable ref mirroring coarse state so rAF/event handlers never need to re-bind
   const stateRef = useRef<JunglePandaState>('HIDDEN');
   const peekVariantRef = useRef<PeekVariant>('eyes');
-  const directionRef = useRef<ScrollDirection>('idle');
+  const directionRef = useRef<ScrollDirection>(persistedDirection);
   const reducedMotionRef = useRef<boolean>(snapshot.isReducedMotion);
   const pageVisibleRef = useRef<boolean>(snapshot.isPageVisible);
   const atBottomRef = useRef<boolean>(false);
+  const actionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const triggerTemporaryState = useCallback(
+    (nextState: JunglePandaState, durationMs: number, bumpShed = false) => {
+      if (actionTimerRef.current) {
+        clearTimeout(actionTimerRef.current);
+        actionTimerRef.current = null;
+      }
+      stateRef.current = nextState;
+      setSnapshot((prev) => ({
+        ...prev,
+        state: nextState,
+        isClimbing: false,
+        shedLeafTick: bumpShed ? prev.shedLeafTick + 1 : prev.shedLeafTick,
+      }));
+      actionTimerRef.current = setTimeout(() => {
+        if (stateRef.current === nextState) {
+          stateRef.current = 'HIDDEN';
+          setSnapshot((prev) => ({ ...prev, state: 'HIDDEN', isClimbing: false }));
+        }
+      }, durationMs);
+    },
+    [],
+  );
+
+  const triggerBoop = useCallback(() => {
+    triggerTemporaryState('BOOP', 1600, true);
+  }, [triggerTemporaryState]);
+
+  const triggerCelebrate = useCallback(() => {
+    triggerTemporaryState('CELEBRATING', 3200, true);
+  }, [triggerTemporaryState]);
 
   useEffect(() => {
     if (disabled || typeof window === 'undefined') return;
@@ -72,15 +111,16 @@ export function usePandaScrollController(options: UsePandaScrollControllerOption
     let peekEndTimer: ReturnType<typeof setTimeout> | null = null;
     let bottomCooldown = false;
     let lastWaveAt = -Infinity;
+    let lastShedAt = -Infinity;
 
     // Physics state
     const initial = getScrollProgress();
     let lastScrollY = initial.scrollY;
     let lastScrollTime = performance.now();
     let smoothVelocity = 0;
-    let currentProgress = initial.progress;
-    let targetProgress = initial.progress;
-    let currentYNorm = initial.progress;
+    let currentProgress = initial.maxScroll > 0 ? initial.progress : persistedProgress;
+    let targetProgress = currentProgress;
+    let currentYNorm = currentProgress;
     let yVelocity = 0;
     let climbPhase = 0;
     let leafSway = 0;
@@ -99,7 +139,10 @@ export function usePandaScrollController(options: UsePandaScrollControllerOption
     const commitSnapshot = (partial: Partial<BambooJungleSnapshot>) => {
       if (partial.state !== undefined) stateRef.current = partial.state;
       if (partial.peekVariant !== undefined) peekVariantRef.current = partial.peekVariant;
-      if (partial.direction !== undefined) directionRef.current = partial.direction;
+      if (partial.direction !== undefined) {
+        directionRef.current = partial.direction;
+        persistedDirection = partial.direction;
+      }
       if (partial.isReducedMotion !== undefined) reducedMotionRef.current = partial.isReducedMotion;
       if (partial.isPageVisible !== undefined) pageVisibleRef.current = partial.isPageVisible;
       if (partial.isAtBottom !== undefined) atBottomRef.current = partial.isAtBottom;
@@ -112,6 +155,8 @@ export function usePandaScrollController(options: UsePandaScrollControllerOption
           isReducedMotion: partial.isReducedMotion ?? prev.isReducedMotion,
           isPageVisible: partial.isPageVisible ?? prev.isPageVisible,
           isAtBottom: partial.isAtBottom ?? prev.isAtBottom,
+          timeOfDay: partial.timeOfDay ?? prev.timeOfDay,
+          shedLeafTick: partial.shedLeafTick ?? prev.shedLeafTick,
           isClimbing:
             partial.isClimbing ??
             (stateRef.current === 'SCROLLING_DOWN' ||
@@ -125,7 +170,9 @@ export function usePandaScrollController(options: UsePandaScrollControllerOption
           prev.isReducedMotion === next.isReducedMotion &&
           prev.isPageVisible === next.isPageVisible &&
           prev.isAtBottom === next.isAtBottom &&
-          prev.isClimbing === next.isClimbing
+          prev.isClimbing === next.isClimbing &&
+          prev.shedLeafTick === next.shedLeafTick &&
+          prev.timeOfDay === next.timeOfDay
         ) {
           return prev;
         }
@@ -197,7 +244,8 @@ export function usePandaScrollController(options: UsePandaScrollControllerOption
         }
 
         if (pandaAnchorRef.current) {
-          pandaAnchorRef.current.style.transform = `translate3d(${pandaX.toFixed(1)}px, ${targetShiftY}px, 0) rotate(${tiltDeg.toFixed(1)}deg)`;
+          const flipX = directionRef.current === 'up' ? -1 : 1;
+          pandaAnchorRef.current.style.transform = `translate3d(${pandaX.toFixed(1)}px, ${targetShiftY}px, 0) scaleX(${flipX}) rotate(${tiltDeg.toFixed(1)}deg)`;
           pandaAnchorRef.current.style.setProperty('--bj-look-x', `${lookX.toFixed(2)}px`);
           pandaAnchorRef.current.style.setProperty('--bj-look-y', `${lookY.toFixed(2)}px`);
           pandaAnchorRef.current.style.setProperty('--bj-climb-sin', `${Math.sin(climbPhase).toFixed(3)}`);
@@ -400,6 +448,7 @@ export function usePandaScrollController(options: UsePandaScrollControllerOption
       const instantVelocity = deltaY / dt;
       smoothVelocity = smoothVelocity * 0.55 + instantVelocity * 0.45;
       targetProgress = progress;
+      persistedProgress = progress;
 
       const dir: ScrollDirection = deltaY > 0 ? 'down' : deltaY < 0 ? 'up' : directionRef.current;
       const isAtBottom = maxScroll > 120 && progress >= 0.96;
@@ -437,12 +486,17 @@ export function usePandaScrollController(options: UsePandaScrollControllerOption
 
       const absVel = Math.abs(smoothVelocity);
       let nextState: JunglePandaState;
+      let shouldShed = false;
       if (isAtBottom && !bottomCooldown && now - lastWaveAt > 4500) {
         nextState = 'BOTTOM_WAVE';
         bottomCooldown = true;
         lastWaveAt = now;
       } else if (absVel > 1350) {
         nextState = 'FAST_SCROLL';
+        if (now - lastShedAt > 1600) {
+          shouldShed = true;
+          lastShedAt = now;
+        }
       } else if (dir === 'down') {
         nextState = 'SCROLLING_DOWN';
       } else {
@@ -453,11 +507,25 @@ export function usePandaScrollController(options: UsePandaScrollControllerOption
         bottomCooldown = false;
       }
 
-      commitSnapshot({
-        state: nextState,
-        direction: dir,
-        isAtBottom,
-      });
+      if (shouldShed) {
+        setSnapshot((prev) => ({
+          ...prev,
+          state: nextState,
+          direction: dir,
+          isAtBottom,
+          isClimbing: nextState === 'FAST_SCROLL',
+          shedLeafTick: prev.shedLeafTick + 1,
+        }));
+        stateRef.current = nextState;
+        directionRef.current = dir;
+        atBottomRef.current = isAtBottom;
+      } else {
+        commitSnapshot({
+          state: nextState,
+          direction: dir,
+          isAtBottom,
+        });
+      }
 
       ensureLoop();
 
@@ -583,23 +651,32 @@ export function usePandaScrollController(options: UsePandaScrollControllerOption
       scheduleRandomPeek();
     }
 
+    const onCelebrate = () => {
+      if (!reducedMotionRef.current && pageVisibleRef.current) {
+        triggerCelebrate();
+      }
+    };
+
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener(BAMBOO_CELEBRATE_EVENT, onCelebrate);
     document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
       clearTimers();
+      if (actionTimerRef.current) clearTimeout(actionTimerRef.current);
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('resize', onResize);
+      window.removeEventListener(BAMBOO_CELEBRATE_EVENT, onCelebrate);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       if (mq && typeof mq.removeEventListener === 'function') {
         mq.removeEventListener('change', onMotionChange);
       }
     };
-  }, [disabled, orientation]);
+  }, [disabled, orientation, triggerCelebrate]);
 
   return {
     rootRef,
@@ -608,5 +685,7 @@ export function usePandaScrollController(options: UsePandaScrollControllerOption
     midLayerRef,
     frontLayerRef,
     snapshot,
+    triggerBoop,
+    triggerCelebrate,
   };
 }

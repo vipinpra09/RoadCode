@@ -9,6 +9,10 @@ export interface BambooLeavesProps {
   animate?: boolean;
   /** Show drifting falling leaf for the panda catch interaction */
   showFallingLeaf?: boolean;
+  /** Incrementing key to shed loose bamboo leaves on fast scroll or celebration */
+  shedLeafTick?: number;
+  /** Show a joyful multi-leaf burst during celebration */
+  celebrating?: boolean;
   className?: string;
 }
 
@@ -62,6 +66,8 @@ export const BambooLeaves = memo(function BambooLeaves({
   orientation = 'vertical',
   animate = true,
   showFallingLeaf = false,
+  shedLeafTick = 0,
+  celebrating = false,
   className,
 }: BambooLeavesProps) {
   const uid = useId().replace(/:/g, '');
@@ -116,7 +122,7 @@ export const BambooLeaves = memo(function BambooLeaves({
             className={animate ? 'bj-leaf-sway' : undefined}
             style={{
               transformOrigin: '0px 0px',
-              animationDelay: cluster.delay,
+              animationDelay: `${(idx * 0.38).toFixed(2)}s`,
             }}
           >
             {/* Primary slender lanceolate bamboo leaf */}
@@ -152,12 +158,39 @@ export const BambooLeaves = memo(function BambooLeaves({
 
       {/* Occasional gently falling bamboo leaf during LEAF_CATCH */}
       {depth === 'front' && showFallingLeaf && animate && (
-        <g className="bj-falling-leaf" transform="translate(26, 260)">
+        <g className="bj-falling-leaf" transform={isHorizontal ? 'translate(320, 10)' : 'translate(26, 260)'}>
           <path
             d="M 0 0 C -8 -5, -18 -3, -24 3 C -16 5, -7 4, 0 0 Z"
             fill={`url(#${leafGradId})`}
-            opacity="0.9"
+            opacity="0.92"
           />
+        </g>
+      )}
+
+      {/* Loose leaves shaken free on fast scroll or joyful celebration */}
+      {depth === 'front' && animate && (shedLeafTick > 0 || celebrating) && (
+        <g key={`${shedLeafTick}-${celebrating ? 'cel' : 'shed'}`}>
+          {(celebrating ? [0, 1, 2, 3] : [0, 1]).map((leafIdx) => (
+            <g
+              key={leafIdx}
+              className={isHorizontal ? 'bj-shed-leaf-h' : 'bj-shed-leaf-v'}
+              style={{
+                animationDelay: `${leafIdx * 0.22}s`,
+                transformOrigin: '0 0',
+              }}
+              transform={
+                isHorizontal
+                  ? `translate(${180 + leafIdx * 190}, ${14 + (leafIdx % 2) * 16})`
+                  : `translate(${24 + (leafIdx % 2) * 32}, ${180 + leafIdx * 160})`
+              }
+            >
+              <path
+                d="M 0 0 C -9 -5, -19 -3, -26 4 C -17 6, -8 5, 0 0 Z"
+                fill={`url(#${leafGradId})`}
+                opacity={celebrating ? '0.96' : '0.84'}
+              />
+            </g>
+          ))}
         </g>
       )}
     </svg>

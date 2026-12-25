@@ -1,4 +1,5 @@
 import { cn } from '../../lib/utils';
+import { BambooAtmosphere } from './BambooAtmosphere';
 import { BambooLeaves } from './BambooLeaves';
 import { BambooStalks } from './BambooStalks';
 import './bambooJungle.css';
@@ -27,10 +28,13 @@ export function BambooJungle({
     midLayerRef,
     frontLayerRef,
     snapshot,
+    triggerBoop,
   } = usePandaScrollController({ orientation });
 
   const shouldAnimate = !snapshot.isReducedMotion && snapshot.isPageVisible;
   const isHorizontal = orientation === 'horizontal';
+  const isNight = snapshot.timeOfDay === 'night';
+  const isCelebrating = snapshot.state === 'CELEBRATING';
 
   return (
     <div
@@ -61,6 +65,16 @@ export function BambooJungle({
       {/* Subtle blended edge fade — never reads as a solid green sidebar */}
       <div className={cn('absolute inset-0', isHorizontal ? 'bj-veil-horizontal' : 'bj-veil')} />
 
+      {/* Atmospheric dappled light (light mode) & drifting fireflies (dark mode) */}
+      <BambooAtmosphere
+        orientation={orientation}
+        animate={shouldAnimate}
+        isNight={isNight}
+      />
+
+      {/* Soft readability scrim when embedded inside the Dashboard header bar */}
+      {isHorizontal && <div className="bj-header-scrim absolute inset-0" />}
+
       {/* Back depth layer (furthest stalks & softest leaves) */}
       <div
         ref={backLayerRef}
@@ -85,7 +99,7 @@ export function BambooJungle({
         <BambooLeaves depth="mid" orientation={orientation} animate={shouldAnimate} />
       </div>
 
-      {/* Scroll-reactive Panda living between the stalks */}
+      {/* Scroll-reactive Panda living between the stalks (clickable boop hitbox only) */}
       <div
         ref={pandaAnchorRef}
         className={cn(
@@ -99,12 +113,21 @@ export function BambooJungle({
           transition: snapshot.isReducedMotion ? 'none' : undefined,
         }}
       >
-        <PandaCharacter
-          state={snapshot.state}
-          peekVariant={snapshot.peekVariant}
-          isReducedMotion={snapshot.isReducedMotion}
-          isPageVisible={snapshot.isPageVisible}
-        />
+        <button
+          type="button"
+          onClick={triggerBoop}
+          aria-label="Say hi to the bamboo panda"
+          title="Say hi!"
+          className="pointer-events-auto block h-full w-full cursor-pointer border-0 bg-transparent p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:rounded-full"
+        >
+          <PandaCharacter
+            state={snapshot.state}
+            peekVariant={snapshot.peekVariant}
+            isReducedMotion={snapshot.isReducedMotion}
+            isPageVisible={snapshot.isPageVisible}
+            isNight={isNight}
+          />
+        </button>
       </div>
 
       {/* Foreground depth layer (occluding stalk & leaves so panda truly hides behind bamboo) */}
@@ -121,6 +144,8 @@ export function BambooJungle({
           orientation={orientation}
           animate={shouldAnimate}
           showFallingLeaf={snapshot.state === 'LEAF_CATCH'}
+          shedLeafTick={snapshot.shedLeafTick}
+          celebrating={isCelebrating}
         />
       </div>
     </div>

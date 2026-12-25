@@ -1,10 +1,12 @@
-import { Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { Sparkles, Trees, Volume2, VolumeX } from 'lucide-react';
+import { useBambooJungleMode, type BambooJungleMode } from '../bamboo-jungle';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { Select } from '../ui/input';
 import { usePandaMascot } from './PandaAnimationController';
 
 export function PandaSettings() {
   const { preferences, updatePreferences, triggerEvent } = usePandaMascot();
+  const [bambooMode, setBambooMode] = useBambooJungleMode();
 
   return (
     <Card className="border-slate-200/90 shadow-sm dark:border-slate-800/80">
@@ -102,6 +104,30 @@ export function PandaSettings() {
               <option value="2">2 min</option>
               <option value="5">5 min</option>
               <option value="10">10 min</option>
+            </Select>
+          </div>
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/90 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-[#0E110F] sm:col-span-2">
+            <div className="flex items-center gap-2.5">
+              <Trees className="size-4 text-emerald-600 dark:text-[#9AC6A4]" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-semibold text-slate-900 dark:text-[#EDF1EE]">
+                  Bamboo Jungle Strip
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Choose where the scroll-reactive bamboo jungle appears
+                </p>
+              </div>
+            </div>
+            <Select
+              aria-label="Bamboo jungle placement"
+              value={bambooMode}
+              onChange={(e) => setBambooMode(e.target.value as BambooJungleMode)}
+              className="h-9 w-36"
+            >
+              <option value="auto">Auto (Smart)</option>
+              <option value="header">Header Strip</option>
+              <option value="edge">Side Edge</option>
+              <option value="off">Off</option>
             </Select>
           </div>
         </div>

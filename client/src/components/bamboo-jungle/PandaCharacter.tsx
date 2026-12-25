@@ -8,6 +8,7 @@ export interface JunglePandaCharacterProps {
   peekVariant: PeekVariant;
   isReducedMotion: boolean;
   isPageVisible: boolean;
+  isNight?: boolean;
   className?: string;
 }
 
@@ -20,6 +21,7 @@ export const PandaCharacter = memo(function PandaCharacter({
   peekVariant,
   isReducedMotion,
   isPageVisible,
+  isNight = false,
   className,
 }: JunglePandaCharacterProps) {
   const uid = useId().replace(/:/g, '');
@@ -65,10 +67,18 @@ export const PandaCharacter = memo(function PandaCharacter({
 
   const isClimbing =
     state === 'SCROLLING_DOWN' || state === 'SCROLLING_UP' || state === 'FAST_SCROLL';
-  const isHappy = state === 'BOTTOM_WAVE' || state === 'LEAF_CATCH' || state === 'BITING_BAMBOO';
-  const isWaving = state === 'BOTTOM_WAVE';
+  const isHappy =
+    state === 'BOTTOM_WAVE' ||
+    state === 'LEAF_CATCH' ||
+    state === 'BITING_BAMBOO' ||
+    state === 'CELEBRATING' ||
+    state === 'BOOP';
+  const isWaving = state === 'BOTTOM_WAVE' || state === 'CELEBRATING' || state === 'BOOP';
+  const isCelebrating = state === 'CELEBRATING';
+  const isBooped = state === 'BOOP';
   const isEating = state === 'BITING_BAMBOO';
   const isCatching = state === 'LEAF_CATCH';
+  const isSleepyNight = isNight && (state === 'HIDDEN' || state === 'PEEKING');
 
   const headTilt =
     state === 'PEEKING' || state === 'CURSOR_SHY'
@@ -93,6 +103,8 @@ export const PandaCharacter = memo(function PandaCharacter({
         isClimbing && shouldAnimate && 'bj-is-climbing',
         state === 'FAST_SCROLL' && shouldAnimate && 'bj-is-fast',
         isWaving && shouldAnimate && 'bj-is-waving',
+        isCelebrating && shouldAnimate && 'bj-is-celebrating',
+        isBooped && shouldAnimate && 'bj-is-booped',
         isEating && shouldAnimate && 'bj-is-eating',
         isCatching && shouldAnimate && 'bj-is-catching',
         state === 'STOPPED' && shouldAnimate && 'bj-is-resting',
@@ -221,7 +233,7 @@ export const PandaCharacter = memo(function PandaCharacter({
           {/* Eyes */}
           {[29.5, 49.5].map((cx) => (
             <g key={cx}>
-              {isHappy || isBlinking ? (
+              {isHappy || isBlinking || isSleepyNight ? (
                 <path
                   d={`M ${cx - 4.2} 35 Q ${cx} ${isHappy ? 30 : 38} ${cx + 4.2} 35`}
                   fill="none"

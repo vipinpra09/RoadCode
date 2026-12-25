@@ -1,6 +1,7 @@
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BambooJungle } from './BambooJungle';
+import { dispatchBambooCelebrate } from './preferences';
 
 function setScrollMetrics({
   scrollY,
@@ -168,6 +169,26 @@ describe('BambooJungle', () => {
     expect(root?.className).toContain('relative');
     expect(root?.className).toContain('w-full');
     expect(root?.className).not.toContain('fixed');
+  });
+
+  it('supports clicking the panda to boop it and responds to celebration events', () => {
+    render(<BambooJungle />);
+    const root = document.querySelector('[data-bamboo-jungle="true"]');
+    const boopBtn = document.querySelector('button[aria-label="Say hi to the bamboo panda"]') as HTMLButtonElement;
+    expect(boopBtn).not.toBeNull();
+
+    fireEvent.click(boopBtn);
+    expect(root?.getAttribute('data-panda-state')).toBe('BOOP');
+
+    act(() => {
+      dispatchBambooCelebrate();
+    });
+    expect(root?.getAttribute('data-panda-state')).toBe('CELEBRATING');
+
+    act(() => {
+      vi.advanceTimersByTime(3400);
+    });
+    expect(root?.getAttribute('data-panda-state')).toBe('HIDDEN');
   });
 
   it('cleans up scroll, pointer, resize, and visibility listeners on unmount', () => {

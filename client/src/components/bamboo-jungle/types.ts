@@ -8,11 +8,17 @@ export type JunglePandaState =
   | 'BOTTOM_WAVE'
   | 'LEAF_CATCH'
   | 'BITING_BAMBOO'
-  | 'CURSOR_SHY';
+  | 'CURSOR_SHY'
+  | 'CELEBRATING'
+  | 'BOOP';
 
 export type ScrollDirection = 'idle' | 'down' | 'up';
 
 export type PeekVariant = 'eyes' | 'ears' | 'half-face' | 'side-lean';
+
+export type BambooJungleMode = 'auto' | 'header' | 'edge' | 'off';
+
+export type BambooTimeOfDay = 'morning' | 'day' | 'night';
 
 export interface BambooJungleProps {
   /** Layout orientation: right-edge vertical strip (default) or top horizontal canopy strip */
@@ -31,4 +37,6 @@ export interface BambooJungleSnapshot {
   isPageVisible: boolean;
   isAtBottom: boolean;
   isClimbing: boolean;
+  timeOfDay: BambooTimeOfDay;
+  shedLeafTick: number;
 }

@@ -11,6 +11,7 @@ import React, {
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { apiRequest } from '../../lib/api';
+import { dispatchBambooCelebrate } from '../bamboo-jungle/preferences';
 import { buildPandaMessage, getContextualIdleMessage } from './pandaMessages';
 import { playPandaSound } from './pandaSounds';
 import {
@@ -209,6 +210,14 @@ export function PandaMascotProvider({ children }: { children: React.ReactNode })
       setBadge(event.type === 'ROADMAP_COMPLETED' || event.type === 'MILESTONE_5' ? msg.badge ?? null : null);
 
       playPandaSound(nextState, preferences.soundEnabled);
+
+      if (
+        event.type === 'TOPIC_COMPLETED' ||
+        event.type === 'MILESTONE_5' ||
+        event.type === 'ROADMAP_COMPLETED'
+      ) {
+        dispatchBambooCelebrate();
+      }
 
       const duration = PANDA_STATE_DURATION_MS[nextState];
       if (duration) {

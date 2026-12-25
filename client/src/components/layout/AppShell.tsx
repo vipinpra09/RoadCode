@@ -40,7 +40,7 @@ import {
   OnboardingGuideModal,
   openOnboardingGuide,
 } from '../onboarding/OnboardingGuideModal';
-import { BambooJungle } from '../bamboo-jungle';
+import { BambooJungle, useBambooJungleMode } from '../bamboo-jungle';
 
 const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -61,6 +61,11 @@ export function AppShell() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
+  const [bambooMode] = useBambooJungleMode();
+  const showHeaderBamboo =
+    bambooMode === 'header' || (bambooMode === 'auto' && location.pathname === '/dashboard');
+  const showEdgeBamboo =
+    bambooMode === 'edge' || (bambooMode === 'auto' && location.pathname !== '/dashboard');
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -327,7 +332,7 @@ export function AppShell() {
       {/* Main Content Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-md dark:border-slate-800/80 dark:bg-black/90 sm:px-6">
-          {location.pathname === '/dashboard' && (
+          {showHeaderBamboo && (
             <BambooJungle
               orientation="horizontal"
               className="!absolute !inset-0 !h-full !w-full !rounded-none !border-0 !bg-transparent z-0"
@@ -572,7 +577,7 @@ export function AppShell() {
         </div>
       </div>
 
-      {location.pathname !== '/dashboard' && <BambooJungle />}
+      {showEdgeBamboo && <BambooJungle />}
 
       {user && (
         <OnboardingGuideModal userId={user.id} userName={user.name || user.username} />

@@ -244,9 +244,179 @@ html.dark .bj-root {
   animation: bjPeekGlint 1.2s ease-in-out infinite;
 }
 
+/* Soft depth-of-field blur for back layer bamboo stalks */
+.bj-depth-back {
+  filter: blur(0.65px);
+}
+
+/* Light mode: dappled sunlit canopy shafts & soft morning mist */
+.bj-sun-shafts {
+  opacity: 0.55;
+}
+
+html.dark .bj-sun-shafts {
+  opacity: 0;
+}
+
+.bj-sun-shafts-vertical {
+  background:
+    radial-gradient(ellipse 90% 30% at 100% 15%, rgba(220, 252, 231, 0.55), transparent 70%),
+    radial-gradient(ellipse 75% 24% at 85% 58%, rgba(187, 247, 208, 0.36), transparent 72%);
+}
+
+.bj-sun-shafts-horizontal {
+  background:
+    radial-gradient(ellipse 26% 120% at 22% 0%, rgba(220, 252, 231, 0.48), transparent 70%),
+    radial-gradient(ellipse 22% 110% at 68% 0%, rgba(187, 247, 208, 0.38), transparent 72%);
+}
+
+/* Dark mode: softly drifting luminous fireflies */
+.bj-fireflies {
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+html.dark .bj-fireflies {
+  opacity: 0.85;
+}
+
+html.dark .bj-fireflies-bright {
+  opacity: 1;
+}
+
+@keyframes bjFireflyFloat {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: translate3d(0, 0, 0) scale(0.8);
+  }
+  45% {
+    opacity: 0.95;
+    transform: translate3d(-4px, -7px, 0) scale(1.2);
+  }
+  75% {
+    opacity: 0.45;
+    transform: translate3d(3px, -3px, 0) scale(0.95);
+  }
+}
+
+.bj-firefly {
+  position: absolute;
+  border-radius: 9999px;
+  background: #b8f5c4;
+  box-shadow: 0 0 8px 2px rgba(154, 232, 168, 0.65);
+  animation: bjFireflyFloat 5.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.bj-firefly-warm {
+  background: #fde68a;
+  box-shadow: 0 0 8px 2px rgba(253, 230, 138, 0.6);
+}
+
+/* Loose leaves shaken free on fast scroll or celebration */
+@keyframes bjShedLeafV {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(-12deg) scale(0.85);
+  }
+  15% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-38px, 190px, 0) rotate(58deg) scale(1);
+  }
+}
+
+@keyframes bjShedLeafH {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(-16deg) scale(0.85);
+  }
+  15% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-96px, 48px, 0) rotate(52deg) scale(1);
+  }
+}
+
+.bj-shed-leaf-v {
+  animation: bjShedLeafV 2.4s ease-out forwards;
+  will-change: transform, opacity;
+}
+
+.bj-shed-leaf-h {
+  animation: bjShedLeafH 2.2s ease-out forwards;
+  will-change: transform, opacity;
+}
+
+/* Joyful celebration hop & boop wiggle */
+@keyframes bjCelebrateHop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  30% {
+    transform: translateY(-7px) scale(1.06, 0.96);
+  }
+  60% {
+    transform: translateY(-2px) scale(0.98, 1.04);
+  }
+}
+
+.bj-is-celebrating .bj-panda-body {
+  animation: bjCelebrateHop 0.62s ease-in-out infinite;
+}
+
+.bj-is-celebrating .bj-panda-arm-left {
+  animation: bjPawWave 0.45s ease-in-out infinite;
+}
+
+@keyframes bjBoopWiggle {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  25% {
+    transform: rotate(-8deg) scale(1.08);
+  }
+  65% {
+    transform: rotate(7deg) scale(1.04);
+  }
+}
+
+.bj-is-booped .bj-panda-head {
+  animation: bjBoopWiggle 0.55s ease-out;
+}
+
+/* Subtle header readability backdrop when bamboo jungle sits inside AppShell header */
+.bj-header-scrim {
+  background: linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0.68) 0%,
+    rgba(255, 255, 255, 0.24) 48%,
+    rgba(255, 255, 255, 0.58) 100%
+  );
+}
+
+html.dark .bj-header-scrim {
+  background: linear-gradient(
+    to right,
+    rgba(11, 14, 12, 0.72) 0%,
+    rgba(11, 14, 12, 0.28) 48%,
+    rgba(11, 14, 12, 0.62) 100%
+  );
+}
+
 /* Pause all decorative keyframes when page is hidden or reduced-motion is preferred */
 .bj-paused .bj-leaf-sway,
 .bj-paused .bj-falling-leaf,
+.bj-paused .bj-shed-leaf-v,
+.bj-paused .bj-shed-leaf-h,
+.bj-paused .bj-firefly,
 .bj-paused .bj-panda-arm-left,
 .bj-paused .bj-panda-arm-right,
 .bj-paused .bj-panda-leg-left,
@@ -255,13 +425,18 @@ html.dark .bj-root {
 .bj-paused .bj-arm-wave,
 .bj-paused .bj-bamboo-snack,
 .bj-paused .bj-panda-mouth,
-.bj-paused .bj-peek-glint {
+.bj-paused .bj-peek-glint,
+.bj-paused .bj-is-celebrating .bj-panda-body,
+.bj-paused .bj-is-booped .bj-panda-head {
   animation-play-state: paused !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .bj-leaf-sway,
   .bj-falling-leaf,
+  .bj-shed-leaf-v,
+  .bj-shed-leaf-h,
+  .bj-firefly,
   .bj-panda-arm-left,
   .bj-panda-arm-right,
   .bj-panda-leg-left,
@@ -270,7 +445,9 @@ html.dark .bj-root {
   .bj-arm-wave,
   .bj-bamboo-snack,
   .bj-panda-mouth,
-  .bj-peek-glint {
+  .bj-peek-glint,
+  .bj-is-celebrating .bj-panda-body,
+  .bj-is-booped .bj-panda-head {
     animation: none !important;
   }
 }

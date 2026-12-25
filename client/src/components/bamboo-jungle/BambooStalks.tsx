@@ -99,6 +99,7 @@ export const BambooStalks = memo(function BambooStalks({
       preserveAspectRatio={isHorizontal ? 'xMidYMin slice' : 'xMaxYMid slice'}
       className={cn(
         'pointer-events-none absolute inset-0 h-full w-full overflow-visible select-none',
+        depth === 'back' && 'bj-depth-back',
         className,
       )}
       aria-hidden="true"
