@@ -40,6 +40,7 @@ import {
   OnboardingGuideModal,
   openOnboardingGuide,
 } from '../onboarding/OnboardingGuideModal';
+import { BambooJungle } from '../bamboo-jungle';
 
 const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -564,6 +565,8 @@ export function AppShell() {
           )}
         </div>
       </div>
+
+      <BambooJungle />
 
       {user && (
         <OnboardingGuideModal userId={user.id} userName={user.name || user.username} />

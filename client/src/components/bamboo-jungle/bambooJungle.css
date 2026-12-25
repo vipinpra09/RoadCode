@@ -1,0 +1,260 @@
+/* ==========================================================================
+   Roadcode Interactive Panda Bamboo Jungle — Theme Tokens & GPU Animations
+   ========================================================================== */
+
+.bj-root {
+  /* Light Theme — fresh botanical sage blended softly with page canvas */
+  --bj-stalk-back-a: rgba(154, 198, 164, 0.42);
+  --bj-stalk-back-b: rgba(126, 178, 138, 0.56);
+  --bj-stalk-back-c: rgba(88, 140, 102, 0.48);
+
+  --bj-stalk-mid-a: rgba(132, 186, 140, 0.72);
+  --bj-stalk-mid-b: rgba(96, 152, 108, 0.88);
+  --bj-stalk-mid-c: rgba(62, 110, 74, 0.82);
+
+  --bj-stalk-front-a: rgba(146, 200, 150, 0.84);
+  --bj-stalk-front-b: rgba(84, 140, 96, 0.94);
+  --bj-stalk-front-c: rgba(46, 92, 58, 0.92);
+
+  --bj-node: #3D6B48;
+  --bj-node-hi: #C8E6CE;
+
+  --bj-leaf-back-a: rgba(158, 206, 162, 0.65);
+  --bj-leaf-back-b: rgba(102, 154, 114, 0.58);
+  --bj-leaf-mid-a: rgba(144, 198, 148, 0.86);
+  --bj-leaf-mid-b: rgba(78, 132, 90, 0.82);
+  --bj-leaf-front-a: #8AC48F;
+  --bj-leaf-front-b: #3E704A;
+  --bj-leaf-vein: #D4EED8;
+
+  --bj-edge-fade: linear-gradient(
+    to left,
+    rgba(248, 250, 252, 0.16) 0%,
+    rgba(248, 250, 252, 0.04) 52%,
+    transparent 100%
+  );
+  --bj-leaf-sway: 0deg;
+}
+
+html.dark .bj-root {
+  /* Dark Theme — Bamboo & Stone Neutral harmonization */
+  --bj-stalk-back-a: rgba(77, 124, 90, 0.34);
+  --bj-stalk-back-b: rgba(58, 96, 70, 0.44);
+  --bj-stalk-back-c: rgba(34, 62, 43, 0.42);
+
+  --bj-stalk-mid-a: rgba(111, 163, 122, 0.52);
+  --bj-stalk-mid-b: rgba(72, 116, 84, 0.68);
+  --bj-stalk-mid-c: rgba(40, 68, 48, 0.72);
+
+  --bj-stalk-front-a: rgba(130, 180, 141, 0.62);
+  --bj-stalk-front-b: rgba(68, 110, 79, 0.82);
+  --bj-stalk-front-c: rgba(32, 54, 39, 0.88);
+
+  --bj-node: #2D4B36;
+  --bj-node-hi: #8DB896;
+
+  --bj-leaf-back-a: rgba(102, 152, 114, 0.42);
+  --bj-leaf-back-b: rgba(50, 86, 60, 0.38);
+  --bj-leaf-mid-a: rgba(120, 172, 130, 0.66);
+  --bj-leaf-mid-b: rgba(56, 96, 67, 0.68);
+  --bj-leaf-front-a: #6FA37A;
+  --bj-leaf-front-b: #305239;
+  --bj-leaf-vein: #9AC6A4;
+
+  --bj-edge-fade: linear-gradient(
+    to left,
+    rgba(14, 17, 15, 0.24) 0%,
+    rgba(14, 17, 15, 0.06) 52%,
+    transparent 100%
+  );
+}
+
+/* Soft edge veil so the jungle blends organically with zero solid sidebar feel */
+.bj-veil {
+  background: var(--bj-edge-fade);
+}
+
+/* GPU-accelerated ambient breeze + scroll-velocity sway on leaf clusters */
+@keyframes bjLeafBreeze {
+  0%,
+  100% {
+    transform: rotate(calc(var(--bj-leaf-sway, 0deg) - 2.2deg));
+  }
+  50% {
+    transform: rotate(calc(var(--bj-leaf-sway, 0deg) + 2.6deg));
+  }
+}
+
+.bj-leaf-sway {
+  animation: bjLeafBreeze 4.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Gentle falling leaf drift during LEAF_CATCH */
+@keyframes bjLeafFall {
+  0% {
+    opacity: 0;
+    transform: translate3d(14px, 160px, 0) rotate(-18deg);
+  }
+  18% {
+    opacity: 0.95;
+  }
+  65% {
+    opacity: 0.95;
+    transform: translate3d(28px, 340px, 0) rotate(22deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(18px, 470px, 0) rotate(-14deg);
+  }
+}
+
+.bj-falling-leaf {
+  animation: bjLeafFall 2.8s ease-in-out forwards;
+  will-change: transform, opacity;
+}
+
+/* Subtle climbing cycle for panda arms & legs */
+@keyframes bjClimbA {
+  0%,
+  100% {
+    transform: translateY(-2.5px) rotate(-6deg);
+  }
+  50% {
+    transform: translateY(3px) rotate(6deg);
+  }
+}
+
+@keyframes bjClimbB {
+  0%,
+  100% {
+    transform: translateY(3px) rotate(6deg);
+  }
+  50% {
+    transform: translateY(-2.5px) rotate(-6deg);
+  }
+}
+
+.bj-is-climbing .bj-panda-arm-left,
+.bj-is-climbing .bj-panda-leg-right {
+  animation: bjClimbA 0.56s ease-in-out infinite;
+}
+
+.bj-is-climbing .bj-panda-arm-right,
+.bj-is-climbing .bj-panda-leg-left {
+  animation: bjClimbB 0.56s ease-in-out infinite;
+}
+
+.bj-is-fast .bj-panda-arm-left,
+.bj-is-fast .bj-panda-leg-right,
+.bj-is-fast .bj-panda-arm-right,
+.bj-is-fast .bj-panda-leg-left {
+  animation-duration: 0.34s;
+}
+
+/* Soft breathing while resting */
+@keyframes bjRestBreath {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.03, 0.98);
+  }
+}
+
+.bj-is-resting .bj-panda-body {
+  animation: bjRestBreath 3.2s ease-in-out infinite;
+}
+
+/* Happy paw wave when user reaches bottom of page */
+@keyframes bjPawWave {
+  0%,
+  100% {
+    transform: rotate(-10deg);
+  }
+  50% {
+    transform: rotate(18deg);
+  }
+}
+
+.bj-arm-wave {
+  animation: bjPawWave 0.65s ease-in-out infinite;
+}
+
+/* Bamboo snack nibble */
+@keyframes bjSnackNibble {
+  0%,
+  100% {
+    transform: rotate(0deg) translateY(0px);
+  }
+  50% {
+    transform: rotate(5deg) translateY(-1.8px);
+  }
+}
+
+.bj-is-eating .bj-bamboo-snack {
+  animation: bjSnackNibble 0.72s ease-in-out infinite;
+}
+
+@keyframes bjMouthChew {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.65);
+  }
+}
+
+.bj-is-eating .bj-panda-mouth {
+  animation: bjMouthChew 0.72s ease-in-out infinite;
+}
+
+/* Peek curiosity glint */
+@keyframes bjPeekGlint {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.1);
+  }
+}
+
+.bj-peek-glint {
+  animation: bjPeekGlint 1.2s ease-in-out infinite;
+}
+
+/* Pause all decorative keyframes when page is hidden or reduced-motion is preferred */
+.bj-paused .bj-leaf-sway,
+.bj-paused .bj-falling-leaf,
+.bj-paused .bj-panda-arm-left,
+.bj-paused .bj-panda-arm-right,
+.bj-paused .bj-panda-leg-left,
+.bj-paused .bj-panda-leg-right,
+.bj-paused .bj-panda-body,
+.bj-paused .bj-arm-wave,
+.bj-paused .bj-bamboo-snack,
+.bj-paused .bj-panda-mouth,
+.bj-paused .bj-peek-glint {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bj-leaf-sway,
+  .bj-falling-leaf,
+  .bj-panda-arm-left,
+  .bj-panda-arm-right,
+  .bj-panda-leg-left,
+  .bj-panda-leg-right,
+  .bj-panda-body,
+  .bj-arm-wave,
+  .bj-bamboo-snack,
+  .bj-panda-mouth,
+  .bj-peek-glint {
+    animation: none !important;
+  }
+}
