@@ -215,6 +215,7 @@ model Roadmap {
   feedbacks     RoadmapFeedback[]
 
   @@index([userId])
+  @@index([userId, lastActivityAt])
   @@index([visibility, status])
   @@index([category])
   @@index([moderationStatus])
@@ -650,6 +651,7 @@ model Note {
   roadmap Roadmap? @relation(fields: [roadmapId], references: [id], onDelete: SetNull)
 
   @@index([visibility, createdAt])
+  @@index([visibility, downloadCount, createdAt])
   @@index([category, createdAt])
   @@index([roadmapId])
   @@index([userId])
@@ -679,6 +681,7 @@ model CompanyPack {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([visibility, createdAt])
+  @@index([visibility, downloadCount, createdAt])
   @@index([companySlug, createdAt])
   @@index([role])
   @@index([userId])

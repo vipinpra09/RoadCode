@@ -59,8 +59,23 @@ export function createApp() {
     }),
   );
 
-  app.use((_req, res, next) => {
+  app.use((req, res, next) => {
     res.setHeader('Permissions-Policy', 'geolocation=(), camera=(), microphone=()');
+    if (req.method === 'GET') {
+      const p = req.path;
+      if (
+        p === '/sitemap.xml' ||
+        p === '/api/v1/roadmaps/public' ||
+        p === '/api/v1/notes' ||
+        p === '/api/v1/company-packs' ||
+        p === '/api/v1/jobs'
+      ) {
+        res.setHeader(
+          'Cache-Control',
+          'public, max-age=30, s-maxage=120, stale-while-revalidate=300',
+        );
+      }
+    }
     next();
   });
 
@@ -94,6 +109,8 @@ export function createApp() {
       if (req.method === 'POST') {
         if (/^\/api\/v1\/topics\/[^/]+\/revision$/.test(p)) return true;
         if (/^\/api\/v1\/roadmaps\/[^/]+\/sections$/.test(p)) return true;
+        if (/^\/api\/v1\/notes\/[^/]+\/download$/.test(p)) return true;
+        if (/^\/api\/v1\/company-packs\/[^/]+\/download$/.test(p)) return true;
       }
       if (req.method === 'DELETE' && /^\/api\/v1\/topics\/[^/]+$/.test(p)) {
         return true;
