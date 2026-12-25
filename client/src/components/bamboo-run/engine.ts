@@ -19,12 +19,33 @@ export interface BambooRunEngineCallbacks {
   getIsMuted: () => boolean;
 }
 
+interface FloatingText {
+  x: number;
+  y: number;
+  vy: number;
+  text: string;
+  color: string;
+  life: number;
+  maxLife: number;
+}
+
+interface AmbientLeaf {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  rot: number;
+  rotSpeed: number;
+  phase: number;
+}
+
 const LANES: Lane[] = [-1, 0, 1];
-const INITIAL_SPEED = 0.42; // depth units per second
-const MAX_SPEED = 0.98;
-const SPEED_RAMP = 0.009;
+const INITIAL_SPEED = 0.43;
+const MAX_SPEED = 1.02;
+const SPEED_RAMP = 0.0095;
 const JUMP_DURATION = 0.62;
-const SLIDE_DURATION = 0.62;
+const SLIDE_DURATION = 0.64;
 const PLAYER_Z = 0.06;
 
 function clamp(v: number, min: number, max: number): number {
@@ -34,17 +55,34 @@ function clamp(v: number, min: number, max: number): number {
 function createFireflies(count: number): Firefly[] {
   return Array.from({ length: count }, (_, idx) => ({
     x: Math.random(),
-    y: 0.08 + Math.random() * 0.65,
-    r: 1.5 + Math.random() * 2.2,
+    y: 0.08 + Math.random() * 0.68,
+    r: 1.5 + Math.random() * 2.4,
     phase: Math.random() * Math.PI * 2,
-    speed: 0.6 + Math.random() * 0.8,
+    speed: 0.55 + Math.random() * 0.85,
     warm: idx % 3 === 0,
   }));
 }
 
+function createAmbientLeaves(count: number): AmbientLeaf[] {
+  return Array.from({ length: count }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    vx: -0.025 - Math.random() * 0.04,
+    vy: 0.05 + Math.random() * 0.08,
+    size: 5 + Math.random() * 6,
+    rot: Math.random() * Math.PI * 2,
+    rotSpeed: (Math.random() - 0.5) * 2.4,
+    phase: Math.random() * Math.PI * 2,
+  }));
+}
+
 /**
- * Self-contained 60fps pseudo-3D Canvas 2D endless runner engine
- * where Roadcode's adorable panda chases a runner through a bamboo jungle.
+ * High-craft pseudo-3D Canvas 2D endless runner engine featuring:
+ * - Aerial-perspective bamboo forest corridor with misty mountains, canopy arches & sunbeams
+ * - Ancient mossy stone temple path with bamboo rails & rope lashing
+ * - Articulated explorer runner (backpack, dynamic lean, flowing scarf, contact shadows)
+ * - Volumetric bounding panda with paw pads, ear bounce, panting & playful pounce
+ * - Floating score popups, drifting ambient leaves, dark-mode fireflies, and tension vignette
  */
 export class BambooRunEngine {
   private canvas: HTMLCanvasElement;
@@ -73,14 +111,16 @@ export class BambooRunEngine {
   private scrollOffset = 0;
   private runTime = 0;
   private spawnTimer = 0.8;
-  private collectibleTimer = 0.5;
+  private collectibleTimer = 0.45;
   private nextId = 1;
   private shakeTimer = 0;
   private shakeIntensity = 0;
+  private hitStopTimer = 0;
 
   // Player state
   private targetLane: Lane = 0;
   private visualLane = 0;
+  private laneLean = 0;
   private jumpTimer = 0;
   private slideTimer = 0;
   private invulnTimer = 0;
@@ -91,11 +131,13 @@ export class BambooRunEngine {
   private recoveryTimer = 0;
   private pounceProgress = 0;
 
-  // Entities
+  // Entities & atmosphere
   private obstacles: ObstacleEntity[] = [];
   private collectibles: CollectibleEntity[] = [];
   private particles: Particle[] = [];
-  private fireflies: Firefly[] = createFireflies(18);
+  private floatingTexts: FloatingText[] = [];
+  private fireflies: Firefly[] = createFireflies(22);
+  private ambientLeaves: AmbientLeaf[] = createAmbientLeaves(10);
   private lastHudEmit = 0;
 
   constructor(canvas: HTMLCanvasElement, callbacks: BambooRunEngineCallbacks) {
@@ -155,10 +197,11 @@ export class BambooRunEngine {
     this.hasShield = false;
     this.isNewBest = false;
     this.speed = INITIAL_SPEED;
-    this.spawnTimer = 0.75;
+    this.spawnTimer = 0.72;
     this.collectibleTimer = 0.35;
     this.targetLane = 0;
     this.visualLane = 0;
+    this.laneLean = 0;
     this.jumpTimer = 0;
     this.slideTimer = 0;
     this.invulnTimer = 0;
@@ -167,9 +210,11 @@ export class BambooRunEngine {
     this.recoveryTimer = 0;
     this.pounceProgress = 0;
     this.shakeTimer = 0;
+    this.hitStopTimer = 0;
     this.obstacles = [];
     this.collectibles = [];
     this.particles = [];
+    this.floatingTexts = [];
     this.emitHud(true);
   }
 
@@ -189,7 +234,8 @@ export class BambooRunEngine {
     if (this.targetLane > -1) {
       this.targetLane = (this.targetLane - 1) as Lane;
       playBambooRunSound('lane', this.callbacks.getIsMuted());
-      this.spawnDust(this.project(this.visualLane, PLAYER_Z).x, this.getGroundY(), 4);
+      const p = this.project(this.visualLane, PLAYER_Z);
+      this.spawnDust(p.x, p.y, 5);
     }
   }
 
@@ -198,7 +244,8 @@ export class BambooRunEngine {
     if (this.targetLane < 1) {
       this.targetLane = (this.targetLane + 1) as Lane;
       playBambooRunSound('lane', this.callbacks.getIsMuted());
-      this.spawnDust(this.project(this.visualLane, PLAYER_Z).x, this.getGroundY(), 4);
+      const p = this.project(this.visualLane, PLAYER_Z);
+      this.spawnDust(p.x, p.y, 5);
     }
   }
 
@@ -213,7 +260,7 @@ export class BambooRunEngine {
       this.slideTimer = 0;
       playBambooRunSound('jump', this.callbacks.getIsMuted());
       const p = this.project(this.visualLane, PLAYER_Z);
-      this.spawnDust(p.x, p.y, 7);
+      this.spawnDust(p.x, p.y, 8);
     }
   }
 
@@ -224,72 +271,81 @@ export class BambooRunEngine {
       this.jumpTimer = 0;
       playBambooRunSound('slide', this.callbacks.getIsMuted());
       const p = this.project(this.visualLane, PLAYER_Z);
-      this.spawnDust(p.x, p.y, 6);
+      this.spawnDust(p.x, p.y, 7);
     }
   }
 
   private getHorizonY(): number {
-    return this.height * 0.34;
-  }
-
-  private getGroundY(): number {
-    return this.height * 0.82;
+    const bob =
+      this.phase === 'PLAYING' && this.jumpTimer <= 0
+        ? Math.sin(this.runTime * 15) * 1.8 * clamp(this.speed / MAX_SPEED, 0.4, 1)
+        : 0;
+    return this.height * 0.34 + bob;
   }
 
   private project(laneOffset: number, z: number): { x: number; y: number; scale: number } {
     const horizonY = this.getHorizonY();
     const groundY = this.height * 0.96;
-    // Perspective easing curve so objects accelerate toward the viewer naturally
-    const depth = clamp(z, -0.25, 1.05);
-    const p = 1 / (1 + depth * 3.1);
-    const scale = clamp(p * 1.16, 0.14, 1.38);
+    const depth = clamp(z, -0.26, 1.08);
+    const p = 1 / (1 + depth * 3.15);
+    const scale = clamp(p * 1.18, 0.12, 1.4);
     const centerX = this.width * 0.5;
-    const roadHalfWidth = Math.min(this.width * 0.44, 340);
+    const roadHalfWidth = Math.min(this.width * 0.45, 355);
     const laneSpacing = roadHalfWidth * 0.68;
-    const x = centerX + laneOffset * laneSpacing * p * 1.25;
+    const x = centerX + laneOffset * laneSpacing * p * 1.26;
     const y = horizonY + (groundY - horizonY) * p;
     return { x, y, scale };
   }
 
   private spawnDust(x: number, y: number, count: number, color?: string) {
     const dark = this.callbacks.getIsDark();
-    const dustColor = color ?? (dark ? 'rgba(184, 245, 196, 0.55)' : 'rgba(220, 245, 224, 0.8)');
+    const dustColor = color ?? (dark ? 'rgba(184, 245, 196, 0.48)' : 'rgba(220, 200, 168, 0.72)');
     for (let i = 0; i < count; i++) {
       this.particles.push({
-        x: x + (Math.random() - 0.5) * 20,
+        x: x + (Math.random() - 0.5) * 22,
         y: y + (Math.random() - 0.5) * 8,
-        vx: (Math.random() - 0.5) * 110,
-        vy: -30 - Math.random() * 80,
-        size: 3 + Math.random() * 5,
+        vx: (Math.random() - 0.5) * 115,
+        vy: -28 - Math.random() * 78,
+        size: 3 + Math.random() * 5.5,
         life: 0,
-        maxLife: 0.35 + Math.random() * 0.3,
+        maxLife: 0.36 + Math.random() * 0.28,
         color: dustColor,
       });
     }
   }
 
-  private spawnBurst(x: number, y: number, color: string) {
-    for (let i = 0; i < 12; i++) {
-      const ang = (Math.PI * 2 * i) / 12 + Math.random() * 0.3;
-      const spd = 60 + Math.random() * 120;
+  private spawnBurst(x: number, y: number, color: string, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.25;
+      const spd = 65 + Math.random() * 130;
       this.particles.push({
         x,
         y,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 40,
-        size: 3 + Math.random() * 4.5,
+        vy: Math.sin(ang) * spd - 45,
+        size: 3 + Math.random() * 4.8,
         life: 0,
-        maxLife: 0.45 + Math.random() * 0.25,
+        maxLife: 0.45 + Math.random() * 0.28,
         color,
       });
     }
   }
 
+  private spawnFloatingText(x: number, y: number, text: string, color: string) {
+    this.floatingTexts.push({
+      x,
+      y,
+      vy: -54,
+      text,
+      color,
+      life: 0,
+      maxLife: 0.85,
+    });
+  }
+
   private spawnObstacles() {
-    // Fair spacing: block 1 lane most of the time, occasionally 2 lanes at higher speed
     const lanesPool = [...LANES];
-    const primaryIdx = Math.floor(Math.random() * lanesPool.length);
-    const primaryLane = lanesPool.splice(primaryIdx, 1)[0];
+    const primaryLane = lanesPool.splice(Math.floor(Math.random() * lanesPool.length), 1)[0];
 
     const pickKind = (): ObstacleKind => {
       const r = Math.random();
@@ -302,17 +358,17 @@ export class BambooRunEngine {
       id: this.nextId++,
       kind: pickKind(),
       lane: primaryLane,
-      z: 1.0,
+      z: 1.04,
       hit: false,
     });
 
-    if (this.speed > 0.56 && Math.random() < 0.34) {
+    if (this.speed > 0.56 && Math.random() < 0.36) {
       const secondaryLane = lanesPool[Math.floor(Math.random() * lanesPool.length)];
       this.obstacles.push({
         id: this.nextId++,
         kind: pickKind(),
         lane: secondaryLane,
-        z: 1.0,
+        z: 1.04,
         hit: false,
       });
     }
@@ -326,30 +382,29 @@ export class BambooRunEngine {
         id: this.nextId++,
         kind: 'shield',
         lane,
-        z: 1.0,
+        z: 1.04,
         bobOffset: Math.random() * Math.PI * 2,
         collected: false,
       });
       return;
     }
-    if (r < 0.2) {
+    if (r < 0.22) {
       this.collectibles.push({
         id: this.nextId++,
         kind: 'scroll',
         lane,
-        z: 1.0,
+        z: 1.04,
         bobOffset: Math.random() * Math.PI * 2,
         collected: false,
       });
       return;
     }
-    // Line of 3 bamboo shoots
     for (let i = 0; i < 3; i++) {
       this.collectibles.push({
         id: this.nextId++,
         kind: 'shoot',
         lane,
-        z: 1.0 + i * 0.085,
+        z: 1.04 + i * 0.085,
         bobOffset: i * 0.6,
         collected: false,
       });
@@ -362,23 +417,27 @@ export class BambooRunEngine {
     const p = this.project(this.visualLane, PLAYER_Z);
     if (this.hasShield) {
       this.hasShield = false;
-      this.invulnTimer = 0.8;
-      this.shakeTimer = 0.22;
-      this.shakeIntensity = 6;
-      this.spawnBurst(p.x, p.y - 45, '#4ade80');
+      this.invulnTimer = 0.85;
+      this.shakeTimer = 0.24;
+      this.shakeIntensity = 7;
+      this.hitStopTimer = 0.04;
+      this.spawnBurst(p.x, p.y - 46, '#4ade80', 18);
+      this.spawnFloatingText(p.x, p.y - 84, 'BLOCKED!', '#86efac');
       playBambooRunSound('shield', this.callbacks.getIsMuted());
       this.emitHud(true);
       return;
     }
 
-    this.invulnTimer = 0.9;
-    this.shakeTimer = 0.32;
-    this.shakeIntensity = 10;
+    this.invulnTimer = 0.95;
+    this.shakeTimer = 0.34;
+    this.shakeIntensity = 11;
+    this.hitStopTimer = 0.055;
     this.chaseLead -= 0.48;
     this.recoveryTimer = 0;
     this.multiplier = 1;
     this.multiplierTimer = 0;
-    this.spawnBurst(p.x, p.y - 38, '#f87171');
+    this.spawnBurst(p.x, p.y - 40, '#f87171', 16);
+    this.spawnFloatingText(p.x, p.y - 84, 'STUMBLE!', '#fca5a5');
 
     if (this.chaseLead <= 0.05) {
       this.chaseLead = 0;
@@ -399,11 +458,29 @@ export class BambooRunEngine {
   private update(dt: number) {
     this.runTime += dt;
 
-    // Drift fireflies gently in every phase
+    // Hit-stop micro-freeze for tactile stumble impact
+    if (this.hitStopTimer > 0) {
+      this.hitStopTimer = Math.max(0, this.hitStopTimer - dt);
+      return;
+    }
+
+    // Drift fireflies
     for (const f of this.fireflies) {
       f.phase += dt * f.speed;
       f.x -= dt * 0.014 * f.speed;
       if (f.x < -0.05) f.x = 1.05;
+    }
+
+    // Drift ambient falling bamboo leaves
+    for (const lf of this.ambientLeaves) {
+      lf.phase += dt * 2.2;
+      lf.x += (lf.vx + Math.sin(lf.phase) * 0.02) * dt;
+      lf.y += lf.vy * dt * (this.phase === 'PLAYING' ? 1.25 : 0.7);
+      lf.rot += lf.rotSpeed * dt;
+      if (lf.y > 1.06 || lf.x < -0.08) {
+        lf.x = 0.15 + Math.random() * 0.95;
+        lf.y = -0.06;
+      }
     }
 
     // Update particles
@@ -413,9 +490,16 @@ export class BambooRunEngine {
       pt.x += pt.vx * dt;
       pt.y += pt.vy * dt;
       pt.vy += 260 * dt;
-      if (pt.life >= pt.maxLife) {
-        this.particles.splice(i, 1);
-      }
+      if (pt.life >= pt.maxLife) this.particles.splice(i, 1);
+    }
+
+    // Update floating score popups
+    for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+      const ft = this.floatingTexts[i];
+      ft.life += dt;
+      ft.y += ft.vy * dt;
+      ft.vy *= 0.94;
+      if (ft.life >= ft.maxLife) this.floatingTexts.splice(i, 1);
     }
 
     if (this.shakeTimer > 0) {
@@ -423,20 +507,19 @@ export class BambooRunEngine {
     }
 
     if (this.phase === 'READY') {
-      this.scrollOffset += dt * 0.24;
+      this.scrollOffset += dt * 0.25;
       return;
     }
 
     if (this.phase === 'GAME_OVER') {
-      this.pounceProgress = Math.min(1, this.pounceProgress + dt * 2.4);
+      this.pounceProgress = Math.min(1, this.pounceProgress + dt * 2.6);
       return;
     }
 
     if (this.phase === 'PAUSED') return;
 
-    // Accelerate smoothly over time
     this.speed = Math.min(MAX_SPEED, this.speed + SPEED_RAMP * dt);
-    this.scrollOffset += dt * this.speed * 1.9;
+    this.scrollOffset += dt * this.speed * 1.95;
     this.distance += dt * this.speed * 22;
     this.score += dt * this.speed * 14 * this.multiplier;
 
@@ -448,14 +531,15 @@ export class BambooRunEngine {
       }
     }
 
-    // Slowly regain a safe lead if running cleanly
     this.recoveryTimer += dt;
-    if (this.recoveryTimer > 4.5 && this.chaseLead < 0.72) {
-      this.chaseLead = Math.min(0.72, this.chaseLead + dt * 0.06);
+    if (this.recoveryTimer > 4.2 && this.chaseLead < 0.74) {
+      this.chaseLead = Math.min(0.74, this.chaseLead + dt * 0.065);
     }
 
-    // Smooth lane transitions
-    this.visualLane += (this.targetLane - this.visualLane) * Math.min(1, dt * 15);
+    // Spring-smoothed lane motion + banking lean angle
+    const laneDiff = this.targetLane - this.visualLane;
+    this.visualLane += laneDiff * Math.min(1, dt * 15);
+    this.laneLean += (clamp(laneDiff * 0.42, -0.26, 0.26) - this.laneLean) * Math.min(1, dt * 12);
     this.pandaLane += (this.visualLane - this.pandaLane) * Math.min(1, dt * 6.5);
 
     if (this.jumpTimer > 0) this.jumpTimer = Math.max(0, this.jumpTimer - dt);
@@ -466,19 +550,18 @@ export class BambooRunEngine {
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0) {
       this.spawnObstacles();
-      this.spawnTimer = clamp(1.38 - (this.speed - INITIAL_SPEED) * 1.15, 0.72, 1.38);
+      this.spawnTimer = clamp(1.36 - (this.speed - INITIAL_SPEED) * 1.12, 0.7, 1.36);
     }
 
     this.collectibleTimer -= dt;
     if (this.collectibleTimer <= 0) {
       this.spawnCollectibles();
-      this.collectibleTimer = 1.1 + Math.random() * 0.85;
+      this.collectibleTimer = 1.05 + Math.random() * 0.8;
     }
 
     const isJumping = this.jumpTimer > 0;
     const isSliding = this.slideTimer > 0;
 
-    // Move obstacles & check collisions
     for (let i = this.obstacles.length - 1; i >= 0; i--) {
       const obs = this.obstacles[i];
       obs.z -= dt * this.speed;
@@ -494,35 +577,29 @@ export class BambooRunEngine {
         }
       }
 
-      if (obs.z < -0.25) {
-        this.obstacles.splice(i, 1);
-      }
+      if (obs.z < -0.26) this.obstacles.splice(i, 1);
     }
 
-    // Move collectibles & check pickups
     for (let i = this.collectibles.length - 1; i >= 0; i--) {
       const col = this.collectibles[i];
       col.z -= dt * this.speed;
 
-      if (!col.collected && Math.abs(col.z - PLAYER_Z) < 0.085) {
+      if (!col.collected && Math.abs(col.z - PLAYER_Z) < 0.088) {
         if (Math.abs(col.lane - this.visualLane) < 0.56) {
           col.collected = true;
           this.handleCollect(col.kind, col.lane);
         }
       }
 
-      if (col.collected || col.z < -0.22) {
-        this.collectibles.splice(i, 1);
-      }
+      if (col.collected || col.z < -0.22) this.collectibles.splice(i, 1);
     }
 
-    // Ambient footstep dust
-    if (!isJumping && Math.random() < dt * 10) {
+    if (!isJumping && Math.random() < dt * 11) {
       const p = this.project(this.visualLane, PLAYER_Z);
       this.spawnDust(p.x, p.y - 2, 1);
     }
 
-    if (this.runTime - this.lastHudEmit > 0.08) {
+    if (this.runTime - this.lastHudEmit > 0.075) {
       this.emitHud(false);
     }
   }
@@ -531,18 +608,23 @@ export class BambooRunEngine {
     const p = this.project(lane, PLAYER_Z);
     if (kind === 'shoot') {
       this.shootsCollected += 1;
-      this.score += 10 * this.multiplier;
-      this.spawnBurst(p.x, p.y - 46, '#4ade80');
+      const pts = 10 * this.multiplier;
+      this.score += pts;
+      this.spawnBurst(p.x, p.y - 46, '#4ade80', 10);
+      this.spawnFloatingText(p.x, p.y - 72, `+${pts}`, '#bbf7d0');
       playBambooRunSound('shoot', this.callbacks.getIsMuted());
     } else if (kind === 'scroll') {
-      this.score += 50 * this.multiplier;
+      const pts = 50 * this.multiplier;
+      this.score += pts;
       this.multiplier = Math.min(5, this.multiplier + 1);
       this.multiplierTimer = 8;
-      this.spawnBurst(p.x, p.y - 50, '#fbbf24');
+      this.spawnBurst(p.x, p.y - 50, '#fbbf24', 18);
+      this.spawnFloatingText(p.x, p.y - 80, `+${pts} · ${this.multiplier}x`, '#fde68a');
       playBambooRunSound('scroll', this.callbacks.getIsMuted());
     } else if (kind === 'shield') {
       this.hasShield = true;
-      this.spawnBurst(p.x, p.y - 48, '#34d399');
+      this.spawnBurst(p.x, p.y - 48, '#34d399', 16);
+      this.spawnFloatingText(p.x, p.y - 80, 'SHIELD!', '#6ee7b7');
       playBambooRunSound('shield', this.callbacks.getIsMuted());
     }
     this.emitHud(true);
@@ -569,86 +651,101 @@ export class BambooRunEngine {
     const w = this.width;
     const h = this.height;
     const dark = this.callbacks.getIsDark();
+    const horizonY = this.getHorizonY();
 
     ctx.save();
     if (this.shakeTimer > 0) {
-      const amt = this.shakeIntensity * (this.shakeTimer / 0.32);
+      const amt = this.shakeIntensity * (this.shakeTimer / 0.34);
       ctx.translate((Math.random() - 0.5) * amt * 2, (Math.random() - 0.5) * amt * 2);
     }
 
-    // 1. Sky / forest mist backdrop
-    const sky = ctx.createLinearGradient(0, 0, 0, h * 0.65);
+    // 1. Atmospheric sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, horizonY + 80);
     if (dark) {
-      sky.addColorStop(0, '#07140e');
-      sky.addColorStop(0.55, '#0e281b');
-      sky.addColorStop(1, '#1a3f2a');
+      sky.addColorStop(0, '#040d09');
+      sky.addColorStop(0.5, '#0b2016');
+      sky.addColorStop(1, '#193c28');
     } else {
-      sky.addColorStop(0, '#bbf7d0');
+      sky.addColorStop(0, '#86efac');
       sky.addColorStop(0.45, '#dcfce7');
-      sky.addColorStop(1, '#86efac');
+      sky.addColorStop(1, '#fef9c3');
     }
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle sunlit shafts (light mode) or soft moon glow (dark mode)
-    const horizonY = this.getHorizonY();
-    const glow = ctx.createRadialGradient(w * 0.5, horizonY - 12, 8, w * 0.5, horizonY - 12, w * 0.42);
+    // Horizon sun / moon glow
+    const sunGrad = ctx.createRadialGradient(
+      w * 0.5,
+      horizonY - 14,
+      10,
+      w * 0.5,
+      horizonY - 14,
+      w * 0.45,
+    );
     if (dark) {
-      glow.addColorStop(0, 'rgba(134, 239, 172, 0.24)');
-      glow.addColorStop(1, 'rgba(7, 20, 14, 0)');
+      sunGrad.addColorStop(0, 'rgba(167, 243, 208, 0.32)');
+      sunGrad.addColorStop(0.4, 'rgba(52, 211, 153, 0.1)');
+      sunGrad.addColorStop(1, 'rgba(4, 13, 9, 0)');
     } else {
-      glow.addColorStop(0, 'rgba(255, 251, 235, 0.85)');
-      glow.addColorStop(1, 'rgba(187, 247, 208, 0)');
+      sunGrad.addColorStop(0, 'rgba(255, 253, 235, 0.92)');
+      sunGrad.addColorStop(0.4, 'rgba(254, 240, 138, 0.35)');
+      sunGrad.addColorStop(1, 'rgba(187, 247, 208, 0)');
     }
-    ctx.fillStyle = glow;
+    ctx.fillStyle = sunGrad;
     ctx.fillRect(0, 0, w, h * 0.72);
 
-    // 2. Ground & bamboo jungle floor
+    // 2. Distant misty mountain silhouettes (aerial perspective)
+    this.renderMistyHills(ctx, w, horizonY, dark);
+
+    // 3. Far hazy bamboo forest backdrop
+    this.renderFarBambooBackdrop(ctx, w, horizonY, dark);
+
+    // 4. Forest floor gradient
     const floorGrad = ctx.createLinearGradient(0, horizonY, 0, h);
     if (dark) {
-      floorGrad.addColorStop(0, '#102418');
-      floorGrad.addColorStop(1, '#09140e');
+      floorGrad.addColorStop(0, '#102619');
+      floorGrad.addColorStop(0.5, '#0b1a12');
+      floorGrad.addColorStop(1, '#06100b');
     } else {
       floorGrad.addColorStop(0, '#4ade80');
-      floorGrad.addColorStop(1, '#166534');
+      floorGrad.addColorStop(0.45, '#1e8a45');
+      floorGrad.addColorStop(1, '#11522a');
     }
     ctx.fillStyle = floorGrad;
     ctx.fillRect(0, horizonY, w, h - horizonY);
 
-    // 3. Perspective 3-lane path
+    // 5. Ancient stone & dirt 3-lane temple path
     this.renderTrack(ctx, dark);
 
-    // 4. Flanking bamboo stalks rushing past in perspective
+    // 6. Diagonal dappled sunbeams / moonlight shafts
+    this.renderLightShafts(ctx, w, h, dark);
+
+    // 7. Flanking bamboo corridor with culms, nodes, twigs & leaf fans
     this.renderBambooCorridor(ctx, dark);
 
-    // 5. Collectibles & obstacles sorted far -> near
+    // 8. Obstacles & collectibles sorted far -> near
     const drawList: Array<{ z: number; draw: () => void }> = [];
-
     for (const col of this.collectibles) {
-      if (col.collected) continue;
-      drawList.push({
-        z: col.z,
-        draw: () => this.renderCollectible(ctx, col, dark),
-      });
+      if (!col.collected) {
+        drawList.push({ z: col.z, draw: () => this.renderCollectible(ctx, col, dark) });
+      }
     }
-
     for (const obs of this.obstacles) {
-      drawList.push({
-        z: obs.z,
-        draw: () => this.renderObstacle(ctx, obs, dark),
-      });
+      drawList.push({ z: obs.z, draw: () => this.renderObstacle(ctx, obs, dark) });
     }
-
     drawList.sort((a, b) => b.z - a.z);
     for (const item of drawList) {
       item.draw();
     }
 
-    // 6. Runner (man) + chasing Panda
+    // 9. Runner & chasing Panda
     this.renderRunner(ctx);
     this.renderChasingPanda(ctx);
 
-    // 7. Particles
+    // 10. Canopy foliage silhouette framing upper corners
+    this.renderCanopyArch(ctx, w, h, dark);
+
+    // 11. Particles & floating score popups
     for (const pt of this.particles) {
       const alpha = Math.max(0, 1 - pt.life / pt.maxLife);
       ctx.globalAlpha = alpha;
@@ -659,57 +756,157 @@ export class BambooRunEngine {
     }
     ctx.globalAlpha = 1;
 
-    // 8. Dark mode fireflies
+    ctx.textAlign = 'center';
+    for (const ft of this.floatingTexts) {
+      const alpha = Math.max(0, 1 - ft.life / ft.maxLife);
+      ctx.globalAlpha = alpha;
+      ctx.font = '700 16px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+      ctx.lineWidth = 3;
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1;
+
+    // 12. Drifting foreground bamboo leaves
+    for (const lf of this.ambientLeaves) {
+      ctx.save();
+      ctx.translate(lf.x * w, lf.y * h);
+      ctx.rotate(lf.rot);
+      ctx.fillStyle = dark ? 'rgba(110, 204, 130, 0.55)' : 'rgba(22, 163, 74, 0.58)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, lf.size, lf.size * 0.34, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 13. Dark mode luminous fireflies
     if (dark) {
       for (const f of this.fireflies) {
-        const pulse = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(f.phase), 2);
+        const pulse = 0.22 + 0.78 * Math.pow(0.5 + 0.5 * Math.sin(f.phase), 2);
         const fx = f.x * w;
         const fy = f.y * h + Math.sin(f.phase * 1.4) * 6;
-        ctx.fillStyle = f.warm
-          ? `rgba(253, 230, 138, ${pulse * 0.85})`
-          : `rgba(184, 245, 196, ${pulse * 0.85})`;
+        const glow = ctx.createRadialGradient(fx, fy, 0, fx, fy, f.r * 3.8);
+        glow.addColorStop(
+          0,
+          f.warm ? `rgba(253, 230, 138, ${pulse * 0.9})` : `rgba(184, 245, 196, ${pulse * 0.9})`,
+        );
+        glow.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = glow;
         ctx.beginPath();
-        ctx.arc(fx, fy, f.r, 0, Math.PI * 2);
+        ctx.arc(fx, fy, f.r * 3.8, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    // 9. Subtle speed lines at high velocity
-    if (this.phase === 'PLAYING' && this.speed > 0.65) {
-      const intensity = clamp((this.speed - 0.65) / 0.35, 0, 1) * 0.25;
+    // 14. Speed lines at high velocity
+    if (this.phase === 'PLAYING' && this.speed > 0.66) {
+      const intensity = clamp((this.speed - 0.66) / 0.36, 0, 1) * 0.24;
       ctx.strokeStyle = dark
         ? `rgba(184, 245, 196, ${intensity})`
         : `rgba(255, 255, 255, ${intensity})`;
       ctx.lineWidth = 2;
       for (let i = 0; i < 6; i++) {
-        const side = i % 2 === 0 ? 0.08 + (i * 0.03) : 0.92 - (i * 0.03);
-        const ly = ((this.runTime * 420 + i * 110) % h);
+        const side = i % 2 === 0 ? 0.06 + i * 0.03 : 0.94 - i * 0.03;
+        const ly = (this.runTime * 460 + i * 110) % h;
         ctx.beginPath();
         ctx.moveTo(w * side, ly);
-        ctx.lineTo(w * side, ly + 42);
+        ctx.lineTo(w * side, ly + 44);
         ctx.stroke();
       }
     }
 
+    // 15. Subtle tension edge vignette when the panda is right behind you
+    if (this.phase === 'PLAYING' && this.chaseLead < 0.4) {
+      const pulse = 0.55 + 0.45 * Math.sin(this.runTime * 9);
+      const strength = clamp((0.4 - this.chaseLead) / 0.4, 0, 1) * 0.34 * pulse;
+      const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.32, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, `rgba(239, 68, 68, ${strength})`);
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    ctx.restore();
+  }
+
+  private renderMistyHills(ctx: CanvasRenderingContext2D, w: number, horizonY: number, dark: boolean) {
+    ctx.fillStyle = dark ? 'rgba(20, 56, 36, 0.72)' : 'rgba(134, 239, 172, 0.65)';
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY + 12);
+    ctx.quadraticCurveTo(w * 0.2, horizonY - 68, w * 0.42, horizonY - 14);
+    ctx.quadraticCurveTo(w * 0.62, horizonY - 56, w * 0.82, horizonY - 22);
+    ctx.quadraticCurveTo(w * 0.94, horizonY - 48, w, horizonY - 10);
+    ctx.lineTo(w, horizonY + 12);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  private renderFarBambooBackdrop(
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    horizonY: number,
+    dark: boolean,
+  ) {
+    const count = 16;
+    for (let i = 0; i < count; i++) {
+      const fx = ((i + 0.5) / count) * w;
+      if (Math.abs(fx - w * 0.5) < w * 0.14) continue;
+      const thick = 4 + (i % 3) * 2.5;
+      const tilt = ((i % 5) - 2) * 0.025;
+      ctx.save();
+      ctx.translate(fx, horizonY + 6);
+      ctx.rotate(tilt);
+      ctx.fillStyle = dark ? 'rgba(30, 82, 48, 0.36)' : 'rgba(34, 152, 74, 0.24)';
+      ctx.fillRect(-thick / 2, -horizonY - 20, thick, horizonY + 26);
+      ctx.restore();
+    }
+  }
+
+  private renderLightShafts(ctx: CanvasRenderingContext2D, w: number, h: number, dark: boolean) {
+    ctx.save();
+    for (let i = 0; i < 3; i++) {
+      const drift = Math.sin(this.runTime * 0.4 + i * 2) * 24;
+      const x = w * (0.28 + i * 0.22) + drift;
+      const beam = ctx.createLinearGradient(x, 0, x - 90, h * 0.85);
+      if (dark) {
+        beam.addColorStop(0, 'rgba(134, 239, 172, 0.07)');
+        beam.addColorStop(1, 'rgba(134, 239, 172, 0)');
+      } else {
+        beam.addColorStop(0, 'rgba(255, 253, 224, 0.28)');
+        beam.addColorStop(1, 'rgba(255, 253, 224, 0)');
+      }
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(x - 18, 0);
+      ctx.lineTo(x + 36, 0);
+      ctx.lineTo(x - 50, h * 0.9);
+      ctx.lineTo(x - 125, h * 0.9);
+      ctx.closePath();
+      ctx.fill();
+    }
     ctx.restore();
   }
 
   private renderTrack(ctx: CanvasRenderingContext2D, dark: boolean) {
     const horizonY = this.getHorizonY();
     const h = this.height;
-    const farLeft = this.project(-1.55, 1.0);
-    const farRight = this.project(1.55, 1.0);
-    const nearLeft = this.project(-1.55, -0.05);
-    const nearRight = this.project(1.55, -0.05);
+    const farLeft = this.project(-1.58, 1.04);
+    const farRight = this.project(1.58, 1.04);
+    const nearLeft = this.project(-1.58, -0.08);
+    const nearRight = this.project(1.58, -0.08);
 
-    // Path surface
+    // Ancient earth & stone surface
     const pathGrad = ctx.createLinearGradient(0, horizonY, 0, h);
     if (dark) {
-      pathGrad.addColorStop(0, '#1f2922');
-      pathGrad.addColorStop(1, '#2f3d33');
+      pathGrad.addColorStop(0, '#142019');
+      pathGrad.addColorStop(0.3, '#222d26');
+      pathGrad.addColorStop(1, '#313d34');
     } else {
-      pathGrad.addColorStop(0, '#d6b88d');
-      pathGrad.addColorStop(1, '#b89262');
+      pathGrad.addColorStop(0, '#e5d0ab');
+      pathGrad.addColorStop(0.35, '#cbb082');
+      pathGrad.addColorStop(1, '#9d7c50');
     }
     ctx.fillStyle = pathGrad;
     ctx.beginPath();
@@ -720,112 +917,197 @@ export class BambooRunEngine {
     ctx.closePath();
     ctx.fill();
 
-    // Wooden / bamboo plank stripes scrolling toward player
-    const numStripes = 12;
+    // Flagstone plank rows receding in perspective
+    const numStripes = 14;
     const baseOffset = this.scrollOffset % 1;
-    ctx.strokeStyle = dark ? 'rgba(134, 239, 172, 0.14)' : 'rgba(92, 58, 28, 0.22)';
     for (let i = 0; i < numStripes; i++) {
-      const z = 1.0 - ((i + baseOffset) / numStripes) * 1.08;
-      if (z < -0.05 || z > 1.0) continue;
-      const l = this.project(-1.52, z);
-      const r = this.project(1.52, z);
-      ctx.lineWidth = Math.max(1, l.scale * 2.2);
+      const z = 1.02 - ((i + baseOffset) / numStripes) * 1.1;
+      if (z < -0.06 || z > 1.02) continue;
+      const l = this.project(-1.54, z);
+      const r = this.project(1.54, z);
+      const fade = clamp(1 - z * 0.85, 0.12, 1);
+
+      ctx.strokeStyle = dark
+        ? `rgba(134, 239, 172, ${0.14 * fade})`
+        : `rgba(82, 52, 22, ${0.26 * fade})`;
+      ctx.lineWidth = Math.max(1, l.scale * 2.4);
       ctx.beginPath();
       ctx.moveTo(l.x, l.y);
       ctx.lineTo(r.x, r.y);
       ctx.stroke();
-    }
 
-    // Lane dividers
-    ctx.strokeStyle = dark ? 'rgba(134, 239, 172, 0.2)' : 'rgba(255, 248, 220, 0.45)';
-    ctx.lineWidth = 2;
-    for (const laneEdge of [-0.5, 0.5]) {
-      const f = this.project(laneEdge, 1.0);
-      const n = this.project(laneEdge, -0.05);
-      ctx.beginPath();
-      ctx.moveTo(f.x, f.y);
-      ctx.lineTo(n.x, n.y);
-      ctx.stroke();
-    }
-
-    // Raised bamboo edge rails
-    ctx.strokeStyle = dark ? '#2d7a47' : '#15803d';
-    ctx.lineWidth = 5;
-    for (const side of [-1.55, 1.55]) {
-      const f = this.project(side, 1.0);
-      const n = this.project(side, -0.05);
-      ctx.beginPath();
-      ctx.moveTo(f.x, f.y);
-      ctx.lineTo(n.x, n.y);
-      ctx.stroke();
-    }
-  }
-
-  private renderBambooCorridor(ctx: CanvasRenderingContext2D, dark: boolean) {
-    const count = 9;
-    const baseOffset = this.scrollOffset % 1;
-    for (let i = 0; i < count; i++) {
-      const z = 1.0 - ((i + baseOffset) / count) * 1.06;
-      if (z < -0.08 || z > 1.0) continue;
-      for (const side of [-1, 1]) {
-        const laneOffset = side * (1.88 + (i % 2) * 0.26);
-        const p = this.project(laneOffset, z);
-        const stalkW = Math.max(3, 18 * p.scale);
-        const stalkH = Math.max(60, 340 * p.scale);
-        const topY = p.y - stalkH;
-
-        ctx.fillStyle = dark ? '#1f6a37' : '#22a650';
-        ctx.fillRect(p.x - stalkW / 2, topY, stalkW, stalkH + 8);
-
-        // Specular highlight strip
-        ctx.fillStyle = dark ? 'rgba(184, 245, 196, 0.24)' : 'rgba(220, 252, 231, 0.5)';
-        ctx.fillRect(p.x - stalkW * 0.28, topY, stalkW * 0.24, stalkH + 8);
-
-        // Bamboo nodes
-        ctx.fillStyle = dark ? '#144724' : '#14532d';
-        for (let n = 1; n <= 3; n++) {
-          const ny = p.y - stalkH * (n / 3.4);
-          ctx.fillRect(p.x - stalkW * 0.6, ny, stalkW * 1.2, Math.max(2, 4 * p.scale));
-        }
-
-        // Swaying leaf tuft
-        const sway = Math.sin(this.runTime * 2.4 + i + side) * 6 * p.scale;
-        const leafY = p.y - stalkH * 0.72;
-        ctx.fillStyle = dark ? '#3fa35b' : '#16a34a';
+      // Subtle mossy border tufts on alternating stones
+      if (i % 2 === 0) {
+        ctx.fillStyle = dark
+          ? `rgba(52, 152, 82, ${0.38 * fade})`
+          : `rgba(34, 158, 72, ${0.42 * fade})`;
         ctx.beginPath();
-        ctx.ellipse(p.x - side * 20 * p.scale + sway, leafY, 22 * p.scale, 6 * p.scale, -side * 0.35, 0, Math.PI * 2);
+        ctx.ellipse(l.x + 8 * l.scale, l.y, 12 * l.scale, 3.5 * l.scale, 0, 0, Math.PI * 2);
+        ctx.ellipse(r.x - 8 * r.scale, r.y, 12 * r.scale, 3.5 * r.scale, 0, 0, Math.PI * 2);
         ctx.fill();
       }
     }
+
+    // Subtle stone lane seams
+    ctx.strokeStyle = dark ? 'rgba(134, 239, 172, 0.16)' : 'rgba(255, 248, 224, 0.42)';
+    ctx.lineWidth = 2;
+    for (const laneEdge of [-0.5, 0.5]) {
+      const f = this.project(laneEdge, 1.04);
+      const n = this.project(laneEdge, -0.08);
+      ctx.beginPath();
+      ctx.moveTo(f.x, f.y);
+      ctx.lineTo(n.x, n.y);
+      ctx.stroke();
+    }
+
+    // Bamboo side rails with rounded cylindrical sheen
+    for (const side of [-1.58, 1.58]) {
+      const f = this.project(side, 1.04);
+      const n = this.project(side, -0.08);
+      ctx.strokeStyle = dark ? '#1f6a37' : '#15803d';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(f.x, f.y);
+      ctx.lineTo(n.x, n.y);
+      ctx.stroke();
+
+      ctx.strokeStyle = dark ? 'rgba(167, 243, 208, 0.3)' : 'rgba(220, 252, 231, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(f.x, f.y - 1);
+      ctx.lineTo(n.x, n.y - 1);
+      ctx.stroke();
+    }
+
+    // Aerial fog fade over distant horizon edge of track
+    const fog = ctx.createLinearGradient(0, horizonY, 0, horizonY + 52);
+    if (dark) {
+      fog.addColorStop(0, 'rgba(16, 40, 26, 0.92)');
+      fog.addColorStop(1, 'rgba(16, 40, 26, 0)');
+    } else {
+      fog.addColorStop(0, 'rgba(220, 252, 231, 0.9)');
+      fog.addColorStop(1, 'rgba(220, 252, 231, 0)');
+    }
+    ctx.fillStyle = fog;
+    ctx.fillRect(0, horizonY - 2, this.width, 54);
+  }
+
+  private renderBambooCorridor(ctx: CanvasRenderingContext2D, dark: boolean) {
+    const count = 10;
+    const baseOffset = this.scrollOffset % 1;
+    for (let i = 0; i < count; i++) {
+      const z = 1.04 - ((i + baseOffset) / count) * 1.1;
+      if (z < -0.08 || z > 1.02) continue;
+      const fogAlpha = clamp(1.15 - z * 0.92, 0.16, 1);
+
+      for (const side of [-1, 1]) {
+        const laneOffset = side * (1.88 + (i % 2) * 0.32);
+        const p = this.project(laneOffset, z);
+        const stalkW = Math.max(3, 20 * p.scale);
+        const stalkH = Math.max(70, 380 * p.scale);
+        const topY = p.y - stalkH;
+
+        ctx.save();
+        ctx.globalAlpha = fogAlpha;
+
+        // Cylindrical shaded culm
+        const culm = ctx.createLinearGradient(p.x - stalkW / 2, 0, p.x + stalkW / 2, 0);
+        if (dark) {
+          culm.addColorStop(0, '#103b1e');
+          culm.addColorStop(0.35, '#2b8247');
+          culm.addColorStop(0.7, '#1a5c30');
+          culm.addColorStop(1, '#0b2915');
+        } else {
+          culm.addColorStop(0, '#14532d');
+          culm.addColorStop(0.35, '#4ade80');
+          culm.addColorStop(0.72, '#16a34a');
+          culm.addColorStop(1, '#0f3d21');
+        }
+        ctx.fillStyle = culm;
+        ctx.fillRect(p.x - stalkW / 2, topY, stalkW, stalkH + 10);
+
+        // Realistic node rings with highlight lip
+        for (let n = 1; n <= 4; n++) {
+          const ny = p.y - stalkH * (n / 4.3);
+          ctx.fillStyle = dark ? '#0a2614' : '#0b381b';
+          ctx.fillRect(p.x - stalkW * 0.62, ny, stalkW * 1.24, Math.max(2, 4.5 * p.scale));
+          ctx.fillStyle = dark ? 'rgba(184,245,196,0.32)' : 'rgba(220,252,231,0.55)';
+          ctx.fillRect(p.x - stalkW * 0.56, ny + Math.max(2, 4.5 * p.scale), stalkW * 1.12, Math.max(1, 1.5 * p.scale));
+        }
+
+        // Multi-blade lanceolate leaf fan swaying in breeze
+        const sway = Math.sin(this.runTime * 2.5 + i + side) * 6 * p.scale;
+        const leafY = p.y - stalkH * 0.68;
+        ctx.fillStyle = dark ? '#3da35d' : '#16a34a';
+        for (const angle of [-0.55, -0.18, 0.22]) {
+          ctx.save();
+          ctx.translate(p.x - side * stalkW * 0.45, leafY);
+          ctx.rotate(-side * (0.45 + angle) + sway * 0.01);
+          ctx.beginPath();
+          ctx.ellipse(-side * 18 * p.scale, 0, 22 * p.scale, 4.8 * p.scale, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+    }
+  }
+
+  private renderCanopyArch(ctx: CanvasRenderingContext2D, w: number, _h: number, dark: boolean) {
+    ctx.save();
+    ctx.fillStyle = dark ? 'rgba(6, 20, 12, 0.68)' : 'rgba(16, 78, 38, 0.32)';
+    const sway = Math.sin(this.runTime * 1.4) * 5;
+    for (const side of [-1, 1]) {
+      const originX = side === -1 ? 0 : w;
+      for (let i = 0; i < 4; i++) {
+        ctx.save();
+        ctx.translate(originX, 12 + i * 16);
+        ctx.rotate(-side * (0.28 + i * 0.14) + sway * 0.008);
+        ctx.beginPath();
+        ctx.ellipse(-side * (56 + i * 18), 0, 74, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
   }
 
   private renderObstacle(ctx: CanvasRenderingContext2D, obs: ObstacleEntity, dark: boolean) {
     const p = this.project(obs.lane, obs.z);
     const s = p.scale;
+    const fogAlpha = clamp(1.15 - obs.z * 0.72, 0.22, 1);
 
     ctx.save();
+    ctx.globalAlpha = fogAlpha;
     ctx.translate(p.x, p.y);
 
     if (obs.kind === 'log') {
-      // Fallen ribbed bamboo log — jump over!
-      const w = 78 * s;
-      const h = 24 * s;
-      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      const w = 82 * s;
+      const h = 25 * s;
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
       ctx.beginPath();
-      ctx.ellipse(0, 2 * s, w * 0.52, 7 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 3 * s, w * 0.54, 8 * s, 0, 0, Math.PI * 2);
       ctx.fill();
 
       const grad = ctx.createLinearGradient(0, -h, 0, 0);
       grad.addColorStop(0, '#86efac');
-      grad.addColorStop(0.45, '#16a34a');
-      grad.addColorStop(1, '#14532d');
+      grad.addColorStop(0.35, '#22a650');
+      grad.addColorStop(1, '#103c20');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.roundRect(-w / 2, -h, w, h, 8 * s);
+      ctx.roundRect(-w / 2, -h, w, h, 9 * s);
+      ctx.fill();
+
+      // Cut hollow bamboo end caps
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.ellipse(-w / 2 + 4 * s, -h / 2, 5 * s, h * 0.44, 0, 0, Math.PI * 2);
+      ctx.ellipse(w / 2 - 4 * s, -h / 2, 5 * s, h * 0.44, 0, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.strokeStyle = '#052e16';
-      ctx.lineWidth = Math.max(1, 2 * s);
+      ctx.lineWidth = Math.max(1, 2.2 * s);
       ctx.beginPath();
       ctx.moveTo(-w * 0.16, -h);
       ctx.lineTo(-w * 0.16, 0);
@@ -833,59 +1115,78 @@ export class BambooRunEngine {
       ctx.lineTo(w * 0.18, 0);
       ctx.stroke();
     } else if (obs.kind === 'gate') {
-      // Overhead bamboo barrier — slide under!
-      const w = 88 * s;
-      const postH = 82 * s;
+      const w = 92 * s;
+      const postH = 88 * s;
       const barH = 26 * s;
       const barY = -postH + 4 * s;
 
-      // Side bamboo poles
+      // Cast ground shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.24)';
+      ctx.beginPath();
+      ctx.ellipse(0, 2 * s, w * 0.56, 7 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Double vertical bamboo poles
       ctx.fillStyle = dark ? '#166534' : '#15803d';
       ctx.fillRect(-w / 2, -postH, 10 * s, postH);
       ctx.fillRect(w / 2 - 10 * s, -postH, 10 * s, postH);
 
-      // High-visibility warning crossbar
+      // Warning overhead crossbar with rope lashing
       const barGrad = ctx.createLinearGradient(0, barY, 0, barY + barH);
-      barGrad.addColorStop(0, '#f59e0b');
+      barGrad.addColorStop(0, '#fbbf24');
       barGrad.addColorStop(1, '#b45309');
       ctx.fillStyle = barGrad;
       ctx.beginPath();
-      ctx.roundRect(-w / 2 - 4 * s, barY, w + 8 * s, barH, 6 * s);
+      ctx.roundRect(-w / 2 - 5 * s, barY, w + 10 * s, barH, 6 * s);
       ctx.fill();
 
-      // Arrow chevron cue hinting slide under
+      // Lashing ropes
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-w / 2 + 2 * s, barY - 2 * s, 6 * s, barH + 4 * s);
+      ctx.fillRect(w / 2 - 8 * s, barY - 2 * s, 6 * s, barH + 4 * s);
+
+      // Slide chevron cue
       ctx.strokeStyle = '#fffbeb';
-      ctx.lineWidth = Math.max(1.5, 2.5 * s);
+      ctx.lineWidth = Math.max(1.5, 2.6 * s);
       ctx.beginPath();
-      ctx.moveTo(-9 * s, barY + barH * 0.35);
+      ctx.moveTo(-9 * s, barY + barH * 0.34);
       ctx.lineTo(0, barY + barH * 0.72);
-      ctx.lineTo(9 * s, barY + barH * 0.35);
+      ctx.lineTo(9 * s, barY + barH * 0.34);
       ctx.stroke();
     } else {
-      // Mossy boulder — dodge left/right!
-      const r = 34 * s;
-      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      const r = 35 * s;
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
       ctx.beginPath();
-      ctx.ellipse(0, 3 * s, r * 1.1, 8 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 3 * s, r * 1.12, 8 * s, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      const rockGrad = ctx.createRadialGradient(-r * 0.3, -r * 1.1, r * 0.2, 0, -r * 0.6, r * 1.4);
-      rockGrad.addColorStop(0, dark ? '#64748b' : '#94a3b8');
-      rockGrad.addColorStop(1, dark ? '#1e293b' : '#334155');
+      const rockGrad = ctx.createRadialGradient(-r * 0.32, -r * 1.12, r * 0.2, 0, -r * 0.6, r * 1.45);
+      rockGrad.addColorStop(0, dark ? '#64748b' : '#cbd5e1');
+      rockGrad.addColorStop(0.6, dark ? '#334155' : '#64748b');
+      rockGrad.addColorStop(1, dark ? '#0f172a' : '#334155');
       ctx.fillStyle = rockGrad;
       ctx.beginPath();
       ctx.moveTo(-r, 0);
-      ctx.lineTo(-r * 0.85, -r * 1.05);
-      ctx.lineTo(-r * 0.2, -r * 1.45);
-      ctx.lineTo(r * 0.65, -r * 1.15);
+      ctx.lineTo(-r * 0.86, -r * 1.06);
+      ctx.lineTo(-r * 0.18, -r * 1.48);
+      ctx.lineTo(r * 0.68, -r * 1.14);
       ctx.lineTo(r, 0);
       ctx.closePath();
       ctx.fill();
 
-      // Moss cap
+      // Cracks
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.38)';
+      ctx.lineWidth = Math.max(1, 1.8 * s);
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.25, -r * 0.9);
+      ctx.lineTo(r * 0.08, -r * 0.55);
+      ctx.lineTo(-r * 0.12, -r * 0.2);
+      ctx.stroke();
+
+      // Layered moss cap
       ctx.fillStyle = '#22c55e';
       ctx.beginPath();
-      ctx.ellipse(-r * 0.1, -r * 1.18, r * 0.56, r * 0.22, -0.1, 0, Math.PI * 2);
+      ctx.ellipse(-r * 0.1, -r * 1.2, r * 0.56, r * 0.24, -0.1, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -901,37 +1202,43 @@ export class BambooRunEngine {
     ctx.translate(p.x, p.y - 34 * s + bob);
 
     if (col.kind === 'shoot') {
-      // Glowing green bamboo shoot
-      ctx.fillStyle = 'rgba(74, 222, 128, 0.28)';
+      const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, 18 * s);
+      halo.addColorStop(0, 'rgba(134, 239, 172, 0.6)');
+      halo.addColorStop(1, 'rgba(74, 222, 128, 0)');
+      ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(0, 0, 17 * s, 0, Math.PI * 2);
+      ctx.arc(0, 0, 18 * s, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = '#22c55e';
       ctx.beginPath();
       ctx.ellipse(0, 2 * s, 7 * s, 13 * s, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#bbf7d0';
+      ctx.fillStyle = '#dcfce7';
       ctx.beginPath();
-      ctx.ellipse(-2 * s, -2 * s, 3 * s, 7 * s, -0.15, 0, Math.PI * 2);
+      ctx.ellipse(-2 * s, -2 * s, 2.8 * s, 6.5 * s, -0.15, 0, Math.PI * 2);
       ctx.fill();
     } else if (col.kind === 'scroll') {
-      // Golden bonus scroll
-      ctx.fillStyle = 'rgba(251, 191, 36, 0.34)';
+      const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, 24 * s);
+      halo.addColorStop(0, 'rgba(253, 224, 71, 0.72)');
+      halo.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(0, 0, 22 * s, 0, Math.PI * 2);
+      ctx.arc(0, 0, 24 * s, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#fde68a';
+      ctx.fillStyle = '#fef3c7';
       ctx.fillRect(-13 * s, -9 * s, 26 * s, 18 * s);
       ctx.fillStyle = '#d97706';
       ctx.fillRect(-16 * s, -11 * s, 5 * s, 22 * s);
       ctx.fillRect(11 * s, -11 * s, 5 * s, 22 * s);
     } else {
-      // Emerald leaf shield power-up
-      ctx.fillStyle = 'rgba(52, 211, 153, 0.32)';
+      const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, 24 * s);
+      halo.addColorStop(0, 'rgba(110, 231, 183, 0.7)');
+      halo.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(0, 0, 22 * s, 0, Math.PI * 2);
+      ctx.arc(0, 0, 24 * s, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = '#10b981';
@@ -954,14 +1261,13 @@ export class BambooRunEngine {
 
   private renderRunner(ctx: CanvasRenderingContext2D) {
     const p = this.project(this.visualLane, PLAYER_Z);
-    const s = p.scale * 0.94;
+    const s = p.scale * 0.96;
     const isJumping = this.jumpTimer > 0;
     const isSliding = this.slideTimer > 0;
     const jumpNorm = isJumping ? 1 - this.jumpTimer / JUMP_DURATION : 0;
-    const jumpHeight = isJumping ? Math.sin(jumpNorm * Math.PI) * 86 * s : 0;
+    const jumpHeight = isJumping ? Math.sin(jumpNorm * Math.PI) * 90 * s : 0;
     const stride = this.phase === 'PLAYING' ? Math.sin(this.runTime * 15) : 0;
 
-    // Blink briefly when invulnerable after stumble
     if (this.invulnTimer > 0 && Math.floor(this.runTime * 16) % 2 === 0) {
       return;
     }
@@ -969,145 +1275,223 @@ export class BambooRunEngine {
     ctx.save();
     ctx.translate(p.x, p.y);
 
-    // Contact shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    // Grounded elliptical contact shadow scaling with jump height
+    const shadowScale = clamp(1 - jumpHeight / (150 * s), 0.45, 1);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
     ctx.beginPath();
-    ctx.ellipse(0, 2 * s, (isJumping ? 18 : 24) * s, 7 * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 2 * s, 24 * s * shadowScale, 7.5 * s * shadowScale, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Shield aura
+    // Shield bubble
     if (this.hasShield) {
-      ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.9)';
       ctx.fillStyle = 'rgba(52, 211, 153, 0.14)';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.ellipse(0, -48 * s - jumpHeight, 34 * s, (isSliding ? 26 : 52) * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, -48 * s - jumpHeight, 35 * s, (isSliding ? 27 : 54) * s, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
 
     ctx.translate(0, -jumpHeight);
+    ctx.rotate(this.laneLean);
     if (isSliding) {
-      ctx.scale(1.12, 0.54);
+      ctx.scale(1.14, 0.52);
     }
 
-    // Legs
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 8.5 * s;
+    // Articulated running legs + sneakers
     ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-7 * s, -28 * s);
-    ctx.lineTo((-9 + stride * 8) * s, -4 * s - Math.max(0, stride) * 8 * s);
-    ctx.moveTo(7 * s, -28 * s);
-    ctx.lineTo((9 - stride * 8) * s, -4 * s - Math.max(0, -stride) * 8 * s);
-    ctx.stroke();
+    for (const side of [-1, 1]) {
+      const phase = side === -1 ? stride : -stride;
+      const hipX = side * 7 * s;
+      const kneeY = -16 * s - Math.max(0, phase) * 5 * s;
+      const footX = side * 9 * s + phase * 5 * s;
+      const footY = -4 * s - Math.max(0, phase) * 10 * s;
 
-    // Torso (blue explorer jacket)
-    ctx.fillStyle = '#2563eb';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 8.5 * s;
+      ctx.beginPath();
+      ctx.moveTo(hipX, -29 * s);
+      ctx.lineTo(hipX + side * 1.5 * s, kneeY);
+      ctx.lineTo(footX, footY);
+      ctx.stroke();
+
+      // Sneaker
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.ellipse(footX, footY + 2 * s, 6 * s, 3.6 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Explorer jacket torso with subtle gradient shading
+    const jacketGrad = ctx.createLinearGradient(-16 * s, -62 * s, 16 * s, -26 * s);
+    jacketGrad.addColorStop(0, '#3b82f6');
+    jacketGrad.addColorStop(1, '#1d4ed8');
+    ctx.fillStyle = jacketGrad;
     ctx.beginPath();
-    ctx.roundRect(-15 * s, -62 * s, 30 * s, 36 * s, 9 * s);
+    ctx.roundRect(-16 * s, -63 * s, 32 * s, 36 * s, 9 * s);
     ctx.fill();
 
-    // Trailing emerald scarf
-    const flutter = Math.sin(this.runTime * 18) * 6 * s;
+    // Backpack (seen from behind in Temple Run perspective!)
+    ctx.fillStyle = '#92400e';
+    ctx.beginPath();
+    ctx.roundRect(-12 * s, -59 * s, 24 * s, 24 * s, 5 * s);
+    ctx.fill();
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(-10 * s, -55 * s, 20 * s, 6 * s);
+    // Straps
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 2.4 * s;
+    ctx.beginPath();
+    ctx.moveTo(-9 * s, -62 * s);
+    ctx.lineTo(-10 * s, -36 * s);
+    ctx.moveTo(9 * s, -62 * s);
+    ctx.lineTo(10 * s, -36 * s);
+    ctx.stroke();
+
+    // Flowing emerald scarf
+    const wave1 = Math.sin(this.runTime * 18) * 6 * s;
+    const wave2 = Math.cos(this.runTime * 16) * 8 * s;
     ctx.fillStyle = '#10b981';
     ctx.beginPath();
-    ctx.moveTo(-10 * s, -58 * s);
-    ctx.quadraticCurveTo(-24 * s, -50 * s + flutter, -34 * s, -36 * s + flutter);
-    ctx.lineTo(-26 * s, -32 * s + flutter);
-    ctx.quadraticCurveTo(-16 * s, -46 * s + flutter, -6 * s, -52 * s);
+    ctx.moveTo(-9 * s, -59 * s);
+    ctx.quadraticCurveTo(-22 * s, -52 * s + wave1, -36 * s, -38 * s + wave2);
+    ctx.lineTo(-27 * s, -33 * s + wave2);
+    ctx.quadraticCurveTo(-15 * s, -46 * s + wave1, -5 * s, -53 * s);
     ctx.closePath();
     ctx.fill();
 
-    // Arms
+    // Arms pumping
     ctx.strokeStyle = '#1d4ed8';
     ctx.lineWidth = 7 * s;
     ctx.beginPath();
-    ctx.moveTo(-15 * s, -54 * s);
-    ctx.lineTo(-22 * s, (-36 - stride * 10) * s);
-    ctx.moveTo(15 * s, -54 * s);
-    ctx.lineTo(22 * s, (-36 + stride * 10) * s);
+    ctx.moveTo(-16 * s, -54 * s);
+    ctx.lineTo(-23 * s, (-36 - stride * 11) * s);
+    ctx.moveTo(16 * s, -54 * s);
+    ctx.lineTo(23 * s, (-36 + stride * 11) * s);
     ctx.stroke();
 
-    // Head
+    // Head & hair
     ctx.fillStyle = '#fde68a';
     ctx.beginPath();
     ctx.arc(0, -76 * s, 13 * s, 0, Math.PI * 2);
     ctx.fill();
-
-    // Hair cap
     ctx.fillStyle = '#1e293b';
     ctx.beginPath();
-    ctx.arc(0, -80 * s, 13.5 * s, Math.PI, Math.PI * 2);
+    ctx.arc(0, -79 * s, 13.8 * s, Math.PI * 0.92, Math.PI * 2.08);
     ctx.fill();
 
     ctx.restore();
   }
 
   private renderChasingPanda(ctx: CanvasRenderingContext2D) {
-    // Panda closes in behind the runner when chaseLead shrinks
-    const zOffset = this.phase === 'GAME_OVER' ? 0.01 - this.pounceProgress * 0.04 : -0.06 - this.chaseLead * 0.14;
+    const zOffset =
+      this.phase === 'GAME_OVER'
+        ? 0.01 - this.pounceProgress * 0.04
+        : -0.06 - this.chaseLead * 0.14;
     const p = this.project(this.pandaLane, zOffset);
-    const s = p.scale * (this.phase === 'GAME_OVER' ? 0.92 + this.pounceProgress * 0.2 : 0.78);
-    const bound = Math.abs(Math.sin(this.runTime * 11)) * 12 * s;
+    const s = p.scale * (this.phase === 'GAME_OVER' ? 0.96 + this.pounceProgress * 0.22 : 0.8);
+    const bound = Math.abs(Math.sin(this.runTime * 11.5)) * 13 * s;
+    const earBob = Math.sin(this.runTime * 11.5) * 2.5 * s;
 
     ctx.save();
-    // Place panda cleanly in lower foreground behind the runner
-    const py = this.height * 0.96 - (1 - this.chaseLead) * 38 - bound;
+    const py = this.height * 0.96 - (1 - this.chaseLead) * 40 - bound;
     ctx.translate(p.x, Math.min(this.height + 16, py));
 
-    // Ears
+    // Soft shadow under panda
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+    ctx.beginPath();
+    ctx.ellipse(0, bound + 4 * s, 28 * s, 8 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bounding rounded ears
     ctx.fillStyle = '#181c1a';
     ctx.beginPath();
-    ctx.arc(-20 * s, -56 * s, 10 * s, 0, Math.PI * 2);
-    ctx.arc(20 * s, -56 * s, 10 * s, 0, Math.PI * 2);
+    ctx.arc(-20 * s, -56 * s + earBob, 10.2 * s, 0, Math.PI * 2);
+    ctx.arc(20 * s, -56 * s - earBob, 10.2 * s, 0, Math.PI * 2);
     ctx.fill();
 
-    // Fluffy body
-    ctx.fillStyle = '#f8fafc';
+    // Volumetric fluffy body
+    const bodyGrad = ctx.createRadialGradient(-6 * s, -30 * s, 4 * s, 0, -24 * s, 30 * s);
+    bodyGrad.addColorStop(0, '#ffffff');
+    bodyGrad.addColorStop(0.72, '#f1f5f0');
+    bodyGrad.addColorStop(1, '#cbd5cf');
+    ctx.fillStyle = bodyGrad;
     ctx.beginPath();
-    ctx.ellipse(0, -24 * s, 26 * s, 24 * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -24 * s, 27 * s, 24 * s, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Arms reaching playfully forward
-    ctx.fillStyle = '#181c1a';
-    ctx.beginPath();
-    ctx.ellipse(-26 * s, -36 * s, 9 * s, 15 * s, -0.5, 0, Math.PI * 2);
-    ctx.ellipse(26 * s, -36 * s, 9 * s, 15 * s, 0.5, 0, Math.PI * 2);
-    ctx.fill();
+    // Reaching front paws with soft paw pads
+    for (const side of [-1, 1]) {
+      const swing = Math.sin(this.runTime * 11.5 + side) * 5 * s;
+      ctx.fillStyle = '#181c1a';
+      ctx.beginPath();
+      ctx.ellipse(side * 26 * s, -36 * s + swing, 9 * s, 15.5 * s, side * 0.48, 0, Math.PI * 2);
+      ctx.fill();
 
-    // Head
-    ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#d6b49c';
+      ctx.beginPath();
+      ctx.ellipse(side * 28 * s, -41 * s + swing, 4.2 * s, 3.4 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Volumetric head
+    const headGrad = ctx.createRadialGradient(-5 * s, -50 * s, 3 * s, 0, -44 * s, 24 * s);
+    headGrad.addColorStop(0, '#ffffff');
+    headGrad.addColorStop(0.75, '#f2f0ea');
+    headGrad.addColorStop(1, '#cfc9be');
+    ctx.fillStyle = headGrad;
     ctx.beginPath();
-    ctx.arc(0, -44 * s, 22 * s, 0, Math.PI * 2);
+    ctx.arc(0, -44 * s, 22.5 * s, 0, Math.PI * 2);
     ctx.fill();
 
     // Eye patches
     ctx.fillStyle = '#181c1a';
     ctx.beginPath();
-    ctx.ellipse(-9 * s, -44 * s, 6 * s, 7.5 * s, 0.25, 0, Math.PI * 2);
-    ctx.ellipse(9 * s, -44 * s, 6 * s, 7.5 * s, -0.25, 0, Math.PI * 2);
+    ctx.ellipse(-9 * s, -44 * s, 6.4 * s, 7.8 * s, 0.25, 0, Math.PI * 2);
+    ctx.ellipse(9 * s, -44 * s, 6.4 * s, 7.8 * s, -0.25, 0, Math.PI * 2);
     ctx.fill();
 
-    // Bright eyes & catchlights
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(-8.5 * s, -45 * s, 2.5 * s, 0, Math.PI * 2);
-    ctx.arc(8.5 * s, -45 * s, 2.5 * s, 0, Math.PI * 2);
-    ctx.fill();
+    // Expressive glossy eyes with dual catchlights
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = '#fffdf8';
+      ctx.beginPath();
+      ctx.arc(side * 8.5 * s, -44.5 * s, 3.2 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#14110f';
+      ctx.beginPath();
+      ctx.arc(side * 8.5 * s, -44.5 * s, 2.1 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(side * 8.5 * s - 0.9 * s, -45.4 * s, 0.9 * s, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Rosy cheeks
     ctx.fillStyle = 'rgba(245, 155, 176, 0.72)';
     ctx.beginPath();
-    ctx.ellipse(-15 * s, -38 * s, 4 * s, 2.5 * s, 0, 0, Math.PI * 2);
-    ctx.ellipse(15 * s, -38 * s, 4 * s, 2.5 * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(-15 * s, -38 * s, 4.2 * s, 2.6 * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(15 * s, -38 * s, 4.2 * s, 2.6 * s, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Tiny nose
+    // Wet shiny nose
     ctx.fillStyle = '#181c1a';
     ctx.beginPath();
-    ctx.ellipse(0, -39 * s, 3.8 * s, 2.5 * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -39 * s, 3.8 * s, 2.6 * s, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.beginPath();
+    ctx.ellipse(-1 * s, -39.9 * s, 1.3 * s, 0.7 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Playful panting mouth when closing in
+    if (this.chaseLead < 0.5 || this.phase === 'GAME_OVER') {
+      ctx.fillStyle = '#e16e80';
+      ctx.beginPath();
+      ctx.ellipse(0, -33.5 * s, 3.6 * s, 3.2 * s, 0, 0, Math.PI);
+      ctx.fill();
+    }
 
     ctx.restore();
   }
