@@ -108,8 +108,12 @@ export class BambooRunEngine3D {
   private waterMat: THREE.MeshStandardMaterial;
   private bridgeMat: THREE.MeshStandardMaterial;
   private stalkPairs: THREE.Group[] = [];
+  private archGroups: THREE.Group[] = [];
+  private birdGroups: THREE.Group[] = [];
   private fireflyPoints: THREE.Points;
+  private leafPoints: THREE.Points;
   private waterfallGroup: THREE.Group;
+  private rimLight: THREE.DirectionalLight;
 
   // Character rigs
   private runner: RunnerRig;
@@ -226,19 +230,30 @@ export class BambooRunEngine3D {
     this.fireflyLight.position.set(0, 3.2, -6);
     this.scene.add(this.fireflyLight);
 
+    // Subtle warm rim backlight so runner & panda silhouette pop against the misty forest
+    this.rimLight = new THREE.DirectionalLight(0xbef264, 0.85);
+    this.rimLight.position.set(-10, 12, -26);
+    this.scene.add(this.rimLight);
+
     // Shared materials
     this.trackMat = new THREE.MeshStandardMaterial({
       map: this.textures.stonePath,
-      roughness: 0.85,
-      metalness: 0.05,
+      bumpMap: this.textures.stonePath,
+      bumpScale: 0.08,
+      roughness: 0.84,
+      metalness: 0.04,
     });
     this.bridgeMat = new THREE.MeshStandardMaterial({
       map: this.textures.woodBridge,
+      bumpMap: this.textures.woodBridge,
+      bumpScale: 0.06,
       roughness: 0.88,
     });
     this.railMat = new THREE.MeshStandardMaterial({
       map: this.textures.bambooBark,
-      roughness: 0.6,
+      bumpMap: this.textures.bambooBark,
+      bumpScale: 0.05,
+      roughness: 0.56,
     });
     this.floorMat = new THREE.MeshStandardMaterial({
       color: 0x1e8a45,
@@ -247,7 +262,9 @@ export class BambooRunEngine3D {
     this.hillMat = new THREE.MeshBasicMaterial({ color: 0x4ade80, fog: true });
     this.bambooMat = new THREE.MeshStandardMaterial({
       map: this.textures.bambooBark,
-      roughness: 0.55,
+      bumpMap: this.textures.bambooBark,
+      bumpScale: 0.04,
+      roughness: 0.5,
     });
     this.leafMat = new THREE.MeshStandardMaterial({
       color: 0x16a34a,
@@ -314,32 +331,73 @@ export class BambooRunEngine3D {
     this.waterfallGroup.visible = false;
     this.scene.add(this.waterfallGroup);
 
-    // Flanking scrolling bamboo grove pairs
-    for (let i = 0; i < 18; i++) {
+    // Flanking lush scrolling bamboo grove pairs (with ferns, rocks & stone lanterns)
+    for (let i = 0; i < 20; i++) {
       const pair = this.createBambooPair(i);
-      pair.position.z = -i * 6.5;
+      pair.position.z = -i * 6.0;
       this.scene.add(pair);
       this.stalkPairs.push(pair);
     }
 
+    // Overhanging living bamboo canopy arches spanning the trail
+    for (let i = 0; i < 5; i++) {
+      const arch = this.createCanopyArch(i);
+      arch.position.z = -18 - i * 24;
+      this.scene.add(arch);
+      this.archGroups.push(arch);
+    }
+
+    // Distant soaring jungle birds
+    const birdMat = new THREE.MeshBasicMaterial({ color: 0x1e293b, side: THREE.DoubleSide });
+    for (let i = 0; i < 4; i++) {
+      const bird = new THREE.Group();
+      const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 0.25), birdMat);
+      wingL.position.x = -0.45;
+      const wingR = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 0.25), birdMat);
+      wingR.position.x = 0.45;
+      bird.add(wingL, wingR);
+      bird.position.set(-22 + i * 14, 15 + (i % 2) * 3.5, -52 - i * 10);
+      this.scene.add(bird);
+      this.birdGroups.push(bird);
+    }
+
     // Floating 3D fireflies (dark mode / Dark Jungle)
-    const ffCount = 36;
+    const ffCount = 44;
     const ffPositions = new Float32Array(ffCount * 3);
     for (let i = 0; i < ffCount; i++) {
       ffPositions[i * 3] = (Math.random() - 0.5) * 26;
-      ffPositions[i * 3 + 1] = 1.2 + Math.random() * 6.5;
-      ffPositions[i * 3 + 2] = -Math.random() * 64;
+      ffPositions[i * 3 + 1] = 1.2 + Math.random() * 6.8;
+      ffPositions[i * 3 + 2] = -Math.random() * 68;
     }
     const ffGeo = new THREE.BufferGeometry();
     ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPositions, 3));
     const ffMat = new THREE.PointsMaterial({
       color: 0xbef264,
-      size: 0.28,
+      size: 0.3,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.88,
     });
     this.fireflyPoints = new THREE.Points(ffGeo, ffMat);
     this.scene.add(this.fireflyPoints);
+
+    // Floating sunlit drifting bamboo leaves / pollen motes
+    const lfCount = 56;
+    const lfPositions = new Float32Array(lfCount * 3);
+    for (let i = 0; i < lfCount; i++) {
+      lfPositions[i * 3] = (Math.random() - 0.5) * 24;
+      lfPositions[i * 3 + 1] = 0.8 + Math.random() * 9.0;
+      lfPositions[i * 3 + 2] = -Math.random() * 68;
+    }
+    const lfGeo = new THREE.BufferGeometry();
+    lfGeo.setAttribute('position', new THREE.BufferAttribute(lfPositions, 3));
+    const lfMat = new THREE.PointsMaterial({
+      color: 0x86efac,
+      size: 0.22,
+      transparent: true,
+      opacity: 0.72,
+    });
+    this.leafPoints = new THREE.Points(lfGeo, lfMat);
+    this.scene.add(this.leafPoints);
 
     // Character rigs
     this.runner = createRunnerRig();
@@ -372,33 +430,97 @@ export class BambooRunEngine3D {
 
   private createBambooPair(seed: number): THREE.Group {
     const group = new THREE.Group();
-    const stalkGeo = new THREE.CylinderGeometry(0.26, 0.34, 15, 8);
-    const leafGeo = new THREE.ConeGeometry(0.45, 2.2, 5);
+    const stalkGeo = new THREE.CylinderGeometry(0.24, 0.34, 16, 8);
+    const nodeGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.14, 8);
+    const bladeGeo = new THREE.BoxGeometry(0.14, 0.04, 1.55);
+    const shrubGeo = new THREE.DodecahedronGeometry(0.68, 0);
+    const lanternPostGeo = new THREE.CylinderGeometry(0.12, 0.16, 1.8, 6);
+    const lanternHeadGeo = new THREE.BoxGeometry(0.42, 0.42, 0.42);
+    const lanternGlowMat = new THREE.MeshStandardMaterial({
+      color: 0xfef08a,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 1.15,
+    });
+    const nodeMat = new THREE.MeshStandardMaterial({ color: 0x0b381b, roughness: 0.72 });
+    const fernMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.82 });
 
     for (const side of [-1, 1]) {
+      const offset = side * (4.95 + (seed % 3) * 1.15);
+      const zOff = (seed % 2) * 1.1;
+
+      // Primary tall curved bamboo culm with node rings
       const stalk = new THREE.Mesh(stalkGeo, this.bambooMat);
-      const offset = side * (5.2 + (seed % 3) * 1.4);
-      stalk.position.set(offset, 7.2, (seed % 2) * 1.2);
-      stalk.rotation.z = side * (0.04 + (seed % 3) * 0.02);
+      stalk.position.set(offset, 7.6, zOff);
+      stalk.rotation.z = side * (0.04 + (seed % 3) * 0.025);
       stalk.castShadow = true;
       group.add(stalk);
 
-      // Swaying foliage sprays
-      for (let b = 0; b < 3; b++) {
-        const blade = new THREE.Mesh(leafGeo, this.leafMat);
-        blade.position.set(offset - side * 0.8, 4.5 + b * 2.4, (seed % 2) * 1.2);
-        blade.rotation.z = side * (1.1 + b * 0.22);
-        blade.rotation.x = (b - 1) * 0.35;
-        group.add(blade);
+      for (let n = 0; n < 4; n++) {
+        const ring = new THREE.Mesh(nodeGeo, nodeMat);
+        ring.position.set(offset, 2.2 + n * 3.1, zOff);
+        group.add(ring);
       }
 
-      // Secondary deeper stalk
+      // Natural multi-blade lanceolate bamboo leaf fans
+      for (let cluster = 0; cluster < 3; cluster++) {
+        const fan = new THREE.Group();
+        fan.position.set(offset - side * 0.35, 4.4 + cluster * 2.5, zOff);
+        for (let b = 0; b < 5; b++) {
+          const blade = new THREE.Mesh(bladeGeo, this.leafMat);
+          blade.rotation.y = (b - 2) * 0.42 + side * 0.9;
+          blade.rotation.x = 0.25 + (b % 2) * 0.18;
+          blade.position.set(-side * 0.5, 0, (b - 2) * 0.14);
+          fan.add(blade);
+        }
+        group.add(fan);
+      }
+
+      // Secondary deeper bamboo grove stalk (denser forest wall!)
       const backStalk = new THREE.Mesh(stalkGeo, this.bambooMat);
-      backStalk.scale.set(0.8, 1.15, 0.8);
-      backStalk.position.set(side * (9.2 + (seed % 2) * 1.8), 8.2, -1.6);
+      backStalk.scale.set(0.82, 1.18, 0.82);
+      backStalk.position.set(side * (8.4 + (seed % 2) * 1.8), 8.6, -1.6);
       group.add(backStalk);
+
+      // Ground-level lush ferns & mossy shrubs so forest floor feels alive
+      const shrub = new THREE.Mesh(shrubGeo, fernMat);
+      shrub.position.set(side * (4.45 + (seed % 2) * 0.55), 0.36, -0.5);
+      shrub.scale.set(1.1, 0.72, 1.25);
+      group.add(shrub);
+
+      // Occasional warm stone temple lantern lining the pathway
+      if (seed % 4 === 0) {
+        const post = new THREE.Mesh(lanternPostGeo, this.rockMat);
+        post.position.set(side * 4.55, 0.9, 1.1);
+        post.castShadow = true;
+        const cap = new THREE.Mesh(lanternHeadGeo, lanternGlowMat);
+        cap.position.set(side * 4.55, 1.98, 1.1);
+        group.add(post, cap);
+      }
     }
     return group;
+  }
+
+  private createCanopyArch(seed: number): THREE.Group {
+    const arch = new THREE.Group();
+    const poleGeo = new THREE.CylinderGeometry(0.24, 0.3, 12, 8);
+    const bladeGeo = new THREE.BoxGeometry(0.2, 0.05, 1.9);
+
+    for (const side of [-1, 1]) {
+      const pole = new THREE.Mesh(poleGeo, this.bambooMat);
+      pole.position.set(side * 4.8, 5.2, 0);
+      pole.rotation.z = side * 0.52;
+      pole.castShadow = true;
+      arch.add(pole);
+
+      for (let i = 0; i < 4; i++) {
+        const leaf = new THREE.Mesh(bladeGeo, this.leafMat);
+        leaf.position.set(side * (1.8 + i * 0.8), 7.8 - i * 0.32, (seed % 2) * 0.4);
+        leaf.rotation.y = (i - 1.5) * 0.45;
+        leaf.rotation.z = side * 0.35;
+        arch.add(leaf);
+      }
+    }
+    return arch;
   }
 
   private createObstacleMesh(kind: ObstacleKind): THREE.Object3D {
@@ -912,8 +1034,12 @@ export class BambooRunEngine3D {
     this.hemiLight.intensity = isDark ? 0.65 : 1.05;
     this.sunLight.intensity = isDark ? 0.85 : 1.55;
 
-    // Gentle firefly drift
+    // Gentle firefly, leaf & bird motion
     this.fireflyPoints.position.y = Math.sin(this.runTime * 1.4) * 0.45;
+    this.leafPoints.position.x = Math.sin(this.runTime * 0.9) * 1.1;
+    this.leafPoints.position.y = -((this.runTime * 0.7) % 2.4);
+    this.leafPoints.visible = this.callbacks.getQuality() === 'high';
+    this.rimLight.intensity = isDark ? 0.55 : 0.95;
 
     if (this.milestoneTimer > 0) {
       this.milestoneTimer = Math.max(0, this.milestoneTimer - dt);
@@ -925,13 +1051,26 @@ export class BambooRunEngine3D {
     }
     if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
 
+    for (let i = 0; i < this.birdGroups.length; i++) {
+      const bird = this.birdGroups[i];
+      bird.position.x += dt * (2.6 + (i % 2) * 1.1);
+      if (bird.position.x > 34) bird.position.x = -34;
+      const flap = Math.sin(this.runTime * 6.5 + i * 1.7) * 0.45;
+      bird.children[0].rotation.z = flap;
+      bird.children[1].rotation.z = -flap;
+    }
+
     // Ready & preview idle animation
     if (this.phase === 'READY') {
       const idleScroll = dt * 9;
       this.textures.stonePath.offset.y -= idleScroll * 0.04;
       for (const pair of this.stalkPairs) {
         pair.position.z += idleScroll;
-        if (pair.position.z > 12) pair.position.z -= this.stalkPairs.length * 6.5;
+        if (pair.position.z > 12) pair.position.z -= this.stalkPairs.length * 6.0;
+      }
+      for (const arch of this.archGroups) {
+        arch.position.z += idleScroll;
+        if (arch.position.z > 14) arch.position.z -= this.archGroups.length * 24;
       }
       this.animateCharacters(dt, 0.55);
       return;
@@ -962,12 +1101,20 @@ export class BambooRunEngine3D {
     this.speed = Math.min(MAX_SPEED, this.speed + SPEED_RAMP * dt);
     const effectiveSpeed = this.speed * boostFactor;
 
-    // Scroll world & textures
+    // Scroll world & textures with subtle living wind sway
     this.textures.stonePath.offset.y -= dt * effectiveSpeed * 0.068;
     this.textures.water.offset.y -= dt * 0.4;
-    for (const pair of this.stalkPairs) {
+    for (let i = 0; i < this.stalkPairs.length; i++) {
+      const pair = this.stalkPairs[i];
       pair.position.z += dt * effectiveSpeed;
-      if (pair.position.z > 12) pair.position.z -= this.stalkPairs.length * 6.5;
+      pair.rotation.z = Math.sin(this.runTime * 1.6 + i * 0.7) * 0.018;
+      if (pair.position.z > 12) pair.position.z -= this.stalkPairs.length * 6.0;
+    }
+    for (let i = 0; i < this.archGroups.length; i++) {
+      const arch = this.archGroups[i];
+      arch.position.z += dt * effectiveSpeed;
+      arch.rotation.z = Math.sin(this.runTime * 1.3 + i) * 0.022;
+      if (arch.position.z > 14) arch.position.z -= this.archGroups.length * 24;
     }
 
     this.distance += dt * effectiveSpeed * 0.62;
