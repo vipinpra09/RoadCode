@@ -327,7 +327,13 @@ export function AppShell() {
       {/* Main Content Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-md dark:border-slate-800/80 dark:bg-black/90 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+          {location.pathname === '/dashboard' && (
+            <BambooJungle
+              orientation="horizontal"
+              className="!absolute !inset-0 !h-full !w-full !rounded-none !border-0 !bg-transparent z-0"
+            />
+          )}
+          <div className="relative z-10 flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
@@ -349,7 +355,7 @@ export function AppShell() {
               if (!q) return;
               navigate(`/roadmaps?search=${encodeURIComponent(q)}`);
             }}
-            className="hidden w-52 md:block lg:w-72"
+            className="relative z-10 hidden w-52 md:block lg:w-72"
           >
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" aria-hidden="true" />
@@ -369,7 +375,7 @@ export function AppShell() {
             </div>
           </form>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="relative z-10 flex items-center gap-1.5 sm:gap-2">
             <div className="hidden items-center gap-1 rounded-lg border border-slate-200/80 bg-slate-50/70 p-0.5 dark:border-slate-800 dark:bg-[#0B0D12] lg:flex">
               <Link
                 to="/leaderboard"

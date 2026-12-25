@@ -91,7 +91,7 @@ export function BambooJungle({
         className={cn(
           'absolute will-change-transform',
           isHorizontal
-            ? 'left-0 top-1 h-[60px] w-[50px] sm:h-[72px] sm:w-[60px] md:h-[82px] md:w-[68px]'
+            ? 'left-0 top-0.5 h-[56px] w-[46px] sm:h-[60px] sm:w-[50px]'
             : 'right-0 top-0 h-[56px] w-[46px] md:h-[78px] md:w-[64px] lg:h-[96px] lg:w-[80px]',
         )}
         style={{

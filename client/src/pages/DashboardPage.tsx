@@ -26,7 +26,6 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { BambooJungle } from '../components/bamboo-jungle';
 import { RoadmapCard, type RoadmapListItem } from '../components/roadmaps/RoadmapCard';
 import {
   ExternalActivityTracker,
@@ -212,8 +211,7 @@ export function DashboardPage() {
     publicRoadmapsQuery.isError;
 
   return (
-    <div className="space-y-6">
-      <BambooJungle orientation="horizontal" />
+    <div className="space-y-8">
       {hasDashboardError && (
         <Card className="border-red-200 bg-red-50/70 dark:border-red-900/50 dark:bg-red-950/30">
           <CardContent className="flex flex-col items-center justify-between gap-3 p-4 sm:flex-row">
