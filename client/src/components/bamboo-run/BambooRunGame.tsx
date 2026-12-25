@@ -22,6 +22,9 @@ import { useTheme } from '../../hooks/useTheme';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
 import { BambooRunEngine } from './engine';
+import { BambooRunEngine3D, isWebGLAvailable } from './three/engine3d';
+
+type ActiveBambooEngine = BambooRunEngine | BambooRunEngine3D;
 import {
   readAmbienceMuted,
   readHighScore,
@@ -47,7 +50,8 @@ const POWERUP_META: Record<PowerUpKind, { label: string; colorClass: string }> =
 export function BambooRunGame() {
   const { isDark } = useTheme();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const engineRef = useRef<BambooRunEngine | null>(null);
+  const engineRef = useRef<ActiveBambooEngine | null>(null);
+  const [rendererMode, setRendererMode] = useState<'3D' | '2D'>('3D');
   const isDarkRef = useRef(isDark);
   const [muted, setMuted] = useState<boolean>(readMuted);
   const mutedRef = useRef(muted);
@@ -101,13 +105,27 @@ export function BambooRunGame() {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const engine = new BambooRunEngine(canvas, {
+    const callbacks = {
       onHudUpdate: setHud,
       getIsDark: () => isDarkRef.current,
       getIsMuted: () => mutedRef.current,
       getAmbienceMuted: () => ambienceMutedRef.current,
       getQuality: () => qualityRef.current,
-    });
+    };
+
+    let engine: ActiveBambooEngine;
+    if (isWebGLAvailable()) {
+      try {
+        engine = new BambooRunEngine3D(canvas, callbacks);
+        setRendererMode('3D');
+      } catch {
+        engine = new BambooRunEngine(canvas, callbacks);
+        setRendererMode('2D');
+      }
+    } else {
+      engine = new BambooRunEngine(canvas, callbacks);
+      setRendererMode('2D');
+    }
     engineRef.current = engine;
     engine.startLoop();
 
@@ -395,7 +413,7 @@ export function BambooRunGame() {
         {hud.phase === 'READY' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/35 p-6 text-center backdrop-blur-[2px]">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/40 bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-100">
-              5 Dynamic Biomes · Study Break Runner
+              {rendererMode === '3D' ? '3D WebGL' : '2D'} · 5 Dynamic Biomes
             </span>
             <h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-white drop-shadow sm:text-4xl">
               Bamboo Run
