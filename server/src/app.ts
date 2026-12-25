@@ -129,18 +129,31 @@ export function createApp() {
     res.setHeader('X-Request-Id', safeRequestId);
 
     const start = Date.now();
+    const originalWriteHead = res.writeHead.bind(res);
+    res.writeHead = ((...args: Parameters<typeof res.writeHead>) => {
+      const elapsed = Date.now() - start;
+      if (!res.headersSent) {
+        res.setHeader('Server-Timing', `app;dur=${elapsed}`);
+        res.setHeader('X-Response-Time', `${elapsed}ms`);
+      }
+      return originalWriteHead(...args);
+    }) as typeof res.writeHead;
+
     res.on('finish', () => {
+      const durationMs = Date.now() - start;
       if (env.nodeEnv !== 'test') {
-        logger.info(
-          {
-            requestId: safeRequestId,
-            method: req.method,
-            url: req.originalUrl,
-            statusCode: res.statusCode,
-            durationMs: Date.now() - start,
-          },
-          'http_request',
-        );
+        const logPayload = {
+          requestId: safeRequestId,
+          method: req.method,
+          url: req.originalUrl,
+          statusCode: res.statusCode,
+          durationMs,
+        };
+        if (durationMs >= 500) {
+          logger.warn(logPayload, 'slow_http_request');
+        } else {
+          logger.info(logPayload, 'http_request');
+        }
       }
     });
     next();

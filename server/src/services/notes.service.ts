@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import { NotFoundError } from '../utils/errors.js';
 import { recordAdminAuditLog } from './admin/audit.service.js';
@@ -39,13 +40,30 @@ function serializeNote(row: {
   };
 }
 
+const PUBLIC_NOTES_CACHE_TTL_MS = 30_000;
+let publicNotesCache: {
+  items: ReturnType<typeof serializeNote>[];
+  expiresAt: number;
+} | null = null;
+
+export function invalidatePublicNotesCache(): void {
+  publicNotesCache = null;
+}
+
 export async function listPublicNotes(opts: { search?: string; category?: string } = {}) {
-  const where: Prisma.NoteWhereInput = { visibility: 'PUBLIC' };
   const category = opts.category?.trim();
+  const q = opts.search?.trim();
+  const isUnfiltered = (!category || category.toUpperCase() === 'ALL') && !q;
+  const useCache = env.nodeEnv !== 'test' && isUnfiltered;
+
+  if (useCache && publicNotesCache && publicNotesCache.expiresAt > Date.now()) {
+    return publicNotesCache.items;
+  }
+
+  const where: Prisma.NoteWhereInput = { visibility: 'PUBLIC' };
   if (category && category.toUpperCase() !== 'ALL') {
     where.category = { equals: category, mode: 'insensitive' };
   }
-  const q = opts.search?.trim();
   if (q) {
     where.OR = [
       { title: { contains: q, mode: 'insensitive' } },
@@ -58,7 +76,20 @@ export async function listPublicNotes(opts: { search?: string; category?: string
   const rows = await prisma.note.findMany({
     where,
     orderBy: [{ downloadCount: 'desc' }, { createdAt: 'desc' }],
-    include: {
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      category: true,
+      fileName: true,
+      fileKey: true,
+      fileUrl: true,
+      mimeType: true,
+      sizeBytes: true,
+      downloadCount: true,
+      visibility: true,
+      createdAt: true,
+      updatedAt: true,
       user: { select: { id: true, username: true } },
     },
   });
@@ -76,10 +107,16 @@ export async function listPublicNotes(opts: { search?: string; category?: string
     return true;
   });
 
-  return [...serialized, ...curatedSheets].sort((a, b) => {
+  const result = [...serialized, ...curatedSheets].sort((a, b) => {
     if (b.downloadCount !== a.downloadCount) return b.downloadCount - a.downloadCount;
     return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
   });
+
+  if (useCache) {
+    publicNotesCache = { items: result, expiresAt: Date.now() + PUBLIC_NOTES_CACHE_TTL_MS };
+  }
+
+  return result;
 }
 
 export async function listAdminNotes(opts: {
@@ -189,6 +226,7 @@ export async function createAdminNote(
       tx,
     );
 
+    invalidatePublicNotesCache();
     return serializeNote(created);
   });
 }
@@ -236,6 +274,7 @@ export async function updateAdminNote(
       tx,
     );
 
+    invalidatePublicNotesCache();
     return serializeNote(updated);
   });
 }
@@ -267,6 +306,7 @@ export async function deleteAdminNote(
   });
 
   await deleteUploadThingFileByKey(existing.fileKey);
+  invalidatePublicNotesCache();
 
   return { deleted: true, id: noteId };
 }
@@ -310,6 +350,7 @@ export async function incrementPublicNoteDownloadCount(noteId: string): Promise<
     data: { downloadCount: { increment: 1 } },
     select: { id: true, downloadCount: true, fileUrl: true },
   });
+  invalidatePublicNotesCache();
 
   return {
     id: updated.id,

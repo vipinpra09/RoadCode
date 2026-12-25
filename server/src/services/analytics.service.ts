@@ -90,27 +90,34 @@ export function computeStreaks(
 
 export async function getAnalyticsOverview(userId: string, timeZone = 'UTC') {
   const tz = resolveTimeZone(timeZone);
-  const [roadmaps, topics, sessions, quizStats] = await Promise.all([
+  const [roadmaps, topics, recentCompletedRaw, sessions, quizStats] = await Promise.all([
     prisma.roadmap.findMany({
       where: { userId },
-      select: { id: true, title: true, status: true, lastActivityAt: true },
+      select: { status: true },
     }),
     prisma.topic.findMany({
       where: { userId },
       select: {
-        id: true,
-        title: true,
         status: true,
         estimatedMinutes: true,
         actualMinutes: true,
         completedAt: true,
+      },
+    }),
+    prisma.topic.findMany({
+      where: { userId, status: 'COMPLETED', completedAt: { not: null } },
+      select: {
+        id: true,
+        title: true,
+        completedAt: true,
         roadmap: { select: { id: true, title: true } },
       },
       orderBy: { completedAt: 'desc' },
+      take: 6,
     }),
     prisma.studySession.findMany({
       where: { userId, completed: true },
-      select: { id: true, startedAt: true, durationMinutes: true },
+      select: { startedAt: true, durationMinutes: true },
     }),
     typeof prisma.quizAttempt.aggregate === 'function'
       ? prisma.quizAttempt
@@ -178,16 +185,13 @@ export async function getAnalyticsOverview(userId: string, timeZone = 'UTC') {
         ? Math.ceil(remainingEstimatedMinutes / avgDailyMinutesLast7d)
         : null;
 
-  const recentCompletedTopics = topics
-    .filter((t) => t.status === 'COMPLETED' && t.completedAt)
-    .slice(0, 6)
-    .map((t) => ({
-      id: t.id,
-      title: t.title,
-      completedAt: t.completedAt,
-      roadmapId: t.roadmap.id,
-      roadmapTitle: t.roadmap.title,
-    }));
+  const recentCompletedTopics = recentCompletedRaw.map((t) => ({
+    id: t.id,
+    title: t.title,
+    completedAt: t.completedAt,
+    roadmapId: t.roadmap.id,
+    roadmapTitle: t.roadmap.title,
+  }));
 
   const quizAveragePercentage = quizStats.average;
 

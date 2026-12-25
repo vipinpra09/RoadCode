@@ -1,4 +1,15 @@
+import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
+
+const LEADERBOARD_CACHE_TTL_MS = 30_000;
+const leaderboardCache = new Map<
+  string,
+  {
+    topUsers: Omit<LeaderboardEntry, 'isCurrentUser'>[];
+    totalRankedUsers: number;
+    expiresAt: number;
+  }
+>();
 
 export const XP_PER_COMPLETED_TOPIC = 200;
 export const XP_PER_STUDY_MINUTE = 2;
@@ -44,6 +55,25 @@ export async function getXpLeaderboard(
   };
 
   if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+    const cacheKey = `${safeLimit}`;
+    if (env.nodeEnv !== 'test') {
+      const cached = leaderboardCache.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) {
+        const hitCurrent = cached.topUsers.find((u) => u.userId === currentUserId);
+        if (hitCurrent) {
+          return {
+            topUsers: cached.topUsers.map((u) => ({
+              ...u,
+              isCurrentUser: u.userId === currentUserId,
+            })),
+            currentUser: { ...hitCurrent, isCurrentUser: true },
+            totalRankedUsers: cached.totalRankedUsers,
+            xpRules,
+          };
+        }
+      }
+    }
+
     type RankedRow = {
       userId: string;
       username: string;
@@ -128,10 +158,22 @@ export async function getXpLeaderboard(
       isCurrentUser: row.userId === currentUserId,
     }));
 
+    const topUsers = mapped.filter((entry) => entry.rank <= safeLimit);
+    const totalRankedUsers = rows.length > 0 ? Number(rows[0].totalRankedUsers) : 0;
+
+    if (env.nodeEnv !== 'test') {
+      if (leaderboardCache.size > 20) leaderboardCache.clear();
+      leaderboardCache.set(cacheKey, {
+        topUsers: topUsers.map(({ isCurrentUser: _ignored, ...rest }) => rest),
+        totalRankedUsers,
+        expiresAt: Date.now() + LEADERBOARD_CACHE_TTL_MS,
+      });
+    }
+
     return {
-      topUsers: mapped.filter((entry) => entry.rank <= safeLimit),
+      topUsers,
       currentUser: mapped.find((entry) => entry.isCurrentUser) ?? null,
-      totalRankedUsers: rows.length > 0 ? Number(rows[0].totalRankedUsers) : 0,
+      totalRankedUsers,
       xpRules,
     };
   }

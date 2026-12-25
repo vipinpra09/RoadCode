@@ -38,51 +38,116 @@ export async function getAdminDashboardOverview(range: AdminDateRange) {
   const createdAtFilter = start ? { gte: start } : undefined;
   const activeSince = start ?? new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
-  const [
-    totalUsers,
-    activeUsers,
-    newRegistrations,
-    totalRoadmaps,
-    publicRoadmaps,
-    privateRoadmaps,
-    totalRoadmapClones,
-    completedTopics,
-    aiTotal,
-    aiErrors,
-    reportedRoadmaps,
-    reportedResources,
-    pendingGrievances,
-  ] = await Promise.all([
-    prisma.user.count(),
-    prisma.user.count({
-      where: {
-        OR: [{ lastActiveAt: { gte: activeSince } }, { updatedAt: { gte: activeSince } }],
-      },
-    }),
-    prisma.user.count({ where: createdAtFilter ? { createdAt: createdAtFilter } : undefined }),
-    prisma.roadmap.count(),
-    prisma.roadmap.count({ where: { visibility: 'PUBLIC' } }),
-    prisma.roadmap.count({ where: { visibility: 'PRIVATE' } }),
-    prisma.roadmap.count({ where: { clonedFromId: { not: null } } }),
-    prisma.topic.count({
-      where: {
-        status: 'COMPLETED',
-        ...(start ? { completedAt: { gte: start } } : {}),
-      },
-    }),
-    prisma.aIUsageLog.count({ where: createdAtFilter ? { createdAt: createdAtFilter } : undefined }),
-    prisma.aIUsageLog.count({
-      where: {
-        success: false,
-        ...(createdAtFilter ? { createdAt: createdAtFilter } : {}),
-      },
-    }),
-    prisma.roadmap.count({ where: { moderationStatus: 'REPORTED' } }),
-    prisma.resource.count({ where: { moderationStatus: 'REPORTED' } }),
-    prisma.grievanceTicket.count({
-      where: { status: { in: ['ACKNOWLEDGED', 'IN_REVIEW'] } },
-    }),
-  ]);
+  let totalUsers = 0;
+  let activeUsers = 0;
+  let newRegistrations = 0;
+  let totalRoadmaps = 0;
+  let publicRoadmaps = 0;
+  let privateRoadmaps = 0;
+  let totalRoadmapClones = 0;
+  let completedTopics = 0;
+  let aiTotal = 0;
+  let aiErrors = 0;
+  let reportedRoadmaps = 0;
+  let reportedResources = 0;
+  let pendingGrievances = 0;
+
+  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+    type AdminKpiRow = {
+      totalUsers: number;
+      activeUsers: number;
+      newRegistrations: number;
+      totalRoadmaps: number;
+      publicRoadmaps: number;
+      privateRoadmaps: number;
+      totalRoadmapClones: number;
+      completedTopics: number;
+      aiTotal: number;
+      aiErrors: number;
+      reportedRoadmaps: number;
+      reportedResources: number;
+      pendingGrievances: number;
+    };
+
+    const [kpi] = await prisma.$queryRaw<AdminKpiRow[]>`
+      SELECT
+        (SELECT COUNT(*)::int FROM "User") AS "totalUsers",
+        (SELECT COUNT(*)::int FROM "User" WHERE "lastActiveAt" >= ${activeSince} OR "updatedAt" >= ${activeSince}) AS "activeUsers",
+        (SELECT COUNT(*)::int FROM "User" WHERE (${start ?? null}::timestamp IS NULL OR "createdAt" >= ${start ?? null}::timestamp)) AS "newRegistrations",
+        (SELECT COUNT(*)::int FROM "Roadmap") AS "totalRoadmaps",
+        (SELECT COUNT(*)::int FROM "Roadmap" WHERE "visibility" = 'PUBLIC') AS "publicRoadmaps",
+        (SELECT COUNT(*)::int FROM "Roadmap" WHERE "visibility" = 'PRIVATE') AS "privateRoadmaps",
+        (SELECT COUNT(*)::int FROM "Roadmap" WHERE "clonedFromId" IS NOT NULL) AS "totalRoadmapClones",
+        (SELECT COUNT(*)::int FROM "Topic" WHERE "status" = 'COMPLETED' AND (${start ?? null}::timestamp IS NULL OR "completedAt" >= ${start ?? null}::timestamp)) AS "completedTopics",
+        (SELECT COUNT(*)::int FROM "AIUsageLog" WHERE (${start ?? null}::timestamp IS NULL OR "createdAt" >= ${start ?? null}::timestamp)) AS "aiTotal",
+        (SELECT COUNT(*)::int FROM "AIUsageLog" WHERE "success" = false AND (${start ?? null}::timestamp IS NULL OR "createdAt" >= ${start ?? null}::timestamp)) AS "aiErrors",
+        (SELECT COUNT(*)::int FROM "Roadmap" WHERE "moderationStatus" = 'REPORTED') AS "reportedRoadmaps",
+        (SELECT COUNT(*)::int FROM "Resource" WHERE "moderationStatus" = 'REPORTED') AS "reportedResources",
+        (SELECT COUNT(*)::int FROM "GrievanceTicket" WHERE "status" IN ('ACKNOWLEDGED', 'IN_REVIEW')) AS "pendingGrievances"
+    `;
+
+    if (kpi) {
+      totalUsers = Number(kpi.totalUsers) || 0;
+      activeUsers = Number(kpi.activeUsers) || 0;
+      newRegistrations = Number(kpi.newRegistrations) || 0;
+      totalRoadmaps = Number(kpi.totalRoadmaps) || 0;
+      publicRoadmaps = Number(kpi.publicRoadmaps) || 0;
+      privateRoadmaps = Number(kpi.privateRoadmaps) || 0;
+      totalRoadmapClones = Number(kpi.totalRoadmapClones) || 0;
+      completedTopics = Number(kpi.completedTopics) || 0;
+      aiTotal = Number(kpi.aiTotal) || 0;
+      aiErrors = Number(kpi.aiErrors) || 0;
+      reportedRoadmaps = Number(kpi.reportedRoadmaps) || 0;
+      reportedResources = Number(kpi.reportedResources) || 0;
+      pendingGrievances = Number(kpi.pendingGrievances) || 0;
+    }
+  } else {
+    [
+      totalUsers,
+      activeUsers,
+      newRegistrations,
+      totalRoadmaps,
+      publicRoadmaps,
+      privateRoadmaps,
+      totalRoadmapClones,
+      completedTopics,
+      aiTotal,
+      aiErrors,
+      reportedRoadmaps,
+      reportedResources,
+      pendingGrievances,
+    ] = await Promise.all([
+      prisma.user.count(),
+      prisma.user.count({
+        where: {
+          OR: [{ lastActiveAt: { gte: activeSince } }, { updatedAt: { gte: activeSince } }],
+        },
+      }),
+      prisma.user.count({ where: createdAtFilter ? { createdAt: createdAtFilter } : undefined }),
+      prisma.roadmap.count(),
+      prisma.roadmap.count({ where: { visibility: 'PUBLIC' } }),
+      prisma.roadmap.count({ where: { visibility: 'PRIVATE' } }),
+      prisma.roadmap.count({ where: { clonedFromId: { not: null } } }),
+      prisma.topic.count({
+        where: {
+          status: 'COMPLETED',
+          ...(start ? { completedAt: { gte: start } } : {}),
+        },
+      }),
+      prisma.aIUsageLog.count({ where: createdAtFilter ? { createdAt: createdAtFilter } : undefined }),
+      prisma.aIUsageLog.count({
+        where: {
+          success: false,
+          ...(createdAtFilter ? { createdAt: createdAtFilter } : {}),
+        },
+      }),
+      prisma.roadmap.count({ where: { moderationStatus: 'REPORTED' } }),
+      prisma.resource.count({ where: { moderationStatus: 'REPORTED' } }),
+      prisma.grievanceTicket.count({
+        where: { status: { in: ['ACKNOWLEDGED', 'IN_REVIEW'] } },
+      }),
+    ]);
+  }
 
   const trendStart = start ?? new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const trendEnd = new Date();

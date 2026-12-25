@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { toCompanySlug, type Difficulty, type UpdateCompanyPackInput } from '@roadcode/shared';
+import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import { NotFoundError } from '../utils/errors.js';
 import { recordAdminAuditLog } from './admin/audit.service.js';
@@ -49,6 +50,16 @@ function serializeCompanyPack(row: {
   };
 }
 
+const PUBLIC_PACKS_CACHE_TTL_MS = 30_000;
+let publicPacksCache: {
+  items: ReturnType<typeof serializeCompanyPack>[];
+  expiresAt: number;
+} | null = null;
+
+export function invalidatePublicCompanyPacksCache(): void {
+  publicPacksCache = null;
+}
+
 export async function listPublicCompanyPacks(
   opts: {
     search?: string;
@@ -58,21 +69,35 @@ export async function listPublicCompanyPacks(
     difficulty?: string;
   } = {},
 ) {
+  const company = opts.company?.trim();
+  const role = opts.role?.trim();
+  const timeframe = opts.timeframe?.trim();
+  const difficulty = opts.difficulty?.trim().toUpperCase();
+  const q = opts.search?.trim();
+
+  const isUnfiltered =
+    (!company || company.toUpperCase() === 'ALL') &&
+    (!role || role.toUpperCase() === 'ALL') &&
+    (!timeframe || timeframe.toUpperCase() === 'ALL') &&
+    (!difficulty || difficulty === 'ALL') &&
+    !q;
+  const useCache = env.nodeEnv !== 'test' && isUnfiltered;
+
+  if (useCache && publicPacksCache && publicPacksCache.expiresAt > Date.now()) {
+    return publicPacksCache.items;
+  }
+
   const where: Prisma.CompanyPackWhereInput = { visibility: 'PUBLIC' };
 
-  const company = opts.company?.trim();
   if (company && company.toUpperCase() !== 'ALL') {
     where.companySlug = toCompanySlug(company);
   }
-  const role = opts.role?.trim();
   if (role && role.toUpperCase() !== 'ALL') {
     where.role = { equals: role, mode: 'insensitive' };
   }
-  const timeframe = opts.timeframe?.trim();
   if (timeframe && timeframe.toUpperCase() !== 'ALL') {
     where.timeframe = { equals: timeframe, mode: 'insensitive' };
   }
-  const difficulty = opts.difficulty?.trim().toUpperCase();
   if (
     difficulty &&
     ['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'EXPERT'].includes(difficulty)
@@ -80,7 +105,6 @@ export async function listPublicCompanyPacks(
     where.difficulty = difficulty as Difficulty;
   }
 
-  const q = opts.search?.trim();
   if (q) {
     where.OR = [
       { company: { contains: q, mode: 'insensitive' } },
@@ -94,12 +118,35 @@ export async function listPublicCompanyPacks(
   const rows = await prisma.companyPack.findMany({
     where,
     orderBy: [{ downloadCount: 'desc' }, { createdAt: 'desc' }],
-    include: {
+    select: {
+      id: true,
+      company: true,
+      companySlug: true,
+      title: true,
+      description: true,
+      role: true,
+      timeframe: true,
+      difficulty: true,
+      questionCount: true,
+      fileName: true,
+      fileKey: true,
+      fileUrl: true,
+      mimeType: true,
+      sizeBytes: true,
+      downloadCount: true,
+      visibility: true,
+      createdAt: true,
+      updatedAt: true,
       user: { select: { id: true, username: true } },
     },
   });
 
-  return rows.map(serializeCompanyPack);
+  const result = rows.map(serializeCompanyPack);
+  if (useCache) {
+    publicPacksCache = { items: result, expiresAt: Date.now() + PUBLIC_PACKS_CACHE_TTL_MS };
+  }
+
+  return result;
 }
 
 export async function listAdminCompanyPacks(opts: {
@@ -226,6 +273,7 @@ export async function createAdminCompanyPack(
       tx,
     );
 
+    invalidatePublicCompanyPacksCache();
     return serializeCompanyPack(created);
   });
 }
@@ -274,6 +322,7 @@ export async function updateAdminCompanyPack(
       tx,
     );
 
+    invalidatePublicCompanyPacksCache();
     return serializeCompanyPack(updated);
   });
 }
@@ -305,6 +354,7 @@ export async function deleteAdminCompanyPack(
   });
 
   await deleteUploadThingFileByKey(existing.fileKey);
+  invalidatePublicCompanyPacksCache();
 
   return { deleted: true, id: packId };
 }
@@ -336,6 +386,7 @@ export async function incrementPublicCompanyPackDownloadCount(packId: string): P
     data: { downloadCount: { increment: 1 } },
     select: { id: true, downloadCount: true, fileUrl: true },
   });
+  invalidatePublicCompanyPacksCache();
 
   return {
     id: updated.id,

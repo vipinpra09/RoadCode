@@ -5,6 +5,7 @@ import type {
   RoadmapFeedbackInput,
   RoadmapUpstreamUpdateInfo,
 } from '@roadcode/shared';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../db/prisma.js';
 import { AppError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 
@@ -76,6 +77,101 @@ export async function getRoadmapCommunitySummaries(
 
   for (const id of roadmapIds) {
     result.set(id, emptyCommunitySummary());
+  }
+
+  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+    const idParams = Prisma.join(roadmapIds.map((id) => Prisma.sql`${id}::uuid`));
+
+    type ReactionAggRow = {
+      roadmapId: string;
+      likeCount: number;
+      bookmarkCount: number;
+      userLiked: boolean;
+      userBookmarked: boolean;
+    };
+    type CloneAggRow = {
+      clonedFromId: string;
+      cloneCount: number;
+    };
+    type FeedbackAggRow = {
+      roadmapId: string;
+      feedbackCount: number;
+      avgHoursSpent: number | null;
+      topDifficulty: string | null;
+    };
+
+    const viewerCheck = viewerUserId
+      ? Prisma.sql`BOOL_OR("liked" AND "userId" = ${viewerUserId}::uuid)`
+      : Prisma.sql`false`;
+    const viewerBookmarkCheck = viewerUserId
+      ? Prisma.sql`BOOL_OR("bookmarked" AND "userId" = ${viewerUserId}::uuid)`
+      : Prisma.sql`false`;
+
+    const [reactionRows, cloneRows, feedbackRows] = await Promise.all([
+      prisma.$queryRaw<ReactionAggRow[]>`
+        SELECT
+          "roadmapId",
+          COUNT(*) FILTER (WHERE "liked" = true)::int AS "likeCount",
+          COUNT(*) FILTER (WHERE "bookmarked" = true)::int AS "bookmarkCount",
+          COALESCE(${viewerCheck}, false) AS "userLiked",
+          COALESCE(${viewerBookmarkCheck}, false) AS "userBookmarked"
+        FROM "RoadmapReaction"
+        WHERE "roadmapId" IN (${idParams})
+        GROUP BY "roadmapId"
+      `,
+      prisma.$queryRaw<CloneAggRow[]>`
+        SELECT
+          "clonedFromId",
+          COUNT(*)::int AS "cloneCount"
+        FROM "Roadmap"
+        WHERE "clonedFromId" IN (${idParams})
+        GROUP BY "clonedFromId"
+      `,
+      prisma.$queryRaw<FeedbackAggRow[]>`
+        SELECT
+          f."roadmapId",
+          COUNT(*)::int AS "feedbackCount",
+          ROUND(AVG(f."hoursSpent") FILTER (WHERE f."hoursSpent" > 0)::numeric, 1)::float AS "avgHoursSpent",
+          (
+            SELECT f2."perceivedDifficulty"::text
+            FROM "RoadmapFeedback" f2
+            WHERE f2."roadmapId" = f."roadmapId" AND f2."perceivedDifficulty" IS NOT NULL
+            GROUP BY f2."perceivedDifficulty"
+            ORDER BY COUNT(*) DESC
+            LIMIT 1
+          ) AS "topDifficulty"
+        FROM "RoadmapFeedback" f
+        WHERE f."roadmapId" IN (${idParams})
+        GROUP BY f."roadmapId"
+      `,
+    ]);
+
+    for (const row of reactionRows) {
+      const entry = result.get(row.roadmapId);
+      if (!entry) continue;
+      entry.likeCount = Number(row.likeCount) || 0;
+      entry.bookmarkCount = Number(row.bookmarkCount) || 0;
+      entry.userLiked = Boolean(row.userLiked);
+      entry.userBookmarked = Boolean(row.userBookmarked);
+    }
+
+    for (const row of cloneRows) {
+      const entry = result.get(row.clonedFromId);
+      if (entry) entry.cloneCount = Number(row.cloneCount) || 0;
+    }
+
+    for (const row of feedbackRows) {
+      const entry = result.get(row.roadmapId);
+      if (!entry) continue;
+      entry.feedbackCount = Number(row.feedbackCount) || 0;
+      entry.avgHoursSpent =
+        typeof row.avgHoursSpent === 'number' && Number.isFinite(row.avgHoursSpent)
+          ? row.avgHoursSpent
+          : null;
+      entry.topDifficulty = (row.topDifficulty as Difficulty | null) ?? null;
+    }
+
+    return result;
   }
 
   const [reactions, cloneCounts, feedbacks] = await Promise.all([
