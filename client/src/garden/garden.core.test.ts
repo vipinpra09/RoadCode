@@ -1,0 +1,192 @@
+import { describe, expect, it } from 'vitest';
+import { SeededRng, fractalNoise2 } from './core/random';
+import { dampAngle, projectCameraRelativeXZ, wrapAngleDelta } from './core/characterMath';
+import { SpatialCircleGrid } from './core/collision';
+import { DEFAULT_WORLD_SEED, groundHeightAt, walkableHeightAt } from './core/terrain';
+import {
+  WORLD_LANDMARKS,
+  detectAreaAt,
+  sampleBridgeHeight,
+  samplePondMask,
+  sampleRoadDistance,
+} from './core/worldLayout';
+import { ZunoStateMachine } from './core/zunoStateMachine';
+import { evaluateQuests } from './core/quests';
+import { evaluateUnlockedAchievements } from './core/achievements';
+import { GARDEN_COLLECTIBLES, countCollectedByKind } from './core/collectibles';
+import { GardenSaveSchema } from './core/types';
+
+describe('Roadcode Garden 2.0 — Pure Core', () => {
+  it('SeededRng and fractalNoise2 are completely deterministic', () => {
+    const a = new SeededRng(202604);
+    const b = new SeededRng(202604);
+    for (let i = 0; i < 12; i++) {
+      expect(a.next()).toBe(b.next());
+    }
+    const fa = a.fork();
+    const fb = b.fork();
+    expect(fa.next()).toBe(fb.next());
+    expect(fractalNoise2(3.2, -1.7, DEFAULT_WORLD_SEED)).toBe(
+      fractalNoise2(3.2, -1.7, DEFAULT_WORLD_SEED),
+    );
+  });
+
+  it('characterMath handles diagonal normalization & shortest-angle wrap', () => {
+    const diag = projectCameraRelativeXZ(1, 1, 0, -1);
+    expect(Math.hypot(diag.x, diag.z)).toBeCloseTo(1, 4);
+    expect(diag.magnitude).toBeCloseTo(1, 4);
+
+    const halfAnalog = projectCameraRelativeXZ(0, 0.5, 0, -1);
+    expect(halfAnalog.magnitude).toBeCloseTo(0.5, 4);
+
+    const delta = wrapAngleDelta(Math.PI - 0.05, -Math.PI + 0.05);
+    expect(Math.abs(delta)).toBeCloseTo(0.1, 3);
+    const damped = dampAngle(Math.PI - 0.05, -Math.PI + 0.05, 10, 0.016);
+    expect(Math.abs(wrapAngleDelta(damped, -Math.PI + 0.05))).toBeLessThan(0.1);
+  });
+
+  it('terrain height, pond bed, bridge deck, and treehouse elevation align', () => {
+    const spawnY = groundHeightAt(WORLD_LANDMARKS.spawn.x, WORLD_LANDMARKS.spawn.z);
+    expect(Number.isFinite(spawnY)).toBe(true);
+
+    // Pond center sits below water level, bridge deck rises cleanly above it
+    const pondMask = samplePondMask(WORLD_LANDMARKS.pondCenter.x, WORLD_LANDMARKS.pondCenter.z);
+    expect(pondMask).toBeGreaterThan(0.8);
+    const bridgeY = sampleBridgeHeight(WORLD_LANDMARKS.bridgeCenter.x, WORLD_LANDMARKS.bridgeCenter.z);
+    expect(bridgeY).not.toBeNull();
+    expect(bridgeY!).toBeGreaterThan(1.4);
+
+    // Treehouse deck is walkable when player is at deck height
+    const thY = walkableHeightAt(WORLD_LANDMARKS.treehouse.x, WORLD_LANDMARKS.treehouse.z, 3.2);
+    expect(thY).toBeCloseTo(WORLD_LANDMARKS.treehouse.platformY, 2);
+
+    // Roads connect every area with near-zero SDF distance at waypoints
+    expect(sampleRoadDistance(0, 25)).toBeLessThan(0.5);
+    expect(detectAreaAt(0, 16).id).toBe('entrance');
+    expect(detectAreaAt(-24, -2).id).toBe('waterfall');
+    expect(detectAreaAt(24, 2).id).toBe('bamboo');
+    expect(detectAreaAt(6, -26).id).toBe('treehouse');
+    expect(detectAreaAt(-24, -34).id).toBe('secret');
+  });
+
+  it('SpatialCircleGrid prevents tunneling and provides smooth avoidance steering', () => {
+    const grid = new SpatialCircleGrid(4);
+    grid.add(0, 0, 1.0, 'tree');
+
+    const res = grid.resolveMove(0, 1.6, 0, -1.2, 0.5);
+    expect(res.collided).toBe(true);
+    expect(Math.hypot(res.x, res.z)).toBeGreaterThanOrEqual(1.49);
+
+    const steer = grid.computeAvoidanceSteering(0, 1.9, 0.5, 2.5);
+    expect(steer.az).toBeGreaterThan(0);
+
+    // Gate collider can be disabled when Secret Garden unlocks
+    const gate = grid.add(10, 0, 2.0, 'gate');
+    grid.setTagEnabled('gate', false);
+    expect(gate.enabled).toBe(false);
+    const pass = grid.resolveMove(10, 2.6, 0, -1.0, 0.5);
+    expect(pass.collided).toBe(false);
+  });
+
+  it('ZunoStateMachine handles following, sprinting, sleep, interactions & conflict guards', () => {
+    const brain = new ZunoStateMachine(123);
+
+    // Sprints when player runs far away
+    expect(
+      brain.update({
+        dt: 0.05,
+        distanceToPlayer: 12.5,
+        playerSpeed: 9,
+        playerSprinting: true,
+        playerIdleSeconds: 0,
+        playerJustJumped: false,
+        currentArea: 'entrance',
+        areaJustChanged: false,
+        timeOfDay: 'morning',
+        weather: 'clear',
+        commandMode: 'follow',
+        happiness: 80,
+        hunger: 75,
+        bond: 20,
+        hasNearbyInterest: false,
+        playerReturnedAfterAway: false,
+      }),
+    ).toBe('SPRINT');
+
+    // Feed requires bamboo
+    const rejected = brain.triggerInteraction('feed', false);
+    expect(rejected.accepted).toBe(false);
+    expect(brain.emotion).toBe('hungry');
+
+    // Pet succeeds and locks out simultaneous conflicting play
+    const pet = brain.triggerInteraction('pet', true);
+    expect(pet.accepted).toBe(true);
+    expect(brain.state).toBe('INTERACT');
+    const conflict = brain.triggerInteraction('play', true);
+    expect(conflict.accepted).toBe(false);
+
+    // Follow command breaks lock cleanly
+    const follow = brain.triggerInteraction('follow', true);
+    expect(follow.accepted).toBe(true);
+    expect(brain.state).toBe('FOLLOW');
+
+    // Sleep at night when idle
+    brain.update({
+      dt: 0.5,
+      distanceToPlayer: 2.0,
+      playerSpeed: 0,
+      playerSprinting: false,
+      playerIdleSeconds: 12,
+      playerJustJumped: false,
+      currentArea: 'entrance',
+      areaJustChanged: false,
+      timeOfDay: 'night',
+      weather: 'clear',
+      commandMode: 'sit',
+      happiness: 80,
+      hunger: 75,
+      bond: 30,
+      hasNearbyInterest: false,
+      playerReturnedAfterAway: false,
+    });
+    expect(brain.state).toBe('SLEEP');
+    expect(brain.emotion).toBe('sleepy');
+  });
+
+  it('Quests, Achievements & Save schema evaluate accurately', () => {
+    const leafIds = GARDEN_COLLECTIBLES.filter((c) => c.kind === 'golden_leaf')
+      .slice(0, 5)
+      .map((c) => c.id);
+    const crystalId = GARDEN_COLLECTIBLES.find((c) => c.kind === 'crystal')!.id;
+    const collected = new Set([...leafIds, crystalId]);
+
+    expect(countCollectedByKind(collected).golden_leaf).toBe(5);
+    const quests = evaluateQuests({
+      collectedIds: collected,
+      discoveredAreas: new Set(['entrance', 'waterfall', 'bamboo', 'treehouse', 'secret']),
+      zunoFeedCount: 2,
+      secretUnlocked: true,
+    });
+    expect(quests.every((q) => q.completed)).toBe(true);
+
+    const achievements = evaluateUnlockedAchievements({
+      totalSteps: 40,
+      collectedIds: collected,
+      discoveredAreas: new Set(['entrance', 'waterfall', 'bamboo', 'treehouse', 'secret']),
+      zunoBond: 65,
+      zunoFeedCount: 2,
+      zunoPetCount: 3,
+      secretUnlocked: true,
+    });
+    expect(achievements).toContain('first-steps');
+    expect(achievements).toContain('zunos-best-friend');
+    expect(achievements).toContain('hidden-secrets');
+
+    const parsed = GardenSaveSchema.parse({
+      player: { x: 0, y: 0.4, z: 24, yaw: 3.14 },
+      zuno: { x: 2, z: 22 },
+    });
+    expect(parsed.bambooStock).toBe(3);
+    expect(parsed.settings.quality).toBe('medium');
+  });
+});

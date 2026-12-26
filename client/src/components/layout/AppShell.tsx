@@ -22,6 +22,7 @@ import {
   ShieldCheck,
   Sparkles,
   Sun,
+  Trees,
   Trophy,
   User,
   X,
@@ -53,6 +54,7 @@ const navItems = [
   { to: '/company-packs', label: 'Company Packs', icon: Briefcase },
   { to: '/jobs', label: 'Tech Jobs', icon: Radar },
   { to: '/bamboo-run', label: 'Bamboo Run', icon: Gamepad2 },
+  { to: '/garden', label: 'Garden 3D', icon: Trees },
   { to: '/plans', label: 'Plans', icon: CreditCard },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];

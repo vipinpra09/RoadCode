@@ -1,0 +1,97 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { GardenEngine } from '../garden/engine/GardenEngine';
+import { gardenStore, useGardenSelector } from '../garden/state/gardenStore';
+import { GardenHUD } from '../garden/ui/GardenHUD';
+import { GardenMenus } from '../garden/ui/GardenMenus';
+import { GardenErrorBoundary, WebGLFallback } from '../garden/ui/WebGLFallback';
+
+const MobileControls = lazy(() =>
+  import('../garden/ui/MobileControls').then((m) => ({ default: m.MobileControls })),
+);
+
+function GardenPageInner() {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const engineRef = useRef<GardenEngine | null>(null);
+  const [contextLost, setContextLost] = useState(false);
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
+
+  const mode = useGardenSelector((s) => s.mode);
+  const hasInteract = useGardenSelector((s) => Boolean(s.nearbyPrompt));
+
+  useEffect(() => {
+    const coarse =
+      window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+    setIsTouchDevice(coarse);
+  }, []);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    gardenStore.resetForMount();
+    const engine = new GardenEngine({
+      container: el,
+      onContextLost: () => setContextLost(true),
+    });
+    engineRef.current = engine;
+    return () => {
+      engine.dispose();
+      engineRef.current = null;
+    };
+  }, []);
+
+  if (contextLost) {
+    return (
+      <WebGLFallback message="WebGL graphics context was interrupted. Tap Retry to return to Roadcode Garden." />
+    );
+  }
+
+  return (
+    <main className="relative h-dvh w-screen overflow-hidden bg-slate-950 select-none">
+      {/* Dedicated Three.js WebGL Mount */}
+      <div ref={containerRef} className="absolute inset-0 h-full w-full" />
+
+      {/* Minimal In-Game HUD */}
+      <GardenHUD
+        onPause={() => engineRef.current?.setMode('paused')}
+        onInteract={() => engineRef.current?.triggerPrimaryInteraction()}
+        onZunoAction={(action) => engineRef.current?.performZunoAction(action)}
+        onToggleMute={() => {
+          const cur = gardenStore.getState().settings.muted;
+          engineRef.current?.updateSettings({ muted: !cur });
+        }}
+        onCycleTime={(preset) => engineRef.current?.setTimeOfDay(preset)}
+        onCycleWeather={(weather) => engineRef.current?.setWeather(weather)}
+      />
+
+      {/* Lazy-loaded Mobile Touch Controls (coarse pointer only) */}
+      {isTouchDevice && mode === 'playing' && engineRef.current && (
+        <Suspense fallback={null}>
+          <MobileControls
+            input={engineRef.current.mobileInput}
+            onJump={() => engineRef.current?.queueMobileJump()}
+            onInteract={() => engineRef.current?.triggerPrimaryInteraction()}
+            hasInteract={hasInteract}
+          />
+        </Suspense>
+      )}
+
+      {/* Main Menu, Pause Menu, Settings, Controls & Quests */}
+      <GardenMenus
+        onPlayNew={() => engineRef.current?.startNewGame()}
+        onContinue={() => engineRef.current?.continueGame()}
+        onResume={() => engineRef.current?.setMode('playing')}
+        onUpdateSettings={(partial) => engineRef.current?.updateSettings(partial)}
+      />
+    </main>
+  );
+}
+
+export function GardenPage() {
+  return (
+    <GardenErrorBoundary>
+      <GardenPageInner />
+    </GardenErrorBoundary>
+  );
+}
+
+export default GardenPage;

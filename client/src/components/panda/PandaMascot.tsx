@@ -17,7 +17,7 @@ const MOOD_LABELS: Record<PandaMoodState, string> = {
   ENCOURAGING: 'Cheering you on',
 };
 
-const HIDDEN_ROUTES = ['/login', '/register'];
+const HIDDEN_ROUTES = ['/login', '/register', '/garden'];
 
 export function PandaMascot() {
   const location = useLocation();

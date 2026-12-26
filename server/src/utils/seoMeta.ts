@@ -132,6 +132,13 @@ const STATIC_ROUTE_SEO: Record<string, PageSeoMeta> = {
     canonicalPath: '/bamboo-run',
     robots: 'index, follow',
   },
+  '/garden': {
+    title: 'Roadcode Garden 2.0 · 3D Adventure with Zuno',
+    description:
+      'Explore a living 3D fantasy garden with waterfalls, a bamboo forest, a canopy treehouse, and Zuno the pet panda.',
+    canonicalPath: '/garden',
+    robots: 'index, follow',
+  },
   '/privacy': {
     title: 'Privacy Notice (DPDP) - RoadCode',
     description:
