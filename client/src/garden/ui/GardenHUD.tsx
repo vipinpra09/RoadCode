@@ -6,17 +6,21 @@ import {
   Gem,
   Heart,
   Leaf,
+  Map as MapIcon,
   Moon,
+  Palette,
   Pause,
   Play,
   Sparkles,
   Sun,
   Sunset,
+  Timer,
   Trophy,
   Volume2,
   VolumeX,
   Wind,
 } from 'lucide-react';
+import { getFriendshipInfo } from '../core/customization';
 import { totalCollectiblesByKind } from '../core/collectibles';
 import type { TimeOfDayPreset, WeatherKind, ZunoInteractionAction } from '../core/types';
 import { gardenStore, useGardenSelector } from '../state/gardenStore';
@@ -39,6 +43,7 @@ interface GardenHUDProps {
   onToggleMute: () => void;
   onCycleTime: (preset: TimeOfDayPreset) => void;
   onCycleWeather: (weather: WeatherKind) => void;
+  onThrowBall: () => void;
 }
 
 export function GardenHUD({
@@ -48,6 +53,7 @@ export function GardenHUD({
   onToggleMute,
   onCycleTime,
   onCycleWeather,
+  onThrowBall,
 }: GardenHUDProps) {
   const mode = useGardenSelector((s) => s.mode);
   const currentAreaName = useGardenSelector((s) => s.currentAreaName);
@@ -64,6 +70,9 @@ export function GardenHUD({
   const settings = useGardenSelector((s) => s.settings);
   const toasts = useGardenSelector((s) => s.toasts);
   const debugStats = useGardenSelector((s) => s.debugStats);
+  const activeParkour = useGardenSelector((s) => s.activeParkour);
+  const openedChestsCount = useGardenSelector((s) => s.openedChestIds.length);
+  const friendship = getFriendshipInfo(zunoProgress.bond);
 
   if (mode !== 'playing') return null;
 
@@ -157,8 +166,24 @@ export function GardenHUD({
             </button>
             <button
               type="button"
+              onClick={() => gardenStore.patch({ activePanel: 'map' })}
+              title="Garden Map (M)"
+              className="flex size-9 items-center justify-center rounded-xl border border-white/20 bg-slate-950/45 text-emerald-200 backdrop-blur-md transition hover:bg-slate-900/70"
+            >
+              <MapIcon className="size-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => gardenStore.patch({ activePanel: 'customize' })}
+              title="Customize Zuno & Home (C)"
+              className="flex size-9 items-center justify-center rounded-xl border border-white/20 bg-slate-950/45 text-pink-200 backdrop-blur-md transition hover:bg-slate-900/70"
+            >
+              <Palette className="size-4" />
+            </button>
+            <button
+              type="button"
               onClick={() => gardenStore.patch({ activePanel: 'quests' })}
-              title="Quests & Achievements"
+              title="Quests & Achievements (J)"
               className="flex h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-slate-950/45 px-2.5 text-xs font-semibold text-amber-200 backdrop-blur-md transition hover:bg-slate-900/70"
             >
               <Trophy className="size-4 text-amber-300" />
@@ -173,6 +198,15 @@ export function GardenHUD({
               <Pause className="size-4" />
             </button>
           </div>
+
+          {activeParkour && (
+            <div className="inline-flex items-center gap-2 rounded-2xl border border-amber-300/40 bg-slate-950/65 px-3.5 py-2 text-xs font-bold text-amber-200 shadow-lg backdrop-blur-md">
+              <Timer className="size-4 text-amber-300" />
+              <span>{activeParkour.name}</span>
+              <span className="font-mono text-white">{activeParkour.elapsed.toFixed(1)}s</span>
+              <span className="text-[10px] text-emerald-300">CP {activeParkour.checkpoint}</span>
+            </div>
+          )}
 
           {activeQuest && (
             <button
@@ -245,10 +279,24 @@ export function GardenHUD({
               </button>
               <button
                 type="button"
-                onClick={() => onZunoAction(zunoCommandMode === 'sit' ? 'follow' : 'sit')}
-                className="col-span-2 rounded-xl bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-100 transition hover:bg-emerald-500/35"
+                onClick={onThrowBall}
+                className="rounded-xl bg-rose-500/20 px-3 py-1.5 text-xs font-semibold text-rose-100 transition hover:bg-rose-500/35"
               >
-                {zunoCommandMode === 'sit' ? 'Follow Me' : 'Sit & Rest'}
+                Ball (T)
+              </button>
+              <button
+                type="button"
+                onClick={() => onZunoAction(zunoCommandMode === 'sit' ? 'follow' : 'sit')}
+                className="rounded-xl bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-100 transition hover:bg-emerald-500/35"
+              >
+                {zunoCommandMode === 'sit' ? 'Follow' : 'Sit'}
+              </button>
+              <button
+                type="button"
+                onClick={() => gardenStore.patch({ activePanel: 'customize', zunoMenuOpen: false })}
+                className="rounded-xl bg-purple-500/20 px-3 py-1.5 text-xs font-semibold text-purple-100 transition hover:bg-purple-500/35"
+              >
+                Style
               </button>
             </div>
           )}
@@ -278,7 +326,8 @@ export function GardenHUD({
                   <Heart className="size-3 text-rose-400" />
                   {Math.round(zunoProgress.bond)}
                 </span>
-                <span>Bamboo {bambooStock}</span>
+                <span className="text-emerald-300">{friendship.tier}</span>
+                <span>Chests {openedChestsCount}/5</span>
               </div>
             </div>
           </button>

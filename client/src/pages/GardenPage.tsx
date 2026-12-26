@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { GardenEngine } from '../garden/engine/GardenEngine';
 import { gardenStore, useGardenSelector } from '../garden/state/gardenStore';
+import { GardenExpansionPanels } from '../garden/ui/GardenExpansionPanels';
 import { GardenHUD } from '../garden/ui/GardenHUD';
 import { GardenMenus } from '../garden/ui/GardenMenus';
 import { GardenErrorBoundary, WebGLFallback } from '../garden/ui/WebGLFallback';
@@ -61,6 +62,7 @@ function GardenPageInner() {
         }}
         onCycleTime={(preset) => engineRef.current?.setTimeOfDay(preset)}
         onCycleWeather={(weather) => engineRef.current?.setWeather(weather)}
+        onThrowBall={() => engineRef.current?.throwPlayBall()}
       />
 
       {/* Lazy-loaded Mobile Touch Controls (coarse pointer only) */}
@@ -81,6 +83,12 @@ function GardenPageInner() {
         onContinue={() => engineRef.current?.continueGame()}
         onResume={() => engineRef.current?.setMode('playing')}
         onUpdateSettings={(partial) => engineRef.current?.updateSettings(partial)}
+      />
+
+      {/* Customization (Live 3D Zuno Preview), Home Decor & Interactive Garden Map */}
+      <GardenExpansionPanels
+        onSetCustomization={(partial) => engineRef.current?.setCustomization(partial)}
+        onToggleHomeDecor={(id) => engineRef.current?.toggleHomeDecor(id)}
       />
     </main>
   );

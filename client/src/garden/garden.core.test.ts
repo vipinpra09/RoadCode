@@ -15,6 +15,9 @@ import { evaluateQuests } from './core/quests';
 import { evaluateUnlockedAchievements } from './core/achievements';
 import { GARDEN_COLLECTIBLES, countCollectedByKind } from './core/collectibles';
 import { GardenSaveSchema } from './core/types';
+import { getFriendshipInfo, getUnlockedCosmetics } from './core/customization';
+import { PARKOUR_COURSES, findSupportingParkourPlatform, samplePlatformPosition } from './core/parkour';
+import { INITIAL_RUNE_STEPS, isRunePuzzleSolved } from './core/adventures';
 
 describe('Roadcode Garden 2.0 — Pure Core', () => {
   it('SeededRng and fractalNoise2 are completely deterministic', () => {
@@ -188,5 +191,44 @@ describe('Roadcode Garden 2.0 — Pure Core', () => {
     });
     expect(parsed.bambooStock).toBe(3);
     expect(parsed.settings.quality).toBe('medium');
+    expect(parsed.customization.scarf).toBe('emerald');
+  });
+
+  it('Expansion systems: friendship tiers, cosmetics unlocks, rune puzzle, and parkour platforms', () => {
+    expect(getFriendshipInfo(10).tier).toBe('New Friend');
+    expect(getFriendshipInfo(35).tier).toBe('Companion');
+    expect(getFriendshipInfo(60).tier).toBe('Best Friend');
+    expect(getFriendshipInfo(92).tier).toBe('Adventure Partner');
+
+    const unlocked = getUnlockedCosmetics({
+      goldenLeaves: 4,
+      flowers: 3,
+      zunoBond: 60,
+      zunoFeedCount: 2,
+      secretUnlocked: true,
+      puzzleSolved: true,
+      openedChestIds: new Set(['chest-coding-cave', 'chest-meadow', 'chest-waterfall-cave']),
+      completedParkourIds: new Set(['welcome-hops']),
+      visitedHome: true,
+    });
+    expect(unlocked.scarves.has('galaxy')).toBe(true);
+    expect(unlocked.hats.has('wizard')).toBe(true);
+    expect(unlocked.hats.has('crown')).toBe(true);
+    expect(unlocked.backpacks.has('dev_pack')).toBe(true);
+    expect(unlocked.auras.has('firefly_halo')).toBe(true);
+    expect(unlocked.homeDecor.has('trophy_shelf')).toBe(true);
+
+    expect(isRunePuzzleSolved(INITIAL_RUNE_STEPS)).toBe(false);
+    expect(isRunePuzzleSolved({ 'rune-1': 0, 'rune-2': 0, 'rune-3': 0 })).toBe(true);
+
+    const course = PARKOUR_COURSES[0];
+    const plat = course.platforms[0];
+    const hit = findSupportingParkourPlatform(plat.x, plat.y + 0.1, plat.z, 0);
+    expect(hit?.course.id).toBe(course.id);
+
+    const movingPlat = PARKOUR_COURSES[1].platforms.find((p) => p.moveAxis)!;
+    const p0 = samplePlatformPosition(movingPlat, 0);
+    const p1 = samplePlatformPosition(movingPlat, 1.3);
+    expect(Math.hypot(p1.x - p0.x, p1.y - p0.y, p1.z - p0.z)).toBeGreaterThan(0.1);
   });
 });

@@ -1,9 +1,11 @@
 import * as THREE from 'three';
+import type { ZunoCustomization } from '../core/customization';
 import type { ZunoEmotion, ZunoState } from '../core/types';
 import { createSoftFurTexture } from './textures';
 
 export interface ZunoRig {
   group: THREE.Group;
+  applyCustomization: (cust: ZunoCustomization) => void;
   update: (
     dt: number,
     elapsed: number,
@@ -73,13 +75,66 @@ export function createZunoRig(): ZunoRig {
   shoulderBand.position.set(0, 0.66, 0.16);
   bodyRoot.add(shoulderBand);
 
-  // Emerald scarf collar + golden bell (signature Roadcode Zuno accessory!)
+  // Emerald scarf collar + golden bell (customizable!)
   const collar = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.055, 8, 18), collarMat);
   collar.position.set(0, 0.78, 0.3);
   collar.rotation.x = Math.PI / 2 - 0.32;
   const bell = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 10), bellMat);
   bell.position.set(0, 0.71, 0.62);
   bodyRoot.add(collar, bell);
+
+  // Customizable Backpacks
+  const packSatchel = new THREE.Mesh(
+    new THREE.BoxGeometry(0.42, 0.34, 0.22),
+    new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.78 }),
+  );
+  packSatchel.position.set(0, 0.76, -0.38);
+  packSatchel.castShadow = true;
+
+  const packBamboo = new THREE.Group();
+  const basket = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.22, 0.17, 0.36, 8),
+    new THREE.MeshStandardMaterial({ color: '#65a30d', roughness: 0.76 }),
+  );
+  const bShoot = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.05, 0.06, 0.56, 6),
+    new THREE.MeshStandardMaterial({ color: '#a3e635', roughness: 0.6 }),
+  );
+  bShoot.position.set(0.05, 0.18, 0);
+  bShoot.rotation.z = 0.2;
+  packBamboo.add(basket, bShoot);
+  packBamboo.position.set(0, 0.8, -0.4);
+
+  const packDev = new THREE.Group();
+  const devBody = new THREE.Mesh(
+    new THREE.BoxGeometry(0.44, 0.4, 0.24),
+    new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.35, metalness: 0.5 }),
+  );
+  const devStrip = new THREE.Mesh(
+    new THREE.BoxGeometry(0.32, 0.08, 0.06),
+    new THREE.MeshStandardMaterial({ color: '#22d3ee', emissive: '#06b6d4', emissiveIntensity: 1.4 }),
+  );
+  devStrip.position.set(0, 0.06, -0.12);
+  packDev.add(devBody, devStrip);
+  packDev.position.set(0, 0.78, -0.4);
+  packSatchel.visible = false;
+  packBamboo.visible = false;
+  packDev.visible = false;
+  bodyRoot.add(packSatchel, packBamboo, packDev);
+
+  // Customizable Seasonal Aura Ring
+  const auraGroup = new THREE.Group();
+  auraGroup.position.set(0, 0.9, 0);
+  const auraMat = new THREE.MeshBasicMaterial({ color: '#f9a8d4', transparent: true, opacity: 0.75 });
+  const auraOrbs: THREE.Mesh[] = [];
+  const orbGeo = new THREE.OctahedronGeometry(0.065, 0);
+  for (let i = 0; i < 6; i++) {
+    const orb = new THREE.Mesh(orbGeo, auraMat);
+    auraGroup.add(orb);
+    auraOrbs.push(orb);
+  }
+  auraGroup.visible = false;
+  bodyRoot.add(auraGroup);
 
   // Fluffy rounded tail
   const tailPivot = new THREE.Group();
@@ -121,6 +176,69 @@ export function createZunoRig(): ZunoRig {
   const earRInner = earLInner.clone();
   earR.add(earROuter, earRInner);
   headPivot.add(earL, earR);
+
+  // Customizable Hats on Head Pivot
+  const hatStraw = new THREE.Group();
+  const sBrim = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.46, 0.46, 0.05, 16),
+    new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.8 }),
+  );
+  const sTop = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24, 0.28, 0.22, 12),
+    new THREE.MeshStandardMaterial({ color: '#ca8a04', roughness: 0.8 }),
+  );
+  sTop.position.y = 0.13;
+  hatStraw.add(sBrim, sTop);
+  hatStraw.position.set(0, 0.42, 0.02);
+
+  const hatExplorer = new THREE.Group();
+  const eDome = new THREE.Mesh(
+    new THREE.SphereGeometry(0.28, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56),
+    new THREE.MeshStandardMaterial({ color: '#2563eb', roughness: 0.7 }),
+  );
+  const eBrim = new THREE.Mesh(
+    new THREE.BoxGeometry(0.34, 0.04, 0.24),
+    new THREE.MeshStandardMaterial({ color: '#1e3a8a', roughness: 0.7 }),
+  );
+  eBrim.position.set(0, 0.02, 0.22);
+  hatExplorer.add(eDome, eBrim);
+  hatExplorer.position.set(0, 0.34, 0.02);
+
+  const hatWizard = new THREE.Group();
+  const wBrim = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.42, 0.42, 0.04, 14),
+    new THREE.MeshStandardMaterial({ color: '#6d28d9', roughness: 0.65 }),
+  );
+  const wCone = new THREE.Mesh(
+    new THREE.ConeGeometry(0.24, 0.58, 12),
+    new THREE.MeshStandardMaterial({ color: '#7c3aed', emissive: '#4c1d95', emissiveIntensity: 0.35, roughness: 0.6 }),
+  );
+  wCone.position.y = 0.3;
+  hatWizard.add(wBrim, wCone);
+  hatWizard.position.set(0, 0.4, 0.02);
+
+  const hatCrown = new THREE.Group();
+  const cBase = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24, 0.22, 0.16, 8),
+    new THREE.MeshStandardMaterial({ color: '#fbbf24', metalness: 0.8, roughness: 0.2, emissive: '#d97706', emissiveIntensity: 0.25 }),
+  );
+  hatCrown.add(cBase);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2;
+    const tip = new THREE.Mesh(
+      new THREE.ConeGeometry(0.06, 0.16, 4),
+      new THREE.MeshStandardMaterial({ color: '#fde047', metalness: 0.85, roughness: 0.15 }),
+    );
+    tip.position.set(Math.cos(a) * 0.19, 0.14, Math.sin(a) * 0.19);
+    hatCrown.add(tip);
+  }
+  hatCrown.position.set(0, 0.46, 0.02);
+
+  hatStraw.visible = false;
+  hatExplorer.visible = false;
+  hatWizard.visible = false;
+  hatCrown.visible = false;
+  headPivot.add(hatStraw, hatExplorer, hatWizard, hatCrown);
 
   // Iconic dark eye patches
   const patchL = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), blackMat);
@@ -230,9 +348,42 @@ export function createZunoRig(): ZunoRig {
   let blinkTimer = 2.6;
   let blinkAmount = 0;
 
+  const applyCustomization = (cust: ZunoCustomization) => {
+    const scarfColors: Record<string, string> = {
+      emerald: '#10b981',
+      sakura: '#f472b6',
+      sunburst: '#f59e0b',
+      galaxy: '#8b5cf6',
+      none: '#10b981',
+    };
+    collar.visible = cust.scarf !== 'none';
+    bell.visible = cust.scarf !== 'none';
+    collarMat.color.set(scarfColors[cust.scarf] ?? '#10b981');
+
+    hatStraw.visible = cust.hat === 'straw';
+    hatExplorer.visible = cust.hat === 'explorer';
+    hatWizard.visible = cust.hat === 'wizard';
+    hatCrown.visible = cust.hat === 'crown';
+
+    packSatchel.visible = cust.backpack === 'satchel';
+    packBamboo.visible = cust.backpack === 'bamboo_pack';
+    packDev.visible = cust.backpack === 'dev_pack';
+
+    auraGroup.visible = cust.aura !== 'none';
+    auraMat.color.set(cust.aura === 'firefly_halo' ? '#fde047' : '#f9a8d4');
+  };
+
   return {
     group,
+    applyCustomization,
     update: (dt, elapsed, state, emotion, speed, _lookAtTarget, showEmotionBadge) => {
+      if (auraGroup.visible) {
+        auraGroup.rotation.y = elapsed * 1.15;
+        auraOrbs.forEach((orb, idx) => {
+          const a = (idx / auraOrbs.length) * Math.PI * 2;
+          orb.position.set(Math.cos(a) * 0.85, Math.sin(elapsed * 2.6 + idx) * 0.16, Math.sin(a) * 0.85);
+        });
+      }
       const k = 1 - Math.exp(-10 * dt);
       const moving = speed > 0.25 && state !== 'SIT' && state !== 'SLEEP';
 

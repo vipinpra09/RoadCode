@@ -1,4 +1,23 @@
 import * as THREE from 'three';
+import {
+  DEVELOPER_CABIN_LORE,
+  INITIAL_RUNE_STEPS,
+  PANDA_HOME_POS,
+  RUNE_PILLARS,
+  SECRET_CAVES,
+  TREASURE_CHESTS,
+  isRunePuzzleSolved,
+} from '../core/adventures';
+import {
+  DEFAULT_CUSTOMIZATION,
+  type HomeDecorId,
+  type ZunoCustomization,
+} from '../core/customization';
+import {
+  PARKOUR_COURSES,
+  findSupportingParkourPlatform,
+  type ParkourCourseDef,
+} from '../core/parkour';
 import { GARDEN_ACHIEVEMENTS, evaluateUnlockedAchievements } from '../core/achievements';
 import { damp, dampAngle, projectCameraRelativeXZ } from '../core/characterMath';
 import { countCollectedByKind } from '../core/collectibles';
@@ -28,6 +47,7 @@ import {
   saveGardenProgress,
 } from '../persistence/gardenSave';
 import { gardenStore, type GardenScreenMode } from '../state/gardenStore';
+import { createAdventureWorld, type AdventureWorldBundle } from './adventureWorld';
 import { createLandmarks, type LandmarksBundle } from './landmarks';
 import { createPlayerRig, type PlayerRig } from './playerRig';
 import { createSkyAndWeather, type SkyAndWeatherRig } from './skyAndWeather';
@@ -78,6 +98,7 @@ export class GardenEngine {
   private playerRig: PlayerRig;
   private zuno: ZunoController;
   private wildlife: WildlifeAndFxBundle;
+  private adventure: AdventureWorldBundle;
 
   // Player kinematic state (hot loop — zero React re-renders!)
   private px = 0;
@@ -117,6 +138,34 @@ export class GardenEngine {
   private bambooStock = 3;
   private secretUnlocked = false;
   private currentAreaId: GardenAreaId = 'entrance';
+
+  // Adventure expansion state
+  private openedChestIds = new Set<string>();
+  private discoveredCaveIds = new Set<string>();
+  private runeSteps: Record<string, number> = { ...INITIAL_RUNE_STEPS };
+  private puzzleSolved = false;
+  private visitedHome = false;
+  private parkourBestTimes: Record<string, number> = {};
+  private customization: ZunoCustomization = { ...DEFAULT_CUSTOMIZATION };
+  private homeDecor = new Set<HomeDecorId>(['cozy_rug']);
+  private activeParkour: {
+    course: ParkourCourseDef;
+    elapsed: number;
+    checkpointIndex: number;
+    checkpointPos: { x: number; y: number; z: number };
+  } | null = null;
+  private ballState: {
+    active: boolean;
+    x: number;
+    y: number;
+    z: number;
+    vx: number;
+    vy: number;
+    vz: number;
+    timer: number;
+  } = { active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, timer: 0 };
+  private mapSyncTimer = 0;
+  private cabinLoreIdx = 0;
   private nearbyPrompt: InteractablePrompt | null = null;
   private lastSyncedPromptId: string | null = null;
   private lastZunoState = '';
@@ -242,6 +291,9 @@ export class GardenEngine {
     );
 
     this.wildlife = createWildlifeAndFx(this.seed, qualityCfg, this.collectedIds);
+    this.adventure = createAdventureWorld(this.seed);
+    this.adventure.syncState(this.openedChestIds, this.runeSteps, this.homeDecor);
+    this.zuno.rig.applyCustomization(this.customization);
 
     this.scene.add(
       this.skyWeather.group,
@@ -249,6 +301,7 @@ export class GardenEngine {
       this.water.group,
       this.vegetation.group,
       this.landmarks.group,
+      this.adventure.group,
       this.playerRig.group,
       this.zuno.rig.group,
       this.wildlife.group,
@@ -284,6 +337,15 @@ export class GardenEngine {
     this.bambooStock = data.bambooStock;
     this.secretUnlocked = data.secretUnlocked;
     this.totalSteps = data.totalSteps;
+    this.openedChestIds = new Set(data.openedChestIds);
+    this.discoveredCaveIds = new Set(data.discoveredCaveIds);
+    this.runeSteps = { ...INITIAL_RUNE_STEPS, ...data.runeSteps };
+    this.puzzleSolved = data.puzzleSolved;
+    this.visitedHome = data.visitedHome;
+    this.parkourBestTimes = { ...data.parkourBestTimes };
+    this.customization = { ...DEFAULT_CUSTOMIZATION, ...data.customization };
+    this.homeDecor = new Set(data.homeDecor);
+    this.activeParkour = null;
     this.playerRig.group.position.set(this.px, this.py, this.pz);
     this.playerRig.group.rotation.y = this.playerYaw;
     this.camPivot.set(this.px, this.py + 1.4, this.pz);
@@ -306,6 +368,8 @@ export class GardenEngine {
       };
       this.wildlife.resetCollectibles(this.collectedIds);
       this.landmarks.setSecretGateOpen(this.secretUnlocked);
+      this.adventure.syncState(this.openedChestIds, this.runeSteps, this.homeDecor);
+      this.zuno.rig.applyCustomization(this.customization);
     }
   }
 
@@ -367,6 +431,17 @@ export class GardenEngine {
       this.jumpBufferTimer = 0.16;
     } else if (code === 'KeyE') {
       this.triggerPrimaryInteraction();
+    } else if (code === 'KeyM') {
+      const cur = gardenStore.getState().activePanel;
+      gardenStore.patch({ activePanel: cur === 'map' ? 'none' : 'map' });
+    } else if (code === 'KeyJ') {
+      const cur = gardenStore.getState().activePanel;
+      gardenStore.patch({ activePanel: cur === 'quests' ? 'none' : 'quests' });
+    } else if (code === 'KeyC') {
+      const cur = gardenStore.getState().activePanel;
+      gardenStore.patch({ activePanel: cur === 'customize' ? 'none' : 'customize' });
+    } else if (code === 'KeyT') {
+      this.throwPlayBall();
     }
   };
 
@@ -552,7 +627,163 @@ export class GardenEngine {
         subtitle: 'West: Waterfall · East: Bamboo Forest · North: Treehouse',
         tone: 'discovery',
       });
+      return;
     }
+
+    if (this.nearbyPrompt.kind === 'cabin_log') {
+      const note = DEVELOPER_CABIN_LORE.notes[this.cabinLoreIdx % DEVELOPER_CABIN_LORE.notes.length];
+      this.cabinLoreIdx++;
+      this.audio.playCollect(false);
+      gardenStore.pushToast({
+        title: DEVELOPER_CABIN_LORE.title,
+        subtitle: note,
+        tone: 'discovery',
+      });
+      return;
+    }
+
+    if (this.nearbyPrompt.kind === 'panda_home') {
+      this.visitedHome = true;
+      this.zuno.commandMode = 'sit';
+      this.zuno.x = PANDA_HOME_POS.x;
+      this.zuno.z = PANDA_HOME_POS.z;
+      this.zuno.y = PANDA_HOME_POS.y;
+      this.zuno.progress.happiness = Math.min(100, this.zuno.progress.happiness + 18);
+      this.zuno.progress.bond = Math.min(100, this.zuno.progress.bond + 6);
+      this.audio.playZuno('happy');
+      gardenStore.pushToast({
+        title: "Zuno's Cozy Home",
+        subtitle: 'Zuno settles on the soft bed! Open Customize (C) to decorate.',
+        tone: 'zuno',
+      });
+      this.syncStoreFull();
+      this.persistProgress();
+      return;
+    }
+
+    if (this.nearbyPrompt.kind === 'rune_pillar' && this.nearbyPrompt.targetId) {
+      const id = this.nearbyPrompt.targetId;
+      const nextStep = ((this.runeSteps[id] ?? 0) + 1) % 4;
+      this.runeSteps[id] = nextStep;
+      this.adventure.setRuneStep(id, nextStep);
+      this.audio.playCollect(nextStep === 0);
+      if (nextStep === 0) {
+        this.zuno.celebrateCollectible(false);
+      }
+      if (!this.puzzleSolved && isRunePuzzleSolved(this.runeSteps)) {
+        this.puzzleSolved = true;
+        this.audio.playDiscovery();
+        this.zuno.celebrateCollectible(true);
+        this.wildlife.spawnBurst(-25.5, 2.2, -34.2, '#34d399');
+        gardenStore.pushToast({
+          title: 'Ancient Rune Puzzle Solved!',
+          subtitle: 'The Sanctuary Vault chest is now unlocked!',
+          tone: 'quest',
+        });
+      }
+      this.syncStoreFull();
+      this.persistProgress();
+      return;
+    }
+
+    if (this.nearbyPrompt.kind === 'chest' && this.nearbyPrompt.targetId) {
+      const chest = TREASURE_CHESTS.find((c) => c.id === this.nearbyPrompt!.targetId);
+      if (!chest) return;
+      if (chest.requiresPuzzle && !this.puzzleSolved) {
+        gardenStore.pushToast({
+          title: 'Vault Sealed',
+          subtitle: 'Rotate all 3 Rune Pillars until they glow emerald!',
+          tone: 'quest',
+        });
+        return;
+      }
+      if (!this.openedChestIds.has(chest.id)) {
+        this.openedChestIds.add(chest.id);
+        this.adventure.setChestOpened(chest.id);
+        this.bambooStock += chest.rewardBamboo;
+        this.zuno.progress.bond = Math.min(100, this.zuno.progress.bond + chest.rewardBond);
+        this.zuno.progress.happiness = Math.min(100, this.zuno.progress.happiness + 18);
+        this.zuno.celebrateCollectible(true);
+        const cy = chest.yOffset ?? walkableHeightAt(chest.x, chest.z, 0, this.seed);
+        this.wildlife.spawnBurst(chest.x, cy + 0.9, chest.z, chest.codingThemed ? '#22d3ee' : '#fde047');
+        this.audio.playDiscovery();
+        gardenStore.pushToast({
+          title: `Treasure Opened: ${chest.label}`,
+          subtitle: chest.rewardText,
+          tone: 'achievement',
+        });
+        this.evaluateGoalsAndAchievements();
+        this.syncStoreFull();
+        this.persistProgress();
+      }
+      return;
+    }
+
+    if (this.nearbyPrompt.kind === 'parkour_start' && this.nearbyPrompt.targetId) {
+      const course = PARKOUR_COURSES.find((c) => c.id === this.nearbyPrompt!.targetId);
+      if (!course) return;
+      this.activeParkour = {
+        course,
+        elapsed: 0,
+        checkpointIndex: 0,
+        checkpointPos: { ...course.start },
+      };
+      this.audio.playCollect(false);
+      gardenStore.pushToast({
+        title: `Parkour Started: ${course.name}`,
+        subtitle: `${course.difficulty} · Reach the golden finish crystal!`,
+        tone: 'quest',
+      });
+      gardenStore.patch({
+        activeParkour: {
+          courseId: course.id,
+          name: course.name,
+          elapsed: 0,
+          checkpoint: 0,
+        },
+      });
+    }
+  }
+
+  throwPlayBall(): void {
+    const dirX = Math.sin(this.playerYaw);
+    const dirZ = Math.cos(this.playerYaw);
+    this.ballState = {
+      active: true,
+      x: this.px + dirX * 1.1,
+      y: this.py + 1.2,
+      z: this.pz + dirZ * 1.1,
+      vx: dirX * 9.5,
+      vy: 5.5,
+      vz: dirZ * 9.5,
+      timer: 5.5,
+    };
+    this.adventure.ballMesh.visible = true;
+    this.zuno.brain.triggerInteraction('play', this.bambooStock > 0);
+    this.zuno.progress.playCount++;
+    this.zuno.progress.bond = Math.min(100, this.zuno.progress.bond + 4);
+    this.zuno.progress.happiness = Math.min(100, this.zuno.progress.happiness + 8);
+    this.audio.playZuno('play');
+    gardenStore.pushToast({
+      title: 'Ball Thrown!',
+      subtitle: 'Zuno bounds happily after the toy!',
+      tone: 'zuno',
+    });
+  }
+
+  setCustomization(partial: Partial<ZunoCustomization>): void {
+    this.customization = { ...this.customization, ...partial };
+    this.zuno.rig.applyCustomization(this.customization);
+    gardenStore.patch({ customization: { ...this.customization } });
+    this.persistProgress();
+  }
+
+  toggleHomeDecor(id: HomeDecorId): void {
+    if (this.homeDecor.has(id)) this.homeDecor.delete(id);
+    else this.homeDecor.add(id);
+    this.adventure.setHomeDecor(this.homeDecor);
+    gardenStore.patch({ homeDecor: Array.from(this.homeDecor) });
+    this.persistProgress();
   }
 
   performZunoAction(action: ZunoInteractionAction, silentIfRejected = false): void {
@@ -683,6 +914,15 @@ export class GardenEngine {
       zunoDistance: this.zuno.getDistanceTo(this.px, this.pz),
       zunoProgress: { ...this.zuno.progress },
       settings: { ...this.settings },
+      openedChestIds: Array.from(this.openedChestIds),
+      discoveredCaveIds: Array.from(this.discoveredCaveIds),
+      runeSteps: { ...this.runeSteps },
+      puzzleSolved: this.puzzleSolved,
+      visitedHome: this.visitedHome,
+      parkourBestTimes: { ...this.parkourBestTimes },
+      customization: { ...this.customization },
+      homeDecor: Array.from(this.homeDecor),
+      mapCoords: { px: this.px, pz: this.pz, zx: this.zuno.x, zz: this.zuno.z },
     });
   }
 
@@ -704,6 +944,14 @@ export class GardenEngine {
       unlockedAchievementIds: Array.from(this.unlockedAchievementIds),
       secretUnlocked: this.secretUnlocked,
       totalSteps: this.totalSteps,
+      openedChestIds: Array.from(this.openedChestIds),
+      discoveredCaveIds: Array.from(this.discoveredCaveIds),
+      runeSteps: { ...this.runeSteps },
+      puzzleSolved: this.puzzleSolved,
+      visitedHome: this.visitedHome,
+      parkourBestTimes: { ...this.parkourBestTimes },
+      customization: { ...this.customization },
+      homeDecor: Array.from(this.homeDecor),
       settings: { ...this.settings },
       updatedAt: new Date().toISOString(),
     });
@@ -734,12 +982,31 @@ export class GardenEngine {
 
     if (this.mode === 'playing') {
       this.stepPlayer(dt);
+      this.stepPlayBall(dt);
+      this.stepParkour(dt);
       areaJustChanged = this.checkAreaAndCollectibles();
       this.updateNearbyPrompt();
       this.autoSaveTimer += dt;
       if (this.autoSaveTimer > 6.5) {
         this.autoSaveTimer = 0;
         this.persistProgress();
+      }
+      this.mapSyncTimer += dt;
+      if (this.mapSyncTimer > 0.25) {
+        this.mapSyncTimer = 0;
+        gardenStore.patch({
+          mapCoords: { px: this.px, pz: this.pz, zx: this.zuno.x, zz: this.zuno.z },
+          ...(this.activeParkour
+            ? {
+                activeParkour: {
+                  courseId: this.activeParkour.course.id,
+                  name: this.activeParkour.course.name,
+                  elapsed: this.activeParkour.elapsed,
+                  checkpoint: this.activeParkour.checkpointIndex,
+                },
+              }
+            : {}),
+        });
       }
     } else if (this.mode === 'menu') {
       // Gentle scenic showcase orbit around the Entrance Garden & Zuno
@@ -807,6 +1074,7 @@ export class GardenEngine {
       this.zuno.z,
     );
     this.landmarks.update(dt, this.elapsed);
+    this.adventure.update(dt, this.elapsed);
     this.wildlife.update(dt, this.elapsed);
 
     this.renderer.render(this.scene, this.camera);
@@ -905,8 +1173,12 @@ export class GardenEngine {
       }
     }
 
-    // Vertical ground / bridge / treehouse resolution
-    const groundY = walkableHeightAt(this.px, this.pz, this.py, this.seed);
+    // Vertical ground / bridge / treehouse / parkour platform resolution
+    let groundY = walkableHeightAt(this.px, this.pz, this.py, this.seed);
+    const supportPlat = findSupportingParkourPlatform(this.px, this.py, this.pz, this.elapsed);
+    if (supportPlat && supportPlat.surfaceY >= groundY - 0.1) {
+      groundY = supportPlat.surfaceY;
+    }
     this.py += this.vy * dt;
     if (this.py <= groundY + 0.04) {
       this.py = groundY;
@@ -953,8 +1225,94 @@ export class GardenEngine {
     this.camera.lookAt(this.camPivot);
   }
 
+  private stepPlayBall(dt: number): void {
+    if (!this.ballState.active) return;
+    this.ballState.timer -= dt;
+    this.ballState.vy -= 18 * dt;
+    this.ballState.x += this.ballState.vx * dt;
+    this.ballState.y += this.ballState.vy * dt;
+    this.ballState.z += this.ballState.vz * dt;
+    const gY = walkableHeightAt(this.ballState.x, this.ballState.z, this.ballState.y, this.seed) + 0.28;
+    if (this.ballState.y <= gY) {
+      this.ballState.y = gY;
+      this.ballState.vy = Math.abs(this.ballState.vy) * 0.45;
+      this.ballState.vx *= 0.82;
+      this.ballState.vz *= 0.82;
+    }
+    this.adventure.ballMesh.position.set(this.ballState.x, this.ballState.y, this.ballState.z);
+    if (this.ballState.timer <= 0) {
+      this.ballState.active = false;
+      this.adventure.ballMesh.visible = false;
+    }
+  }
+
+  private stepParkour(dt: number): void {
+    if (!this.activeParkour) return;
+    this.activeParkour.elapsed += dt;
+    const support = findSupportingParkourPlatform(this.px, this.py, this.pz, this.elapsed);
+    if (support && support.course.id === this.activeParkour.course.id) {
+      if (support.platform.checkpoint) {
+        const idx = support.course.platforms.indexOf(support.platform) + 1;
+        if (idx > this.activeParkour.checkpointIndex) {
+          this.activeParkour.checkpointIndex = idx;
+          this.activeParkour.checkpointPos = {
+            x: support.platform.x,
+            y: support.platform.y + 0.2,
+            z: support.platform.z,
+          };
+          this.audio.playCollect(false);
+          gardenStore.pushToast({
+            title: 'Checkpoint Reached!',
+            subtitle: `Course: ${support.course.name}`,
+            tone: 'quest',
+          });
+        }
+      }
+      if (support.platform.finish) {
+        const cId = support.course.id;
+        const finishTime = Math.round(this.activeParkour.elapsed * 10) / 10;
+        const prevBest = this.parkourBestTimes[cId];
+        if (!prevBest || finishTime < prevBest) {
+          this.parkourBestTimes[cId] = finishTime;
+        }
+        this.zuno.progress.bond = Math.min(100, this.zuno.progress.bond + 15);
+        this.bambooStock += 2;
+        this.zuno.celebrateCollectible(true);
+        this.audio.playDiscovery();
+        this.wildlife.spawnBurst(this.px, this.py + 1.2, this.pz, '#fde047');
+        gardenStore.pushToast({
+          title: `Course Complete: ${support.course.name}`,
+          subtitle: `Time: ${finishTime.toFixed(1)}s · ${support.course.rewardText}`,
+          tone: 'achievement',
+        });
+        this.activeParkour = null;
+        gardenStore.patch({ activeParkour: null });
+        this.evaluateGoalsAndAchievements();
+        this.syncStoreFull();
+        this.persistProgress();
+      }
+    }
+  }
+
   private checkAreaAndCollectibles(): boolean {
     let areaChanged = false;
+    // Detect secret cave discovery
+    for (const cave of SECRET_CAVES) {
+      if (!this.discoveredCaveIds.has(cave.id)) {
+        if (Math.hypot(this.px - cave.entranceX, this.pz - cave.entranceZ) < 4.5) {
+          this.discoveredCaveIds.add(cave.id);
+          this.audio.playDiscovery();
+          this.zuno.celebrateCollectible(true);
+          gardenStore.pushToast({
+            title: `Secret Cave: ${cave.name}`,
+            subtitle: cave.codingThemed ? 'Glowing coding relics shimmer inside!' : 'A hidden grotto awaits!',
+            tone: 'discovery',
+          });
+          this.syncStoreFull();
+          this.persistProgress();
+        }
+      }
+    }
     const area = detectAreaAt(this.px, this.pz);
     if (area.id !== this.currentAreaId) {
       this.currentAreaId = area.id;
@@ -1024,16 +1382,92 @@ export class GardenEngine {
   private updateNearbyPrompt(): void {
     let prompt: InteractablePrompt | null = null;
 
-    // 1. Zuno companion interaction
+    // 1. Zuno companion interaction (highest priority when right beside Zuno)
     if (this.zuno.getDistanceTo(this.px, this.pz) < 3.6) {
       prompt = {
         id: 'zuno',
         kind: 'zuno',
         label: 'Interact with Zuno',
-        sublabel: this.bambooStock > 0 ? 'Pet, Play, or Feed Bamboo' : 'Pet, Play, Sit, or Follow',
+        sublabel: this.bambooStock > 0 ? 'Pet, Play, Feed, or Throw Ball (T)' : 'Pet, Play, Sit, or Follow',
         keyHint: 'E',
       };
-    } else if (
+    }
+
+    // 2. Treasure chests
+    if (!prompt) {
+      for (const chest of TREASURE_CHESTS) {
+        if (this.openedChestIds.has(chest.id)) continue;
+        const cy = chest.yOffset ?? walkableHeightAt(chest.x, chest.z, 0, this.seed);
+        if (Math.hypot(this.px - chest.x, this.pz - chest.z) < 2.8 && Math.abs(this.py - cy) < 2.4) {
+          prompt = {
+            id: chest.id,
+            kind: 'chest',
+            label: chest.requiresPuzzle && !this.puzzleSolved ? 'Sealed Vault Chest' : `Open ${chest.label}`,
+            sublabel: chest.requiresPuzzle && !this.puzzleSolved ? 'Align the 3 Rune Pillars first' : chest.rewardText,
+            keyHint: 'E',
+            targetId: chest.id,
+          };
+          break;
+        }
+      }
+    }
+
+    // 3. Rotating Ancient Rune Pillars
+    if (!prompt) {
+      for (const r of RUNE_PILLARS) {
+        if (Math.hypot(this.px - r.x, this.pz - r.z) < 2.7) {
+          const aligned = ((this.runeSteps[r.id] ?? 0) % 4) === 0;
+          prompt = {
+            id: r.id,
+            kind: 'rune_pillar',
+            label: `Rotate ${r.label}`,
+            sublabel: aligned ? 'Aligned (emerald glow)!' : 'Press E to align glyph',
+            keyHint: 'E',
+            targetId: r.id,
+          };
+          break;
+        }
+      }
+    }
+
+    // 4. Zuno's Personal Home in Treehouse Village
+    if (
+      !prompt &&
+      Math.hypot(this.px - PANDA_HOME_POS.x, this.pz - PANDA_HOME_POS.z) < 2.8 &&
+      Math.abs(this.py - PANDA_HOME_POS.y) < 1.8
+    ) {
+      prompt = {
+        id: 'panda-home',
+        kind: 'panda_home',
+        label: "Rest at Zuno's Home",
+        sublabel: 'Press C to customize outfits & home decor',
+        keyHint: 'E',
+      };
+    }
+
+    // 5. Parkour course start pads
+    if (!prompt) {
+      for (const course of PARKOUR_COURSES) {
+        if (
+          this.activeParkour?.course.id !== course.id &&
+          Math.hypot(this.px - course.start.x, this.pz - course.start.z) < 2.6
+        ) {
+          prompt = {
+            id: `parkour-${course.id}`,
+            kind: 'parkour_start',
+            label: `Start Parkour: ${course.name}`,
+            sublabel: `${course.difficulty} · ${course.rewardText}`,
+            keyHint: 'E',
+            targetId: course.id,
+          };
+          break;
+        }
+      }
+    }
+
+    // 6. Secret Garden Gate, Cabin Log, Fountain, Sign
+    if (
+      !prompt &&
       !this.secretUnlocked &&
       Math.hypot(this.px - WORLD_LANDMARKS.secretGate.x, this.pz - WORLD_LANDMARKS.secretGate.z) < 4.5
     ) {
@@ -1045,14 +1479,25 @@ export class GardenEngine {
         sublabel: leaves >= 5 ? 'Break the seal and enter!' : 'Collect Golden Leaves to unlock',
         keyHint: 'E',
       };
-    } else if (Math.hypot(this.px - WORLD_LANDMARKS.fountain.x, this.pz - WORLD_LANDMARKS.fountain.z) < 3.9) {
+    } else if (
+      !prompt &&
+      Math.hypot(this.px - DEVELOPER_CABIN_LORE.x, this.pz - DEVELOPER_CABIN_LORE.z) < 5.0
+    ) {
+      prompt = {
+        id: 'cabin-log',
+        kind: 'cabin_log',
+        label: "Read Developer's Cabin Log",
+        sublabel: 'Hidden hints & Roadcode lore',
+        keyHint: 'E',
+      };
+    } else if (!prompt && Math.hypot(this.px - WORLD_LANDMARKS.fountain.x, this.pz - WORLD_LANDMARKS.fountain.z) < 3.9) {
       prompt = {
         id: 'fountain',
         kind: 'fountain',
         label: 'Make a Wish',
         keyHint: 'E',
       };
-    } else if (Math.hypot(this.px - WORLD_LANDMARKS.welcomeSign.x, this.pz - WORLD_LANDMARKS.welcomeSign.z) < 3.0) {
+    } else if (!prompt && Math.hypot(this.px - WORLD_LANDMARKS.welcomeSign.x, this.pz - WORLD_LANDMARKS.welcomeSign.z) < 3.0) {
       prompt = {
         id: 'sign',
         kind: 'sign',
@@ -1095,6 +1540,7 @@ export class GardenEngine {
     this.water.dispose();
     this.vegetation.dispose();
     this.landmarks.dispose();
+    this.adventure.dispose();
     this.playerRig.dispose();
     this.zuno.dispose();
     this.wildlife.dispose();

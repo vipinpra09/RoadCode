@@ -11,6 +11,12 @@ import {
   type ZunoProgress,
   type ZunoState,
 } from '../core/types';
+import {
+  DEFAULT_CUSTOMIZATION,
+  type HomeDecorId,
+  type ZunoCustomization,
+} from '../core/customization';
+import { INITIAL_RUNE_STEPS } from '../core/adventures';
 import { evaluateQuests, type QuestStatus } from '../core/quests';
 import { hasSavedGardenGame } from '../persistence/gardenSave';
 
@@ -37,8 +43,19 @@ export interface GardenHudState {
   zunoProgress: ZunoProgress;
   settings: GameSettings;
   toasts: NotificationToast[];
-  activePanel: 'none' | 'settings' | 'controls' | 'quests';
+  activePanel: 'none' | 'settings' | 'controls' | 'quests' | 'customize' | 'map';
   debugStats: { calls: number; triangles: number; fps: number } | null;
+  // Adventure expansion state
+  openedChestIds: string[];
+  discoveredCaveIds: string[];
+  runeSteps: Record<string, number>;
+  puzzleSolved: boolean;
+  visitedHome: boolean;
+  parkourBestTimes: Record<string, number>;
+  customization: ZunoCustomization;
+  homeDecor: HomeDecorId[];
+  activeParkour: { courseId: string; name: string; elapsed: number; checkpoint: number } | null;
+  mapCoords: { px: number; pz: number; zx: number; zz: number };
 }
 
 const initialCounts: Record<CollectibleKind, number> = {
@@ -88,6 +105,16 @@ function createInitialState(): GardenHudState {
     toasts: [],
     activePanel: 'none',
     debugStats: null,
+    openedChestIds: [],
+    discoveredCaveIds: [],
+    runeSteps: { ...INITIAL_RUNE_STEPS },
+    puzzleSolved: false,
+    visitedHome: false,
+    parkourBestTimes: {},
+    customization: { ...DEFAULT_CUSTOMIZATION },
+    homeDecor: ['cozy_rug'],
+    activeParkour: null,
+    mapCoords: { px: 0, pz: 24, zx: 2.2, zz: 22.4 },
   };
 }
 

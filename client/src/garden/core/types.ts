@@ -100,10 +100,22 @@ export interface AchievementDef {
 
 export interface InteractablePrompt {
   id: string;
-  kind: 'zuno' | 'secret_gate' | 'sign' | 'fountain' | 'treehouse_bell';
+  kind:
+    | 'zuno'
+    | 'secret_gate'
+    | 'sign'
+    | 'fountain'
+    | 'treehouse_bell'
+    | 'chest'
+    | 'rune_pillar'
+    | 'panda_home'
+    | 'cabin_log'
+    | 'cave_entrance'
+    | 'parkour_start';
   label: string;
   keyHint: string;
   sublabel?: string;
+  targetId?: string;
 }
 
 export interface GameSettings {
@@ -158,6 +170,30 @@ export const GardenSaveSchema = z.object({
   unlockedAchievementIds: z.array(z.string()).default([]),
   secretUnlocked: z.boolean().default(false),
   totalSteps: z.number().min(0).default(0),
+  openedChestIds: z.array(z.string()).default([]),
+  discoveredCaveIds: z.array(z.string()).default([]),
+  runeSteps: z.record(z.string(), z.number().int().min(0).max(3)).default({
+    'rune-1': 2,
+    'rune-2': 1,
+    'rune-3': 3,
+  }),
+  puzzleSolved: z.boolean().default(false),
+  visitedHome: z.boolean().default(false),
+  parkourBestTimes: z.record(z.string(), z.number().positive()).default({}),
+  customization: z
+    .object({
+      scarf: z.enum(['emerald', 'sakura', 'sunburst', 'galaxy', 'none']).default('emerald'),
+      hat: z.enum(['none', 'explorer', 'straw', 'wizard', 'crown']).default('none'),
+      backpack: z.enum(['none', 'satchel', 'bamboo_pack', 'dev_pack']).default('none'),
+      aura: z.enum(['none', 'sakura_petals', 'firefly_halo']).default('none'),
+    })
+    .default({
+      scarf: 'emerald',
+      hat: 'none',
+      backpack: 'none',
+      aura: 'none',
+    }),
+  homeDecor: z.array(z.enum(['cozy_rug', 'lantern_string', 'bonsai', 'trophy_shelf'])).default(['cozy_rug']),
   settings: z
     .object({
       quality: z.enum(['low', 'medium', 'high']).default('medium'),
