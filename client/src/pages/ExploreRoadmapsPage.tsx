@@ -2,7 +2,6 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   Bookmark,
   Clock,
-  Compass,
   Copy,
   GitFork,
   Heart,

@@ -293,7 +293,33 @@ export async function getRoadmapAttachmentFile(
 
   let data: Buffer;
   if (attachment.fileUrl) {
-    const response = await fetch(attachment.fileUrl);
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(attachment.fileUrl);
+    } catch {
+      throw new AppError('Invalid attachment storage URL.', 502, 'ATTACHMENT_FETCH_FAILED');
+    }
+    const hostname = parsedUrl.hostname.toLowerCase();
+    const isAllowedStorageHost =
+      hostname === 'utfs.io' ||
+      hostname.endsWith('.utfs.io') ||
+      hostname.endsWith('.ufs.sh');
+    if (parsedUrl.protocol !== 'https:' || !isAllowedStorageHost) {
+      logger.error(
+        { attachmentId, roadmapId, host: hostname, protocol: parsedUrl.protocol },
+        'Blocked roadmap attachment fetch to disallowed storage URL',
+      );
+      throw new AppError(
+        'Attachment storage location is not permitted.',
+        502,
+        'ATTACHMENT_FETCH_FAILED',
+      );
+    }
+
+    const response = await fetch(parsedUrl.toString(), {
+      redirect: 'error',
+      signal: AbortSignal.timeout(15000),
+    });
     if (!response.ok) {
       logger.error(
         { attachmentId, roadmapId, status: response.status },
@@ -305,7 +331,17 @@ export async function getRoadmapAttachmentFile(
         'ATTACHMENT_FETCH_FAILED',
       );
     }
+    const contentLengthHeader = Number(response.headers.get('content-length') || 0);
+    if (
+      Number.isFinite(contentLengthHeader) &&
+      contentLengthHeader > ATTACHMENT_MAX_FILE_SIZE_BYTES
+    ) {
+      throw new AppError('Attachment exceeds maximum allowed size.', 502, 'ATTACHMENT_FETCH_FAILED');
+    }
     const arrayBuffer = await response.arrayBuffer();
+    if (arrayBuffer.byteLength > ATTACHMENT_MAX_FILE_SIZE_BYTES) {
+      throw new AppError('Attachment exceeds maximum allowed size.', 502, 'ATTACHMENT_FETCH_FAILED');
+    }
     data = Buffer.from(arrayBuffer);
   } else if (attachment.data) {
     data = Buffer.from(attachment.data);

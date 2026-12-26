@@ -12,6 +12,7 @@ function escapeHtml(value: string): string {
 export function exportRoadmapAsPrintablePdf(roadmap: RoadmapFull): boolean {
   const win = window.open('', '_blank', 'width=960,height=720');
   if (!win) return false;
+  win.opener = null;
 
   const sectionsHtml = roadmap.sections
     .map((section, sIdx) => {

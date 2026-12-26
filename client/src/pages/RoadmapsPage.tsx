@@ -10,7 +10,6 @@ import {
   Layers,
   LayoutGrid,
   List,
-  Map as MapIcon,
   MoreHorizontal,
   Network,
   Plus,

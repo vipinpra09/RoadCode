@@ -29,6 +29,7 @@ import { Skeleton } from '../../components/ui/skeleton';
 import { useToast } from '../../hooks/useToast';
 import { apiRequest } from '../../lib/api';
 import { queryClient } from '../../lib/queryClient';
+import { getSafeUrl } from '../../lib/utils';
 
 interface AdminRoadmapRow {
   id: string;
@@ -1035,9 +1036,9 @@ export function AdminRoadmapsPage() {
                           </p>
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
-                          {res.url && (
+                          {res.url && getSafeUrl(res.url, true) && (
                             <a
-                              href={res.url}
+                              href={getSafeUrl(res.url, true)!}
                               target="_blank"
                               rel="noopener noreferrer"
                               title="Open link"

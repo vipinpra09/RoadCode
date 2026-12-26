@@ -205,6 +205,10 @@ roadmapRouter.get('/share/:slug/badge.svg', async (req, res, next) => {
     res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=120, s-maxage=300');
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    );
     res.send(svg);
   } catch (err) {
     next(err);

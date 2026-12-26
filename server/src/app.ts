@@ -40,9 +40,10 @@ export function createApp() {
           scriptSrc: ["'self'"],
           styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
           fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
-          imgSrc: ["'self'", 'data:', 'https:'],
+          imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
           frameSrc: [
             "'self'",
+            'blob:',
             'https://www.youtube-nocookie.com',
             'https://www.youtube.com',
           ],

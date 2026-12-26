@@ -145,7 +145,10 @@ export function PhasePlaylistTags({
             }
             onOpenYouTube(first.url, first.title);
           } else {
-            window.open(first.url, '_blank', 'noopener,noreferrer');
+            const safe = getSafeUrl(first.url, false);
+            if (safe) {
+              window.open(safe, '_blank', 'noopener,noreferrer');
+            }
           }
         }}
         onKeyDown={(e) => e.stopPropagation()}

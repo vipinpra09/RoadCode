@@ -464,7 +464,7 @@ export async function callGemini(opts: {
   for (const activeModel of fallbackChain) {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
       activeModel,
-    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    )}:generateContent`;
 
     for (let attempt = 0; attempt < 3; attempt++) {
       const startedAt = Date.now();
@@ -472,7 +472,10 @@ export async function callGemini(opts: {
       try {
         response = await fetch(endpoint, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
           body: JSON.stringify(buildRequestBody(currentMaxOutputTokens)),
           signal: AbortSignal.timeout(45000),
         });

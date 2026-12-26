@@ -18,10 +18,10 @@ if (!env.isProd) {
 }
 
 function getRequestOrigin(req: Request): string | null {
-  const rawHost = (req.get('x-forwarded-host') || req.get('host') || '').split(',')[0].trim();
+  const rawHost = (req.get('host') || '').trim();
   if (!rawHost) return null;
-  const rawProto = (req.get('x-forwarded-proto') || req.protocol || 'https').split(',')[0].trim();
-  return `${rawProto}://${rawHost}`;
+  const proto = req.protocol === 'http' || req.protocol === 'https' ? req.protocol : 'https';
+  return `${proto}://${rawHost}`;
 }
 
 export function requireTrustedOrigin(

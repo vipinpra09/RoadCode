@@ -9,7 +9,6 @@ import {
 } from '@roadcode/shared';
 import {
   Briefcase,
-  Building2,
   Clock,
   Download,
   ExternalLink,

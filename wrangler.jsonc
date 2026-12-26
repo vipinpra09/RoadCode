@@ -35,6 +35,7 @@
       "/company-packs/*",
       "/jobs",
       "/docs",
+      "/bamboo-run",
       "/privacy",
       "/roadmaps/public/*",
       "/login",

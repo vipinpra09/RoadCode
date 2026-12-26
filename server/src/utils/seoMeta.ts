@@ -125,6 +125,13 @@ const STATIC_ROUTE_SEO: Record<string, PageSeoMeta> = {
     canonicalPath: '/docs',
     robots: 'index, follow',
   },
+  '/bamboo-run': {
+    title: 'Bamboo Run · RoadCode Study Break Game',
+    description:
+      'Take a quick study break with Bamboo Run — RoadCode’s built-in 3D endless runner game.',
+    canonicalPath: '/bamboo-run',
+    robots: 'index, follow',
+  },
   '/privacy': {
     title: 'Privacy Notice (DPDP) - RoadCode',
     description:

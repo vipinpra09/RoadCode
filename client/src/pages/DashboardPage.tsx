@@ -9,7 +9,6 @@ import {
   Flame,
   GitFork,
   Layers,
-  Map as MapIcon,
   Plus,
   Search,
   Sparkles,

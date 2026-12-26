@@ -360,8 +360,10 @@ async function fetchPlaylistViaApi(playlistId: string): Promise<YouTubePlaylistD
     const metaUrl = new URL('https://www.googleapis.com/youtube/v3/playlists');
     metaUrl.searchParams.set('part', 'snippet');
     metaUrl.searchParams.set('id', playlistId);
-    metaUrl.searchParams.set('key', env.youtubeApiKey);
-    const metaRes = await fetch(metaUrl.toString(), { signal: AbortSignal.timeout(8000) });
+    const metaRes = await fetch(metaUrl.toString(), {
+      headers: { 'X-Goog-Api-Key': env.youtubeApiKey },
+      signal: AbortSignal.timeout(8000),
+    });
     if (metaRes.ok) {
       const metaJson = (await metaRes.json()) as {
         items?: Array<{ snippet?: { title?: string; channelTitle?: string } }>;
@@ -375,10 +377,12 @@ async function fetchPlaylistViaApi(playlistId: string): Promise<YouTubePlaylistD
       url.searchParams.set('part', 'snippet');
       url.searchParams.set('maxResults', '50');
       url.searchParams.set('playlistId', playlistId);
-      url.searchParams.set('key', env.youtubeApiKey);
       if (pageToken) url.searchParams.set('pageToken', pageToken);
 
-      const res = await fetch(url.toString(), { signal: AbortSignal.timeout(8000) });
+      const res = await fetch(url.toString(), {
+        headers: { 'X-Goog-Api-Key': env.youtubeApiKey },
+        signal: AbortSignal.timeout(8000),
+      });
       if (!res.ok) return null;
       const data = (await res.json()) as {
         nextPageToken?: string;
