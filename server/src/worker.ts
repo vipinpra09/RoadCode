@@ -88,9 +88,47 @@ function isEdgeCacheablePublicGet(pathname: string): boolean {
   return pathname === '/api/v1/jobs';
 }
 
-let handler: {
+type WorkerHandler = {
   fetch(request: Request, env: unknown, ctx: unknown): Promise<Response>;
-} | null = null;
+};
+
+let handler: WorkerHandler | null = null;
+let handlerInitialization: Promise<WorkerHandler> | null = null;
+
+async function getHandler(): Promise<WorkerHandler> {
+  if (handler) return handler;
+  if (handlerInitialization) return handlerInitialization;
+
+  // Coalesce concurrent cold-start requests instead of starting multiple HTTP servers.
+  handlerInitialization = (async () => {
+    const [{ createApp }, { env: appEnv }] = await Promise.all([
+      import('./app.js'),
+      import('./config/env.js'),
+    ]);
+    const app = createApp();
+    const port = appEnv.port || 4000;
+    app.listen(port);
+    return httpServerHandler({ port });
+  })();
+  try {
+    handler = await handlerInitialization;
+    return handler;
+  } finally {
+    // A failed initialization must not poison all later requests.
+    handlerInitialization = null;
+  }
+}
+
+function workerElapsedMs(startedAt: number): number {
+  return Math.max(0, Date.now() - startedAt);
+}
+
+function removeRequestSpecificCacheHeaders(headers: Headers): void {
+  headers.delete('Server-Timing');
+  headers.delete('X-Response-Time');
+  headers.delete('X-Request-Id');
+  headers.delete('X-Edge-Cache');
+}
 
 async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null> {
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
@@ -266,6 +304,7 @@ export default {
   },
 
   async fetch(request: Request, env: WorkerEnv, ctx: WorkerCtx): Promise<Response> {
+    const startedAt = Date.now();
     const requestUrl = new URL(request.url);
     const { pathname } = requestUrl;
     const apiPath = pathname.toLowerCase().replace(/\/+$/, '');
@@ -439,6 +478,17 @@ export default {
         const cached = await edgeCache.match(cacheKey);
         if (cached) {
           const hitHeaders = new Headers(cached.headers);
+          removeRequestSpecificCacheHeaders(hitHeaders);
+          const elapsed = workerElapsedMs(startedAt);
+          const incomingId = request.headers.get('X-Request-Id');
+          hitHeaders.set(
+            'X-Request-Id',
+            incomingId && /^[A-Za-z0-9_-]{8,64}$/.test(incomingId)
+              ? incomingId
+              : crypto.randomUUID(),
+          );
+          hitHeaders.set('Server-Timing', `worker;dur=${elapsed}, edge-cache;desc="HIT"`);
+          hitHeaders.set('X-Response-Time', `${elapsed}ms`);
           hitHeaders.set('X-Edge-Cache', 'HIT');
           return new Response(cached.body, {
             status: cached.status,
@@ -451,17 +501,7 @@ export default {
       }
     }
 
-    if (!handler) {
-      const [{ createApp }, { env: appEnv }] = await Promise.all([
-        import('./app.js'),
-        import('./config/env.js'),
-      ]);
-      const app = createApp();
-      const port = appEnv.port || 4000;
-      app.listen(port);
-      handler = httpServerHandler({ port });
-    }
-    const response = await handler.fetch(request, env, ctx);
+    const response = await (await getHandler()).fetch(request, env, ctx);
 
     if (canEdgeCache && response.status === 200) {
       const cc = response.headers.get('cache-control') || '';
@@ -471,16 +511,26 @@ export default {
         const cacheKey = new Request(request.url, { method: 'GET' });
         const missHeaders = new Headers(response.headers);
         missHeaders.set('X-Edge-Cache', 'MISS');
-        const cacheableResponse = new Response(response.body, {
+        missHeaders.append('Server-Timing', `worker;dur=${workerElapsedMs(startedAt)}`);
+        missHeaders.append('Server-Timing', 'edge-cache;desc="MISS"');
+        const outgoingResponse = new Response(response.body, {
           status: response.status,
           statusText: response.statusText,
           headers: missHeaders,
         });
-        const putPromise = edgeCache.put(cacheKey, cacheableResponse.clone()).catch(() => undefined);
+        // Keep request-specific measurements and identifiers out of the stored representation.
+        const cacheHeaders = new Headers(missHeaders);
+        removeRequestSpecificCacheHeaders(cacheHeaders);
+        const cachedResponse = new Response(outgoingResponse.clone().body, {
+          status: response.status,
+          statusText: response.statusText,
+          headers: cacheHeaders,
+        });
+        const putPromise = edgeCache.put(cacheKey, cachedResponse).catch(() => undefined);
         if (typeof ctx?.waitUntil === 'function') {
           ctx.waitUntil(putPromise);
         }
-        return cacheableResponse;
+        return outgoingResponse;
       }
     }
 
