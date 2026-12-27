@@ -43,7 +43,7 @@ export interface GardenHudState {
   zunoProgress: ZunoProgress;
   settings: GameSettings;
   toasts: NotificationToast[];
-  activePanel: 'none' | 'settings' | 'controls' | 'quests' | 'customize' | 'map';
+  activePanel: 'none' | 'settings' | 'controls' | 'quests' | 'customize' | 'map' | 'wildlife';
   debugStats: { calls: number; triangles: number; fps: number } | null;
   // Adventure expansion state
   openedChestIds: string[];
@@ -56,6 +56,9 @@ export interface GardenHudState {
   homeDecor: HomeDecorId[];
   activeParkour: { courseId: string; name: string; elapsed: number; checkpoint: number } | null;
   mapCoords: { px: number; pz: number; zx: number; zz: number };
+  discoveredSpecies: string[];
+  photographedSpecies: string[];
+  lionWarning: boolean;
 }
 
 const initialCounts: Record<CollectibleKind, number> = {
@@ -115,6 +118,9 @@ function createInitialState(): GardenHudState {
     homeDecor: ['cozy_rug'],
     activeParkour: null,
     mapCoords: { px: 0, pz: 24, zx: 2.2, zz: 22.4 },
+    discoveredSpecies: [],
+    photographedSpecies: [],
+    lionWarning: false,
   };
 }
 

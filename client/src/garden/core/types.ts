@@ -184,6 +184,8 @@ export const GardenSaveSchema = z.object({
   puzzleSolved: z.boolean().default(false),
   visitedHome: z.boolean().default(false),
   parkourBestTimes: z.record(z.string(), z.number().positive()).default({}),
+  discoveredSpecies: z.array(z.string()).default([]),
+  photographedSpecies: z.array(z.string()).default([]),
   customization: z
     .object({
       scarf: z.enum(['emerald', 'sakura', 'sunburst', 'galaxy', 'none']).default('emerald'),

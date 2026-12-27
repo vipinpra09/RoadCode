@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, Home, Lock, Map as MapIcon, Minus, Plus, RotateCcw, Sparkles, X } from 'lucide-react';
+import { SPECIES_CATALOG, type WildlifeSpeciesId } from '../core/wildlife';
 import {
   AURA_OPTIONS,
   BACKPACK_OPTIONS,
@@ -38,10 +39,12 @@ export function GardenExpansionPanels({
   const visitedHome = useGardenSelector((s) => s.visitedHome);
   const discoveredAreas = useGardenSelector((s) => s.discoveredAreas);
   const discoveredCaveIds = useGardenSelector((s) => s.discoveredCaveIds);
+  const discoveredSpecies = useGardenSelector((s) => s.discoveredSpecies);
+  const photographedSpecies = useGardenSelector((s) => s.photographedSpecies);
   const mapCoords = useGardenSelector((s) => s.mapCoords);
   const [mapZoom, setMapZoom] = useState(1);
 
-  if (activePanel !== 'customize' && activePanel !== 'map') return null;
+  if (activePanel !== 'customize' && activePanel !== 'map' && activePanel !== 'wildlife') return null;
 
   const close = () => gardenStore.patch({ activePanel: 'none' });
   const friendship = getFriendshipInfo(zunoProgress.bond);
@@ -56,6 +59,77 @@ export function GardenExpansionPanels({
     completedParkourIds: new Set(Object.keys(parkourBestTimes)),
     visitedHome,
   });
+
+  if (activePanel === 'wildlife') {
+    const speciesList: WildlifeSpeciesId[] = ['deer', 'cow', 'lion'];
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm">
+        <div className="max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-white/20 bg-slate-900/95 p-6 text-white shadow-2xl">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-display text-xl font-bold">Wildlife Journal</h2>
+              <p className="text-xs text-slate-400">
+                Discovered {discoveredSpecies.length}/3 · Photographed {photographedSpecies.length}/3
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={close}
+              className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
+            >
+              <X className="size-5" />
+            </button>
+          </div>
+          <div className="mt-4 space-y-3">
+            {speciesList.map((id) => {
+              const info = SPECIES_CATALOG[id];
+              const found = discoveredSpecies.includes(id);
+              const snapped = photographedSpecies.includes(id);
+              return (
+                <div
+                  key={id}
+                  className={`rounded-2xl border p-4 ${
+                    found
+                      ? 'border-emerald-400/35 bg-emerald-500/10'
+                      : 'border-white/10 bg-white/5 opacity-75'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <span className="text-2xl">{found ? info.emoji : '❓'}</span>
+                      <div>
+                        <p className="font-display text-sm font-bold">
+                          {found ? info.name : 'Undiscovered Species'}
+                        </p>
+                        <p className="text-[11px] text-emerald-200/90">{info.habitat}</p>
+                      </div>
+                    </div>
+                    <span
+                      className={`rounded-lg px-2 py-0.5 text-[10px] font-bold ${
+                        snapped
+                          ? 'bg-amber-400/25 text-amber-200'
+                          : 'bg-slate-800 text-slate-400'
+                      }`}
+                    >
+                      {snapped ? '📸 Photographed' : 'Press P nearby'}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs text-slate-300">
+                    {found ? info.behaviorFact : `Explore ${info.habitat} to discover this species.`}
+                  </p>
+                  {found && (
+                    <p className="mt-1 text-[10px] font-semibold text-slate-400">
+                      Temperament: {info.temperament}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (activePanel === 'customize') {
     return (

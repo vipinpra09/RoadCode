@@ -18,6 +18,7 @@ import { GardenSaveSchema } from './core/types';
 import { getFriendshipInfo, getUnlockedCosmetics } from './core/customization';
 import { PARKOUR_COURSES, findSupportingParkourPlatform, samplePlatformPosition } from './core/parkour';
 import { INITIAL_RUNE_STEPS, isRunePuzzleSolved } from './core/adventures';
+import { WILDLIFE_SPAWNS, WildlifeAgent } from './core/wildlife';
 
 describe('Roadcode Garden 2.0 — Pure Core', () => {
   it('SeededRng and fractalNoise2 are completely deterministic', () => {
@@ -232,5 +233,25 @@ describe('Roadcode Garden 2.0 — Pure Core', () => {
     const p0 = samplePlatformPosition(movingPlat, 0);
     const p1 = samplePlatformPosition(movingPlat, 1.3);
     expect(Math.hypot(p1.x - p0.x, p1.y - p0.y, p1.z - p0.z)).toBeGreaterThan(0.1);
+  });
+
+  it('WildlifeAgent handles deer fleeing, cow calm look, and lion safe territory warning', () => {
+    const deerDef = WILDLIFE_SPAWNS.find((s) => s.species === 'deer')!;
+    const deer = new WildlifeAgent(deerDef, 1);
+    const deerState = deer.step(0.1, deer.x + 2, deer.z);
+    expect(deerState).toBe('FLEE');
+
+    const cowDef = WILDLIFE_SPAWNS.find((s) => s.species === 'cow')!;
+    const cow = new WildlifeAgent(cowDef, 2);
+    expect(cow.step(0.1, cow.x + 2, cow.z)).toBe('LOOK_AROUND');
+
+    const lionDef = WILDLIFE_SPAWNS.find((s) => s.species === 'lion')!;
+    const lion = new WildlifeAgent(lionDef, 3);
+    const roarState = lion.step(0.1, lion.x + 9.5, lion.z);
+    expect(roarState).toBe('ROAR');
+    expect(lion.warningActive).toBe(true);
+    const defendState = lion.step(0.1, lion.x + 5, lion.z);
+    expect(defendState).toBe('DEFEND_TERRITORY');
+    expect(lion.warningActive).toBe(true);
   });
 });

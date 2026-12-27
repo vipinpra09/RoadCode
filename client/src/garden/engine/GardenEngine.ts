@@ -47,6 +47,8 @@ import {
   saveGardenProgress,
 } from '../persistence/gardenSave';
 import { gardenStore, type GardenScreenMode } from '../state/gardenStore';
+import { SPECIES_CATALOG } from '../core/wildlife';
+import { createWildlifeEcosystem, type WildlifeEcosystemBundle } from './wildlifeEcosystem';
 import { createAdventureWorld, type AdventureWorldBundle } from './adventureWorld';
 import { createLandmarks, type LandmarksBundle } from './landmarks';
 import { createPlayerRig, type PlayerRig } from './playerRig';
@@ -99,6 +101,7 @@ export class GardenEngine {
   private zuno: ZunoController;
   private wildlife: WildlifeAndFxBundle;
   private adventure: AdventureWorldBundle;
+  private ecosystem: WildlifeEcosystemBundle;
 
   // Player kinematic state (hot loop — zero React re-renders!)
   private px = 0;
@@ -146,6 +149,9 @@ export class GardenEngine {
   private puzzleSolved = false;
   private visitedHome = false;
   private parkourBestTimes: Record<string, number> = {};
+  private discoveredSpecies = new Set<string>();
+  private photographedSpecies = new Set<string>();
+  private lastLionWarning = false;
   private customization: ZunoCustomization = { ...DEFAULT_CUSTOMIZATION };
   private homeDecor = new Set<HomeDecorId>(['cozy_rug']);
   private activeParkour: {
@@ -293,6 +299,7 @@ export class GardenEngine {
     this.wildlife = createWildlifeAndFx(this.seed, qualityCfg, this.collectedIds);
     this.adventure = createAdventureWorld(this.seed);
     this.adventure.syncState(this.openedChestIds, this.runeSteps, this.homeDecor);
+    this.ecosystem = createWildlifeEcosystem(this.seed);
     this.zuno.rig.applyCustomization(this.customization);
 
     this.scene.add(
@@ -302,6 +309,7 @@ export class GardenEngine {
       this.vegetation.group,
       this.landmarks.group,
       this.adventure.group,
+      this.ecosystem.group,
       this.playerRig.group,
       this.zuno.rig.group,
       this.wildlife.group,
@@ -343,6 +351,8 @@ export class GardenEngine {
     this.puzzleSolved = data.puzzleSolved;
     this.visitedHome = data.visitedHome;
     this.parkourBestTimes = { ...data.parkourBestTimes };
+    this.discoveredSpecies = new Set(data.discoveredSpecies);
+    this.photographedSpecies = new Set(data.photographedSpecies);
     this.customization = { ...DEFAULT_CUSTOMIZATION, ...data.customization };
     this.homeDecor = new Set(data.homeDecor);
     this.activeParkour = null;
@@ -442,6 +452,11 @@ export class GardenEngine {
       gardenStore.patch({ activePanel: cur === 'customize' ? 'none' : 'customize' });
     } else if (code === 'KeyT') {
       this.throwPlayBall();
+    } else if (code === 'KeyL') {
+      const cur = gardenStore.getState().activePanel;
+      gardenStore.patch({ activePanel: cur === 'wildlife' ? 'none' : 'wildlife' });
+    } else if (code === 'KeyP') {
+      this.snapWildlifePhoto();
     }
   };
 
@@ -786,6 +801,37 @@ export class GardenEngine {
     this.persistProgress();
   }
 
+  snapWildlifePhoto(): void {
+    const near = this.ecosystem.findNearestSpecies(this.px, this.pz, 24);
+    if (!near) {
+      gardenStore.pushToast({
+        title: 'No Wildlife Nearby',
+        subtitle: 'Explore Flower Valley, Grasslands, or the Savannah!',
+        tone: 'discovery',
+      });
+      return;
+    }
+    const info = SPECIES_CATALOG[near.species];
+    const isNew = !this.photographedSpecies.has(near.species);
+    this.photographedSpecies.add(near.species);
+    this.discoveredSpecies.add(near.species);
+    if (isNew) {
+      this.zuno.progress.bond = Math.min(100, this.zuno.progress.bond + 10);
+      this.bambooStock += 1;
+      this.zuno.celebrateCollectible(true);
+      this.audio.playCollect(true);
+    } else {
+      this.audio.playCollect(false);
+    }
+    gardenStore.pushToast({
+      title: isNew ? `Photo Challenge: ${info.name}!` : `Captured ${info.name}!`,
+      subtitle: isNew ? '+10 Zuno Bond & +1 Bamboo · Saved to Wildlife Journal!' : info.temperament,
+      tone: 'achievement',
+    });
+    this.syncStoreFull();
+    this.persistProgress();
+  }
+
   performZunoAction(action: ZunoInteractionAction, silentIfRejected = false): void {
     const res = this.zuno.interact(action, this.bambooStock > 0);
     if (!res.accepted) {
@@ -922,6 +968,8 @@ export class GardenEngine {
       parkourBestTimes: { ...this.parkourBestTimes },
       customization: { ...this.customization },
       homeDecor: Array.from(this.homeDecor),
+      discoveredSpecies: Array.from(this.discoveredSpecies),
+      photographedSpecies: Array.from(this.photographedSpecies),
       mapCoords: { px: this.px, pz: this.pz, zx: this.zuno.x, zz: this.zuno.z },
     });
   }
@@ -952,6 +1000,8 @@ export class GardenEngine {
       parkourBestTimes: { ...this.parkourBestTimes },
       customization: { ...this.customization },
       homeDecor: Array.from(this.homeDecor),
+      discoveredSpecies: Array.from(this.discoveredSpecies),
+      photographedSpecies: Array.from(this.photographedSpecies),
       settings: { ...this.settings },
       updatedAt: new Date().toISOString(),
     });
@@ -1075,7 +1125,44 @@ export class GardenEngine {
     );
     this.landmarks.update(dt, this.elapsed);
     this.adventure.update(dt, this.elapsed);
+    this.ecosystem.update(dt, this.elapsed, this.px, this.pz);
     this.wildlife.update(dt, this.elapsed);
+
+    // Check lion territorial warning & Zuno reaction
+    if (this.mode === 'playing') {
+      const warn = this.ecosystem.hasLionWarning();
+      if (warn !== this.lastLionWarning) {
+        this.lastLionWarning = warn;
+        gardenStore.patch({ lionWarning: warn });
+        if (warn) {
+          this.zuno.commandMode = 'follow';
+          this.zuno.brain.setEmotion('surprised', 3.5);
+          this.audio.playZuno('sleepy');
+          gardenStore.pushToast({
+            title: 'Lion Territory Warning',
+            subtitle: 'Step back calmly — Zuno stays safely close to you!',
+            tone: 'quest',
+          });
+        }
+      }
+      // Automatic wildlife species discovery when approaching habitat
+      const near = this.ecosystem.findNearestSpecies(this.px, this.pz, 20);
+      if (near && !this.discoveredSpecies.has(near.species)) {
+        const info = SPECIES_CATALOG[near.species];
+        if (near.dist <= info.discoverDist) {
+          this.discoveredSpecies.add(near.species);
+          this.zuno.celebrateCollectible(near.species === 'deer');
+          this.audio.playDiscovery();
+          gardenStore.pushToast({
+            title: `Wildlife Discovered: ${info.emoji} ${info.name}`,
+            subtitle: 'Press P to snap a photo or L to open the Wildlife Journal!',
+            tone: 'discovery',
+          });
+          this.syncStoreFull();
+          this.persistProgress();
+        }
+      }
+    }
 
     this.renderer.render(this.scene, this.camera);
 
@@ -1559,6 +1646,7 @@ export class GardenEngine {
     this.vegetation.dispose();
     this.landmarks.dispose();
     this.adventure.dispose();
+    this.ecosystem.dispose();
     this.playerRig.dispose();
     this.zuno.dispose();
     this.wildlife.dispose();

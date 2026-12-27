@@ -20,6 +20,7 @@ import {
   VolumeX,
   Wind,
 } from 'lucide-react';
+import { Binoculars, Camera } from 'lucide-react';
 import { getFriendshipInfo } from '../core/customization';
 import { totalCollectiblesByKind } from '../core/collectibles';
 import type { TimeOfDayPreset, WeatherKind, ZunoInteractionAction } from '../core/types';
@@ -72,6 +73,8 @@ export function GardenHUD({
   const debugStats = useGardenSelector((s) => s.debugStats);
   const activeParkour = useGardenSelector((s) => s.activeParkour);
   const openedChestsCount = useGardenSelector((s) => s.openedChestIds.length);
+  const discoveredSpeciesCount = useGardenSelector((s) => s.discoveredSpecies.length);
+  const lionWarning = useGardenSelector((s) => s.lionWarning);
   const friendship = getFriendshipInfo(zunoProgress.bond);
 
   if (mode !== 'playing') return null;
@@ -174,6 +177,15 @@ export function GardenHUD({
             </button>
             <button
               type="button"
+              onClick={() => gardenStore.patch({ activePanel: 'wildlife' })}
+              title="Wildlife Journal (L)"
+              className="flex h-9 items-center gap-1 rounded-xl border border-white/20 bg-slate-950/45 px-2 text-xs font-semibold text-lime-200 backdrop-blur-md transition hover:bg-slate-900/70"
+            >
+              <Binoculars className="size-4 text-lime-300" />
+              <span>{discoveredSpeciesCount}/3</span>
+            </button>
+            <button
+              type="button"
               onClick={() => gardenStore.patch({ activePanel: 'customize' })}
               title="Customize Zuno & Home (C)"
               className="flex size-9 items-center justify-center rounded-xl border border-white/20 bg-slate-950/45 text-pink-200 backdrop-blur-md transition hover:bg-slate-900/70"
@@ -198,6 +210,13 @@ export function GardenHUD({
               <Pause className="size-4" />
             </button>
           </div>
+
+          {lionWarning && (
+            <div className="inline-flex items-center gap-2 rounded-2xl border border-amber-400/60 bg-amber-950/80 px-3.5 py-2 text-xs font-bold text-amber-200 shadow-lg backdrop-blur-md">
+              <span>🦁</span>
+              <span>Lion Territory — Step Back Safely</span>
+            </div>
+          )}
 
           {activeParkour && (
             <div className="inline-flex items-center gap-2 rounded-2xl border border-amber-300/40 bg-slate-950/65 px-3.5 py-2 text-xs font-bold text-amber-200 shadow-lg backdrop-blur-md">
@@ -360,13 +379,8 @@ export function GardenHUD({
             </div>
           ) : (
             <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-slate-950/35 px-2.5 py-1 text-[10px] text-slate-200/90 backdrop-blur-md">
-              <span>WASD Move</span>
-              <span>·</span>
-              <span>Shift Sprint</span>
-              <span>·</span>
-              <span>Space Jump</span>
-              <span>·</span>
-              <span>Drag Orbit</span>
+              <Camera className="size-3 text-lime-300" />
+              <span>P Photo · L Wildlife · M Map · C Style</span>
             </div>
           )}
         </div>
