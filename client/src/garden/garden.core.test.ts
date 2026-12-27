@@ -15,7 +15,7 @@ import { evaluateQuests } from './core/quests';
 import { evaluateUnlockedAchievements } from './core/achievements';
 import { GARDEN_COLLECTIBLES, countCollectedByKind } from './core/collectibles';
 import { GardenSaveSchema } from './core/types';
-import { CHUNK_VIEW_RADIUS, nextRenderScale } from './core/renderBudget';
+import { CHUNK_VIEW_RADIUS, nextRenderScale, entranceArchCameraScale } from './core/renderBudget';
 import { getFriendshipInfo, getUnlockedCosmetics } from './core/customization';
 import { PARKOUR_COURSES, findSupportingParkourPlatform, samplePlatformPosition } from './core/parkour';
 import { INITIAL_RUNE_STEPS, isRunePuzzleSolved } from './core/adventures';
@@ -29,6 +29,12 @@ describe('Roadcode Garden 2.0 — Pure Core', () => {
     expect(nextRenderScale(0.98, 60)).toBe(1);
     expect(nextRenderScale(0.8, NaN)).toBe(0.8);
     expect(CHUNK_VIEW_RADIUS.low).toBeLessThan(CHUNK_VIEW_RADIUS.high);
+  });
+
+  it('shortens the camera boom before the entrance arch only when crossing it', () => {
+    expect(entranceArchCameraScale(0, 24, 0, 34, 0, 29)).toBeCloseTo(0.435);
+    expect(entranceArchCameraScale(10, 24, 10, 34, 0, 29)).toBe(1);
+    expect(entranceArchCameraScale(0, 24, 0, 20, 0, 29)).toBe(1);
   });
 
   it('SeededRng and fractalNoise2 are completely deterministic', () => {

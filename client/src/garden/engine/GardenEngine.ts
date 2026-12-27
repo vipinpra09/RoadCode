@@ -54,7 +54,7 @@ import { createLandmarks, type LandmarksBundle } from './landmarks';
 import { createPlayerRig, type PlayerRig } from './playerRig';
 import { createChunkManager, type ChunkManagerBundle } from './chunkManager';
 import { createSkyAndWeather, type SkyAndWeatherRig } from './skyAndWeather';
-import { CHUNK_VIEW_RADIUS, nextRenderScale } from '../core/renderBudget';
+import { CHUNK_VIEW_RADIUS, nextRenderScale, entranceArchCameraScale } from '../core/renderBudget';
 import { createVegetation, type VegetationBundle } from './vegetation';
 import { createWaterAndWaterfall, type WaterAndWaterfallBundle } from './waterAndWaterfall';
 import { createWildlifeAndFx, type WildlifeAndFxBundle } from './wildlifeAndFx';
@@ -1383,6 +1383,15 @@ export class GardenEngine {
       this.camPivot.y + Math.sin(this.camPitch) * this.camDist,
       this.camPivot.z + Math.cos(this.camYaw) * planar,
     );
+
+    // Keep the avatar visible when the camera boom crosses the entrance arch.
+    if (this.mode === 'playing') {
+      const arch = WORLD_LANDMARKS.entranceArch;
+      const scale = entranceArchCameraScale(
+        this.camPivot.x, this.camPivot.z, this.camDesired.x, this.camDesired.z, arch.x, arch.z,
+      );
+      if (scale < 1) this.camDesired.lerpVectors(this.camPivot, this.camDesired, scale);
+    }
 
     // Terrain-aware floor clamp so the camera never dips underground
     const floorY = walkableHeightAt(this.camDesired.x, this.camDesired.z, this.py, this.seed) + 0.55;
