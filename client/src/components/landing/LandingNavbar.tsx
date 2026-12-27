@@ -82,6 +82,12 @@ export function LandingNavbar() {
             Explore
           </Link>
           <Link
+            to="/dsa-visualizer"
+            className="rounded-md px-1 py-1 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-white"
+          >
+            Visualizer
+          </Link>
+          <Link
             to="/study-material"
             className="rounded-md px-1 py-1 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-white"
           >
@@ -179,6 +185,13 @@ export function LandingNavbar() {
               className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
             >
               Explore Roadmaps
+            </Link>
+            <Link
+              to="/dsa-visualizer"
+              onClick={() => setMobileOpen(false)}
+              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
+            >
+              DSA Pattern Visualizer
             </Link>
             <Link
               to="/study-material"

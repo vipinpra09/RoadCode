@@ -78,6 +78,9 @@ const GardenPage = lazy(() =>
 const ExploreRoadmapsPage = lazy(() =>
   import('./pages/ExploreRoadmapsPage').then((m) => ({ default: m.ExploreRoadmapsPage })),
 );
+const DsaVisualizerPage = lazy(() =>
+  import('./pages/DsaVisualizerPage').then((m) => ({ default: m.DsaVisualizerPage })),
+);
 const ImportRoadmapPage = lazy(() =>
   import('./pages/ImportRoadmapPage').then((m) => ({ default: m.ImportRoadmapPage })),
 );
@@ -199,6 +202,13 @@ function ExploreRoute() {
   return <AppShell />;
 }
 
+function DsaVisualizerRoute() {
+  const { user, loading } = useAuth();
+  if (loading) return <FullScreenLoader />;
+  if (!user) return <DsaVisualizerPage standalone />;
+  return <AppShell />;
+}
+
 class AppErrorBoundary extends React.Component<
   { children: React.ReactNode },
   { error: Error | null }
@@ -257,6 +267,7 @@ const ROUTE_TITLES: Array<{ pattern: string; title: string }> = [
   { pattern: '/roadmaps/:id/edit', title: 'Edit Roadmap · RoadCode' },
   { pattern: '/roadmaps/:id', title: 'Roadmap · RoadCode' },
   { pattern: '/explore', title: 'Explore CS, DSA, COA & Tech Roadmaps | RoadCode' },
+  { pattern: '/dsa-visualizer', title: 'DSA Pattern Visualizer — 24 Interactive Animations | RoadCode' },
   { pattern: '/ai', title: 'Zuno AI · RoadCode' },
   { pattern: '/analytics', title: 'Progress Analytics · RoadCode' },
   { pattern: '/leaderboard', title: 'Leaderboard · RoadCode' },
@@ -327,6 +338,9 @@ export function App() {
           <Route path="/garden" element={<GardenPage />} />
           <Route element={<ExploreRoute />}>
             <Route path="/explore" element={<ExploreRoadmapsPage />} />
+          </Route>
+          <Route element={<DsaVisualizerRoute />}>
+            <Route path="/dsa-visualizer" element={<DsaVisualizerPage />} />
           </Route>
           <Route
             path="/register"

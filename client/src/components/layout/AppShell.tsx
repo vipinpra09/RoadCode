@@ -25,6 +25,7 @@ import {
   Trees,
   Trophy,
   User,
+  Workflow,
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -48,6 +49,7 @@ const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/roadmaps', label: 'My Roadmaps', icon: MapIcon },
   { to: '/explore', label: 'Explore Roadmaps', icon: Compass },
+  { to: '/dsa-visualizer', label: 'DSA Visualizer', icon: Workflow },
   { to: '/ai', label: 'Zuno AI', icon: Sparkles },
   { to: '/analytics', label: 'Progress Analytics', icon: BarChart3 },
   { to: '/study-material', label: 'Study Material', icon: FileText },

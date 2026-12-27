@@ -36,6 +36,31 @@ const STATIC_ROUTE_SEO: Record<string, PageSeoMeta> = {
       },
     ],
   },
+  '/dsa-visualizer': {
+    title: 'DSA Pattern Visualizer — 24 Interactive Algorithm Animations | RoadCode',
+    description:
+      'Visualize all 24 core DSA coding interview patterns step-by-step with synchronized pseudocode and live state: Two Pointers, Sliding Window, Binary Search, Monotonic Stack, Trees, Graphs, Dijkstra, Trie, Union-Find, and 0/1 Knapsack DP.',
+    canonicalPath: '/dsa-visualizer',
+    robots: 'index, follow',
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'LearningResource',
+        name: 'DSA Pattern Visualizer — 24 Interactive Algorithm Animations',
+        description:
+          'Interactive step-by-step visualizer covering 24 core Data Structures & Algorithms interview patterns.',
+        url: `${SITE_URL}/dsa-visualizer`,
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+          { '@type': 'ListItem', position: 2, name: 'DSA Pattern Visualizer', item: `${SITE_URL}/dsa-visualizer` },
+        ],
+      },
+    ],
+  },
   '/study-material': {
     title: 'Study Material — Free CS, DS, COA, Tech PDFs & Excel Sheets | RoadCode',
     description:

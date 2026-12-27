@@ -42,6 +42,7 @@
       "/health/*",
       "/sitemap.xml",
       "/explore",
+      "/dsa-visualizer",
       "/study-material",
       "/study-material/*",
       "/notes",
