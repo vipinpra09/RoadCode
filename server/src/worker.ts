@@ -1,6 +1,7 @@
 import { httpServerHandler } from 'cloudflare:node';
 import {
   NOTE_SUBJECT_SEO,
+  getLegacyRedirectTarget,
   getStaticRouteSeo,
   injectSeoMetaIntoHtml,
   isEdgeSeoRoute,
@@ -229,9 +230,23 @@ async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null>
   return null;
 }
 
+const SECURITY_CSP =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; frame-src 'self' blob: https://www.youtube-nocookie.com https://www.youtube.com; connect-src 'self' https://*.ufs.sh https://roadcode.xyz https://roadcode.zunoweb.workers.dev; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests";
+
+function applySecurityHeaders(headers: Headers): void {
+  headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  headers.set('X-Frame-Options', 'SAMEORIGIN');
+  headers.set('Permissions-Policy', 'geolocation=(), camera=(), microphone=()');
+  headers.set('Content-Security-Policy', SECURITY_CSP);
+  headers.set('Cache-Control', 'no-cache');
+}
+
 export default {
   async fetch(request: Request, env: WorkerEnv, ctx: WorkerCtx): Promise<Response> {
-    const { pathname } = new URL(request.url);
+    const requestUrl = new URL(request.url);
+    const { pathname } = requestUrl;
 
     if (
       (request.method === 'GET' || request.method === 'HEAD') &&
@@ -241,23 +256,27 @@ export default {
       !pathname.startsWith('/health/') &&
       pathname !== '/sitemap.xml'
     ) {
+      const legacyRedirect = getLegacyRedirectTarget(pathname);
+      if (legacyRedirect) {
+        const targetUrl = new URL(`${legacyRedirect}${requestUrl.search}`, request.url);
+        const headers = new Headers({
+          Location: targetUrl.toString(),
+          'Cache-Control': 'public, max-age=3600',
+        });
+        headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        headers.set('X-Content-Type-Options', 'nosniff');
+        return new Response(null, { status: 301, headers });
+      }
+
       if (isEdgeSeoRoute(pathname)) {
-        const assetResponse = await env.ASSETS.fetch(request);
+        const indexUrl = new URL('/index.html', request.url);
+        const assetResponse = await env.ASSETS.fetch(new Request(indexUrl, { method: 'GET' }));
         const contentType = assetResponse.headers.get('content-type') || '';
         if (contentType.includes('text/html')) {
           const meta = await resolveEdgeSeoMeta(pathname);
           if (meta) {
             const headers = new Headers(assetResponse.headers);
-            headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-            headers.set('X-Content-Type-Options', 'nosniff');
-            headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-            headers.set('X-Frame-Options', 'SAMEORIGIN');
-            headers.set('Permissions-Policy', 'geolocation=(), camera=(), microphone=()');
-            headers.set(
-              'Content-Security-Policy',
-              "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; frame-src 'self' blob: https://www.youtube-nocookie.com https://www.youtube.com; connect-src 'self' https://*.ufs.sh https://roadcode.xyz https://roadcode.zunoweb.workers.dev; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests",
-            );
-            headers.set('Cache-Control', 'no-cache');
+            applySecurityHeaders(headers);
 
             if (request.method === 'HEAD') {
               return new Response(null, { status: meta.status ?? assetResponse.status, headers });
@@ -281,16 +300,7 @@ export default {
       const indexContentType = indexResponse.headers.get('content-type') || '';
       if (indexContentType.includes('text/html')) {
         const headers = new Headers(indexResponse.headers);
-        headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-        headers.set('X-Content-Type-Options', 'nosniff');
-        headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        headers.set('X-Frame-Options', 'SAMEORIGIN');
-        headers.set('Permissions-Policy', 'geolocation=(), camera=(), microphone=()');
-        headers.set(
-          'Content-Security-Policy',
-          "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; frame-src 'self' blob: https://www.youtube-nocookie.com https://www.youtube.com; connect-src 'self' https://*.ufs.sh https://roadcode.xyz https://roadcode.zunoweb.workers.dev; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests",
-        );
-        headers.set('Cache-Control', 'no-cache');
+        applySecurityHeaders(headers);
 
         const knownSpa = isKnownSpaRoute(pathname);
         const status = knownSpa ? 200 : 404;

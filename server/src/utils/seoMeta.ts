@@ -268,6 +268,27 @@ export function getStaticRouteSeo(pathname: string): PageSeoMeta | null {
   return STATIC_ROUTE_SEO[normalized] ?? null;
 }
 
+export function getLegacyRedirectTarget(pathname: string): string | null {
+  const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  if (normalized === '/notes') {
+    return '/study-material';
+  }
+  if (normalized.startsWith('/notes/')) {
+    const rawSlug = normalized.slice('/notes/'.length);
+    let slug: string;
+    try {
+      slug = decodeURIComponent(rawSlug).toLowerCase();
+    } catch {
+      return null;
+    }
+    if (slug === 'sheets' || slug in NOTE_SUBJECT_SEO) {
+      return `/study-material/${encodeURIComponent(slug)}`;
+    }
+    return null;
+  }
+  return null;
+}
+
 export function isEdgeSeoRoute(pathname: string): boolean {
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   if (normalized in STATIC_ROUTE_SEO) return true;

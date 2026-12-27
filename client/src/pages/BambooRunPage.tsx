@@ -1,12 +1,18 @@
 import { ArrowLeft, Shield, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BambooRunGame } from '../components/bamboo-run';
+import { SeoHead } from '../components/seo/SeoHead';
 import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
 
 export function BambooRunPage({ standalone = false }: { standalone?: boolean }) {
   return (
     <div className={standalone ? 'mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8' : 'space-y-6'}>
+      <SeoHead
+        title="Bamboo Run · RoadCode Study Break Game"
+        description="Take a quick study break with Bamboo Run — RoadCode’s built-in 3D endless runner game."
+        canonicalPath="/bamboo-run"
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">

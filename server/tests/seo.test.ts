@@ -1,10 +1,35 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
+  getLegacyRedirectTarget,
   getStaticRouteSeo,
   injectSeoMetaIntoHtml,
   isEdgeSeoRoute,
   isKnownSpaRoute,
 } from '../src/utils/seoMeta.js';
+
+vi.mock('cloudflare:node', () => ({
+  httpServerHandler: () => ({
+    fetch: async () => new Response('ok', { status: 200 }),
+  }),
+}));
+
+const BASE_HTML = `<!doctype html><html><head><title>Old</title><meta name="description" content="Old" /><meta name="robots" content="index, follow" /><link rel="canonical" href="https://roadcode.xyz/" /><meta property="og:url" content="https://roadcode.xyz/" /><meta property="og:title" content="Old" /><meta property="og:description" content="Old" /><meta property="og:image" content="https://roadcode.xyz/images/roadcode-og.png" /><meta name="twitter:title" content="Old" /><meta name="twitter:description" content="Old" /><meta name="twitter:image" content="https://roadcode.xyz/images/roadcode-og.png" /></head><body><div id="root"></div></body></html>`;
+
+function createMockAssets() {
+  return {
+    fetch: vi.fn(async (req: Request) => {
+      const { pathname } = new URL(req.url);
+      if (pathname === '/index.html' || pathname === '/') {
+        return new Response(BASE_HTML, {
+          status: 200,
+          headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        });
+      }
+      // Mirrors Cloudflare Workers Static Assets with not_found_handling: "none"
+      return new Response(null, { status: 404 });
+    }),
+  };
+}
 
 describe('SEO Edge Meta Utilities', () => {
   it('recognizes /jobs and public SEO routes in isEdgeSeoRoute and getStaticRouteSeo', () => {
@@ -19,10 +44,18 @@ describe('SEO Edge Meta Utilities', () => {
     expect(jobsMeta?.robots).toBe('index, follow');
   });
 
-  it('injects meta tags, ogImage, JSON-LD, and noscript fallback into HTML', () => {
-    const template = `<!doctype html><html><head><title>Old</title><meta name="description" content="Old" /><meta name="robots" content="index, follow" /><link rel="canonical" href="https://roadcode.xyz/" /><meta property="og:url" content="https://roadcode.xyz/" /><meta property="og:title" content="Old" /><meta property="og:description" content="Old" /><meta property="og:image" content="https://roadcode.xyz/images/roadcode-og.png" /><meta name="twitter:title" content="Old" /><meta name="twitter:description" content="Old" /><meta name="twitter:image" content="https://roadcode.xyz/images/roadcode-og.png" /></head><body><div id="root"></div></body></html>`;
+  it('maps legacy /notes URLs to /study-material 301 targets', () => {
+    expect(getLegacyRedirectTarget('/notes')).toBe('/study-material');
+    expect(getLegacyRedirectTarget('/notes/')).toBe('/study-material');
+    expect(getLegacyRedirectTarget('/notes/general')).toBe('/study-material/general');
+    expect(getLegacyRedirectTarget('/notes/ai-ml')).toBe('/study-material/ai-ml');
+    expect(getLegacyRedirectTarget('/notes/sheets')).toBe('/study-material/sheets');
+    expect(getLegacyRedirectTarget('/notes/does-not-exist')).toBeNull();
+    expect(getLegacyRedirectTarget('/study-material/ds')).toBeNull();
+  });
 
-    const html = injectSeoMetaIntoHtml(template, {
+  it('injects meta tags, ogImage, JSON-LD, and noscript fallback into HTML', () => {
+    const html = injectSeoMetaIntoHtml(BASE_HTML, {
       title: 'Latest Tech Jobs | RoadCode',
       description: 'Fresh engineering roles.',
       canonicalPath: '/jobs',
@@ -39,9 +72,7 @@ describe('SEO Edge Meta Utilities', () => {
   });
 
   it('omits JSON-LD and noscript fallback for noindex routes', () => {
-    const template = `<!doctype html><html><head><title>Old</title><meta name="description" content="Old" /><meta name="robots" content="index, follow" /><link rel="canonical" href="https://roadcode.xyz/" /><meta property="og:url" content="https://roadcode.xyz/" /><meta property="og:title" content="Old" /><meta property="og:description" content="Old" /><meta name="twitter:title" content="Old" /><meta name="twitter:description" content="Old" /></head><body><div id="root"></div></body></html>`;
-
-    const html = injectSeoMetaIntoHtml(template, {
+    const html = injectSeoMetaIntoHtml(BASE_HTML, {
       title: 'Login · RoadCode',
       description: 'Sign in',
       canonicalPath: '/login',
@@ -61,5 +92,82 @@ describe('SEO Edge Meta Utilities', () => {
     expect(isKnownSpaRoute('/admin/users')).toBe(true);
     expect(isKnownSpaRoute('/this-page-does-not-exist')).toBe(false);
     expect(isKnownSpaRoute('/random/nested/unknown')).toBe(false);
+  });
+
+  it('serves 200 HTML with edge SEO meta on non-file routes when ASSETS returns 404', async () => {
+    const { default: worker } = await import('../src/worker.js');
+    const ASSETS = createMockAssets();
+    const env = {
+      ASSETS,
+      AUTH_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    };
+
+    const exploreRes = await worker.fetch(new Request('https://roadcode.xyz/explore'), env, {});
+    expect(exploreRes.status).toBe(200);
+    const exploreHtml = await exploreRes.text();
+    expect(exploreHtml).toContain('<title>Explore CS, DSA, COA &amp; Tech Roadmaps | RoadCode</title>');
+    expect(exploreHtml).toContain('<link rel="canonical" href="https://roadcode.xyz/explore" />');
+    expect(exploreHtml).toContain('<meta name="robots" content="index, follow" />');
+
+    const loginRes = await worker.fetch(new Request('https://roadcode.xyz/login'), env, {});
+    expect(loginRes.status).toBe(200);
+    const loginHtml = await loginRes.text();
+    expect(loginHtml).toContain('<meta name="robots" content="noindex, follow" />');
+    expect(loginHtml).not.toContain('data-seo-jsonld="true"');
+
+    const jobsHeadRes = await worker.fetch(
+      new Request('https://roadcode.xyz/jobs', { method: 'HEAD' }),
+      env,
+      {},
+    );
+    expect(jobsHeadRes.status).toBe(200);
+    expect(await jobsHeadRes.text()).toBe('');
+
+    const missingSubjectRes = await worker.fetch(
+      new Request('https://roadcode.xyz/study-material/does-not-exist'),
+      env,
+      {},
+    );
+    expect(missingSubjectRes.status).toBe(404);
+    expect(await missingSubjectRes.text()).toContain('<meta name="robots" content="noindex, nofollow" />');
+
+    const unknownRes = await worker.fetch(
+      new Request('https://roadcode.xyz/this-page-does-not-exist'),
+      env,
+      {},
+    );
+    expect(unknownRes.status).toBe(404);
+    expect(await unknownRes.text()).toContain('<meta name="robots" content="noindex, nofollow" />');
+  });
+
+  it('returns 301 permanent redirects for legacy /notes URLs', async () => {
+    const { default: worker } = await import('../src/worker.js');
+    const ASSETS = createMockAssets();
+    const env = {
+      ASSETS,
+      AUTH_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    };
+
+    const notesRes = await worker.fetch(new Request('https://roadcode.xyz/notes'), env, {});
+    expect(notesRes.status).toBe(301);
+    expect(notesRes.headers.get('location')).toBe('https://roadcode.xyz/study-material');
+
+    const generalRes = await worker.fetch(
+      new Request('https://roadcode.xyz/notes/general?ref=google'),
+      env,
+      {},
+    );
+    expect(generalRes.status).toBe(301);
+    expect(generalRes.headers.get('location')).toBe(
+      'https://roadcode.xyz/study-material/general?ref=google',
+    );
+
+    const invalidNotesRes = await worker.fetch(
+      new Request('https://roadcode.xyz/notes/does-not-exist'),
+      env,
+      {},
+    );
+    expect(invalidNotesRes.status).toBe(404);
+    expect(await invalidNotesRes.text()).toContain('<meta name="robots" content="noindex, nofollow" />');
   });
 });

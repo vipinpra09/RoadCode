@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { SeoHead } from '../components/seo/SeoHead';
 import { GardenEngine } from '../garden/engine/GardenEngine';
 import { gardenStore, useGardenSelector } from '../garden/state/gardenStore';
 import { GardenExpansionPanels } from '../garden/ui/GardenExpansionPanels';
@@ -98,6 +99,11 @@ function GardenPageInner() {
 export function GardenPage() {
   return (
     <GardenErrorBoundary>
+      <SeoHead
+        title="Roadcode Garden 2.0 · 3D Adventure with Zuno"
+        description="Explore a living 3D fantasy garden with waterfalls, a bamboo forest, a canopy treehouse, and Zuno the pet panda."
+        canonicalPath="/garden"
+      />
       <GardenPageInner />
     </GardenErrorBoundary>
   );
