@@ -13,7 +13,10 @@ export type GardenAreaId =
   | 'bamboo'
   | 'treehouse'
   | 'secret'
-  | 'mountain';
+  | 'mountain'
+  | 'savannah'
+  | 'islands'
+  | 'enchanted';
 
 export type CollectibleKind =
   | 'golden_leaf'
@@ -168,7 +171,20 @@ export const GardenSaveSchema = z.object({
   collectedIds: z.array(z.string()).default([]),
   bambooStock: z.number().int().min(0).default(3),
   discoveredAreas: z
-    .array(z.enum(['entrance', 'grasslands', 'waterfall', 'bamboo', 'treehouse', 'secret', 'mountain']))
+    .array(
+      z.enum([
+        'entrance',
+        'grasslands',
+        'waterfall',
+        'bamboo',
+        'treehouse',
+        'secret',
+        'mountain',
+        'savannah',
+        'islands',
+        'enchanted',
+      ]),
+    )
     .default(['entrance']),
   completedQuestIds: z.array(z.string()).default([]),
   unlockedAchievementIds: z.array(z.string()).default([]),

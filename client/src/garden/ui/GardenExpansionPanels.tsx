@@ -15,17 +15,20 @@ import {
 import { PANDA_HOME_POS, SECRET_CAVES, TREASURE_CHESTS } from '../core/adventures';
 import { PARKOUR_COURSES } from '../core/parkour';
 import { GARDEN_AREAS } from '../core/worldLayout';
+import type { GardenAreaId } from '../core/types';
 import { gardenStore, useGardenSelector } from '../state/gardenStore';
 import { ZunoPreviewCanvas } from './ZunoPreviewCanvas';
 
 interface GardenExpansionPanelsProps {
   onSetCustomization: (partial: Partial<ZunoCustomization>) => void;
   onToggleHomeDecor: (id: HomeDecorId) => void;
+  onFastTravel: (areaId: GardenAreaId) => void;
 }
 
 export function GardenExpansionPanels({
   onSetCustomization,
   onToggleHomeDecor,
+  onFastTravel,
 }: GardenExpansionPanelsProps) {
   const activePanel = useGardenSelector((s) => s.activePanel);
   const customization = useGardenSelector((s) => s.customization);
@@ -333,10 +336,10 @@ export function GardenExpansionPanels({
     );
   }
 
-  // Interactive Zoomable 2D Open-World Map Panel (all 7 regions!)
+  // Interactive Zoomable Full-World Map Panel (all 10 streamed regions!)
   const toPct = (x: number, z: number) => ({
-    left: `${Math.max(4, Math.min(96, ((x + 110) / 220) * 100))}%`,
-    top: `${Math.max(4, Math.min(96, ((z + 118) / 200) * 100))}%`,
+    left: `${Math.max(4, Math.min(96, ((x + 230) / 460) * 100))}%`,
+    top: `${Math.max(4, Math.min(96, ((z + 240) / 440) * 100))}%`,
   });
 
   return (
@@ -390,24 +393,27 @@ export function GardenExpansionPanels({
             className="relative h-full w-full origin-center transition-transform duration-150"
             style={{ transform: `scale(${mapZoom})` }}
           >
-          {/* Areas */}
+          {/* Regions (click discovered region to fast travel!) */}
           {GARDEN_AREAS.map((a) => {
             const pos = toPct(a.center.x, a.center.z);
             const found = discoveredAreas.includes(a.id);
             return (
-              <div
+              <button
                 key={a.id}
+                type="button"
+                onClick={() => onFastTravel(a.id)}
+                title={found ? `Fast travel to ${a.name}` : `Unexplored: ${a.name}`}
                 style={{ left: pos.left, top: pos.top }}
-                className="absolute -translate-x-1/2 -translate-y-1/2 text-center"
+                className="group absolute -translate-x-1/2 -translate-y-1/2 text-center focus:outline-none"
               >
                 <div
-                  className="mx-auto size-16 rounded-full border opacity-35"
+                  className={`mx-auto size-12 rounded-full border transition ${found ? 'opacity-55 group-hover:scale-110 group-hover:opacity-85' : 'opacity-20'}`}
                   style={{ borderColor: a.accentColor, backgroundColor: `${a.accentColor}22` }}
                 />
-                <p className="mt-0.5 whitespace-nowrap text-[10px] font-bold drop-shadow" style={{ color: found ? a.accentColor : '#94a3b8' }}>
-                  {a.name}
+                <p className="mt-0.5 whitespace-nowrap text-[9px] font-bold drop-shadow" style={{ color: found ? a.accentColor : '#64748b' }}>
+                  {found ? a.name : '???'}
                 </p>
-              </div>
+              </button>
             );
           })}
 

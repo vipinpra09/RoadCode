@@ -1,71 +1,95 @@
 import type { GardenAreaDef, GardenAreaId, Vec2 } from './types';
 import { distToPolyline } from './characterMath';
 
-export const WORLD_RADIUS = 148;
+export const WORLD_RADIUS = 380;
 export const WATER_LEVEL = -0.35;
 
 /**
- * Seven seamlessly connected open-world regions forming a vast fantasy nature adventure.
- * Existing core coordinates stay grounded while rolling valleys, grasslands, rivers,
- * and alpine mountains dramatically expand exploration scale.
+ * Ten massive seamlessly connected geographical regions forming a huge
+ * chunk-streamed fantasy open world. Core hub landmarks stay anchored while
+ * far regions create genuine long-distance exploration & discovery.
  */
 export const GARDEN_AREAS: readonly GardenAreaDef[] = [
   {
     id: 'entrance',
     name: 'Grand Flower Valley',
-    subtitle: 'Colorful blossom fields, welcome arch & tranquil fountain',
+    subtitle: 'Colorful rolling flower meadows, welcome arch & fountain',
     center: { x: 0, z: 18 },
-    radius: 26,
+    radius: 36,
     accentColor: '#f472b6',
   },
   {
     id: 'grasslands',
     name: 'Emerald Grasslands',
-    subtitle: 'Wide sunlit rolling meadows, fences & open skies',
-    center: { x: 42, z: 38 },
-    radius: 30,
+    subtitle: 'Expansive green fields with deer & highland cow herds',
+    center: { x: 56, z: 46 },
+    radius: 48,
     accentColor: '#34d399',
   },
   {
     id: 'waterfall',
-    name: 'Waterfall & Lake Valley',
+    name: 'Waterfall Valley',
     subtitle: 'Grand cascade, reflective lake, river & cedar bridge',
-    center: { x: -28, z: -2 },
-    radius: 24,
+    center: { x: -42, z: -4 },
+    radius: 38,
     accentColor: '#38bdf8',
   },
   {
     id: 'bamboo',
-    name: 'Bamboo Forest',
-    subtitle: "Zuno's favorite sunlit grove & hidden Coding Cave",
-    center: { x: 28, z: 2 },
-    radius: 24,
+    name: 'Bamboo Kingdom',
+    subtitle: "Zuno's deep sunlit bamboo forest & Ancient Coding Cave",
+    center: { x: 64, z: -14 },
+    radius: 52,
     accentColor: '#a3e635',
   },
   {
     id: 'treehouse',
     name: 'Treehouse Village',
-    subtitle: "Elevated canopy decks, sky bridges & Zuno's personal home",
-    center: { x: 6, z: -26 },
-    radius: 18,
+    subtitle: "Main settlement, canopy decks & Zuno's personal home",
+    center: { x: 8, z: -28 },
+    radius: 26,
     accentColor: '#fbbf24',
   },
   {
     id: 'secret',
-    name: 'Ancient Forest & Ruins',
-    subtitle: 'Overgrown stone temple, glowing runes & sanctuary vault',
-    center: { x: -26, z: -36 },
-    radius: 20,
+    name: 'Ancient Wilderness',
+    subtitle: 'Overgrown temple ruins, glowing rune puzzle & vault',
+    center: { x: -72, z: -84 },
+    radius: 56,
     accentColor: '#c084fc',
     locked: true,
   },
   {
     id: 'mountain',
-    name: 'Mountain & Sky Region',
-    subtitle: 'Alpine ridges, drifting mist & panoramic world viewpoint',
-    center: { x: 8, z: -78 },
-    radius: 34,
+    name: 'Misty Mountains',
+    subtitle: 'Towering alpine ridges, cliffs & panoramic sky trails',
+    center: { x: 16, z: -175 },
+    radius: 78,
     accentColor: '#93c5fd',
+  },
+  {
+    id: 'savannah',
+    name: 'Wild Savannah',
+    subtitle: 'Golden sunlit plains & remote lion territory',
+    center: { x: 155, z: 105 },
+    radius: 74,
+    accentColor: '#f59e0b',
+  },
+  {
+    id: 'islands',
+    name: 'Hidden Islands',
+    subtitle: 'Remote sandy archipelago with secret coastal coves',
+    center: { x: -165, z: 120 },
+    radius: 68,
+    accentColor: '#2dd4bf',
+  },
+  {
+    id: 'enchanted',
+    name: 'Enchanted Forest',
+    subtitle: 'Bioluminescent twilight groves & ancient starlight glades',
+    center: { x: 165, z: -135 },
+    radius: 68,
+    accentColor: '#e879f9',
   },
 ];
 
@@ -177,14 +201,36 @@ export const GARDEN_PATHS: ReadonlyArray<ReadonlyArray<Vec2>> = [
     { x: -22, z: 14 },
     { x: -10, z: 10 },
   ],
-  // Treehouse Village -> Mountain & Sky Region panoramic trail
+  // Treehouse Village -> Misty Mountains panoramic trail
   [
     { x: 12, z: -26 },
     { x: 16, z: -38 },
     { x: 14, z: -52 },
     { x: 8, z: -66 },
-    { x: 6, z: -78 },
-    { x: -6, z: -86 },
+    { x: 10, z: -102 },
+    { x: 14, z: -140 },
+    { x: 16, z: -175 },
+  ],
+  // Emerald Grasslands -> Wild Savannah long expedition trail
+  [
+    { x: 52, z: 34 },
+    { x: 84, z: 54 },
+    { x: 118, z: 80 },
+    { x: 155, z: 105 },
+  ],
+  // Grand Flower Valley -> Hidden Islands coastal trail
+  [
+    { x: -26, z: 36 },
+    { x: -64, z: 62 },
+    { x: -115, z: 92 },
+    { x: -165, z: 120 },
+  ],
+  // Bamboo Kingdom -> Enchanted Forest twilight trail
+  [
+    { x: 42, z: -4 },
+    { x: 82, z: -42 },
+    { x: 125, z: -88 },
+    { x: 165, z: -135 },
   ],
 ];
 

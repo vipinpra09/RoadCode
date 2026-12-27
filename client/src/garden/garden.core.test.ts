@@ -67,12 +67,15 @@ describe('Roadcode Garden 2.0 — Pure Core', () => {
     // Roads connect every area with near-zero SDF distance at waypoints
     expect(sampleRoadDistance(0, 25)).toBeLessThan(0.5);
     expect(detectAreaAt(0, 16).id).toBe('entrance');
-    expect(detectAreaAt(42, 38).id).toBe('grasslands');
-    expect(detectAreaAt(-24, -2).id).toBe('waterfall');
-    expect(detectAreaAt(24, 2).id).toBe('bamboo');
-    expect(detectAreaAt(6, -26).id).toBe('treehouse');
-    expect(detectAreaAt(-24, -34).id).toBe('secret');
-    expect(detectAreaAt(8, -78).id).toBe('mountain');
+    expect(detectAreaAt(56, 46).id).toBe('grasslands');
+    expect(detectAreaAt(-42, -4).id).toBe('waterfall');
+    expect(detectAreaAt(64, -14).id).toBe('bamboo');
+    expect(detectAreaAt(8, -28).id).toBe('treehouse');
+    expect(detectAreaAt(-72, -84).id).toBe('secret');
+    expect(detectAreaAt(16, -175).id).toBe('mountain');
+    expect(detectAreaAt(155, 105).id).toBe('savannah');
+    expect(detectAreaAt(-165, 120).id).toBe('islands');
+    expect(detectAreaAt(165, -135).id).toBe('enchanted');
   });
 
   it('SpatialCircleGrid prevents tunneling and provides smooth avoidance steering', () => {

@@ -89,6 +89,7 @@ function GardenPageInner() {
       <GardenExpansionPanels
         onSetCustomization={(partial) => engineRef.current?.setCustomization(partial)}
         onToggleHomeDecor={(id) => engineRef.current?.toggleHomeDecor(id)}
+        onFastTravel={(areaId) => engineRef.current?.fastTravelToRegion(areaId)}
       />
     </main>
   );

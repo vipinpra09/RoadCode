@@ -52,6 +52,7 @@ import { createWildlifeEcosystem, type WildlifeEcosystemBundle } from './wildlif
 import { createAdventureWorld, type AdventureWorldBundle } from './adventureWorld';
 import { createLandmarks, type LandmarksBundle } from './landmarks';
 import { createPlayerRig, type PlayerRig } from './playerRig';
+import { createChunkManager, type ChunkManagerBundle } from './chunkManager';
 import { createSkyAndWeather, type SkyAndWeatherRig } from './skyAndWeather';
 import { createTerrainMesh, type TerrainMeshBundle } from './terrainMesh';
 import { createVegetation, type VegetationBundle } from './vegetation';
@@ -94,6 +95,7 @@ export class GardenEngine {
   private collision: SpatialCircleGrid;
   private terrain: TerrainMeshBundle;
   private skyWeather: SkyAndWeatherRig;
+  private chunks: ChunkManagerBundle;
   private water: WaterAndWaterfallBundle;
   private vegetation: VegetationBundle;
   private landmarks: LandmarksBundle;
@@ -270,6 +272,7 @@ export class GardenEngine {
     // Build World
     this.collision = new SpatialCircleGrid(4);
     this.skyWeather = createSkyAndWeather(qualityCfg.rainCount);
+    this.chunks = createChunkManager(this.seed);
     this.terrain = createTerrainMesh(this.seed);
     this.water = createWaterAndWaterfall();
     this.vegetation = createVegetation(this.seed, this.collision, qualityCfg);
@@ -304,7 +307,7 @@ export class GardenEngine {
 
     this.scene.add(
       this.skyWeather.group,
-      this.terrain.mesh,
+      this.chunks.group,
       this.water.group,
       this.vegetation.group,
       this.landmarks.group,
@@ -801,6 +804,40 @@ export class GardenEngine {
     this.persistProgress();
   }
 
+  fastTravelToRegion(areaId: GardenAreaId): void {
+    const target = AREA_BY_ID[areaId];
+    if (!target) return;
+    if (!this.discoveredAreas.has(areaId) && areaId !== 'entrance') {
+      gardenStore.pushToast({
+        title: 'Unexplored Region',
+        subtitle: `Explore toward ${target.name} on foot first to unlock fast travel!`,
+        tone: 'quest',
+      });
+      return;
+    }
+    this.px = target.center.x;
+    this.pz = target.center.z;
+    this.py = walkableHeightAt(this.px, this.pz, 0, this.seed);
+    this.vx = 0;
+    this.vy = 0;
+    this.vz = 0;
+    this.zuno.x = this.px + 2.4;
+    this.zuno.z = this.pz + 1.8;
+    this.zuno.y = walkableHeightAt(this.zuno.x, this.zuno.z, this.py, this.seed);
+    this.chunks.update(this.px, this.pz);
+    this.camPivot.set(this.px, this.py + 1.45, this.pz);
+    this.currentAreaId = areaId;
+    this.audio.playDiscovery();
+    gardenStore.patch({ activePanel: 'none' });
+    gardenStore.pushToast({
+      title: `Arrived: ${target.name}`,
+      subtitle: 'Zuno bounds right beside you!',
+      tone: 'discovery',
+    });
+    this.syncStoreFull();
+    this.persistProgress();
+  }
+
   snapWildlifePhoto(): void {
     const near = this.ecosystem.findNearestSpecies(this.px, this.pz, 24);
     if (!near) {
@@ -1111,6 +1148,7 @@ export class GardenEngine {
     this.sunLight.target.position.set(this.px, this.py, this.pz);
 
     const weatherCfg = WEATHER_CONFIGS[this.settings.weather];
+    this.chunks.update(this.px, this.pz);
     this.skyWeather.update(dt, this.elapsed, this.px, this.pz);
     this.water.update(this.elapsed);
     this.vegetation.update(
@@ -1641,6 +1679,7 @@ export class GardenEngine {
     this.persistProgress();
     this.audio.dispose();
     this.skyWeather.dispose();
+    this.chunks.dispose();
     this.terrain.dispose();
     this.water.dispose();
     this.vegetation.dispose();

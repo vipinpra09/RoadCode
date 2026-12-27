@@ -62,27 +62,44 @@ export function groundHeightAt(x: number, z: number, seed = DEFAULT_WORLD_SEED):
     h = h * (1 - roadBlend * 0.35) + Math.max(h, 0.25) * (roadBlend * 0.35);
   }
 
-  // Surrounding dramatic mountain rim & Mountain/Sky ridge framing the entire open world
-  const mtnRidgeDist = Math.hypot((x - 4) * 0.72, z - -94);
-  if (mtnRidgeDist < 42) {
-    const ridge = 1 - smoothstep(10, 42, mtnRidgeDist);
-    const ridgeNoise = 0.75 + 0.55 * fractalNoise2(x * 0.045, z * 0.045, seed + 2027, 4);
-    h += ridge * ridge * 24.0 * ridgeNoise;
+  // Surrounding dramatic Misty Mountains alpine range
+  const mtnRidgeDist = Math.hypot((x - 16) * 0.65, z - -175);
+  if (mtnRidgeDist < 85) {
+    const ridge = 1 - smoothstep(18, 85, mtnRidgeDist);
+    const ridgeNoise = 0.72 + 0.58 * fractalNoise2(x * 0.032, z * 0.032, seed + 2027, 4);
+    h += ridge * ridge * 38.0 * ridgeNoise;
   }
 
-  // Rolling Emerald Grasslands gentle vistas
-  const glDist = Math.hypot(x - 42, z - 38);
-  if (glDist < 36) {
-    const glMask = 1 - smoothstep(10, 36, glDist);
-    h += glMask * Math.sin(x * 0.08) * Math.cos(z * 0.07) * 2.1;
+  // Wild Savannah warm rolling plateau
+  const savDist = Math.hypot(x - 155, z - 105);
+  if (savDist < 72) {
+    const savMask = 1 - smoothstep(20, 72, savDist);
+    h += savMask * (1.8 + Math.sin(x * 0.04) * Math.cos(z * 0.04) * 1.4);
   }
 
-  // Wide winding outer mountain horizon
+  // Enchanted Forest undulating mystical hills
+  const enchDist = Math.hypot(x - 165, z - -135);
+  if (enchDist < 70) {
+    const enchMask = 1 - smoothstep(18, 70, enchDist);
+    h += enchMask * (2.6 + fractalNoise2(x * 0.05, z * 0.05, seed + 4441, 3) * 3.8);
+  }
+
+  // Hidden Islands coastal lagoon & sandy island mounds
+  const islDist = Math.hypot(x - -165, z - 120);
+  if (islDist < 68) {
+    const islLagoon = 1 - smoothstep(28, 68, islDist);
+    const mound1 = 1 - smoothstep(8, 22, Math.hypot(x - -165, z - 120));
+    const mound2 = 1 - smoothstep(6, 16, Math.hypot(x - -186, z - 106));
+    h = h * (1 - islLagoon * 0.7) + (WATER_LEVEL - 0.8) * (islLagoon * 0.7);
+    h += Math.max(mound1, mound2) * 3.6;
+  }
+
+  // Wide distant outer horizon mountains framing the entire open world
   const edgeDist = Math.hypot(x, z);
-  if (edgeDist > WORLD_RADIUS - 36) {
-    const rim = smoothstep(WORLD_RADIUS - 36, WORLD_RADIUS + 8, edgeDist);
-    const rimNoise = 0.7 + 0.6 * fractalNoise2(x * 0.04, z * 0.04, seed + 1337, 4);
-    h += rim * rim * 32.0 * rimNoise;
+  if (edgeDist > WORLD_RADIUS - 70) {
+    const rim = smoothstep(WORLD_RADIUS - 70, WORLD_RADIUS + 20, edgeDist);
+    const rimNoise = 0.7 + 0.6 * fractalNoise2(x * 0.025, z * 0.025, seed + 1337, 4);
+    h += rim * rim * 48.0 * rimNoise;
   }
 
   return h;
