@@ -72,7 +72,23 @@ describe('DSA Pattern Visualizer engine', () => {
     expect(bsearchSteps[bsearchSteps.length - 1].variables.result).toBe(4);
   });
 
+  it.each([
+    ['prefix-sum', '1,2,3 | 0.5,2'],
+    ['sliding-window', '1,2,3 | 1.5'],
+    ['top-k-elements', '1,2,3 | 1.5'],
+    ['modified-binary-search', '3,3,1,3 | 1'],
+    ['two-pointers', '3,2,1 | 6'],
+    ['cyclic-sort', '1,1,3'],
+    ['bit-manipulation', '1,256,1'],
+    ['dutch-national-flag', '0,-1,2'],
+  ])('rejects invalid input for %s', (pattern, input) => {
+    expect(getDsaPattern(pattern).id).toBe(pattern);
+    expect(() => getDsaPattern(pattern).generateSteps(input)).toThrow();
+  });
+
   it('falls back to the first pattern when id is unknown', () => {
-    expect(getDsaPattern('non-existent').id).toBe(ALL_DSA_PATTERNS[0].id);
+    for (const key of ['non-existent', 'constructor', '__proto__', 'toString']) {
+      expect(getDsaPattern(key).id).toBe(ALL_DSA_PATTERNS[0].id);
+    }
   });
 });

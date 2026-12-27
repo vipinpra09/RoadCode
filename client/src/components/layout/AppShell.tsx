@@ -112,9 +112,13 @@ export function AppShell() {
   const [quickConvId, setQuickConvId] = useState<string | undefined>(undefined);
 
   const handleLogout = async () => {
-    await logout();
-    toast({ title: 'Signed out', description: 'Your session has been revoked.' });
-    navigate('/login');
+    try {
+      await logout();
+      toast({ title: 'Signed out', description: 'Your session has been revoked.' });
+      navigate('/login');
+    } catch {
+      toast({ variant: 'error', title: 'Sign-out failed', description: 'Please try signing out again.' });
+    }
   };
 
   const sendQuickAi = async (promptText?: string) => {

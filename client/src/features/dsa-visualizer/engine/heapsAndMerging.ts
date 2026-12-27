@@ -6,6 +6,8 @@ import {
   VisualizerStep,
   layoutCompleteBinaryTree,
   parseNumberArray,
+  parsePatternInteger,
+  splitPatternInput,
 } from '../types';
 
 function siftUpMin(heap: number[], idx: number) {
@@ -55,9 +57,10 @@ function siftDownMax(heap: number[], idx: number) {
 }
 
 function makeTopKSteps(rawInput?: string): VisualizerStep[] {
-  const parts = (rawInput || '').split('|');
-  const arr = parseNumberArray(parts[0], [3, 10, 5, 2, 8, 12, 6], 3, 10);
-  const k = Math.max(1, Math.min(arr.length, Number(parts[1]) || 3));
+  const [arrayInput, parameter] = splitPatternInput(rawInput);
+  const arr = parseNumberArray(arrayInput, [3, 10, 5, 2, 8, 12, 6], 3, 10);
+  const k = parsePatternInteger(parameter, 3);
+  if (k < 1 || k > arr.length) throw new Error(`Enter a k between 1 and ${arr.length}.`);
   const heap: number[] = [];
   const steps: VisualizerStep[] = [];
   let id = 0;

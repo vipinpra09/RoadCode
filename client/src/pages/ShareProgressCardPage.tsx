@@ -13,7 +13,10 @@ export function ShareProgressCardPage() {
 
   const query = useQuery({
     queryKey: ['share-progress-card', slug],
-    queryFn: () => apiRequest<ShareProgressCardData>(`/roadmaps/share/${slug}`),
+    queryFn: ({ signal }) => apiRequest<ShareProgressCardData>(`/roadmaps/share/${slug}`, { signal }),
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: true,
     enabled: Boolean(slug),
     retry: false,
   });

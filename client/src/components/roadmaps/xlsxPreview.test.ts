@@ -1,3 +1,4 @@
+import crc32 from 'crc-32';
 import { describe, expect, it } from 'vitest';
 import { parseXlsxWorkbook } from './xlsxPreview';
 
@@ -11,12 +12,14 @@ function buildStoredZip(files: Array<{ name: string; content: string }>): ArrayB
   for (const file of files) {
     const nameBytes = encoder.encode(file.name);
     const dataBytes = encoder.encode(file.content);
+    const checksum = crc32.buf(dataBytes) >>> 0;
 
     const local = new Uint8Array(30 + nameBytes.length + dataBytes.length);
     const localView = new DataView(local.buffer);
     localView.setUint32(0, 0x04034b50, true);
     localView.setUint16(4, 20, true);
     localView.setUint16(8, 0, true); // stored
+    localView.setUint32(14, checksum, true);
     localView.setUint32(18, dataBytes.length, true);
     localView.setUint32(22, dataBytes.length, true);
     localView.setUint16(26, nameBytes.length, true);
@@ -30,6 +33,7 @@ function buildStoredZip(files: Array<{ name: string; content: string }>): ArrayB
     cdView.setUint16(4, 20, true);
     cdView.setUint16(6, 20, true);
     cdView.setUint16(10, 0, true);
+    cdView.setUint32(16, checksum, true);
     cdView.setUint32(20, dataBytes.length, true);
     cdView.setUint32(24, dataBytes.length, true);
     cdView.setUint16(28, nameBytes.length, true);

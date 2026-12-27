@@ -5,6 +5,7 @@ import { createMockPrisma } from './helpers/mockPrisma.js';
 const mockPrisma = createMockPrisma();
 const mockUploadFiles = vi.fn();
 const mockDeleteFiles = vi.fn();
+const mockUpdateAcl = vi.fn();
 
 vi.mock('../src/db/prisma.js', () => ({
   prisma: mockPrisma,
@@ -22,6 +23,7 @@ vi.mock('uploadthing/server', () => ({
   UTApi: class MockUTApi {
     uploadFiles = mockUploadFiles;
     deleteFiles = mockDeleteFiles;
+    updateACL = mockUpdateAcl;
   },
 }));
 
@@ -41,7 +43,7 @@ beforeEach(() => {
   mockUploadFiles.mockReset();
   mockDeleteFiles.mockReset();
   envObj.uploadthingToken = 'ut-test-token';
-  envObj.uploadthingAllowAclOverride = false;
+  mockUpdateAcl.mockReset().mockResolvedValue({ success: true });
 });
 
 async function registerUser(username: string, role: 'USER' | 'ADMIN' = 'USER') {
@@ -131,7 +133,21 @@ describe('Admin Notes UploadThing PDF Uploads (separate from Resources)', () => 
     expect(mockUploadFiles).not.toHaveBeenCalled();
   });
 
-  it('stores PDF in Notes (NOT Resources), supports visibility toggle, and deletes remote file', async () => {
+  it('retains a cleanup job when the storage provider fails after the upload starts', async () => {
+    const admin = await registerUser('FailedUploader', 'ADMIN');
+    mockUploadFiles.mockResolvedValue({ error: { message: 'Storage unavailable' } });
+    const result = await request(app)
+      .post('/api/v1/admin/notes/upload')
+      .set('Cookie', admin.cookies)
+      .set('X-CSRF-Token', admin.csrf)
+      .attach('file', makePdfBuffer(), 'study.pdf');
+
+    expect(result.status).toBe(502);
+    expect(await mockPrisma.storageCleanupJob.count({ where: { action: 'STAGED' } })).toBe(1);
+    expect(await mockPrisma.note.count()).toBe(0);
+  });
+
+  it('stores PDF in Notes (NOT Resources), supports visibility toggle and deletes the note record', async () => {
     const admin = await registerUser('AdminPublisher', 'ADMIN');
     const fileKey = 'abc123def456_dsa-notes.pdf';
     const ufsUrl = `https://myappid.ufs.sh/f/${fileKey}`;
@@ -159,12 +175,12 @@ describe('Admin Notes UploadThing PDF Uploads (separate from Resources)', () => 
       .attach('file', makePdfBuffer(), 'dsa-notes.pdf');
 
     expect(uploadRes.status).toBe(201);
-    expect(uploadRes.body.data.fileUrl).toBe(ufsUrl);
-    expect(uploadRes.body.data.fileKey).toBe(fileKey);
+    expect(uploadRes.body.data.fileUrl).toBe(`/api/v1/admin/notes/${uploadRes.body.data.id}/download`);
+    expect(uploadRes.body.data.fileKey).toBe('');
     expect(uploadRes.body.data.category).toBe('DS');
     expect(uploadRes.body.data.visibility).toBe('PUBLIC');
     expect(mockUploadFiles).toHaveBeenCalledTimes(1);
-    expect(mockUploadFiles.mock.calls[0][1]).toEqual({ contentDisposition: 'attachment' });
+    expect(mockUploadFiles.mock.calls[0][1]).toEqual({ contentDisposition: 'attachment', acl: 'private' });
 
     // Public Notes endpoint exposes it without authentication and supports category filter
     const publicNotes = await request(app).get('/api/v1/notes/public');
@@ -208,18 +224,19 @@ describe('Admin Notes UploadThing PDF Uploads (separate from Resources)', () => 
       .send({ visibility: 'PRIVATE' });
     expect(patchRes.status).toBe(200);
     expect(patchRes.body.data.visibility).toBe('PRIVATE');
+    expect(mockUpdateAcl).toHaveBeenCalledWith(fileKey, 'private');
 
     const publicAfterHide = await request(app).get('/api/v1/notes/public');
     expect(
       publicAfterHide.body.data.some((note: { id: string }) => note.id === uploadRes.body.data.id),
     ).toBe(false);
 
-    // Deleting from admin removes DB row and deletes remote UploadThing file
+    // The actual database migration queues storage deletion in the same transaction.
     const delRes = await request(app)
       .delete(`/api/v1/admin/notes/${uploadRes.body.data.id}`)
       .set('Cookie', admin.cookies)
       .set('X-CSRF-Token', admin.csrf);
     expect(delRes.status).toBe(200);
-    expect(mockDeleteFiles).toHaveBeenCalledWith(fileKey);
+    expect(await mockPrisma.note.findUnique({ where: { id: uploadRes.body.data.id } })).toBeNull();
   });
 });

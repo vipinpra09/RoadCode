@@ -184,6 +184,14 @@ describe('Zuno AI Structured Output Validation & Quiz Grading', () => {
           explanation: 'Indexes speed up reads but add write overhead on inserts/updates.',
           conceptTag: 'Write Overhead',
         },
+        {
+          questionType: 'SHORT_ANSWER',
+          prompt: 'Which concept prevents concurrent changes from breaking an invariant?',
+          options: [],
+          correctAnswer: 'Isolation',
+          explanation: 'Isolation controls how transactions observe concurrent changes.',
+          conceptTag: 'Transactions',
+        },
       ],
     };
 
@@ -202,7 +210,11 @@ describe('Zuno AI Structured Output Validation & Quiz Grading', () => {
 
     expect(genQuiz.status).toBe(201);
     const quiz = genQuiz.body.data.quiz;
-    expect(quiz.questions).toHaveLength(2);
+    expect(quiz.questions).toHaveLength(3);
+    expect(quiz.questions[0]).not.toHaveProperty('correctAnswer');
+    expect(quiz.questions[0]).not.toHaveProperty('explanation');
+    const listed = await request(app).get('/api/v1/ai/quizzes').set('Cookie', user.cookies);
+    expect(listed.body.data[0].questions[0]).not.toHaveProperty('correctAnswer');
 
     const submitRes = await request(app)
       .post(`/api/v1/ai/quizzes/${quiz.id}/submit`)
@@ -212,13 +224,14 @@ describe('Zuno AI Structured Output Validation & Quiz Grading', () => {
         answers: [
           { questionId: quiz.questions[0].id, answer: 'B-Tree' },
           { questionId: quiz.questions[1].id, answer: 'True' },
+          { questionId: quiz.questions[2].id, answer: 'i' },
         ],
       });
 
     expect(submitRes.status).toBe(200);
     expect(submitRes.body.data.attempt.score).toBe(1);
-    expect(submitRes.body.data.attempt.percentage).toBe(50);
-    expect(submitRes.body.data.weakAreas).toEqual(['Write Overhead']);
+    expect(submitRes.body.data.attempt.percentage).toBe(33);
+    expect(submitRes.body.data.weakAreas).toEqual(['Write Overhead', 'Transactions']);
   });
 
   it('supports configured Flash Lite models and enforces the 5-per-user daily AI limit', async () => {

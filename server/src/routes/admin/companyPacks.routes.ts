@@ -1,3 +1,5 @@
+import { streamStoredDownload } from '../../utils/storageDownload.js';
+import { getCompanyPackDownload } from '../../services/companyPacks.service.js';
 import path from 'node:path';
 import {
   DifficultyEnum,
@@ -16,9 +18,8 @@ import {
   updateAdminCompanyPack,
 } from '../../services/companyPacks.service.js';
 import {
-  deleteUploadThingFileByKey,
   isUploadThingConfigured,
-  uploadPublicPdfToUploadThing,
+  uploadPdfToUploadThing,
 } from '../../services/uploadthing.service.js';
 import { AppError } from '../../utils/errors.js';
 
@@ -90,6 +91,16 @@ const uploadCompanyPackMetaSchema = z.object({
 
 export const adminCompanyPacksRouter = Router();
 
+adminCompanyPacksRouter.get('/:id/download', async (req, res, next) => {
+  try {
+    const file = await getCompanyPackDownload(paramUuid(req.params.id), false);
+    await streamStoredDownload(req, res, file);
+  } catch (error) {
+    next(error);
+  }
+});
+
+
 adminCompanyPacksRouter.get('/uploadthing-status', (_req, res) => {
   res.json({
     success: true,
@@ -139,13 +150,11 @@ adminCompanyPacksRouter.post(
       return;
     }
 
-    let uploadedKey: string | null = null;
     try {
-      const uploaded = await uploadPublicPdfToUploadThing({
+      const uploaded = await uploadPdfToUploadThing({
         buffer: file.buffer,
         originalFilename: file.originalname,
       });
-      uploadedKey = uploaded.key;
 
       const defaultTitle =
         [parsedMeta.data.company, parsedMeta.data.role, 'Interview Questions']
@@ -165,6 +174,7 @@ adminCompanyPacksRouter.post(
           questionCount: parsedMeta.data.questionCount,
           fileName: uploaded.name,
           fileKey: uploaded.key,
+          uploadId: uploaded.uploadId,
           fileUrl: uploaded.ufsUrl,
           sizeBytes: uploaded.size,
           visibility: parsedMeta.data.visibility,
@@ -175,9 +185,6 @@ adminCompanyPacksRouter.post(
 
       res.status(201).json({ success: true, data: created });
     } catch (err) {
-      if (uploadedKey) {
-        await deleteUploadThingFileByKey(uploadedKey);
-      }
       next(err);
     }
   },

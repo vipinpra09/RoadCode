@@ -43,7 +43,6 @@ export const env = {
   tinyfishUserLimit: Math.max(1, Number(process.env.TINYFISH_USER_LIMIT || 5)),
   youtubeApiKey: process.env.YOUTUBE_API_KEY || '',
   uploadthingToken: process.env.UPLOADTHING_TOKEN || '',
-  uploadthingAllowAclOverride: process.env.UPLOADTHING_ALLOW_ACL_OVERRIDE === 'true',
   maxRoadmapsPerUser: Math.max(1, Number(process.env.MAX_ROADMAPS_PER_USER || 5)),
   maxResourcesPerUser: Math.max(1, Number(process.env.MAX_RESOURCES_PER_USER || 5)),
 };

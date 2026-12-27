@@ -1,4 +1,6 @@
 const API_BASE = '/api/v1';
+const REQUEST_TIMEOUT_MS = 65_000;
+const UPLOAD_TIMEOUT_MS = 120_000;
 
 export class ApiError extends Error {
   public readonly status: number;
@@ -44,13 +46,25 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
     }
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-    credentials: 'include',
-  });
-
-  const payload = await res.json().catch(() => null);
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+  let res: Response;
+  let payload;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+      credentials: 'include',
+      signal,
+    });
+    payload = await res.json().catch(() => null);
+    signal.throwIfAborted();
+  } catch (error) {
+    if (signal.reason === timeout.reason && timeout.aborted) {
+      throw new ApiError('The request timed out. Please try again.', 0, 'REQUEST_TIMEOUT');
+    }
+    throw error;
+  }
 
   if (!res.ok || !payload?.success) {
     const message = payload?.error?.message || `Request failed with status ${res.status}`;
@@ -69,11 +83,22 @@ export function uploadFormDataWithProgress<T>(
   path: string,
   formData: FormData,
   onProgress?: (percent: number) => void,
+  signal?: AbortSignal,
 ): Promise<T> {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason);
+      return;
+    }
     const xhr = new XMLHttpRequest();
+    const abort = () => xhr.abort();
+    signal?.addEventListener('abort', abort, { once: true });
     xhr.open('POST', `${API_BASE}${path}`, true);
     xhr.withCredentials = true;
+    xhr.timeout = UPLOAD_TIMEOUT_MS;
+    xhr.onloadend = () => signal?.removeEventListener('abort', abort);
+    xhr.ontimeout = () => reject(new ApiError('The upload timed out. Please try again.', 0, 'UPLOAD_TIMEOUT'));
+    xhr.onabort = () => reject(signal?.reason ?? new DOMException('Upload canceled', 'AbortError'));
 
     const csrf = getCookie('roadcode_csrf') || memoryCsrfToken;
     if (csrf) {

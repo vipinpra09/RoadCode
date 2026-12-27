@@ -58,9 +58,13 @@ export function AdminLayout() {
     ) || adminNavItems[0];
 
   const handleLogout = async () => {
-    await logout();
-    toast({ title: 'Signed out', description: 'Administrator session revoked.' });
-    navigate('/login');
+    try {
+      await logout();
+      toast({ title: 'Signed out', description: 'Administrator session revoked.' });
+      navigate('/login');
+    } catch {
+      toast({ variant: 'error', title: 'Sign-out failed', description: 'Please try signing out again.' });
+    }
   };
 
   const SidebarBody = ({ isMobile = false }: { isMobile?: boolean }) => (

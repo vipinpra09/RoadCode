@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   COMPANY_CATEGORIES,
   COMPANY_PACK_ROLES,
@@ -31,7 +31,6 @@ import { Skeleton } from '../components/ui/skeleton';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
 import { apiRequest } from '../lib/api';
-import { queryClient } from '../lib/queryClient';
 import { SITE_URL } from '../lib/seo';
 import { DIFFICULTY_LABELS, cn, getSafeUrl } from '../lib/utils';
 
@@ -71,40 +70,27 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
   const selectedSlug = companyParam ? toCompanySlug(companyParam) : 'all';
   const isAdmin = user?.role === 'ADMIN';
 
-  const query = useQuery({
-    queryKey: ['company-packs', 'public'],
-    queryFn: () => apiRequest<CompanyPackItem[]>('/company-packs/public'),
+  const query = useInfiniteQuery({
+    queryKey: ['company-packs', 'public', selectedSlug, companyCategory, search.trim(), roleFilter, timeframeFilter, difficultyFilter],
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) => {
+      const params = new URLSearchParams({
+        company: selectedSlug, companyGroup: companyCategory, search: search.trim(),
+        role: roleFilter, timeframe: timeframeFilter, difficulty: difficultyFilter,
+        page: String(pageParam), limit: '24',
+      });
+      return apiRequest<CompanyPackItem[]>(`/company-packs/public?${params}`, { signal });
+    },
+    getNextPageParam: (last, _pages, page) => last.length === 24 ? page + 1 : undefined,
   });
-
-  const allPacks = useMemo(() => query.data ?? [], [query.data]);
-
-  const companyCountsBySlug = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const pack of allPacks) {
-      map.set(pack.companySlug, (map.get(pack.companySlug) ?? 0) + 1);
-    }
-    return map;
-  }, [allPacks]);
-
-  const companies = useMemo(() => {
-    const map = new Map<string, { name: string; slug: string; count: number }>();
-    for (const pack of allPacks) {
-      const existing = map.get(pack.companySlug);
-      if (existing) {
-        existing.count += 1;
-      } else {
-        map.set(pack.companySlug, { name: pack.company, slug: pack.companySlug, count: 1 });
-      }
-    }
-    return Array.from(map.values()).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-  }, [allPacks]);
-
-  const categoryCompanySlugs = useMemo(() => {
-    if (companyCategory === 'ALL') return null;
-    const found = COMPANY_CATEGORIES.find((cat) => cat.name === companyCategory);
-    if (!found) return null;
-    return new Set(found.companies.map((name) => toCompanySlug(name)));
-  }, [companyCategory]);
+  const directoryQuery = useQuery({
+    queryKey: ['company-packs', 'directory'],
+    queryFn: ({ signal }) => apiRequest<Array<{ slug: string; name: string; count: number }>>('/company-packs/public/companies', { signal }),
+  });
+  const companies = useMemo(() => directoryQuery.data ?? [], [directoryQuery.data]);
+  const companyCountsBySlug = useMemo(() => new Map(
+    companies.map(({ slug, count }) => [slug, count]),
+  ), [companies]);
 
   const directoryCompanies = useMemo(() => {
     const base =
@@ -135,34 +121,8 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
     );
   }, [companies, companyParam, selectedSlug]);
 
-  const filteredPacks = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return allPacks.filter((pack) => {
-      if (selectedSlug !== 'all' && pack.companySlug !== selectedSlug) return false;
-      if (categoryCompanySlugs && !categoryCompanySlugs.has(pack.companySlug)) return false;
-      if (roleFilter !== 'ALL' && pack.role.toLowerCase() !== roleFilter.toLowerCase()) return false;
-      if (
-        timeframeFilter !== 'ALL' &&
-        pack.timeframe.toLowerCase() !== timeframeFilter.toLowerCase()
-      ) {
-        return false;
-      }
-      if (difficultyFilter !== 'ALL' && pack.difficulty !== difficultyFilter) return false;
-      if (q) {
-        const hay = `${pack.company} ${pack.title} ${pack.description} ${pack.role} ${pack.timeframe} ${pack.fileName}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [
-    allPacks,
-    categoryCompanySlugs,
-    difficultyFilter,
-    roleFilter,
-    search,
-    selectedSlug,
-    timeframeFilter,
-  ]);
+  const filteredPacks = query.data?.pages.flat() ?? [];
+  const totalPacks = companies.reduce((sum, company) => sum + company.count, 0);
 
   const hasActiveFilter =
     Boolean(search.trim()) ||
@@ -171,34 +131,6 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
     roleFilter !== 'ALL' ||
     timeframeFilter !== 'ALL' ||
     difficultyFilter !== 'ALL';
-
-  const trackDownload = (packId: string) => {
-    queryClient.setQueriesData<CompanyPackItem[]>({ queryKey: ['company-packs', 'public'] }, (prev) => {
-      if (!Array.isArray(prev)) return prev;
-      return prev.map((item) =>
-        item.id === packId ? { ...item, downloadCount: (item.downloadCount ?? 0) + 1 } : item,
-      );
-    });
-
-    void apiRequest<{ id: string; downloadCount: number }>(
-      `/company-packs/public/${packId}/download`,
-      { method: 'POST' },
-    )
-      .then((res) => {
-        queryClient.setQueriesData<CompanyPackItem[]>(
-          { queryKey: ['company-packs', 'public'] },
-          (prev) => {
-            if (!Array.isArray(prev)) return prev;
-            return prev.map((item) =>
-              item.id === res.id ? { ...item, downloadCount: res.downloadCount } : item,
-            );
-          },
-        );
-      })
-      .catch(() => {
-        // Never block the PDF download if tracking fails
-      });
-  };
 
   const seoTitle = selectedCompanyName
     ? `${selectedCompanyName} Interview Questions PDF | Company Packs — RoadCode`
@@ -215,6 +147,7 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
         title={seoTitle}
         description={seoDescription}
         canonicalPath={canonicalPath}
+        noindex={selectedSlug !== 'all' && !companyCountsBySlug.has(selectedSlug)}
         jsonLd={[
           {
             '@context': 'https://schema.org',
@@ -413,7 +346,7 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
           >
             All Companies
             <span className="rounded-full bg-black/10 px-1.5 py-0.5 text-[10px] leading-none dark:bg-white/10">
-              {allPacks.length}
+              {totalPacks}
             </span>
           </Link>
           {(showAllCompanies || companyCategory !== 'ALL'
@@ -562,14 +495,13 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
                         download={pack.fileName}
                         target="_blank"
                         rel="noopener noreferrer"
-                        onClick={() => trackDownload(pack.id)}
                         className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
                       >
                         <Download className="h-3.5 w-3.5" />
                         Download PDF Pack
                       </a>
                       <a
-                        href={safeUrl}
+                        href={`${safeUrl}?inline=true`}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`Open ${pack.title} in new tab`}
@@ -584,6 +516,13 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
               </Card>
             );
           })}
+        </div>
+      )}
+      {query.hasNextPage && (
+        <div className="flex justify-center">
+          <Button variant="outline" loading={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
+            Load more packs
+          </Button>
         </div>
       )}
     </div>

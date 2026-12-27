@@ -24,6 +24,7 @@ import {
   getConsentSummary,
   getNominee,
   issueParentalConsentToken,
+  revokeParentalConsentTokens,
   listGrievances,
   updateConsentPreference,
   upsertNominee,
@@ -91,6 +92,7 @@ privacyRouter.put(
 
 privacyRouter.post(
   '/parental-consent',
+  authRateLimiter,
   validateBody(parentalConsentRequestSchema),
   async (req: AuthenticatedRequest, res, next) => {
     try {
@@ -104,6 +106,15 @@ privacyRouter.post(
     }
   },
 );
+
+privacyRouter.delete('/parental-consent', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    await revokeParentalConsentTokens(req.user!.id);
+    res.json({ success: true, data: { revoked: true } });
+  } catch (err) {
+    next(err);
+  }
+});
 
 privacyRouter.delete('/nominee', async (req: AuthenticatedRequest, res, next) => {
   try {

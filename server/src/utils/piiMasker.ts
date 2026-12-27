@@ -1,7 +1,7 @@
 /**
  * Zero-dependency Indian PII redaction utility for outbound AI/LLM prompts.
- * Prevents accidental leakage of Aadhaar, PAN, UPI, Indian phone numbers,
- * email addresses, and IFSC codes to external model providers.
+ * Masks recognizable identifiers before provider calls. Free-form personal data
+ * can still appear and should be omitted from prompts.
  */
 export interface PiiRedactionResult {
   maskedText: string;
@@ -11,7 +11,7 @@ export interface PiiRedactionResult {
 const PII_PATTERNS: Array<{ type: string; regex: RegExp; replacement: string }> = [
   {
     type: 'PHONE_IN',
-    regex: /(?:(?:\+91[\s-]?|(?<!\d)0)[6-9][0-9]{9}|\b[6-9][0-9]{9}\b)/g,
+    regex: /(?<!\d)(?:(?:\+91|0091|0)[ .-]*)?(?:[6-9]\d{4}[ .-]?\d{5}|[6-9]\d{2}[ .-]\d{3}[ .-]\d{4})(?!\d)/g,
     replacement: '[REDACTED_PHONE]',
   },
   {
@@ -21,12 +21,12 @@ const PII_PATTERNS: Array<{ type: string; regex: RegExp; replacement: string }> 
   },
   {
     type: 'PAN',
-    regex: /\b[A-Z]{5}[0-9]{4}[A-Z]\b/g,
+    regex: /\b[A-Z]{5}[0-9]{4}[A-Z]\b/gi,
     replacement: '[REDACTED_PAN]',
   },
   {
     type: 'IFSC',
-    regex: /\b[A-Z]{4}0[A-Z0-9]{6}\b/g,
+    regex: /\b[A-Z]{4}0[A-Z0-9]{6}\b/gi,
     replacement: '[REDACTED_IFSC]',
   },
   {
@@ -50,7 +50,7 @@ const PII_PATTERNS: Array<{ type: string; regex: RegExp; replacement: string }> 
 export function maskIndianPii(input: string): PiiRedactionResult {
   if (!input) return { maskedText: input, redactedTypes: [] };
 
-  let maskedText = input;
+  let maskedText = input.normalize('NFKC').replace(/[\u200b-\u200d\u2060\ufeff]/g, '');
   const redactedSet = new Set<string>();
 
   for (const { type, regex, replacement } of PII_PATTERNS) {

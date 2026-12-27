@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { validateOfficeArchive } from '../utils/officeArchive.js';
 import { AppError } from '../utils/errors.js';
 
 export type SupportedDocumentType = 'pdf' | 'docx';
@@ -11,9 +12,10 @@ export interface ExtractedDocument {
   warnings: string[];
 }
 
-export const MAX_EXTRACTED_CHARS = 120_000;
-export const CHUNK_CHAR_LIMIT = 18_000;
+export const CHUNK_CHAR_LIMIT = 20_000;
 export const MAX_CHUNKS = 6;
+export const MAX_EXTRACTED_CHARS = CHUNK_CHAR_LIMIT * MAX_CHUNKS;
+const MAX_PDF_PAGES = 100;
 
 const PDF_MAGIC = Buffer.from('%PDF-');
 const ZIP_LOCAL_HEADER = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
@@ -171,11 +173,59 @@ export async function extractDocumentContent(
     let text: string;
     let pageCount: number;
     try {
-      const { extractText } = await import('unpdf');
-      const result = await extractText(new Uint8Array(buffer), { mergePages: true });
-      text = result.text || '';
-      pageCount = result.totalPages || 1;
+      const { getDocumentProxy } = await import('unpdf');
+      const deadline = AbortSignal.timeout(15_000);
+      const pdf = await getDocumentProxy(new Uint8Array(buffer), {
+        stopAtErrors: true,
+        maxImageSize: 4_000_000,
+      });
+      try {
+        pageCount = pdf.numPages;
+        if (pageCount > MAX_PDF_PAGES) {
+          throw new AppError(`PDF imports support up to ${MAX_PDF_PAGES} pages.`, 413, 'DOCUMENT_TOO_LARGE_FOR_PROCESSING');
+        }
+        const parts: string[] = [];
+        let characters = 0;
+        for (let i = 1; i <= pageCount; i++) {
+          deadline.throwIfAborted();
+          const page = await pdf.getPage(i);
+          const reader = page.streamTextContent().getReader();
+          const cancel = () => { void reader.cancel().catch(() => undefined); };
+          deadline.addEventListener('abort', cancel, { once: true });
+          try {
+            for (;;) {
+              deadline.throwIfAborted();
+              const { value, done } = await reader.read();
+              if (done) break;
+              for (const item of value.items) {
+                if (!('str' in item)) continue;
+                const part = item.str + (item.hasEOL ? '\n' : ' ');
+                characters += part.length;
+                if (characters > MAX_EXTRACTED_CHARS) {
+                  throw new AppError('The extracted PDF text exceeds the import limit.', 413, 'DOCUMENT_TOO_LARGE_FOR_PROCESSING');
+                }
+                parts.push(part);
+              }
+            }
+            deadline.throwIfAborted();
+            parts.push('\n');
+            characters++;
+          } finally {
+            deadline.removeEventListener('abort', cancel);
+            await reader.cancel().catch(() => undefined);
+            reader.releaseLock();
+            page.cleanup();
+          }
+        }
+        text = parts.join('');
+      } finally {
+        await pdf.loadingTask.destroy();
+      }
     } catch (err) {
+      if (err instanceof AppError) throw err;
+      if (err instanceof DOMException && err.name === 'TimeoutError') {
+        throw new AppError('PDF extraction took too long. Split it into smaller documents.', 422, 'DOCUMENT_TIMEOUT');
+      }
       const msg = err instanceof Error ? err.message.toLowerCase() : '';
       if (msg.includes('password') || msg.includes('encrypted')) {
         throw new AppError(
@@ -225,8 +275,12 @@ export async function extractDocumentContent(
   const mammoth = await import('mammoth');
   let htmlResult: { value: string; messages: Array<{ type: string; message: string }> };
   try {
-    htmlResult = await mammoth.convertToHtml({ buffer });
+    await validateOfficeArchive(buffer, ['[Content_Types].xml', 'word/document.xml']);
+    htmlResult = await mammoth.convertToHtml({ buffer }, {
+      convertImage: mammoth.images.imgElement(async () => ({ src: '' })),
+    });
   } catch (err) {
+    if (err instanceof AppError) throw err;
     const msg = err instanceof Error ? err.message.toLowerCase() : '';
     if (msg.includes('password') || msg.includes('encrypted')) {
       throw new AppError(
@@ -270,55 +324,30 @@ export async function extractDocumentContent(
 }
 
 export function chunkExtractedDocument(text: string, maxChars = CHUNK_CHAR_LIMIT): string[] {
-  if (text.length <= maxChars) return [text];
-
-  const lines = text.split('\n');
-  const chunks: string[] = [];
-  let current: string[] = [];
-  let currentLen = 0;
-
-  for (const line of lines) {
-    const isMajorHeading = /^#{1,2}\s+/.test(line);
-    const lineLen = line.length + 1;
-
-    if (
-      currentLen + lineLen > maxChars &&
-      current.length > 0 &&
-      (isMajorHeading || currentLen > maxChars * 0.7)
-    ) {
-      chunks.push(current.join('\n').trim());
-      current = [];
-      currentLen = 0;
-    }
-
-    if (lineLen > maxChars) {
-      // Single extraordinarily long line: slice safely without dropping text
-      if (current.length > 0) {
-        chunks.push(current.join('\n').trim());
-        current = [];
-        currentLen = 0;
-      }
-      for (let i = 0; i < line.length; i += maxChars) {
-        chunks.push(line.slice(i, i + maxChars));
-      }
-      continue;
-    }
-
-    current.push(line);
-    currentLen += lineLen;
-  }
-
-  if (current.length > 0) {
-    chunks.push(current.join('\n').trim());
-  }
-
-  if (chunks.length > MAX_CHUNKS) {
+  if (!Number.isSafeInteger(maxChars) || maxChars < 2) throw new RangeError('Invalid chunk size');
+  if (text.length > maxChars * MAX_CHUNKS) {
     throw new AppError(
-      `This document requires ${chunks.length} AI processing chunks, which exceeds the maximum of ${MAX_CHUNKS} chunks per import. Please split it into smaller sections.`,
+      `This document exceeds the maximum of ${MAX_CHUNKS} AI processing chunks. Split it into smaller documents.`,
       413,
       'DOCUMENT_TOO_LARGE_FOR_PROCESSING',
     );
   }
 
+  const chunks: string[] = [];
+  let offset = 0;
+  while (text.length - offset > maxChars) {
+    const hardEnd = offset + maxChars;
+    const remainingChunks = MAX_CHUNKS - chunks.length - 1;
+    const earliestEnd = Math.max(offset + Math.floor(maxChars * 0.75), text.length - remainingChunks * maxChars);
+    const lineEnd = text.lastIndexOf('\n', hardEnd - 1) + 1;
+    let end = lineEnd >= earliestEnd ? lineEnd : hardEnd;
+    if (/^[\uDC00-\uDFFF]$/.test(text[end])) end--;
+    chunks.push(text.slice(offset, end));
+    offset = end;
+  }
+  chunks.push(text.slice(offset));
+  if (chunks.length > MAX_CHUNKS) {
+    throw new AppError('The document exceeds the import chunk limit.', 413, 'DOCUMENT_TOO_LARGE_FOR_PROCESSING');
+  }
   return chunks;
 }

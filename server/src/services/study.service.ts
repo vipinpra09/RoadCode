@@ -100,8 +100,8 @@ export async function listStudySessions(
 export async function createStudySession(userId: string, input: CreateStudySessionInput) {
   const { resolvedRoadmapId } = await assertOwnership(userId, input.roadmapId, input.topicId);
 
-  const startedAt = input.startedAt ? new Date(input.startedAt) : new Date();
   const isCompleted = input.completed ?? true;
+  const startedAt = isCompleted && input.startedAt ? new Date(input.startedAt) : new Date();
   const endedAt = isCompleted ? (input.endedAt ? new Date(input.endedAt) : new Date()) : null;
 
   if (endedAt && endedAt.getTime() < startedAt.getTime()) {
@@ -166,6 +166,7 @@ export async function createStudySession(userId: string, input: CreateStudySessi
         durationMinutes: isCompleted ? computedDuration : 0,
         notes: input.notes ?? '',
         completed: isCompleted,
+        source: isCompleted ? 'MANUAL' : 'TIMER',
       },
       include: {
         roadmap: { select: { id: true, title: true } },
@@ -191,6 +192,12 @@ export async function createStudySession(userId: string, input: CreateStudySessi
     }
 
     return session;
+  }).catch((error: unknown) => {
+    if (!isCompleted && typeof error === 'object' && error !== null &&
+        'code' in error && error.code === 'P2002') {
+      throw new ConflictError('An active study session is already running. Finish or discard it before starting a new one.');
+    }
+    throw error;
   });
 }
 
@@ -267,17 +274,23 @@ export async function completeStudySession(
 
   return prisma.$transaction(async (tx) => {
     const claim = await tx.studySession.updateMany({
-      where: { id: sessionId, userId, completed: false },
+      where: {
+        id: sessionId, userId, completed: false,
+        pausedAt: existing.pausedAt, pausedSeconds: existing.pausedSeconds,
+      },
       data: {
         endedAt,
         pausedAt: null,
         durationMinutes,
+        creditedMinutes: existing.source === 'TIMER'
+          ? Math.min(durationMinutes, Math.floor(computeElapsedSeconds(existing, new Date(Math.min(endedAt.getTime(), Date.now()))) / 60))
+          : 0,
         notes: input.notes !== undefined ? input.notes : existing.notes,
         completed: true,
       },
     });
     if (claim.count !== 1) {
-      throw new ConflictError('Study session is already completed');
+      throw new ConflictError('Study session changed. Refresh the timer and try again.');
     }
 
     const updated = await tx.studySession.findUnique({
@@ -318,6 +331,13 @@ export async function completeStudySession(
   });
 }
 
+function handleTimerConflict(error: unknown): never {
+  if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2025') {
+    throw new ConflictError('Study session changed. Refresh the timer and try again.');
+  }
+  throw error;
+}
+
 export async function pauseStudySession(sessionId: string, userId: string) {
   const existing = await prisma.studySession.findUnique({
     where: { id: sessionId },
@@ -342,13 +362,13 @@ export async function pauseStudySession(sessionId: string, userId: string) {
   }
 
   const updated = await prisma.studySession.update({
-    where: { id: sessionId },
+    where: { id: sessionId, userId, completed: false, pausedAt: null, pausedSeconds: existing.pausedSeconds },
     data: { pausedAt: now },
     include: {
       roadmap: { select: { id: true, title: true } },
       topic: { select: { id: true, title: true, status: true } },
     },
-  });
+  }).catch(handleTimerConflict);
 
   return {
     ...updated,
@@ -386,7 +406,7 @@ export async function resumeStudySession(sessionId: string, userId: string) {
   );
 
   const updated = await prisma.studySession.update({
-    where: { id: sessionId },
+    where: { id: sessionId, userId, completed: false, pausedAt: existing.pausedAt, pausedSeconds: existing.pausedSeconds },
     data: {
       pausedAt: null,
       pausedSeconds: (existing.pausedSeconds ?? 0) + extraPausedSeconds,
@@ -395,7 +415,7 @@ export async function resumeStudySession(sessionId: string, userId: string) {
       roadmap: { select: { id: true, title: true } },
       topic: { select: { id: true, title: true, status: true } },
     },
-  });
+  }).catch(handleTimerConflict);
 
   return {
     ...updated,
@@ -412,7 +432,10 @@ export async function discardStudySession(sessionId: string, userId: string) {
     throw new AppError('Completed study sessions cannot be deleted', 400, 'SESSION_COMPLETED');
   }
 
-  await prisma.studySession.delete({ where: { id: sessionId } });
+  const removed = await prisma.studySession.deleteMany({
+    where: { id: sessionId, userId, completed: false },
+  });
+  if (!removed.count) throw new ConflictError('Study session changed. Refresh the timer and try again.');
   return { discarded: true };
 }
 

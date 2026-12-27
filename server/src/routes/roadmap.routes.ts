@@ -120,7 +120,7 @@ function sendAttachmentResponse(
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader(
     'Cache-Control',
-    file.isPublic ? 'public, max-age=300' : 'private, max-age=300',
+    'private, no-store',
   );
   if (mode === 'inline') {
     // Allow same-origin iframe preview beside the roadmap card for PDFs
@@ -145,7 +145,7 @@ roadmapRouter.get('/public', async (req, res, next) => {
       page: req.query.page ? Number(req.query.page) : 1,
       limit: req.query.limit ? Number(req.query.limit) : 50,
     });
-    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
+    res.setHeader('Cache-Control', 'private, no-store');
     res.json({ success: true, data });
   } catch (err) {
     next(err);
@@ -156,7 +156,7 @@ roadmapRouter.get('/public', async (req, res, next) => {
 roadmapRouter.get('/public/:id', async (req, res, next) => {
   try {
     const roadmap = await getRoadmapById(paramUuid(req.params.id), '');
-    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
+    res.setHeader('Cache-Control', 'private, no-store');
     res.json({ success: true, data: roadmap });
   } catch (err) {
     next(err);
@@ -190,7 +190,7 @@ roadmapRouter.get('/public/:id/attachments/:attachmentId/download', async (req, 
 roadmapRouter.get('/public/:id/feedback', async (req, res, next) => {
   try {
     const data = await listRoadmapFeedback(paramUuid(req.params.id), '');
-    res.setHeader('Cache-Control', 'public, max-age=15, s-maxage=30');
+    res.setHeader('Cache-Control', 'private, no-store');
     res.json({ success: true, data });
   } catch (err) {
     next(err);
@@ -203,7 +203,7 @@ roadmapRouter.get('/share/:slug/badge.svg', async (req, res, next) => {
     const card = await getShareProgressCardBySlug(String(req.params.slug || ''));
     const svg = renderShareProgressBadgeSvg(card);
     res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=120, s-maxage=300');
+    res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader(
       'Content-Security-Policy',
@@ -218,7 +218,7 @@ roadmapRouter.get('/share/:slug/badge.svg', async (req, res, next) => {
 roadmapRouter.get('/share/:slug', async (req, res, next) => {
   try {
     const card = await getShareProgressCardBySlug(String(req.params.slug || ''));
-    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60');
+    res.setHeader('Cache-Control', 'private, no-store');
     res.json({ success: true, data: card });
   } catch (err) {
     next(err);

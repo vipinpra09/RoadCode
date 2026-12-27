@@ -128,7 +128,7 @@ describe('DPDP Act 2023 Compliance & Rights', () => {
       .set('X-CSRF-Token', owner.csrfToken);
 
     expect(res.status).toBe(200);
-    expect(res.body.data.exportVersion).toBe('2.0');
+    expect(res.body.data.exportVersion).toBe('2.1');
     expect(res.body.data.dpdpaSection).toContain('Section 11');
     expect(res.body.data.personalData.account.username).toBe('export_user');
     expect(res.body.data.personalData.account.passwordHash).toBeUndefined();
@@ -142,6 +142,8 @@ describe('DPDP Act 2023 Compliance & Rights', () => {
     expect(res.body.data.personalData.notes).toHaveLength(1);
     expect(res.body.data.personalData.notes[0].title).toBe('Owner Notes');
     expect(Array.isArray(res.body.data.personalData.aiUsageLogs)).toBe(true);
+    expect(res.body.data.personalData.sessions).toHaveLength(1);
+    expect(res.body.data.personalData.sessions[0]).not.toHaveProperty('tokenHash');
   });
 
   it('supports Section 14 nominee management and Section 13 grievance submission', async () => {
@@ -216,7 +218,7 @@ describe('DPDP Act 2023 Compliance & Rights', () => {
     );
   });
 
-  it('supports verifiable parental consent for minors and blocks AI calls when AI consent is withdrawn', async () => {
+  it('uses a single-use guardian token and blocks AI consent for minor accounts', async () => {
     const guardian = await registerWithConsent('guardian_adult');
 
     const tokenRes = await request(app)
@@ -247,7 +249,14 @@ describe('DPDP Act 2023 Compliance & Rights', () => {
       .set('X-CSRF-Token', minorCsrf)
       .send({ prompt: 'Learn TypeScript' });
     expect(aiBlocked.status).toBe(403);
-    expect(aiBlocked.body.error.code).toBe('AI_CONSENT_REQUIRED');
+    expect(aiBlocked.body.error.code).toBe('MINOR_AI_RESTRICTED');
+
+    const enable = await request(app).put('/api/v1/privacy/consent')
+      .set('Cookie', minorCookies)
+      .set('X-CSRF-Token', minorCsrf)
+      .send({ purpose: 'AI_PROCESSING', granted: true });
+    expect(enable.status).toBe(403);
+    expect(enable.body.error.code).toBe('MINOR_AI_RESTRICTED');
 
     // Core account consent cannot be withdrawn without account erasure
     const coreWithdraw = await request(app)

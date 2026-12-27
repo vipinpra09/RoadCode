@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '../src/db/prisma.js';
 import {
-  getPublicNoteDownloadUrl,
-  incrementPublicNoteDownloadCount,
+  getNoteDownload,
+  recordPublicNoteDownload,
   listPublicNotes,
 } from '../src/services/notes.service.js';
 
@@ -11,58 +11,31 @@ describe('notes PDF download count', () => {
     vi.restoreAllMocks();
   });
 
-  it('resolves a public note download URL without mutating its download count', async () => {
-    const findFirstSpy = vi.spyOn(prisma.note, 'findFirst').mockResolvedValue({
-      fileUrl: 'https://files.example/note.pdf',
-    } as never);
-    const updateSpy = vi.spyOn(prisma.note, 'update');
+  it('looks up metadata for a public file without recording a download', async () => {
+    const file = { fileKey: 'private-key', fileName: 'study.pdf', mimeType: 'application/pdf', sizeBytes: 1024 };
+    const findFirst = vi.spyOn(prisma.note, 'findFirst').mockResolvedValue(file as never);
+    const updateMany = vi.spyOn(prisma.note, 'updateMany');
 
-    await expect(getPublicNoteDownloadUrl('note-public-1')).resolves.toBe(
-      'https://files.example/note.pdf',
-    );
-    expect(findFirstSpy).toHaveBeenCalledWith({
-      where: { id: 'note-public-1', visibility: 'PUBLIC' },
-      select: { fileUrl: true },
+    await expect(getNoteDownload('public-id')).resolves.toEqual(file);
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { id: 'public-id', visibility: 'PUBLIC' },
+      select: { fileKey: true, fileName: true, mimeType: true, sizeBytes: true },
     });
-    expect(updateSpy).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
   });
 
-  it('atomically increments downloadCount for a public PDF note', async () => {
-    const findFirstSpy = vi.spyOn(prisma.note, 'findFirst').mockResolvedValue({
-      id: 'note-public-1',
-    } as never);
-    const updateSpy = vi.spyOn(prisma.note, 'update').mockResolvedValue({
-      id: 'note-public-1',
-      downloadCount: 7,
-      fileUrl: 'https://example.com/os-notes.pdf',
-    } as never);
-
-    const result = await incrementPublicNoteDownloadCount('note-public-1');
-
-    expect(findFirstSpy).toHaveBeenCalledWith({
-      where: { id: 'note-public-1', visibility: 'PUBLIC' },
-      select: { id: true },
-    });
-    expect(updateSpy).toHaveBeenCalledWith({
-      where: { id: 'note-public-1' },
+  it('records a download atomically while the file is public', async () => {
+    const updateMany = vi.spyOn(prisma.note, 'updateMany').mockResolvedValue({ count: 1 });
+    await recordPublicNoteDownload('public-id');
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: 'public-id', visibility: 'PUBLIC' },
       data: { downloadCount: { increment: 1 } },
-      select: { id: true, downloadCount: true, fileUrl: true },
-    });
-    expect(result).toEqual({
-      id: 'note-public-1',
-      downloadCount: 7,
-      fileUrl: 'https://example.com/os-notes.pdf',
     });
   });
 
-  it('rejects private or missing notes with NotFoundError', async () => {
+  it('rejects private or missing downloads', async () => {
     vi.spyOn(prisma.note, 'findFirst').mockResolvedValue(null);
-    const updateSpy = vi.spyOn(prisma.note, 'update');
-
-    await expect(incrementPublicNoteDownloadCount('note-private-1')).rejects.toThrowError(
-      /Note not found/i,
-    );
-    expect(updateSpy).not.toHaveBeenCalled();
+    await expect(getNoteDownload('missing-id')).rejects.toThrowError(/File not found/i);
   });
 
   it('orders public notes with most downloaded first', async () => {
@@ -73,7 +46,7 @@ describe('notes PDF download count', () => {
     expect(findManySpy).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { visibility: 'PUBLIC' },
-        orderBy: [{ downloadCount: 'desc' }, { createdAt: 'desc' }],
+        orderBy: [{ downloadCount: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
       }),
     );
   });

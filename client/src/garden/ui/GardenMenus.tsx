@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { ConfirmDialog } from '../../components/ui/dialog';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -42,7 +44,13 @@ export function GardenMenus({
   onUpdateSettings,
 }: GardenMenusProps) {
   const mode = useGardenSelector((s) => s.mode);
-  const hasSave = useGardenSelector((s) => s.hasSave);
+  const saveStatus = useGardenSelector((s) => s.saveStatus);
+  const hasSave = saveStatus === 'saved';
+  const [confirmRestart, setConfirmRestart] = useState(false);
+  const startNew = () => {
+    if (hasSave || saveStatus === 'corrupt') setConfirmRestart(true);
+    else onPlayNew();
+  };
   const activePanel = useGardenSelector((s) => s.activePanel);
   const settings = useGardenSelector((s) => s.settings);
   const quests = useGardenSelector((s) => s.quests);
@@ -52,6 +60,14 @@ export function GardenMenus({
 
   return (
     <>
+      <ConfirmDialog
+        open={confirmRestart}
+        onClose={() => setConfirmRestart(false)}
+        onConfirm={() => { setConfirmRestart(false); onPlayNew(); }}
+        title="Start a new journey?"
+        message="Your new journey will replace the existing Garden save in this browser."
+        confirmLabel="Start New Journey"
+      />
       {/* ── MAIN MENU (floating over live animated 3D Garden!) ── */}
       {mode === 'menu' && activePanel === 'none' && (
         <div className="fixed inset-0 z-40 flex flex-col items-center justify-center bg-gradient-to-b from-slate-950/35 via-transparent to-slate-950/65 p-6 text-center text-white">
@@ -67,6 +83,9 @@ export function GardenMenus({
               A living 3D sanctuary with waterfalls, bamboo forests, a canopy treehouse, and your loyal little panda companion.
             </p>
 
+            <p className="mt-3 text-xs text-slate-200">Progress is saved in this browser for the current account or guest profile.</p>
+            {saveStatus === 'corrupt' && <p role="status" className="mt-2 text-sm text-amber-200">This Garden save could not be read. You can start a new journey.</p>}
+            {saveStatus === 'unavailable' && <p role="status" className="mt-2 text-sm text-amber-200">Browser storage is unavailable. Progress may be lost when you leave.</p>}
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
               {hasSave ? (
                 <>
@@ -80,7 +99,7 @@ export function GardenMenus({
                   </button>
                   <button
                     type="button"
-                    onClick={onPlayNew}
+                    onClick={startNew}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-white/30 bg-slate-950/45 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-md transition hover:bg-slate-900/70 sm:w-auto"
                   >
                     New Journey
@@ -89,7 +108,7 @@ export function GardenMenus({
               ) : (
                 <button
                   type="button"
-                  onClick={onPlayNew}
+                  onClick={startNew}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-8 py-3.5 text-sm font-bold text-slate-950 shadow-xl transition hover:scale-[1.02] hover:bg-emerald-300 sm:w-auto"
                 >
                   <Play className="size-4 fill-current" />
@@ -162,7 +181,7 @@ export function GardenMenus({
               </button>
               <button
                 type="button"
-                onClick={onPlayNew}
+                onClick={startNew}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
               >
                 <RotateCcw className="size-4" />

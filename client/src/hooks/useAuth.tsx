@@ -34,13 +34,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [refreshUser]);
 
   const logout = useCallback(async () => {
-    try {
-      await apiRequest('/auth/logout', { method: 'POST' });
-    } finally {
-      setUser(null);
-      setCsrfToken(null);
-      queryClient.clear();
-    }
+    await apiRequest('/auth/logout', { method: 'POST' });
+    setUser(null);
+    setCsrfToken(null);
+    queryClient.clear();
   }, []);
 
   return (

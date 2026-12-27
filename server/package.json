@@ -21,6 +21,7 @@
     "@roadcode/shared": "*",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
+    "crc-32": "^1.2.2",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",
@@ -30,6 +31,7 @@
     "pino": "^9.6.0",
     "unpdf": "^3.1.0",
     "uploadthing": "^7.7.4",
+    "yauzl": "^3.3.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -39,6 +41,7 @@
     "@types/multer": "^2.3.0",
     "@types/node": "^22.13.10",
     "@types/supertest": "^6.0.2",
+    "@types/yauzl": "^2.10.3",
     "prisma": "^6.19.3",
     "supertest": "^7.0.0",
     "tsx": "^4.19.3",

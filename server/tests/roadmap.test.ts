@@ -484,7 +484,9 @@ describe('Roadmaps, Topics, Progress Calculation & User Isolation', () => {
     expect(guestTitles).not.toContain('Alice Secret Notes');
     const guestPubItem = guestPublic.body.data.find((r: { id: string }) => r.id === publicId);
     expect(guestPubItem.ownerUsername).toBe('PublicResAlice');
-    expect(guestPubItem.notes).toBe('');
+    expect(guestPubItem).not.toHaveProperty('notes');
+    expect(guestPubItem).not.toHaveProperty('moderatedById');
+    expect(guestPubItem).not.toHaveProperty('roadmap');
 
     // Authenticated scope=public for Bob
     const bobPublic = await request(app)

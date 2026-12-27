@@ -59,43 +59,35 @@ export function createInitialSaveData(seed = DEFAULT_WORLD_SEED): GardenSaveData
   };
 }
 
-export function hasSavedGardenGame(): boolean {
+function saveKey(accountId?: string): string {
+  return accountId ? `${SAVE_KEY}.account.${accountId}` : SAVE_KEY;
+}
+
+export function readGardenSave(accountId?: string):
+  | { status: 'missing' | 'corrupt' | 'unavailable'; data: null }
+  | { status: 'saved'; data: GardenSaveData } {
+  let raw: string | null;
   try {
-    return Boolean(window.localStorage.getItem(SAVE_KEY));
+    raw = window.localStorage.getItem(saveKey(accountId));
+  } catch {
+    return { status: 'unavailable', data: null };
+  }
+  if (raw === null) return { status: 'missing', data: null };
+  try {
+    const result = GardenSaveSchema.safeParse(JSON.parse(raw));
+    if (result.success) return { status: 'saved', data: result.data };
+  } catch {
+    // Storage contained invalid JSON.
+  }
+  return { status: 'corrupt', data: null };
+}
+
+export function saveGardenProgress(data: GardenSaveData, accountId?: string): boolean {
+  try {
+    const payload = { ...data, updatedAt: new Date().toISOString() };
+    window.localStorage.setItem(saveKey(accountId), JSON.stringify(payload));
+    return true;
   } catch {
     return false;
-  }
-}
-
-export function loadGardenSave(): GardenSaveData | null {
-  try {
-    const raw = window.localStorage.getItem(SAVE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    const result = GardenSaveSchema.safeParse(parsed);
-    if (!result.success) return null;
-    return result.data;
-  } catch {
-    return null;
-  }
-}
-
-export function saveGardenProgress(data: GardenSaveData): void {
-  try {
-    const payload: GardenSaveData = {
-      ...data,
-      updatedAt: new Date().toISOString(),
-    };
-    window.localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
-  } catch {
-    // Ignore storage quota or private-mode errors gracefully
-  }
-}
-
-export function clearGardenSave(): void {
-  try {
-    window.localStorage.removeItem(SAVE_KEY);
-  } catch {
-    // Ignore storage errors
   }
 }

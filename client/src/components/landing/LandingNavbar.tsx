@@ -6,7 +6,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { cn } from '../../lib/utils';
 import { BambooJungle, useBambooJungleMode } from '../bamboo-jungle';
 import { RoadcodeLogo } from '../layout/RoadcodeLogo';
-import { Button } from '../ui/button';
+import { buttonVariants } from '../ui/button';
 
 const NAV_LINKS = [
   { href: '#whats-new', label: "What's New" },
@@ -67,13 +67,13 @@ export function LandingNavbar() {
           className="hidden items-center gap-6 text-sm font-medium text-slate-600 lg:flex dark:text-slate-300"
         >
           {NAV_LINKS.map((item) => (
-            <a
+            <Link
               key={item.href}
-              href={item.href}
+              to={`/${item.href}`}
               className="rounded-md px-1 py-1 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-white"
             >
               {item.label}
-            </a>
+            </Link>
           ))}
           <Link
             to="/explore"
@@ -124,23 +124,17 @@ export function LandingNavbar() {
 
           <div className="hidden items-center gap-2 md:flex">
             {user ? (
-              <Link to="/dashboard">
-                <Button size="sm" variant="primary" className="h-9 px-4">
-                  Dashboard
-                </Button>
-              </Link>
+              <Link to="/dashboard" className={cn(buttonVariants({ size: 'sm', variant: 'primary' }), 'h-9 px-4')}>
+Dashboard
+</Link>
             ) : (
               <>
-                <Link to="/login">
-                  <Button size="sm" variant="ghost" className="h-9 px-3">
-                    Sign In
-                  </Button>
-                </Link>
-                <Link to="/register">
-                  <Button size="sm" variant="primary" className="h-9 px-4">
-                    Get Started
-                  </Button>
-                </Link>
+                <Link to="/login" className={cn(buttonVariants({ size: 'sm', variant: 'ghost' }), 'h-9 px-3')}>
+Sign In
+</Link>
+                <Link to="/register" className={cn(buttonVariants({ size: 'sm', variant: 'primary' }), 'h-9 px-4')}>
+Get Started
+</Link>
               </>
             )}
           </div>
@@ -170,14 +164,14 @@ export function LandingNavbar() {
         >
           <nav aria-label="Mobile Navigation" className="flex flex-col space-y-1">
             {NAV_LINKS.map((item) => (
-              <a
+              <Link
                 key={item.href}
-                href={item.href}
+                to={`/${item.href}`}
                 onClick={() => setMobileOpen(false)}
                 className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
               >
                 {item.label}
-              </a>
+              </Link>
             ))}
             <Link
               to="/explore"
@@ -242,23 +236,17 @@ export function LandingNavbar() {
 
           <div className="mt-4 flex flex-col gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
             {user ? (
-              <Link to="/dashboard" onClick={() => setMobileOpen(false)}>
-                <Button variant="primary" className="w-full">
-                  Go to Dashboard
-                </Button>
-              </Link>
+              <Link to="/dashboard" onClick={() => setMobileOpen(false)} className={cn(buttonVariants({ variant: 'primary' }), 'w-full')}>
+Go to Dashboard
+</Link>
             ) : (
               <>
-                <Link to="/login" onClick={() => setMobileOpen(false)}>
-                  <Button variant="outline" className="w-full">
-                    Sign In
-                  </Button>
-                </Link>
-                <Link to="/register" onClick={() => setMobileOpen(false)}>
-                  <Button variant="primary" className="w-full">
-                    Get Started
-                  </Button>
-                </Link>
+                <Link to="/login" onClick={() => setMobileOpen(false)} className={cn(buttonVariants({ variant: 'outline' }), 'w-full')}>
+Sign In
+</Link>
+                <Link to="/register" onClick={() => setMobileOpen(false)} className={cn(buttonVariants({ variant: 'primary' }), 'w-full')}>
+Get Started
+</Link>
               </>
             )}
           </div>

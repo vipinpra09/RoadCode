@@ -1,3 +1,4 @@
+import crc32 from 'crc-32';
 import { getSafeUrl } from '../../lib/utils';
 
 export interface ParsedXlsxCell {
@@ -15,6 +16,9 @@ export interface ParsedXlsxSheet {
 interface ZipEntry {
   compressionMethod: number;
   compressedSize: number;
+  checksum: number;
+  directoryOffset: number;
+  name: string;
   uncompressedSize: number;
   localHeaderOffset: number;
 }
@@ -36,7 +40,7 @@ function findZipEntries(bytes: Uint8Array): Map<string, ZipEntry> {
   let eocdOffset = -1;
 
   for (let i = bytes.length - 22; i >= minEocdOffset; i -= 1) {
-    if (view.getUint32(i, true) === EOCD_SIG) {
+    if (view.getUint32(i, true) === EOCD_SIG && i + 22 + view.getUint16(i + 20, true) === bytes.length) {
       eocdOffset = i;
       break;
     }
@@ -47,12 +51,19 @@ function findZipEntries(bytes: Uint8Array): Map<string, ZipEntry> {
   }
 
   const cdCount = view.getUint16(eocdOffset + 10, true);
-  let offset = view.getUint32(eocdOffset + 16, true);
+  const directoryOffset = view.getUint32(eocdOffset + 16, true);
+  const directorySize = view.getUint32(eocdOffset + 12, true);
+  if (directoryOffset + directorySize !== eocdOffset || cdCount > 512 ||
+      view.getUint16(eocdOffset + 4, true) || view.getUint16(eocdOffset + 6, true) ||
+      cdCount !== view.getUint16(eocdOffset + 8, true)) {
+    throw new Error('Invalid or unsupported XLSX archive directory.');
+  }
+  let offset = directoryOffset;
   const entries = new Map<string, ZipEntry>();
 
   for (let i = 0; i < cdCount; i += 1) {
-    if (offset + 46 > bytes.length || view.getUint32(offset, true) !== CD_HEADER_SIG) {
-      break;
+    if (offset + 46 > eocdOffset || view.getUint32(offset, true) !== CD_HEADER_SIG) {
+      throw new Error('Truncated XLSX archive directory.');
     }
     const compressionMethod = view.getUint16(offset + 10, true);
     const compressedSize = view.getUint32(offset + 20, true);
@@ -62,18 +73,27 @@ function findZipEntries(bytes: Uint8Array): Map<string, ZipEntry> {
     const commentLength = view.getUint16(offset + 32, true);
     const localHeaderOffset = view.getUint32(offset + 42, true);
 
+    const nextOffset = offset + 46 + fileNameLength + extraLength + commentLength;
+    if (nextOffset > eocdOffset || (view.getUint16(offset + 8, true) & 1)) {
+      throw new Error('Invalid or encrypted XLSX entry.');
+    }
     const nameBytes = bytes.subarray(offset + 46, offset + 46 + fileNameLength);
     const name = textDecoder.decode(nameBytes).replace(/^\/+/, '');
+    if (entries.has(name)) throw new Error('Duplicate XLSX entry.');
     entries.set(name, {
+      name,
+      directoryOffset,
+      checksum: view.getUint32(offset + 16, true),
       compressionMethod,
       compressedSize,
       uncompressedSize,
       localHeaderOffset,
     });
 
-    offset += 46 + fileNameLength + extraLength + commentLength;
+    offset = nextOffset;
   }
 
+  if (offset !== eocdOffset) throw new Error('Invalid XLSX directory size.');
   return entries;
 }
 
@@ -91,35 +111,50 @@ async function readZipEntryText(bytes: Uint8Array, entry: ZipEntry): Promise<str
   const extraLen = view.getUint16(localOffset + 28, true);
   const dataStart = localOffset + 30 + fileNameLen + extraLen;
   const dataEnd = dataStart + entry.compressedSize;
-  if (dataEnd > bytes.length) {
+  if (dataEnd > entry.directoryOffset ||
+      view.getUint16(localOffset + 8, true) !== entry.compressionMethod ||
+      textDecoder.decode(bytes.subarray(localOffset + 30, localOffset + 30 + fileNameLen)) !== entry.name) {
     throw new Error('Truncated XLSX entry data.');
   }
 
   const compressedSlice = bytes.subarray(dataStart, dataEnd);
 
-  if (entry.compressionMethod === 0) {
-    return textDecoder.decode(compressedSlice);
-  }
-
-  if (entry.compressionMethod !== 8) {
+  if (entry.compressionMethod !== 0 && entry.compressionMethod !== 8) {
     throw new Error(`Unsupported compression method (${entry.compressionMethod}) in XLSX file.`);
   }
 
-  if (typeof DecompressionStream === 'undefined') {
-    throw new Error(
-      'Your browser does not support inline XLSX decompression.',
-    );
+  const output = new Uint8Array(entry.uncompressedSize);
+  let size = 0;
+  const append = (chunk: Uint8Array) => {
+    if (size + chunk.length > output.length) throw new Error('Decompressed worksheet exceeds its allowed size.');
+    output.set(chunk, size);
+    size += chunk.length;
+  };
+
+  if (entry.compressionMethod === 0) {
+    append(compressedSlice);
+  } else {
+    if (typeof DecompressionStream === 'undefined') {
+      throw new Error('Your browser does not support inline XLSX decompression.');
+    }
+    const reader = new Blob([compressedSlice.slice().buffer]).stream()
+      .pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        append(value);
+      }
+    } finally {
+      await reader.cancel().catch(() => undefined);
+      reader.releaseLock();
+    }
   }
 
-  const copyBuffer = compressedSlice.slice().buffer;
-  const stream = new Blob([copyBuffer])
-    .stream()
-    .pipeThrough(new DecompressionStream('deflate-raw'));
-  const decompressed = new Uint8Array(await new Response(stream).arrayBuffer());
-  if (decompressed.byteLength > MAX_ENTRY_BYTES) {
-    throw new Error('Decompressed worksheet exceeds preview safety limit.');
+  if (size !== entry.uncompressedSize || (crc32.buf(output) >>> 0) !== entry.checksum) {
+    throw new Error('XLSX entry failed its integrity check.');
   }
-  return textDecoder.decode(decompressed);
+  return textDecoder.decode(output);
 }
 
 function parseXml(xmlText: string): Document {

@@ -10,6 +10,7 @@
     "nodejs_compat",
     "nodejs_compat_populate_process_env"
   ],
+  "triggers": { "crons": ["*/5 * * * *"] },
   "ratelimits": [
     {
       "name": "AUTH_RATE_LIMITER",

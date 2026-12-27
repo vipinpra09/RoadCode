@@ -1,3 +1,4 @@
+import { useUploadSignal } from '../../hooks/useUploadSignal';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   COMPANY_PACK_ROLES,
@@ -35,6 +36,7 @@ function formatFileSize(bytes: number): string {
 }
 
 export function AdminCompanyPacksPage() {
+  const uploadSignal = useUploadSignal();
   const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -101,6 +103,7 @@ export function AdminCompanyPacksPage() {
         '/admin/company-packs/upload',
         fd,
         (pct) => setUploadProgress(pct),
+        uploadSignal(),
       );
     },
     onSuccess: (created) => {

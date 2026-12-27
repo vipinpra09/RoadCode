@@ -1,3 +1,4 @@
+import { useUploadSignal } from '../../hooks/useUploadSignal';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   inferNoteCategoryFromName,
@@ -50,6 +51,7 @@ function formatDate(iso: string): string {
 }
 
 export function AdminNotesPage() {
+  const uploadSignal = useUploadSignal();
   const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -164,6 +166,7 @@ export function AdminNotesPage() {
       setUploadProgress(0);
       return uploadFormDataWithProgress<NoteItem>('/admin/notes/upload', formData, (pct) =>
         setUploadProgress(pct),
+        uploadSignal(),
       );
     },
     onSuccess: () => {

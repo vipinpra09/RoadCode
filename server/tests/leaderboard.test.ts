@@ -73,6 +73,8 @@ describe('XP Leaderboard API', () => {
           startedAt: new Date(Date.now() - 60_000),
           endedAt: new Date(),
           durationMinutes: i * 10,
+          creditedMinutes: i * 10,
+          source: 'TIMER',
           completed: true,
         },
       });
@@ -87,9 +89,17 @@ describe('XP Leaderboard API', () => {
         quizId: quiz.id,
         userId: users[11].userId,
         score: 4,
+        completedAt: new Date(),
         totalQuestions: 5,
         percentage: 80,
       },
+    });
+
+    await mockPrisma.quizAttempt.create({
+      data: { quizId: quiz.id, userId: users[11].userId, score: 5, completedAt: new Date(Date.now() + 1000) },
+    });
+    await mockPrisma.studySession.create({
+      data: { userId: users[11].userId, durationMinutes: 1440, creditedMinutes: 0, source: 'MANUAL', completed: true },
     });
 
     // Suspended user should NOT appear on the leaderboard

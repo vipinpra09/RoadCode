@@ -13,14 +13,26 @@ function clone<T>(v: T): T {
 function matchesWhere(row: AnyRecord, where?: AnyRecord): boolean {
   if (!where) return true;
   for (const [key, cond] of Object.entries(where)) {
+    if (key === 'AND' && Array.isArray(cond)) {
+      if (!cond.every((sub) => matchesWhere(row, sub))) return false;
+      continue;
+    }
     if (key === 'OR' && Array.isArray(cond)) {
       if (!cond.some((sub) => matchesWhere(row, sub))) return false;
       continue;
     }
     const val = row[key];
     if (cond === undefined) continue;
+    if (key === 'fileKey_action' && typeof cond === 'object' && cond !== null) {
+      if (row.fileKey !== cond.fileKey || row.action !== cond.action) return false;
+      continue;
+    }
     if (key === 'userId_platform' && typeof cond === 'object' && cond !== null) {
       if (row.userId !== cond.userId || row.platform !== cond.platform) return false;
+      continue;
+    }
+    if (cond instanceof Date) {
+      if (!val || new Date(val).getTime() !== cond.getTime()) return false;
       continue;
     }
     if (cond === null) {
@@ -66,7 +78,9 @@ function matchesWhere(row: AnyRecord, where?: AnyRecord): boolean {
           if (typeof val !== 'number' || val >= cond.lt) return false;
         }
       }
-      if ('equals' in cond) {
+      if ('equals' in cond && cond.equals instanceof Date) {
+        if (!val || new Date(val).getTime() !== cond.equals.getTime()) return false;
+      } else if ('equals' in cond) {
         const hay = String(val ?? '');
         const needle = String(cond.equals ?? '');
         if (cond.mode === 'insensitive') {
@@ -150,6 +164,8 @@ export function createMockPrisma() {
     roadmapFeedback: [],
     note: [],
     companyPack: [],
+    guardianConsentGrant: [],
+    storageCleanupJob: [],
   };
 
   function hydrate(model: string, row: AnyRecord, include?: AnyRecord, select?: AnyRecord): AnyRecord {
@@ -320,7 +336,7 @@ export function createMockPrisma() {
         base.questions = applyOrderBy(
           db.quizQuestion.filter((q) => q.quizId === row.id),
           rels.questions.orderBy,
-        ).map(clone);
+        ).map((question) => applySelect(question, rels.questions.select));
       }
       if (rels.attempts) {
         base.attempts = applyOrderBy(
@@ -328,7 +344,11 @@ export function createMockPrisma() {
           rels.attempts.orderBy,
         )
           .slice(0, rels.attempts.take ?? 100)
-          .map(clone);
+          .map((attempt) => {
+            const result = clone(attempt);
+            if (rels.attempts.omit?.answers) delete result.answers;
+            return result;
+          });
       }
       if (rels.roadmap) {
         const rm = db.roadmap.find((r) => r.id === row.roadmapId);
@@ -358,15 +378,23 @@ export function createMockPrisma() {
     return base;
   }
 
+  function matchesModel(model: string, row: AnyRecord, where?: AnyRecord) {
+    if (model === 'guardianConsentGrant' && where?.guardian) {
+      const guardian = db.user.find((user) => user.id === row.guardianId);
+      if (!guardian || !matchesWhere(guardian, where.guardian)) return false;
+    }
+    return matchesWhere(row, where);
+  }
+
   function makeModel(model: string) {
     return {
       async findUnique(args: AnyRecord) {
-        const row = db[model].find((r) => matchesWhere(r, args.where));
+        const row = db[model].find((r) => matchesModel(model, r, args.where));
         if (!row) return null;
         return hydrate(model, row, args.include, args.select);
       },
       async findUniqueOrThrow(args: AnyRecord) {
-        const row = db[model].find((r) => matchesWhere(r, args.where));
+        const row = db[model].find((r) => matchesModel(model, r, args.where));
         if (!row) {
           const error = new Error('Record not found') as Error & { code: string };
           error.code = 'P2025';
@@ -375,21 +403,21 @@ export function createMockPrisma() {
         return hydrate(model, row, args.include, args.select);
       },
       async findFirst(args: AnyRecord = {}) {
-        let rows = db[model].filter((r) => matchesWhere(r, args.where));
+        let rows = db[model].filter((r) => matchesModel(model, r, args.where));
         rows = applyOrderBy(rows, args.orderBy);
         if (args.skip) rows = rows.slice(args.skip);
         if (rows.length === 0) return null;
         return hydrate(model, rows[0], args.include, args.select);
       },
       async findMany(args: AnyRecord = {}) {
-        let rows = db[model].filter((r) => matchesWhere(r, args.where));
+        let rows = db[model].filter((r) => matchesModel(model, r, args.where));
         rows = applyOrderBy(rows, args.orderBy);
         if (args.skip) rows = rows.slice(args.skip);
         if (args.take) rows = rows.slice(0, args.take);
         return rows.map((r) => hydrate(model, r, args.include, args.select));
       },
       async count(args: AnyRecord = {}) {
-        return db[model].filter((r) => matchesWhere(r, args.where)).length;
+        return db[model].filter((r) => matchesModel(model, r, args.where)).length;
       },
       async create(args: AnyRecord) {
         const now = new Date();
@@ -446,6 +474,7 @@ export function createMockPrisma() {
           defaults.aiRequestsToday = data.aiRequestsToday ?? 0;
           defaults.aiRequestsResetAt = data.aiRequestsResetAt ?? now;
         }
+        if (model === 'storageCleanupJob') defaults.attempts = 0;
         if (model === 'studySession') {
           defaults.startedAt = data.startedAt || now;
           defaults.durationMinutes = data.durationMinutes ?? 0;
@@ -474,7 +503,7 @@ export function createMockPrisma() {
         return hydrate(model, record, args.include, args.select);
       },
       async update(args: AnyRecord) {
-        const idx = db[model].findIndex((r) => matchesWhere(r, args.where));
+        const idx = db[model].findIndex((r) => matchesModel(model, r, args.where));
         if (idx === -1) {
           const err: any = new Error('Record not found');
           err.code = 'P2025';
@@ -486,7 +515,9 @@ export function createMockPrisma() {
           if (v && typeof v === 'object' && 'increment' in v) {
             next[k] = Number(next[k] || 0) + Number((v as any).increment);
           } else {
-            next[k] = clone(v);
+            next[k] = v && typeof v === 'object' && 'decrement' in v
+              ? Number(next[k] || 0) - Number(v.decrement)
+              : clone(v);
           }
         }
         db[model][idx] = next;
@@ -495,13 +526,15 @@ export function createMockPrisma() {
       async updateMany(args: AnyRecord) {
         let count = 0;
         for (let i = 0; i < db[model].length; i++) {
-          if (matchesWhere(db[model][i], args.where)) {
+          if (matchesModel(model, db[model][i], args.where)) {
             const next = { ...db[model][i], updatedAt: new Date() };
             for (const [k, v] of Object.entries(args.data || {})) {
               if (v && typeof v === 'object' && 'increment' in v) {
                 next[k] = Number(next[k] || 0) + Number((v as any).increment);
               } else {
-                next[k] = clone(v);
+                next[k] = v && typeof v === 'object' && 'decrement' in v
+                  ? Number(next[k] || 0) - Number(v.decrement)
+                  : clone(v);
               }
             }
             db[model][i] = next;
@@ -511,7 +544,7 @@ export function createMockPrisma() {
         return { count };
       },
       async upsert(args: AnyRecord) {
-        const existing = db[model].find((r) => matchesWhere(r, args.where));
+        const existing = db[model].find((r) => matchesModel(model, r, args.where));
         if (existing) {
           return this.update({
             where: args.where,
@@ -527,7 +560,7 @@ export function createMockPrisma() {
         });
       },
       async delete(args: AnyRecord) {
-        const idx = db[model].findIndex((r) => matchesWhere(r, args.where));
+        const idx = db[model].findIndex((r) => matchesModel(model, r, args.where));
         if (idx === -1) {
           const err: any = new Error('Record not found');
           err.code = 'P2025';
@@ -577,12 +610,12 @@ export function createMockPrisma() {
       },
       async deleteMany(args: AnyRecord = {}) {
         const before = db[model].length;
-        db[model] = db[model].filter((r) => !matchesWhere(r, args.where));
+        db[model] = db[model].filter((r) => !matchesModel(model, r, args.where));
         return { count: before - db[model].length };
       },
       async groupBy(args: AnyRecord = {}) {
         const byField = Array.isArray(args.by) ? args.by[0] : args.by;
-        const rows = db[model].filter((r) => matchesWhere(r, args.where));
+        const rows = db[model].filter((r) => matchesModel(model, r, args.where));
         const counts = new Map<any, number>();
         for (const r of rows) {
           const key = r[byField];
@@ -591,6 +624,7 @@ export function createMockPrisma() {
         return Array.from(counts.entries()).map(([key, count]) => ({
           [byField]: key,
           _count: { _all: count },
+          ...(args._min?.company ? { _min: { company: rows.find((row) => row[byField] === key)?.company } } : {}),
         }));
       },
     };

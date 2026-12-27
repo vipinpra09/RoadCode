@@ -1,3 +1,5 @@
+import { streamStoredDownload } from '../../utils/storageDownload.js';
+import { getNoteDownload } from '../../services/notes.service.js';
 import path from 'node:path';
 import { NOTE_PDF_MAX_FILE_SIZE_BYTES, updateNoteSchema } from '@roadcode/shared';
 import { Router, type NextFunction, type Response } from 'express';
@@ -12,10 +14,9 @@ import {
   updateAdminNote,
 } from '../../services/notes.service.js';
 import {
-  deleteUploadThingFileByKey,
   isUploadThingConfigured,
   uploadAttachmentToUploadThing,
-  uploadPublicPdfToUploadThing,
+  uploadPdfToUploadThing,
 } from '../../services/uploadthing.service.js';
 import { validateAttachmentFile } from '../../services/roadmapAttachment.service.js';
 import { AppError } from '../../utils/errors.js';
@@ -77,6 +78,16 @@ const uploadNoteMetaSchema = z.object({
 
 export const adminNotesRouter = Router();
 
+adminNotesRouter.get('/:id/download', async (req, res, next) => {
+  try {
+    const file = await getNoteDownload(paramUuid(req.params.id), false);
+    await streamStoredDownload(req, res, file);
+  } catch (error) {
+    next(error);
+  }
+});
+
+
 adminNotesRouter.get('/uploadthing-status', (_req, res) => {
   res.json({
     success: true,
@@ -125,11 +136,10 @@ adminNotesRouter.post(
       return;
     }
 
-    let uploadedKey: string | null = null;
     try {
       const ext = path.extname(file.originalname || '').toLowerCase();
       const isXlsx = ext === '.xlsx';
-      let uploaded: { key: string; ufsUrl: string; name: string; size: number };
+      let uploaded: Awaited<ReturnType<typeof uploadAttachmentToUploadThing>>;
       let mimeType: string;
 
       if (isXlsx) {
@@ -141,13 +151,12 @@ adminNotesRouter.post(
         });
         mimeType = validated.mimeType;
       } else {
-        uploaded = await uploadPublicPdfToUploadThing({
+        uploaded = await uploadPdfToUploadThing({
           buffer: file.buffer,
           originalFilename: file.originalname,
         });
         mimeType = 'application/pdf';
       }
-      uploadedKey = uploaded.key;
 
       const defaultTitle =
         uploaded.name.replace(/\.(pdf|xlsx)$/i, '').trim() ||
@@ -166,6 +175,7 @@ adminNotesRouter.post(
           category,
           fileName: uploaded.name,
           fileKey: uploaded.key,
+          uploadId: uploaded.uploadId,
           fileUrl: uploaded.ufsUrl,
           mimeType,
           sizeBytes: uploaded.size,
@@ -177,9 +187,6 @@ adminNotesRouter.post(
 
       res.status(201).json({ success: true, data: created });
     } catch (err) {
-      if (uploadedKey) {
-        await deleteUploadThingFileByKey(uploadedKey);
-      }
       next(err);
     }
   },

@@ -109,7 +109,7 @@ describe('SettingsPage logout', () => {
     });
   });
 
-  it('shows an error toast and redirects to /login when logout request fails', async () => {
+  it('reports a retryable error and stays on Settings when logout fails', async () => {
     mocks.logout.mockRejectedValue(new Error('Network error'));
 
     render(
@@ -128,10 +128,10 @@ describe('SettingsPage logout', () => {
       expect(mocks.logout).toHaveBeenCalledTimes(1);
       expect(mocks.toast).toHaveBeenCalledWith({
         variant: 'error',
-        title: 'Signed out locally',
-        description: 'Could not reach the server to revoke your session.',
+        title: 'Sign-out failed',
+        description: 'Your session may still be active. Please try signing out again.',
       });
-      expect(mocks.navigate).toHaveBeenCalledWith('/login');
+      expect(mocks.navigate).not.toHaveBeenCalled();
     });
   });
 });

@@ -112,14 +112,18 @@ export async function getXpLeaderboard(
           GROUP BY "userId"
         ) tc ON tc."userId" = u."id"
         LEFT JOIN (
-          SELECT "userId", COALESCE(SUM(GREATEST(0, COALESCE("durationMinutes", 0))), 0)::int AS "studyMinutes"
+          SELECT "userId", COALESCE(SUM(GREATEST(0, COALESCE("creditedMinutes", 0))), 0)::int AS "studyMinutes"
           FROM "StudySession"
           WHERE "completed" = true
           GROUP BY "userId"
         ) sc ON sc."userId" = u."id"
         LEFT JOIN (
           SELECT "userId", COALESCE(SUM(GREATEST(0, COALESCE("score", 0))), 0)::int AS "quizCorrectAnswers"
-          FROM "QuizAttempt"
+          FROM (
+            SELECT DISTINCT ON ("userId", "quizId") "userId", "score"
+            FROM "QuizAttempt"
+            ORDER BY "userId", "quizId", "completedAt", "id"
+          ) first_attempts
           GROUP BY "userId"
         ) qc ON qc."userId" = u."id"
         WHERE u."status" = 'ACTIVE'
@@ -193,10 +197,11 @@ export async function getXpLeaderboard(
     }),
     prisma.studySession.findMany({
       where: { completed: true },
-      select: { userId: true, durationMinutes: true },
+      select: { userId: true, creditedMinutes: true },
     }),
     prisma.quizAttempt.findMany({
-      select: { userId: true, score: true },
+      select: { userId: true, quizId: true, score: true },
+      orderBy: [{ completedAt: 'asc' }, { id: 'asc' }],
     }),
   ]);
 
@@ -207,12 +212,16 @@ export async function getXpLeaderboard(
 
   const studyMinutesByUser = new Map<string, number>();
   for (const s of completedSessions) {
-    const mins = Math.max(0, s.durationMinutes ?? 0);
+    const mins = Math.max(0, s.creditedMinutes ?? 0);
     studyMinutesByUser.set(s.userId, (studyMinutesByUser.get(s.userId) ?? 0) + mins);
   }
 
   const quizCorrectByUser = new Map<string, number>();
+  const creditedQuizzes = new Set<string>();
   for (const q of quizAttempts) {
+    const key = `${q.userId}:${q.quizId}`;
+    if (creditedQuizzes.has(key)) continue;
+    creditedQuizzes.add(key);
     const score = Math.max(0, q.score ?? 0);
     quizCorrectByUser.set(q.userId, (quizCorrectByUser.get(q.userId) ?? 0) + score);
   }

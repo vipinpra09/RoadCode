@@ -81,6 +81,11 @@ describe('Study Sessions, Study Plans & Analytics Calculations', () => {
         completed: false,
       });
     expect(liveStart.status).toBe(201);
+    expect(new Date(liveStart.body.data.startedAt).getTime()).toBeGreaterThan(new Date(thirtyMinsAgo).getTime());
+    await mockPrisma.studySession.update({
+      where: { id: liveStart.body.data.id },
+      data: { startedAt: new Date(thirtyMinsAgo) },
+    });
 
     const liveEnd = await request(app)
       .patch(`/api/v1/study-sessions/${liveStart.body.data.id}/complete`)
@@ -199,6 +204,10 @@ describe('Study Sessions, Study Plans & Analytics Calculations', () => {
       .send({ completed: false, startedAt: twentyFiveMinsAgo, notes: 'Deep work' });
     expect(startRes.status).toBe(201);
     const sessionId = startRes.body.data.id;
+    await mockPrisma.studySession.update({
+      where: { id: sessionId },
+      data: { startedAt: new Date(twentyFiveMinsAgo) },
+    });
 
     // Duplicate active session must be rejected with 409
     const dupRes = await request(app)
@@ -314,6 +323,10 @@ describe('Study Sessions, Study Plans & Analytics Calculations', () => {
       .set('X-CSRF-Token', user.csrf)
       .send({ completed: false, startedAt: fiveDaysAgo });
     expect(abandoned.status).toBe(201);
+    await mockPrisma.studySession.update({
+      where: { id: abandoned.body.data.id },
+      data: { startedAt: new Date(fiveDaysAgo) },
+    });
 
     const completedAbandoned = await request(app)
       .patch(`/api/v1/study-sessions/${abandoned.body.data.id}/complete`)

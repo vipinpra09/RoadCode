@@ -3,15 +3,21 @@ import {
   NodeTone,
   VisualizerStep,
   parseNumberArray,
+  parsePatternInteger,
+  splitPatternInput,
 } from '../types';
 
 function makePrefixSumSteps(rawInput?: string): VisualizerStep[] {
-  const parts = (rawInput || '').split('|');
-  const arr = parseNumberArray(parts[0], [3, 1, 4, 1, 5, 9, 2], 3, 10);
-  const rangeParts = (parts[1] || '2,5').split(',').map((s) => Number(s.trim()));
-  let L = Number.isFinite(rangeParts[0]) ? Math.max(0, Math.min(arr.length - 1, rangeParts[0])) : 2;
-  let R = Number.isFinite(rangeParts[1]) ? Math.max(0, Math.min(arr.length - 1, rangeParts[1])) : Math.min(5, arr.length - 1);
-  if (L > R) [L, R] = [R, L];
+  const [arrayInput, parameter] = splitPatternInput(rawInput);
+  const arr = parseNumberArray(arrayInput, [3, 1, 4, 1, 5, 9, 2], 3, 10);
+  const range = parameter === undefined ? ['2', '5'] : parameter.split(',');
+  if (range.length !== 2 || range.some((value) => !/^\s*\d+\s*$/.test(value))) {
+    throw new Error('Enter two whole-number indices separated by a comma.');
+  }
+  const [L, R] = range.map(Number);
+  if (L > R || R >= arr.length) {
+    throw new Error(`Use an ordered range between 0 and ${arr.length - 1}.`);
+  }
 
   const prefix: (number | string)[] = new Array(arr.length + 1).fill('');
   prefix[0] = 0;
@@ -105,9 +111,12 @@ function makePrefixSumSteps(rawInput?: string): VisualizerStep[] {
 }
 
 function makeTwoPointersSteps(rawInput?: string): VisualizerStep[] {
-  const parts = (rawInput || '').split('|');
-  const arr = [...parseNumberArray(parts[0], [1, 3, 4, 6, 8, 11, 14], 3, 10)].sort((a, b) => a - b);
-  const target = parts[1] !== undefined && Number.isFinite(Number(parts[1])) ? Number(parts[1]) : 14;
+  const [arrayInput, parameter] = splitPatternInput(rawInput);
+  const arr = parseNumberArray(arrayInput, [1, 3, 4, 6, 8, 11, 14], 3, 10);
+  if (arr.some((value, index) => index > 0 && value < arr[index - 1])) {
+    throw new Error('Two Pointers requires a sorted array in ascending order.');
+  }
+  const target = parsePatternInteger(parameter, 14);
 
   const steps: VisualizerStep[] = [];
   let id = 0;
@@ -245,10 +254,10 @@ function makeTwoPointersSteps(rawInput?: string): VisualizerStep[] {
 }
 
 function makeSlidingWindowSteps(rawInput?: string): VisualizerStep[] {
-  const parts = (rawInput || '').split('|');
-  const arr = parseNumberArray(parts[0], [2, 1, 5, 1, 3, 2, 6, 4], 3, 10);
-  const rawK = Number(parts[1]);
-  const k = Number.isFinite(rawK) ? Math.max(1, Math.min(arr.length, Math.round(rawK))) : Math.min(3, arr.length);
+  const [arrayInput, parameter] = splitPatternInput(rawInput);
+  const arr = parseNumberArray(arrayInput, [2, 1, 5, 1, 3, 2, 6, 4], 3, 10);
+  const k = parsePatternInteger(parameter, 3);
+  if (k < 1 || k > arr.length) throw new Error(`Window size must be between 1 and ${arr.length}.`);
 
   const steps: VisualizerStep[] = [];
   let id = 0;
@@ -359,7 +368,8 @@ function makeSlidingWindowSteps(rawInput?: string): VisualizerStep[] {
 function makeCyclicSortSteps(rawInput?: string): VisualizerStep[] {
   const input = parseNumberArray(rawInput, [3, 1, 5, 4, 2], 3, 8);
   const isPerm = input.every((v) => v >= 1 && v <= input.length) && new Set(input).size === input.length;
-  const arr = isPerm ? [...input] : [3, 1, 5, 4, 2];
+  if (!isPerm) throw new Error('Enter each number from 1 to the array length exactly once.');
+  const arr = input;
 
   const steps: VisualizerStep[] = [];
   let id = 0;

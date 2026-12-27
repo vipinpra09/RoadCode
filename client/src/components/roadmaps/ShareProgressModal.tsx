@@ -221,7 +221,7 @@ export function ShareProgressModal({
                 Public Progress Link &amp; Badge
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Only shows title, section percentages, and hours. Private notes stay hidden.
+                Anyone with the link can view your name, roadmap details, section progress, and study hours. Disabling sharing revokes the link.
               </p>
             </div>
           </div>

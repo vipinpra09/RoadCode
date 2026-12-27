@@ -1,3 +1,4 @@
+import { assertNotMinor } from './privacy.service.js';
 import crypto from 'node:crypto';
 import {
   foundResourcesResponseSchema,
@@ -126,6 +127,7 @@ function isWithinQuotaWindow(resetAt: Date | string | null | undefined, now: Dat
 }
 
 export async function assertAiConsentGranted(userId: string): Promise<void> {
+  await assertNotMinor(userId);
   const latest = await prisma.consentRecord.findFirst({
     where: { userId, purpose: 'AI_PROCESSING' },
     orderBy: { createdAt: 'desc' },
@@ -193,7 +195,7 @@ async function getCurrentTinyfishQuota(userId: string): Promise<AiQuotaSnapshot>
   };
 }
 
-export async function consumeAiQuota(userId: string): Promise<AiQuotaSnapshot> {
+async function reserveAiQuota(userId: string): Promise<AiQuotaSnapshot & { window?: Date }> {
   if (await isAdminUser(userId)) {
     return {
       remaining: null,
@@ -230,15 +232,20 @@ export async function consumeAiQuota(userId: string): Promise<AiQuotaSnapshot> {
   if (resetRes.count === 1) {
     return {
       remaining: Math.max(0, limit - 1),
+      window: now,
       limit,
       unlimited: false,
     };
   }
 
+  const current = await prisma.userPreferences.findUnique({
+    where: { userId },
+    select: { aiRequestsResetAt: true },
+  });
   const incRes = await prisma.userPreferences.updateMany({
     where: {
       userId,
-      aiRequestsResetAt: { gt: windowBoundary },
+      aiRequestsResetAt: { equals: current?.aiRequestsResetAt ?? now, gt: windowBoundary },
       aiRequestsToday: { lt: limit },
     },
     data: {
@@ -261,6 +268,7 @@ export async function consumeAiQuota(userId: string): Promise<AiQuotaSnapshot> {
   const used = updated?.aiRequestsToday ?? limit;
   return {
     remaining: Math.max(0, limit - used),
+    window: current?.aiRequestsResetAt ?? now,
     limit,
     unlimited: false,
   };
@@ -268,7 +276,7 @@ export async function consumeAiQuota(userId: string): Promise<AiQuotaSnapshot> {
 
 async function consumeTinyfishQuota(
   userId: string,
-): Promise<{ remaining: number | null; limit: number | null; unlimited: boolean }> {
+): Promise<AiQuotaSnapshot & { window?: Date }> {
   if (await isAdminUser(userId)) {
     return { remaining: null, limit: null, unlimited: true };
   }
@@ -299,13 +307,19 @@ async function consumeTinyfishQuota(
   });
 
   if (resetRes.count === 1) {
-    return { remaining: Math.max(0, limit - 1), limit, unlimited: false };
+    return { remaining: Math.max(0, limit - 1), limit, unlimited: false, window: now };
   }
+
+  const current = await prisma.userPreferences.findUnique({
+    where: { userId },
+    select: { tinyfishRequestsResetAt: true },
+  });
+  const window = current?.tinyfishRequestsResetAt ?? now;
 
   const incRes = await prisma.userPreferences.updateMany({
     where: {
       userId,
-      tinyfishRequestsResetAt: { gt: windowBoundary },
+      tinyfishRequestsResetAt: { equals: window, gt: windowBoundary },
       tinyfishRequestsUsed: { lt: limit },
     },
     data: {
@@ -326,7 +340,7 @@ async function consumeTinyfishQuota(
     select: { tinyfishRequestsUsed: true },
   });
   const used = updated?.tinyfishRequestsUsed ?? limit;
-  return { remaining: Math.max(0, limit - used), limit, unlimited: false };
+  return { remaining: Math.max(0, limit - used), limit, unlimited: false, window };
 }
 
 function ensureGeminiConfigured(): string {
@@ -369,6 +383,22 @@ function sleepWithJitter(attempt: number): Promise<void> {
   const baseMs = Math.min(4000, 300 * 2 ** attempt);
   const jitterMs = Math.floor(Math.random() * 200);
   return new Promise((resolve) => setTimeout(resolve, baseMs + jitterMs));
+}
+
+export async function withAiQuota<T>(userId: string, request: () => Promise<T>) {
+  const { window, ...quota } = await reserveAiQuota(userId);
+  try {
+    const result = await request();
+    return { result, quota };
+  } catch (error) {
+    if (window) {
+      await prisma.userPreferences.updateMany({
+        where: { userId, aiRequestsResetAt: window, aiRequestsToday: { gt: 0 } },
+        data: { aiRequestsToday: { decrement: 1 } },
+      }).catch((refundError) => logger.error({ refundError }, 'Could not refund AI request quota'));
+    }
+    throw error;
+  }
 }
 
 export async function recordAiUsageLog(entry: {
@@ -416,6 +446,7 @@ export async function callGemini(opts: {
   model?: string;
   userId?: string;
   feature?: string;
+  signal?: AbortSignal;
 }): Promise<string> {
   const { settings: platformSettings } = await getPlatformSettings();
   if (!platformSettings.aiAssistantEnabled) {
@@ -460,13 +491,16 @@ export async function callGemini(opts: {
   });
 
   let lastError: AppError | null = null;
+  const deadline = opts.signal ?? AbortSignal.timeout(50_000);
+  let attemptsRemaining = 4;
 
-  for (const activeModel of fallbackChain) {
+  models: for (const activeModel of fallbackChain) {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
       activeModel,
     )}:generateContent`;
 
-    for (let attempt = 0; attempt < 3; attempt++) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (deadline.aborted || attemptsRemaining-- <= 0) break models;
       const startedAt = Date.now();
       let response: Response;
       try {
@@ -477,7 +511,7 @@ export async function callGemini(opts: {
             'x-goog-api-key': apiKey,
           },
           body: JSON.stringify(buildRequestBody(currentMaxOutputTokens)),
-          signal: AbortSignal.timeout(45000),
+          signal: AbortSignal.any([deadline, AbortSignal.timeout(18_000)]),
         });
       } catch (err) {
         logger.warn(
@@ -492,7 +526,7 @@ export async function callGemini(opts: {
           'Unable to reach Gemini AI service right now. Please try again shortly.',
           'AI_PROVIDER_UNREACHABLE',
         );
-        if (attempt < 2) {
+        if (attempt < 1) {
           await sleepWithJitter(attempt);
           continue;
         }
@@ -547,7 +581,7 @@ export async function callGemini(opts: {
           );
         }
 
-        if (isTransient && attempt < 2) {
+        if (isTransient && attempt < 1) {
           await sleepWithJitter(attempt);
           continue;
         }
@@ -590,7 +624,7 @@ export async function callGemini(opts: {
 
       if (opts.expectJson && candidate?.finishReason === 'MAX_TOKENS') {
         const nextMaxTokens = Math.min(32768, Math.max(currentMaxOutputTokens * 2, 16384));
-        if (nextMaxTokens > currentMaxOutputTokens && attempt < 2) {
+        if (nextMaxTokens > currentMaxOutputTokens && attempt < 1) {
           logger.warn(
             { model: activeModel, currentMaxOutputTokens, nextMaxTokens },
             'Gemini JSON output hit MAX_TOKENS; retrying with higher token limit',
@@ -644,7 +678,7 @@ export async function callGemini(opts: {
   }
 
   const finalError =
-    lastError ??
+    (deadline.aborted ? new AppError('AI took too long. Try a shorter request or another model.', 504, 'AI_TIMEOUT') : lastError) ??
     new ServiceUnavailableError(
       'All configured Gemini AI models failed to respond. Please try again shortly.',
       'AI_PROVIDER_ERROR',
@@ -673,11 +707,14 @@ export async function callGeminiStructured<T>(
     model?: string;
     userId?: string;
     feature?: string;
+    signal?: AbortSignal;
   },
 ): Promise<T> {
+  const signal = opts.signal ?? AbortSignal.timeout(50_000);
   const maxOutputTokens = opts.maxOutputTokens ?? Math.max(env.aiMaxOutputTokens, 16384);
   const raw = await callGemini({
     ...opts,
+    signal,
     maxOutputTokens,
     expectJson: true,
     feature: opts.feature || 'ai_structured_generation',
@@ -693,6 +730,7 @@ export async function callGeminiStructured<T>(
     );
     const retryRaw = await callGemini({
       ...opts,
+    signal,
       systemInstruction: `${opts.systemInstruction}\n\nCRITICAL: Output ONLY a single complete, valid, minified JSON object with no markdown fences, no trailing commas, and no extra text.`,
       temperature: 0.1,
       maxOutputTokens: Math.min(32768, Math.max(maxOutputTokens, 16384)),
@@ -810,8 +848,6 @@ export async function generateRoadmapWithAi(
   }
 
   const task = (async () => {
-    const quota = await consumeAiQuota(userId);
-
     const systemInstruction = `You are Zuno AI, an expert curriculum architect.
 Return ONLY valid JSON matching this exact structure:
 {
@@ -864,14 +900,16 @@ Learning Preferences: ${input.learningPreferences || 'Balanced theory and projec
 
 Include 3 to 6 well-structured learning phases (sections), each with 3 to 6 concrete topics, subtopics, prerequisites, and clear learning objectives.`;
 
-    const draft = await callGeminiStructured(generatedRoadmapSchema, {
-      systemInstruction,
-      userPrompt,
-      temperature: 0.45,
-      model,
-      userId,
-      feature: 'generate_roadmap',
-    });
+    const { result: draft, quota } = await withAiQuota(userId, () =>
+      callGeminiStructured(generatedRoadmapSchema, {
+        systemInstruction,
+        userPrompt,
+        temperature: 0.45,
+        model,
+        userId,
+        feature: 'generate_roadmap',
+      }),
+    );
 
     setCached(cacheKey, { draft });
     return { draft, cached: false, quota };
@@ -989,8 +1027,6 @@ export async function improveRoadmapWithAi(
   if (!roadmap) throw new NotFoundError('Roadmap not found');
   if (roadmap.userId !== userId) throw new ForbiddenError('Access denied');
 
-  const quota = await consumeAiQuota(userId);
-
   const compactRoadmap = {
     title: roadmap.title,
     description: roadmap.description,
@@ -1061,14 +1097,16 @@ User Instruction: ${input.instruction}
 Current Roadmap JSON:
 ${JSON.stringify(compactRoadmap)}`;
 
-  const proposal = await callGeminiStructured(improvedRoadmapResponseSchema, {
-    systemInstruction,
-    userPrompt,
-    temperature: 0.4,
-    model,
-    userId,
-    feature: 'improve_roadmap',
-  });
+  const { result: proposal, quota } = await withAiQuota(userId, () =>
+    callGeminiStructured(improvedRoadmapResponseSchema, {
+      systemInstruction,
+      userPrompt,
+      temperature: 0.4,
+      model,
+      userId,
+      feature: 'improve_roadmap',
+    }),
+  );
 
   return { proposal, quota };
 }
@@ -1091,8 +1129,6 @@ export async function analyzeProgressWithAi(
   if (input.roadmapId && filteredRoadmaps.length === 0) {
     throw new NotFoundError('Roadmap not found');
   }
-
-  const quota = await consumeAiQuota(userId);
 
   const realStatsPayload = {
     overview: {
@@ -1137,14 +1173,16 @@ Return ONLY valid JSON:
   "weeklySummary": "string"
 }`;
 
-  const analysis = await callGeminiStructured(progressAnalysisResponseSchema, {
-    systemInstruction,
-    userPrompt: `Real user learning telemetry:\n${JSON.stringify(realStatsPayload, null, 2)}`,
-    temperature: 0.3,
-    model,
-    userId,
-    feature: 'analyze_progress',
-  });
+  const { result: analysis, quota } = await withAiQuota(userId, () =>
+    callGeminiStructured(progressAnalysisResponseSchema, {
+      systemInstruction,
+      userPrompt: `Real user learning telemetry:\n${JSON.stringify(realStatsPayload, null, 2)}`,
+      temperature: 0.3,
+      model,
+      userId,
+      feature: 'analyze_progress',
+    }),
+  );
 
   return {
     analysis,
@@ -1195,8 +1233,6 @@ export async function createAiStudyPlan(
     );
   }
 
-  const quota = await consumeAiQuota(userId);
-
   const systemInstruction = `You are Zuno AI, a precision study planner.
 Given pending topics with IDs, durations, difficulties, and prerequisites, build a realistic ${input.days}-day study schedule respecting the user's ${input.dailyStudyMinutes} minutes/day budget.
 Return ONLY valid JSON:
@@ -1214,16 +1250,18 @@ Return ONLY valid JSON:
   ]
 }`;
 
-  const draft = await callGeminiStructured(generatedStudyPlanSchema, {
-    systemInstruction,
-    userPrompt: `Focus notes: ${input.focusNotes || 'Balanced steady progress'}
-Pending Topics:
-${JSON.stringify(topics)}`,
-    temperature: 0.35,
-    model,
-    userId,
-    feature: 'create_study_plan',
-  });
+  const { result: draft, quota } = await withAiQuota(userId, () =>
+    callGeminiStructured(generatedStudyPlanSchema, {
+      systemInstruction,
+      userPrompt: `Focus notes: ${input.focusNotes || 'Balanced steady progress'}
+  Pending Topics:
+  ${JSON.stringify(topics)}`,
+      temperature: 0.35,
+      model,
+      userId,
+      feature: 'create_study_plan',
+    }),
+  );
 
   return {
     draft,
@@ -1279,8 +1317,6 @@ export async function generateQuizWithAi(
     throw new AppError('Provide a topic, roadmap, or topic title for the quiz', 400);
   }
 
-  const quota = await consumeAiQuota(userId);
-
   const systemInstruction = `You are Zuno AI, a rigorous technical assessor.
 Generate a ${input.questionCount}-question quiz at ${input.difficulty} difficulty mixing MULTIPLE_CHOICE, TRUE_FALSE, and SHORT_ANSWER questions.
 Return ONLY valid JSON:
@@ -1298,14 +1334,20 @@ Return ONLY valid JSON:
   ]
 }`;
 
-  const generated = await callGeminiStructured(generatedQuizSchema, {
-    systemInstruction,
-    userPrompt: `Create a quiz covering:\n${topicContext}`,
-    temperature: 0.4,
-    model,
-    userId,
-    feature: 'generate_quiz',
-  });
+  const quizSchema = generatedQuizSchema.refine(
+    (quiz) => quiz.questions.length === input.questionCount,
+    { message: `Expected ${input.questionCount} quiz questions.`, path: ['questions'] },
+  );
+  const { result: generated, quota } = await withAiQuota(userId, () =>
+    callGeminiStructured(quizSchema, {
+      systemInstruction,
+      userPrompt: `Create a quiz covering:\n${topicContext}`,
+      temperature: 0.4,
+      model,
+      userId,
+      feature: 'generate_quiz',
+    }),
+  );
 
   const savedQuiz = await prisma.quiz.create({
     data: {
@@ -1327,8 +1369,11 @@ Return ONLY valid JSON:
       },
     },
     include: {
-      questions: { orderBy: { orderIndex: 'asc' } },
-      attempts: { orderBy: { completedAt: 'desc' }, take: 5 },
+      questions: {
+        orderBy: { orderIndex: 'asc' },
+        select: { id: true, prompt: true, options: true, questionType: true, conceptTag: true, orderIndex: true },
+      },
+      attempts: { orderBy: { completedAt: 'desc' }, take: 5, omit: { answers: true } },
     },
   });
 
@@ -1342,8 +1387,11 @@ export async function listUserQuizzes(userId: string) {
     include: {
       roadmap: { select: { id: true, title: true } },
       topic: { select: { id: true, title: true } },
-      questions: { orderBy: { orderIndex: 'asc' } },
-      attempts: { orderBy: { completedAt: 'desc' }, take: 5 },
+      questions: {
+        orderBy: { orderIndex: 'asc' },
+        select: { id: true, prompt: true, options: true, questionType: true, conceptTag: true, orderIndex: true },
+      },
+      attempts: { orderBy: { completedAt: 'desc' }, take: 5, omit: { answers: true } },
     },
   });
 }
@@ -1367,14 +1415,9 @@ export async function submitQuizAttempt(
 
   const evaluated = quiz.questions.map((q) => {
     const userAnswer = answerMap.get(q.id) ?? '';
-    const expected = q.correctAnswer.trim().toLowerCase();
-    const actual = userAnswer.toLowerCase();
-
-    const isCorrect =
-      q.questionType === 'SHORT_ANSWER'
-        ? actual.length > 0 &&
-          (actual === expected || expected.includes(actual) || actual.includes(expected))
-        : actual === expected;
+    const normalize = (value: string) => value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+    const actual = normalize(userAnswer);
+    const isCorrect = actual.length > 0 && actual === normalize(q.correctAnswer);
 
     if (isCorrect) {
       score += 1;
@@ -1510,8 +1553,6 @@ ${rm.sections
     .filter(Boolean)
     .join('\n');
 
-  const quota = await consumeAiQuota(userId);
-
   const historyText = conversation?.messages.map((m) => `${m.role}: ${m.content}`).join('\n\n');
 
   const systemInstruction = `You are Zuno AI, an intelligent, concise, supportive learning mentor inside the ROADCODE platform.
@@ -1529,15 +1570,17 @@ ${roadmapContext}${learnerProfileContext ? `\n${learnerProfileContext}` : ''}`;
     ? `Conversation so far:\n${historyText}\n\nUSER: ${input.message}`
     : input.message;
 
-  const reply = await callGemini({
-    systemInstruction,
-    userPrompt,
-    expectJson: false,
-    temperature: 0.5,
-    model,
-    userId,
-    feature: 'ai_learning_mentor',
-  });
+  const { result: reply, quota } = await withAiQuota(userId, () =>
+    callGemini({
+      systemInstruction,
+      userPrompt,
+      expectJson: false,
+      temperature: 0.5,
+      model,
+      userId,
+      feature: 'ai_learning_mentor',
+    }),
+  );
 
   if (!conversation) {
     conversation = await prisma.chatConversation.create({
@@ -1793,7 +1836,7 @@ export async function findResourcesWithAi(
     if (env.tinyfishApiKey) {
       const tinyfishQuota = await consumeTinyfishQuota(userId);
       tinyfishRemaining = tinyfishQuota.remaining;
-      const tinyFishResult = await searchTinyFishResources(input.query, input.preferredTypes);
+      const tinyFishResult = await searchTinyFishResources(maskIndianPii(input.query).maskedText, input.preferredTypes);
       if (tinyFishResult) {
         setCached(cacheKey, tinyFishResult);
         const quota = await getCurrentAiQuota(userId);
@@ -1804,9 +1847,18 @@ export async function findResourcesWithAi(
           tinyfishRemaining,
         };
       }
+      if (tinyfishQuota.window) {
+        const refund = await prisma.userPreferences.updateMany({
+          where: {
+            userId,
+            tinyfishRequestsResetAt: tinyfishQuota.window,
+            tinyfishRequestsUsed: { gt: 0 },
+          },
+          data: { tinyfishRequestsUsed: { decrement: 1 } },
+        }).catch((error) => logger.error({ error }, 'Could not refund TinyFish quota'));
+        if (refund?.count) tinyfishRemaining = (await getCurrentTinyfishQuota(userId)).remaining;
+      }
     }
-
-    const quota = await consumeAiQuota(userId);
 
     const systemInstruction = `You are Zuno AI, a learning resource curator.
 CRITICAL INTEGRITY RULE: Do NOT fabricate or guess deep URLs. If you do not have 100% certainty of a canonical top-level URL, set "url": null and provide a clear "searchHint" the learner can search for. ALWAYS set "verified": false on every item because live link verification is not enabled.
@@ -1827,15 +1879,17 @@ Return ONLY valid JSON:
   ]
 }`;
 
-    const result = await callGeminiStructured(foundResourcesResponseSchema, {
-      systemInstruction,
-      userPrompt: `Recommend 5 to 8 high-quality learning resources for: "${input.query}".
-Preferred resource types: ${input.preferredTypes?.join(', ') || 'DOCUMENTATION, YOUTUBE, COURSE, GITHUB, BOOK'}`,
-      temperature: 0.35,
-      model,
-      userId,
-      feature: 'find_resources',
-    });
+    const { result, quota } = await withAiQuota(userId, () =>
+      callGeminiStructured(foundResourcesResponseSchema, {
+        systemInstruction,
+        userPrompt: `Recommend 5 to 8 high-quality learning resources for: "${input.query}".
+  Preferred resource types: ${input.preferredTypes?.join(', ') || 'DOCUMENTATION, YOUTUBE, COURSE, GITHUB, BOOK'}`,
+        temperature: 0.35,
+        model,
+        userId,
+        feature: 'find_resources',
+      }),
+    );
 
     const sanitizedResult = {
       ...result,

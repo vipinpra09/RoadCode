@@ -18,13 +18,14 @@ import {
 } from '../core/customization';
 import { INITIAL_RUNE_STEPS } from '../core/adventures';
 import { evaluateQuests, type QuestStatus } from '../core/quests';
-import { hasSavedGardenGame } from '../persistence/gardenSave';
+import type { readGardenSave } from '../persistence/gardenSave';
 
 export type GardenScreenMode = 'menu' | 'playing' | 'paused';
 
 export interface GardenHudState {
   mode: GardenScreenMode;
-  hasSave: boolean;
+  saveStatus: ReturnType<typeof readGardenSave>['status'];
+  saveFailed: boolean;
   currentAreaId: GardenAreaId;
   currentAreaName: string;
   currentAreaSubtitle: string;
@@ -79,7 +80,8 @@ const initialQuests = evaluateQuests({
 function createInitialState(): GardenHudState {
   return {
     mode: 'menu',
-    hasSave: hasSavedGardenGame(),
+    saveStatus: 'missing',
+    saveFailed: false,
     currentAreaId: 'entrance',
     currentAreaName: 'Entrance Garden',
     currentAreaSubtitle: 'Blossom arch, tranquil fountain & welcoming meadow',

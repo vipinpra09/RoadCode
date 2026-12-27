@@ -93,6 +93,7 @@ model User {
   username        String        @db.VarChar(20)
   usernameLower   String        @unique @db.VarChar(20)
   passwordHash    String
+  ageAttestation  String?       @db.VarChar(8)
   role            UserRole      @default(USER)
   status          AccountStatus @default(ACTIVE)
   lastActiveAt    DateTime?
@@ -123,6 +124,7 @@ model User {
   roadmapReactions   RoadmapReaction[]
   roadmapFeedbacks   RoadmapFeedback[]
   companyPacks       CompanyPack[]
+  guardianConsentGrants GuardianConsentGrant[]
 
   @@index([createdAt])
   @@index([role, status])
@@ -321,6 +323,8 @@ model StudySession {
   pausedAt        DateTime?
   pausedSeconds   Int       @default(0)
   durationMinutes Int       @default(0)
+  source          String    @default("LEGACY") @db.VarChar(8)
+  creditedMinutes Int       @default(0)
   notes           String    @default("")
   completed       Boolean   @default(false)
   createdAt       DateTime  @default(now())
@@ -685,4 +689,26 @@ model CompanyPack {
   @@index([companySlug, createdAt])
   @@index([role])
   @@index([userId])
+}
+
+model StorageCleanupJob {
+  fileKey       String   @db.VarChar(255)
+  action        String   @db.VarChar(16)
+  attempts      Int      @default(0)
+  nextAttemptAt DateTime @default(now())
+
+  @@id([fileKey, action])
+  @@index([nextAttemptAt])
+}
+
+model GuardianConsentGrant {
+  tokenHash     String    @id @db.VarChar(64)
+  guardianId    String    @db.Uuid
+  minorUsername String    @db.VarChar(20)
+  expiresAt     DateTime
+  usedAt        DateTime?
+
+  guardian User @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+
+  @@index([guardianId])
 }

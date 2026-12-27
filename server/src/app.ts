@@ -62,23 +62,10 @@ export function createApp() {
 
   app.use((req, res, next) => {
     res.setHeader('Permissions-Policy', 'geolocation=(), camera=(), microphone=()');
-    if (req.method === 'GET') {
-      const p = req.path;
-      if (
-        p === '/sitemap.xml' ||
-        p === '/api/v1/roadmaps/public' ||
-        /^\/api\/v1\/roadmaps\/public\/[0-9a-f-]{36}$/i.test(p) ||
-        p === '/api/v1/notes/public' ||
-        p === '/api/v1/study-material/public' ||
-        p === '/api/v1/company-packs/public' ||
-        p === '/api/v1/resources/public' ||
-        p === '/api/v1/jobs'
-      ) {
-        res.setHeader(
-          'Cache-Control',
-          'public, max-age=30, s-maxage=120, stale-while-revalidate=300',
-        );
-      }
+    if (req.path.toLowerCase() === '/api/v1/jobs' && req.method === 'GET') {
+      res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=120, stale-while-revalidate=300');
+    } else {
+      res.setHeader('Cache-Control', 'private, no-store');
     }
     next();
   });

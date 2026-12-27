@@ -1,4 +1,5 @@
-import React, { Suspense, lazy, useEffect } from 'react';
+import { SeoHead } from './components/seo/SeoHead';
+import React, { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes, matchPath, useLocation } from 'react-router-dom';
 import { PandaMascot } from './components/panda';
 import { ConsentBanner } from './components/privacy/ConsentBanner';
@@ -267,7 +268,6 @@ const ROUTE_TITLES: Array<{ pattern: string; title: string }> = [
   { pattern: '/roadmaps/:id/edit', title: 'Edit Roadmap · RoadCode' },
   { pattern: '/roadmaps/:id', title: 'Roadmap · RoadCode' },
   { pattern: '/explore', title: 'Explore CS, DSA, COA & Tech Roadmaps | RoadCode' },
-  { pattern: '/dsa-visualizer', title: 'DSA Pattern Visualizer — 24 Interactive Animations | RoadCode' },
   { pattern: '/ai', title: 'Zuno AI · RoadCode' },
   { pattern: '/analytics', title: 'Progress Analytics · RoadCode' },
   { pattern: '/leaderboard', title: 'Leaderboard · RoadCode' },
@@ -295,23 +295,29 @@ const ROUTE_TITLES: Array<{ pattern: string; title: string }> = [
   { pattern: '/admin/settings', title: 'Admin Settings · RoadCode' },
 ];
 
-function DocumentTitleSync() {
+function PrivateRouteMetadata() {
   const { pathname } = useLocation();
+  const privateRoute =
+    /^\/(?:admin|dashboard|ai|planner|analytics|leaderboard|resources|plans|settings|share)(?:\/|$)/i.test(pathname) ||
+    (/^\/roadmaps(?:\/|$)/i.test(pathname) && !/^\/roadmaps\/public(?:\/|$)/i.test(pathname));
+  if (!privateRoute) return null;
 
-  useEffect(() => {
-    const matched = ROUTE_TITLES.find((entry) =>
-      matchPath({ path: entry.pattern, end: true }, pathname),
-    );
-    document.title = matched ? matched.title : 'RoadCode';
-  }, [pathname]);
-
-  return null;
+  const matched = ROUTE_TITLES.find((entry) => matchPath({ path: entry.pattern, end: true }, pathname));
+  return (
+    <SeoHead
+      title={matched?.title ?? 'RoadCode'}
+      description="Your RoadCode workspace."
+      canonicalPath="/"
+      noindex
+    />
+  );
 }
 
 export function App() {
   return (
     <AppErrorBoundary>
-      <DocumentTitleSync />
+      <PrivateRouteMetadata />
+      <ConsentBanner />
       <Suspense fallback={<FullScreenLoader />}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
@@ -407,7 +413,6 @@ export function App() {
         </Routes>
       </Suspense>
       <PandaMascot />
-      <ConsentBanner />
     </AppErrorBoundary>
   );
 }

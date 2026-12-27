@@ -1,9 +1,9 @@
+import { randomUUID } from 'node:crypto';
+import type { Prisma } from '@prisma/client';
 import path from 'node:path';
-import {
-  extractUploadThingFileKey,
-  NOTE_PDF_MAX_FILE_SIZE_BYTES,
-} from '@roadcode/shared';
+import { NOTE_PDF_MAX_FILE_SIZE_BYTES } from '@roadcode/shared';
 import { UTApi, UTFile } from 'uploadthing/server';
+import { prisma } from '../db/prisma.js';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { AppError, ServiceUnavailableError } from '../utils/errors.js';
@@ -45,7 +45,11 @@ export function validatePdfNoteFile(
 
   const ext = path.extname(originalFilename || '').toLowerCase();
   if (ext !== '.pdf') {
-    throw new AppError('Unsupported file format. Please upload a .pdf file.', 400, 'UNSUPPORTED_FILE_TYPE');
+    throw new AppError(
+      'Unsupported file format. Please upload a .pdf file.',
+      400,
+      'UNSUPPORTED_FILE_TYPE',
+    );
   }
 
   const headerSlice = buffer.subarray(0, Math.min(buffer.length, 1024));
@@ -74,88 +78,67 @@ function getUtApi(): UTApi {
   return new UTApi({ token });
 }
 
-export async function uploadPublicPdfToUploadThing(input: {
-  buffer: Buffer;
-  originalFilename: string;
-}): Promise<{
-  key: string;
-  ufsUrl: string;
-  name: string;
-  size: number;
-}> {
-  const validated = validatePdfNoteFile(input.buffer, input.originalFilename);
-  const utapi = getUtApi();
-
-  const file = new UTFile([new Uint8Array(input.buffer)], validated.fileName, {
-    type: 'application/pdf',
+export async function uploadPdfToUploadThing(input: { buffer: Buffer; originalFilename: string }) {
+  const { fileName } = validatePdfNoteFile(input.buffer, input.originalFilename);
+  return uploadAttachmentToUploadThing({
+    buffer: input.buffer,
+    fileName,
+    mimeType: 'application/pdf',
   });
-
-  const result = await utapi.uploadFiles(file, {
-    contentDisposition: 'attachment',
-    ...(env.uploadthingAllowAclOverride ? { acl: 'public-read' as const } : {}),
-  });
-
-  if (result.error || !result.data) {
-    const message = result.error?.message || 'UploadThing rejected the PDF upload.';
-    logger.warn({ error: result.error }, 'UploadThing PDF upload failed');
-    throw new AppError(message, 502, 'UPLOADTHING_UPLOAD_FAILED');
-  }
-
-  const ufsUrl = result.data.ufsUrl || result.data.url;
-  if (!ufsUrl) {
-    throw new AppError('UploadThing did not return a download URL.', 502, 'UPLOADTHING_UPLOAD_FAILED');
-  }
-
-  return {
-    key: result.data.key,
-    ufsUrl,
-    name: result.data.name || validated.fileName,
-    size: result.data.size || validated.sizeBytes,
-  };
 }
 
 export async function uploadAttachmentToUploadThing(input: {
   buffer: Buffer;
   fileName: string;
   mimeType: string;
-}): Promise<{
-  key: string;
-  ufsUrl: string;
-  name: string;
-  size: number;
-}> {
+}) {
   const utapi = getUtApi();
+  const uploadId = randomUUID();
+  await prisma.storageCleanupJob.create({
+    data: {
+      fileKey: uploadId,
+      action: 'STAGED',
+      nextAttemptAt: new Date(Date.now() + 60 * 60_000),
+    },
+  });
 
   const file = new UTFile([new Uint8Array(input.buffer)], input.fileName, {
     type: input.mimeType,
+    customId: uploadId,
   });
 
   const result = await utapi.uploadFiles(file, {
     contentDisposition: 'attachment',
-    ...(env.uploadthingAllowAclOverride ? { acl: 'public-read' as const } : {}),
+    acl: 'private',
   });
-
   if (result.error || !result.data) {
-    const message = result.error?.message || 'UploadThing rejected the attachment upload.';
-    logger.warn({ error: result.error }, 'UploadThing attachment upload failed');
-    throw new AppError(message, 502, 'UPLOADTHING_UPLOAD_FAILED');
+    logger.warn({ error: result.error }, 'UploadThing upload failed');
+    throw new AppError('UploadThing could not store the file.', 502, 'UPLOADTHING_UPLOAD_FAILED');
   }
 
   const ufsUrl = result.data.ufsUrl || result.data.url;
   if (!ufsUrl) {
-    throw new AppError('UploadThing did not return a download URL.', 502, 'UPLOADTHING_UPLOAD_FAILED');
+    throw new AppError('UploadThing did not return a file URL.', 502, 'UPLOADTHING_UPLOAD_FAILED');
   }
 
   return {
     key: result.data.key,
     ufsUrl,
+    uploadId,
     name: result.data.name || input.fileName,
     size: result.data.size || input.buffer.length,
   };
 }
 
+export async function retainUploadedFile(tx: Prisma.TransactionClient, uploadId: string) {
+  await tx.storageCleanupJob.delete({
+    where: { fileKey_action: { fileKey: uploadId, action: 'STAGED' }, attempts: 0 },
+  });
+}
+
 export async function deleteUploadThingFileByKey(
   key: string | null | undefined,
+  keyType: 'fileKey' | 'customId' = 'fileKey',
 ): Promise<{ deleted: boolean; skipped?: boolean; error?: string }> {
   if (!key) return { deleted: false, skipped: true };
   if (!isUploadThingConfigured()) {
@@ -165,7 +148,7 @@ export async function deleteUploadThingFileByKey(
 
   try {
     const utapi = getUtApi();
-    const res = await utapi.deleteFiles(key);
+    const res = await utapi.deleteFiles(key, { keyType });
     if (res && typeof res === 'object' && 'success' in res && res.success === false) {
       logger.error({ key, res }, 'UploadThing reported deletion failure for file key');
       return { deleted: false, error: 'UploadThing reported deletion failure' };
@@ -178,7 +161,14 @@ export async function deleteUploadThingFileByKey(
   }
 }
 
-export async function deleteUploadThingFileByUrl(url: string | null | undefined): Promise<void> {
-  const key = extractUploadThingFileKey(url);
-  await deleteUploadThingFileByKey(key);
+export async function getPrivateUploadThingUrl(fileKey: string): Promise<string> {
+  const { ufsUrl } = await getUtApi().generateSignedURL(fileKey, { expiresIn: 60 });
+  return ufsUrl;
+}
+
+export async function makeUploadThingFilePrivate(fileKey: string): Promise<void> {
+  const result = await getUtApi().updateACL(fileKey, 'private');
+  if (!result.success) {
+    throw new AppError('Could not revoke the old storage URL.', 502, 'STORAGE_ACL_FAILED');
+  }
 }

@@ -1,3 +1,4 @@
+import { RESERVED_CURATOR_USERNAME } from '../utils/quotas.js';
 import type {
   UpdatePreferencesInput,
   UpdateProfileInput,
@@ -72,6 +73,7 @@ export async function updateUsername(userId: string, input: UpdateUsernameInput)
   const nextLower = nextUsername.toLowerCase();
 
   if (nextLower !== user.usernameLower) {
+    if (nextLower === RESERVED_CURATOR_USERNAME) throw new ConflictError('That username is reserved.');
     const conflict = await prisma.user.findUnique({
       where: { usernameLower: nextLower },
       select: { id: true },

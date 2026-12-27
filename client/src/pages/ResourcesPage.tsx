@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import type { ResourceType } from '@roadcode/shared';
 import {
   AlertTriangle,
@@ -57,37 +57,44 @@ function TypeBadgeAndIcon({ type }: { type: ResourceType }) {
   switch (type) {
     case 'DOCUMENTATION':
       return {
-        badge: 'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300',
+        badge:
+          'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300',
         icon: <FileText className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />,
       };
     case 'ARTICLE':
       return {
-        badge: 'border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-500/30 dark:bg-teal-500/15 dark:text-teal-300',
+        badge:
+          'border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-500/30 dark:bg-teal-500/15 dark:text-teal-300',
         icon: <Globe className="h-4 w-4 text-slate-600 dark:text-slate-300" />,
       };
     case 'YOUTUBE':
       return {
-        badge: 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/15 dark:text-red-300',
+        badge:
+          'border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/15 dark:text-red-300',
         icon: <PlaySquare className="h-4 w-4 text-red-600 dark:text-red-400" />,
       };
     case 'BOOK':
       return {
-        badge: 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300',
+        badge:
+          'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300',
         icon: <BookOpen className="h-4 w-4 text-blue-600 dark:text-blue-400" />,
       };
     case 'GITHUB':
       return {
-        badge: 'border-slate-300 bg-slate-100 text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200',
+        badge:
+          'border-slate-300 bg-slate-100 text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200',
         icon: <Code2 className="h-4 w-4 text-slate-800 dark:text-slate-200" />,
       };
     case 'COURSE':
       return {
-        badge: 'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-300',
+        badge:
+          'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-300',
         icon: <GraduationCap className="h-4 w-4 text-violet-600 dark:text-violet-400" />,
       };
     default:
       return {
-        badge: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300',
+        badge:
+          'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300',
         icon: <BookMarked className="h-4 w-4 text-amber-600 dark:text-amber-400" />,
       };
   }
@@ -119,20 +126,22 @@ export function ResourcesPage() {
   const [description, setDescription] = useState('');
   const [notes, setNotes] = useState('');
 
-  const resourcesQuery = useQuery({
+  const resourcesQuery = useInfiniteQuery({
     queryKey: ['resources', scope, search, typeFilter, scope === 'mine' ? roadmapFilter : 'ALL'],
-    queryFn: () => {
-      const params = new URLSearchParams({ scope });
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) => {
+      const params = new URLSearchParams({ scope, page: String(pageParam), limit: '24' });
       if (search.trim()) params.set('search', search.trim());
       if (typeFilter !== 'ALL') params.set('type', typeFilter);
       if (scope === 'mine' && roadmapFilter !== 'ALL') params.set('roadmapId', roadmapFilter);
-      return apiRequest<ResourceItem[]>(`/resources?${params.toString()}`);
+      return apiRequest<ResourceItem[]>(`/resources?${params.toString()}`, { signal });
     },
+    getNextPageParam: (last, _pages, page) => (last.length === 24 ? page + 1 : undefined),
   });
 
   // Unfiltered count of user's own resources for the 5-slot meter
   const myCountQuery = useQuery({
-    queryKey: ['resources', 'mine', '', 'ALL', 'ALL'],
+    queryKey: ['resources', 'mine-count'],
     queryFn: () => apiRequest<ResourceItem[]>('/resources?scope=mine'),
   });
 
@@ -246,8 +255,10 @@ export function ResourcesPage() {
     setModalOpen(true);
   };
 
-  const items = resourcesQuery.data || [];
-  const savedCount = myCountQuery.data?.length ?? (scope === 'mine' && !search && typeFilter === 'ALL' ? items.length : 0);
+  const items = resourcesQuery.data?.pages.flat() ?? [];
+  const savedCount =
+    myCountQuery.data?.length ??
+    (scope === 'mine' && !search && typeFilter === 'ALL' ? items.length : 0);
   const slotPct = Math.min(100, Math.round((savedCount / 5) * 100));
   const slotsRemaining = Math.max(0, 5 - savedCount);
   const hasActiveFilters =
@@ -347,7 +358,9 @@ export function ResourcesPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={
-                scope === 'mine' ? 'Search saved resources...' : 'Search public community resources...'
+                scope === 'mine'
+                  ? 'Search saved resources...'
+                  : 'Search public community resources...'
               }
               className="pl-10"
             />
@@ -467,7 +480,9 @@ export function ResourcesPage() {
             const isXlsx = Boolean(safeUrl && /\.xlsx$/i.test(safeUrl));
             const isMdDoc = Boolean(safeUrl && /\.md$/i.test(safeUrl));
             const typeVisual = TypeBadgeAndIcon({ type: item.type });
-            const isVerifiedNote = item.notes.toLowerCase().startsWith('verified live resource');
+            const isVerifiedNote = (item.notes ?? '')
+              .toLowerCase()
+              .startsWith('verified live resource');
 
             return (
               <Card
@@ -587,7 +602,7 @@ export function ResourcesPage() {
                     )}
 
                     <div className="flex gap-1">
-                      {scope === 'mine' || item.isOwner ? (
+                      {scope === 'mine' ? (
                         <>
                           <Button
                             variant="outline"
@@ -608,6 +623,10 @@ export function ResourcesPage() {
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </>
+                      ) : item.isOwner ? (
+                        <Button variant="outline" size="sm" onClick={() => setScope('mine')}>
+                          Manage in My Resources
+                        </Button>
                       ) : (
                         <Button
                           variant="outline"
@@ -648,6 +667,17 @@ export function ResourcesPage() {
                 Paste a URL, repository, or course link here
               </p>
             </button>
+          )}
+          {resourcesQuery.hasNextPage && (
+            <div className="flex justify-center">
+              <Button
+                variant="outline"
+                loading={resourcesQuery.isFetchingNextPage}
+                onClick={() => void resourcesQuery.fetchNextPage()}
+              >
+                Load more resources
+              </Button>
+            </div>
           )}
         </div>
       )}
@@ -690,11 +720,7 @@ export function ResourcesPage() {
             </div>
             <div>
               <Label htmlFor="res-rm">Associated Roadmap</Label>
-              <Select
-                id="res-rm"
-                value={roadmapId}
-                onChange={(e) => setRoadmapId(e.target.value)}
-              >
+              <Select id="res-rm" value={roadmapId} onChange={(e) => setRoadmapId(e.target.value)}>
                 <option value="">None</option>
                 {(roadmapsQuery.data?.items || []).map((rm) => (
                   <option key={rm.id} value={rm.id}>
@@ -736,18 +762,10 @@ export function ResourcesPage() {
           </div>
           <div>
             <Label htmlFor="res-notes">Personal Notes</Label>
-            <Textarea
-              id="res-notes"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-            />
+            <Textarea id="res-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
           <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setModalOpen(false)}
-            >
+            <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" variant="gradient" loading={saveMutation.isPending}>

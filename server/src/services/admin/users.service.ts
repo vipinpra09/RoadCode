@@ -312,6 +312,7 @@ export async function updateAdminUserStatus(
           where: { userId: targetUserId, revokedAt: null },
           data: { revokedAt: new Date() },
         });
+        await tx.guardianConsentGrant.deleteMany({ where: { guardianId: targetUserId, usedAt: null } });
       }
 
       await recordAdminAuditLog(
@@ -339,6 +340,18 @@ export async function updateAdminUserStatus(
   return updated;
 }
 
+export async function assertAdministratorCanBeDeleted(tx: Prisma.TransactionClient, userId: string) {
+  const target = await tx.user.findUniqueOrThrow({
+    where: { id: userId },
+    select: { role: true, status: true },
+  });
+  if (target.role !== 'ADMIN' || target.status !== 'ACTIVE') return;
+  const activeAdmins = await tx.user.count({ where: { role: 'ADMIN', status: 'ACTIVE' } });
+  if (activeAdmins <= 1) {
+    throw new AppError('Cannot delete the last active administrator account.', 400, 'LAST_ADMIN_PROTECTION');
+  }
+}
+
 export async function deleteAdminUser(targetUserId: string, actorId: string, ipAddress?: string) {
   const target = await prisma.user.findUnique({
     where: { id: targetUserId },
@@ -355,16 +368,7 @@ export async function deleteAdminUser(targetUserId: string, actorId: string, ipA
 
   await prisma.$transaction(
     async (tx) => {
-      if (target.role === 'ADMIN') {
-        const adminCount = await tx.user.count({ where: { role: 'ADMIN' } });
-        if (adminCount <= 1) {
-          throw new AppError(
-            'Cannot delete the last administrator account.',
-            400,
-            'LAST_ADMIN_PROTECTION',
-          );
-        }
-      }
+      await assertAdministratorCanBeDeleted(tx, targetUserId);
 
       await recordAdminAuditLog(
         {

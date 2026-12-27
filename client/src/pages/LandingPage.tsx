@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { CoreFeaturesSection } from '../components/landing/CoreFeaturesSection';
 import { FaqSection } from '../components/landing/FaqSection';
@@ -20,6 +22,14 @@ import type { RoadmapFull } from './RoadmapDetailPage';
 
 export function LandingPage() {
   const { user } = useAuth();
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (!hash) return;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(hash.slice(1))?.scrollIntoView();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [hash]);
   const { toast } = useToast();
 
   const featuredCatalogQuery = useQuery({

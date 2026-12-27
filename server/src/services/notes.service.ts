@@ -1,10 +1,9 @@
 import type { Prisma } from '@prisma/client';
-import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import { NotFoundError } from '../utils/errors.js';
 import { recordAdminAuditLog } from './admin/audit.service.js';
 import { CURATED_PUBLIC_SHEETS } from './curated-resources.js';
-import { deleteUploadThingFileByKey } from './uploadthing.service.js';
+import { makeUploadThingFilePrivate, retainUploadedFile } from './uploadthing.service.js';
 
 function serializeNote(row: {
   id: string;
@@ -28,8 +27,8 @@ function serializeNote(row: {
     description: row.description,
     category: row.category ?? 'General',
     fileName: row.fileName,
-    fileKey: row.fileKey,
-    fileUrl: row.fileUrl,
+    fileKey: '',
+    fileUrl: `/api/v1/admin/notes/${row.id}/download`,
     mimeType: row.mimeType ?? 'application/pdf',
     sizeBytes: row.sizeBytes,
     downloadCount: row.downloadCount ?? 0,
@@ -40,25 +39,24 @@ function serializeNote(row: {
   };
 }
 
-const PUBLIC_NOTES_CACHE_TTL_MS = 30_000;
-let publicNotesCache: {
-  items: ReturnType<typeof serializeNote>[];
-  expiresAt: number;
-} | null = null;
-
-export function invalidatePublicNotesCache(): void {
-  publicNotesCache = null;
+export async function listPublicNoteCategories() {
+  const groups = await prisma.note.groupBy({
+    by: ['category'],
+    where: { visibility: 'PUBLIC' },
+    _count: { _all: true },
+  });
+  const categories = new Map(groups.map((group) => [group.category, group._count._all]));
+  for (const sheet of CURATED_PUBLIC_SHEETS) {
+    categories.set(sheet.category, (categories.get(sheet.category) ?? 0) + 1);
+  }
+  return [...categories].map(([category, count]) => ({ category, count }));
 }
 
-export async function listPublicNotes(opts: { search?: string; category?: string } = {}) {
+export async function listPublicNotes(opts: { search?: string; category?: string; page?: number; limit?: number } = {}) {
   const category = opts.category?.trim();
   const q = opts.search?.trim();
-  const isUnfiltered = (!category || category.toUpperCase() === 'ALL') && !q;
-  const useCache = env.nodeEnv !== 'test' && isUnfiltered;
-
-  if (useCache && publicNotesCache && publicNotesCache.expiresAt > Date.now()) {
-    return publicNotesCache.items;
-  }
+  const limit = Math.min(100, Math.max(1, Math.trunc(opts.limit || 24)));
+  const skip = (Math.min(10_000, Math.max(1, Math.trunc(opts.page || 1))) - 1) * limit;
 
   const where: Prisma.NoteWhereInput = { visibility: 'PUBLIC' };
   if (category && category.toUpperCase() !== 'ALL') {
@@ -73,9 +71,26 @@ export async function listPublicNotes(opts: { search?: string; category?: string
     ];
   }
 
+  const curated = CURATED_PUBLIC_SHEETS.filter((sheet) => {
+    if (category && category.toUpperCase() !== 'ALL') {
+      if (sheet.category.toLowerCase() !== category.toLowerCase()) return false;
+    }
+    if (q) {
+      const hay = `${sheet.title} ${sheet.description} ${sheet.fileName} ${sheet.category}`.toLowerCase();
+      if (!hay.includes(q.toLowerCase())) return false;
+    }
+    return true;
+  });
+  const curatedPage = curated.slice(skip, skip + limit);
+
+  const remaining = limit - curatedPage.length;
+  if (remaining === 0) return curatedPage.map((sheet) => ({ ...sheet, downloadCount: undefined }));
+
   const rows = await prisma.note.findMany({
     where,
-    orderBy: [{ downloadCount: 'desc' }, { createdAt: 'desc' }],
+    orderBy: [{ downloadCount: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    skip: Math.max(0, skip - curated.length),
+    take: remaining,
     select: {
       id: true,
       title: true,
@@ -94,29 +109,13 @@ export async function listPublicNotes(opts: { search?: string; category?: string
     },
   });
 
-  const serialized = rows.map(serializeNote);
-
-  const curatedSheets = CURATED_PUBLIC_SHEETS.filter((sheet) => {
-    if (category && category.toUpperCase() !== 'ALL') {
-      if (sheet.category.toLowerCase() !== category.toLowerCase()) return false;
-    }
-    if (q) {
-      const hay = `${sheet.title} ${sheet.description} ${sheet.fileName} ${sheet.category}`.toLowerCase();
-      if (!hay.includes(q.toLowerCase())) return false;
-    }
-    return true;
-  });
-
-  const result = [...serialized, ...curatedSheets].sort((a, b) => {
-    if (b.downloadCount !== a.downloadCount) return b.downloadCount - a.downloadCount;
-    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-  });
-
-  if (useCache) {
-    publicNotesCache = { items: result, expiresAt: Date.now() + PUBLIC_NOTES_CACHE_TTL_MS };
-  }
-
-  return result;
+  return [
+    ...curatedPage.map((sheet) => ({ ...sheet, downloadCount: undefined })),
+    ...rows.map((row) => ({
+      ...serializeNote(row),
+      fileUrl: `/api/v1/study-material/public/${row.id}/download`,
+    })),
+  ];
 }
 
 export async function listAdminNotes(opts: {
@@ -180,6 +179,7 @@ export async function createAdminNote(
     category?: string;
     fileName: string;
     fileKey: string;
+    uploadId: string;
     fileUrl: string;
     mimeType?: string;
     sizeBytes: number;
@@ -226,7 +226,7 @@ export async function createAdminNote(
       tx,
     );
 
-    invalidatePublicNotesCache();
+    await retainUploadedFile(tx, input.uploadId);
     return serializeNote(created);
   });
 }
@@ -244,9 +244,13 @@ export async function updateAdminNote(
 ) {
   const existing = await prisma.note.findUnique({
     where: { id: noteId },
-    select: { id: true, title: true },
+    select: { id: true, title: true, fileKey: true, visibility: true },
   });
   if (!existing) throw new NotFoundError('Note not found');
+
+  if (input.visibility === 'PRIVATE' && existing.visibility === 'PUBLIC') {
+    await makeUploadThingFilePrivate(existing.fileKey);
+  }
 
   return prisma.$transaction(async (tx) => {
     const updated = await tx.note.update({
@@ -274,7 +278,6 @@ export async function updateAdminNote(
       tx,
     );
 
-    invalidatePublicNotesCache();
     return serializeNote(updated);
   });
 }
@@ -305,65 +308,22 @@ export async function deleteAdminNote(
     await tx.note.delete({ where: { id: noteId } });
   });
 
-  await deleteUploadThingFileByKey(existing.fileKey);
-  invalidatePublicNotesCache();
 
   return { deleted: true, id: noteId };
 }
 
-export async function getPublicNoteDownloadUrl(noteId: string): Promise<string> {
-  const curated = CURATED_PUBLIC_SHEETS.find((sheet) => sheet.id === noteId);
-  if (curated) return curated.fileUrl;
-
-  const note = await prisma.note.findFirst({
-    where: { id: noteId, visibility: 'PUBLIC' },
-    select: { fileUrl: true },
+export async function getNoteDownload(id: string, publicOnly = true) {
+  const file = await prisma.note.findFirst({
+    where: { id, ...(publicOnly ? { visibility: 'PUBLIC' } : {}) },
+    select: { fileKey: true, fileName: true, mimeType: true, sizeBytes: true },
   });
-  if (!note) throw new NotFoundError('Note not found');
-  return note.fileUrl;
+  if (!file) throw new NotFoundError('File not found');
+  return file;
 }
 
-export async function incrementPublicNoteDownloadCount(noteId: string): Promise<{
-  id: string;
-  downloadCount: number;
-  fileUrl: string;
-}> {
-  const curated = CURATED_PUBLIC_SHEETS.find((s) => s.id === noteId);
-  if (curated) {
-    return {
-      id: curated.id,
-      downloadCount: curated.downloadCount,
-      fileUrl: curated.fileUrl,
-    };
-  }
-
-  const existing = await prisma.note.findFirst({
-    where: { id: noteId, visibility: 'PUBLIC' },
-    select: { id: true },
-  });
-  if (!existing) {
-    throw new NotFoundError('Note not found');
-  }
-
-  const updated = await prisma.note.update({
-    where: { id: existing.id },
+export function recordPublicNoteDownload(id: string) {
+  return prisma.note.updateMany({
+    where: { id, visibility: 'PUBLIC' },
     data: { downloadCount: { increment: 1 } },
-    select: { id: true, downloadCount: true, fileUrl: true },
   });
-  if (publicNotesCache) {
-    const item = publicNotesCache.items.find((n) => n.id === updated.id);
-    if (item) {
-      item.downloadCount = updated.downloadCount;
-      publicNotesCache.items.sort((a, b) => {
-        if (b.downloadCount !== a.downloadCount) return b.downloadCount - a.downloadCount;
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      });
-    }
-  }
-
-  return {
-    id: updated.id,
-    downloadCount: updated.downloadCount,
-    fileUrl: updated.fileUrl,
-  };
 }

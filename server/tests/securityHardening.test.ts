@@ -5,6 +5,12 @@ import { createMockPrisma } from './helpers/mockPrisma.js';
 const mockPrisma = createMockPrisma();
 vi.mock('../src/db/prisma.js', () => ({ prisma: mockPrisma }));
 
+const mockSignedUrl = vi.hoisted(() => vi.fn());
+vi.mock('../src/services/uploadthing.service.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/services/uploadthing.service.js')>()),
+  getPrivateUploadThingUrl: mockSignedUrl,
+}));
+
 let app: ReturnType<(typeof import('../src/app.js'))['createApp']>;
 
 beforeAll(async () => {
@@ -16,23 +22,27 @@ beforeAll(async () => {
 beforeEach(() => {
   mockPrisma.reset();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  mockSignedUrl.mockReset();
 });
 
 describe('Security hardening regressions', () => {
   const sampleUuid = '11111111-1111-4111-8111-111111111111';
 
-  it('rejects untrusted Origin on public download-count POST endpoints', async () => {
-    const noteRes = await request(app)
-      .post(`/api/v1/notes/public/${sampleUuid}/download`)
-      .set('Origin', 'https://evil.example');
-    expect(noteRes.status).toBe(403);
-    expect(noteRes.body?.error?.code).toBe('UNTRUSTED_ORIGIN');
+  it('removes standalone download count POST endpoints', async () => {
+    for (const catalog of ['notes', 'company-packs']) {
+      const res = await request(app).post(`/api/v1/${catalog}/public/${sampleUuid}/download`);
+      expect(res.status).toBe(404);
+    }
+  });
 
-    const packRes = await request(app)
-      .post(`/api/v1/company-packs/public/${sampleUuid}/download`)
-      .set('Origin', 'https://evil.example');
-    expect(packRes.status).toBe(403);
-    expect(packRes.body?.error?.code).toBe('UNTRUSTED_ORIGIN');
+  it('returns client errors and no-store for invalid JSON bodies', async () => {
+    const malformed = await request(app).post('/api/v1/auth/login').type('json').send('{');
+    expect(malformed.status).toBe(400);
+    expect(malformed.headers['cache-control']).toContain('no-store');
+    expect(malformed.body.error.code).toBe('INVALID_JSON');
+    const tooLarge = await request(app).post('/api/v1/auth/login').send({ value: 'x'.repeat(1024 * 1024) });
+    expect(tooLarge.status).toBe(413);
   });
 
   it('rejects untrusted Origin on POST /api/v1/auth/change-password', async () => {
@@ -44,30 +54,38 @@ describe('Security hardening regressions', () => {
     expect(res.body?.error?.code).toBe('UNTRUSTED_ORIGIN');
   });
 
-  it('blocks open-redirect fileUrls on note and company pack GET downloads', async () => {
-    vi.spyOn(mockPrisma.note, 'findFirst').mockResolvedValue({
-      fileUrl: 'https://evil.example/phishing.pdf',
-    } as never);
-    const noteRes = await request(app).get(`/api/v1/notes/public/${sampleUuid}/download`);
-    expect(noteRes.status).toBe(502);
-    expect(noteRes.body?.error?.code).toBe('INVALID_DOWNLOAD_URL');
+  const file = { fileKey: 'valid-key', fileName: 'study.pdf', mimeType: 'application/pdf', sizeBytes: 4 };
 
-    vi.spyOn(mockPrisma.companyPack, 'findFirst').mockResolvedValue({
-      fileUrl: 'https://evil.example/phishing.pdf',
-    } as never);
-    const packRes = await request(app).get(`/api/v1/company-packs/public/${sampleUuid}/download`);
-    expect(packRes.status).toBe(502);
-    expect(packRes.body?.error?.code).toBe('INVALID_DOWNLOAD_URL');
+  it('rejects invalid storage URLs for note and company pack downloads', async () => {
+    mockSignedUrl.mockResolvedValue('https://evil.example/file.pdf');
+    vi.spyOn(mockPrisma.note, 'findFirst').mockResolvedValue(file);
+    vi.spyOn(mockPrisma.companyPack, 'findFirst').mockResolvedValue(file);
+    for (const catalog of ['notes', 'company-packs']) {
+      const res = await request(app).get(`/api/v1/${catalog}/public/${sampleUuid}/download`);
+      expect(res.status).toBe(502);
+      expect(res.body.error.code).toBe('INVALID_DOWNLOAD_URL');
+    }
   });
 
-  it('allows valid UploadThing HTTPS redirects on GET downloads', async () => {
-    const utUrl = 'https://eswzkmmeaj.ufs.sh/f/valid-file-key.pdf';
-    vi.spyOn(mockPrisma.note, 'findFirst').mockResolvedValue({
-      fileUrl: utUrl,
-    } as never);
-    const noteRes = await request(app).get(`/api/v1/notes/public/${sampleUuid}/download`);
-    expect(noteRes.status).toBe(302);
-    expect(noteRes.headers.location).toBe(utUrl);
+  it('records complete downloads and skips failed transfers and inline previews', async () => {
+    mockSignedUrl.mockResolvedValue('https://app.ufs.sh/f/valid-key');
+    vi.spyOn(mockPrisma.note, 'findFirst').mockResolvedValue(file);
+    const increment = vi.spyOn(mockPrisma.note, 'updateMany').mockResolvedValue({ count: 1 });
+    const storage = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(new Response('%PDF'))
+      .mockResolvedValueOnce(new Response('%PDF'));
+    vi.stubGlobal('fetch', storage);
+
+    const path = `/api/v1/notes/public/${sampleUuid}/download`;
+    expect((await request(app).get(path)).status).toBe(502);
+    expect((await request(app).get(`${path}?inline=true`)).status).toBe(200);
+    expect(increment).not.toHaveBeenCalled();
+    const download = await request(app).get(path);
+    expect(download.status).toBe(200);
+    expect(download.headers['cache-control']).toContain('no-store');
+    expect(download.headers['content-disposition']).toContain('attachment');
+    expect(increment).toHaveBeenCalledTimes(1);
   });
 
   it('filters unmoderated/archived roadmaps out of sitemap.xml', async () => {
@@ -79,6 +97,7 @@ describe('Security hardening regressions', () => {
     expect(res.status).toBe(200);
     expect(res.text).toContain('/garden');
     expect(res.text).toContain('/bamboo-run');
+    expect(res.text).toContain('/dsa-visualizer');
     expect(findManySpy).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {

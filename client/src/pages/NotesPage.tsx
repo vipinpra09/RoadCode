@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { NOTE_CATEGORIES, NOTE_CATEGORY_LABELS, type NoteItem } from '@roadcode/shared';
 import {
   Download,
@@ -23,7 +23,6 @@ import { Skeleton } from '../components/ui/skeleton';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
 import { apiRequest } from '../lib/api';
-import { queryClient } from '../lib/queryClient';
 import { SITE_URL, categoryToSlug, getNoteSubjectSeo, slugToCategory } from '../lib/seo';
 import { cn, getSafeUrl } from '../lib/utils';
 
@@ -59,34 +58,6 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState('');
 
-  const trackDownload = (noteId: string) => {
-    // Optimistically bump the count in cached public notes lists
-    queryClient.setQueriesData<NoteItem[]>({ queryKey: ['notes', 'public'] }, (prev) => {
-      if (!Array.isArray(prev)) return prev;
-      return prev.map((item) =>
-        item.id === noteId
-          ? { ...item, downloadCount: (item.downloadCount ?? 0) + 1 }
-          : item,
-      );
-    });
-
-    void apiRequest<{ id: string; downloadCount: number }>(
-      `/study-material/public/${noteId}/download`,
-      { method: 'POST' },
-    )
-      .then((res) => {
-        queryClient.setQueriesData<NoteItem[]>({ queryKey: ['notes', 'public'] }, (prev) => {
-          if (!Array.isArray(prev)) return prev;
-          return prev.map((item) =>
-            item.id === res.id ? { ...item, downloadCount: res.downloadCount } : item,
-          );
-        });
-      })
-      .catch(() => {
-        // Ignore transient tracking failures so the PDF download is never blocked
-      });
-  };
-
   const categoryFromSlug = useMemo(() => slugToCategory(subject), [subject]);
   const selectedCategory = categoryFromSlug || searchParams.get('category')?.trim() || 'ALL';
   const subjectSeo = useMemo(() => getNoteSubjectSeo(selectedCategory), [selectedCategory]);
@@ -101,50 +72,35 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
     setSearchParams(next, { replace: true });
   };
 
-  const query = useQuery({
-    queryKey: ['public-notes'],
-    queryFn: () => apiRequest<NoteItem[]>('/study-material/public'),
+  const query = useInfiniteQuery({
+    queryKey: ['public-notes', selectedCategory, search.trim()],
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) => {
+      const params = new URLSearchParams({
+        category: selectedCategory, search: search.trim(), page: String(pageParam), limit: '24',
+      });
+      return apiRequest<NoteItem[]>(`/study-material/public?${params}`, { signal });
+    },
+    getNextPageParam: (last, _pages, page) => last.length === 24 ? page + 1 : undefined,
     staleTime: 30_000,
   });
-
-  const allNotes = useMemo(() => query.data ?? [], [query.data]);
-
-  const categoryCounts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const note of allNotes) {
-      const cat = note.category?.trim() || 'General';
-      map.set(cat, (map.get(cat) ?? 0) + 1);
-    }
-    return map;
-  }, [allNotes]);
-
+  const categoriesQuery = useQuery({
+    queryKey: ['public-note-categories'],
+    queryFn: ({ signal }) => apiRequest<Array<{ category: string; count: number }>>('/study-material/public/categories', { signal }),
+  });
+  const pdfNotes = query.data?.pages.flat() ?? [];
+  const categoryCounts = useMemo(() => new Map(
+    categoriesQuery.data?.map(({ category, count }) => [category, count]) ?? [],
+  ), [categoriesQuery.data]);
   const filterCategories = useMemo(() => {
     const ordered: string[] = [...NOTE_CATEGORIES];
-    const seen = new Set(ordered.map((c) => c.toLowerCase()));
-    for (const cat of categoryCounts.keys()) {
-      if (!seen.has(cat.toLowerCase())) {
-        ordered.push(cat);
-        seen.add(cat.toLowerCase());
-      }
+    const seen = new Set(ordered.map((category) => category.toLowerCase()));
+    for (const category of categoryCounts.keys()) {
+      if (!seen.has(category.toLowerCase())) ordered.push(category);
     }
     return ordered;
   }, [categoryCounts]);
-
-  const pdfNotes = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const catLower = selectedCategory.toLowerCase();
-    return allNotes.filter((item) => {
-      const itemCat = (item.category?.trim() || 'General').toLowerCase();
-      if (catLower !== 'all' && itemCat !== catLower) return false;
-      if (!q) return true;
-      return (
-        item.title.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q) ||
-        item.fileName.toLowerCase().includes(q) ||
-        itemCat.includes(q)
-      );
-    });
-  }, [allNotes, search, selectedCategory]);
+  const totalNotes = [...categoryCounts.values()].reduce((sum, count) => sum + count, 0);
 
   const isAdmin = user?.role === 'ADMIN';
   const hasActiveFilter = selectedCategory !== 'ALL' || Boolean(search.trim());
@@ -273,7 +229,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
                   : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400',
               )}
             >
-              {allNotes.length}
+              {totalNotes}
             </span>
           </Link>
 
@@ -452,10 +408,12 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
                           {note.ownerUsername ? `Published by @${note.ownerUsername}` : 'RoadCode'}
                           {dateLabel ? ` · ${dateLabel}` : ''}
                         </span>
-                        <span className="inline-flex items-center gap-1 font-medium text-slate-600 dark:text-slate-300">
-                          · <Download className="h-3 w-3" />
-                          {formatDownloadCount(note.downloadCount)}
-                        </span>
+                        {!note.fileUrl.startsWith('/resources/') && (
+                          <span className="inline-flex items-center gap-1 font-medium text-slate-600 dark:text-slate-300">
+                            · <Download className="h-3 w-3" />
+                            {formatDownloadCount(note.downloadCount)}
+                          </span>
+                        )}
                       </p>
                     </div>
 
@@ -473,7 +431,6 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
                         download={note.fileName}
                         target="_blank"
                         rel="noopener noreferrer"
-                        onClick={() => trackDownload(note.id)}
                         className={cn(
                           'inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-white transition',
                           isXlsx
@@ -485,7 +442,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
                         {isXlsx ? 'Download .xlsx Sheet' : 'Download PDF'}
                       </a>
                       <a
-                        href={safeUrl}
+                        href={safeUrl.startsWith('/api/') ? `${safeUrl}?inline=true` : safeUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`Open ${note.title} in new tab`}
@@ -500,6 +457,13 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
               </Card>
             );
           })}
+        </div>
+      )}
+      {query.hasNextPage && (
+        <div className="flex justify-center">
+          <Button variant="outline" loading={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
+            Load more study material
+          </Button>
         </div>
       )}
     </div>

@@ -150,13 +150,22 @@ export const generatedQuizSchema = z.object({
       z.object({
         questionType: z.enum(['MULTIPLE_CHOICE', 'TRUE_FALSE', 'SHORT_ANSWER']),
         prompt: z.string().min(5).max(1000),
-        options: z.array(z.string()).default([]),
-        correctAnswer: z.string().min(1).max(500),
+        options: z.array(z.string().trim().min(1).max(500)).max(4).default([]),
+        correctAnswer: z.string().trim().min(1).max(500),
         explanation: z.string().min(1).max(1200),
         conceptTag: z.string().max(100).default('Core Concept'),
-      }),
+      }).refine((question) => {
+        const options = question.options.map((option) => option.toLowerCase());
+        if (question.questionType === 'SHORT_ANSWER') return options.length === 0;
+        if (!question.options.includes(question.correctAnswer)) return false;
+        if (question.questionType === 'TRUE_FALSE') {
+          return options.length === 2 && options.includes('true') && options.includes('false');
+        }
+        return options.length === 4 && new Set(options).size === 4;
+      }, { message: 'Provide distinct options and a matching answer for the question type.' }),
     )
-    .min(1),
+    .min(3)
+    .max(15),
 });
 
 export const submitQuizSchema = z.object({

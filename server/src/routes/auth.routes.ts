@@ -23,6 +23,8 @@ import {
   registerUser,
 } from '../services/auth.service.js';
 
+import { AppError } from '../utils/errors.js';
+
 export const authRouter = Router();
 
 function setAuthCookies(
@@ -129,9 +131,21 @@ authRouter.post(
   },
 );
 
+function finishLogout(res: Response) {
+  clearAuthCookies(res);
+  res.json({ success: true, data: { message: 'Logged out successfully' } });
+}
+
 authRouter.post(
   '/logout',
-  requireAuth,
+  requireTrustedOrigin,
+  (req, res, next) => requireAuth(req, res, (error) => {
+    if (error instanceof AppError && error.code === 'UNAUTHORIZED') {
+      finishLogout(res);
+      return;
+    }
+    next(error);
+  }),
   requireCsrf,
   async (req: AuthenticatedRequest, res, next) => {
     try {
@@ -142,8 +156,7 @@ authRouter.post(
           ipAddress: req.ip,
         });
       }
-      clearAuthCookies(res);
-      res.json({ success: true, data: { message: 'Logged out successfully' } });
+      finishLogout(res);
     } catch (err) {
       next(err);
     }

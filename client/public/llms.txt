@@ -17,6 +17,7 @@ RoadCode is not affiliated with BlackRoad OS, roadcode.net, nz-roadcode, or cycl
 - [Roadcode Garden 2.0 (3D Sanctuary)](https://roadcode.xyz/garden): Living 3D fantasy open-world study break with Zuno the pet panda, 10 seamless regions, wildlife ecosystem, puzzles, parkour, and fast-travel map.
 - [Bamboo Run 3D](https://roadcode.xyz/bamboo-run): Real-time 3D WebGL endless runner study break game with 5 biomes, 13 obstacles, and power-ups.
 - [Documentation](https://roadcode.xyz/docs): User guide covering roadmaps, Zuno AI workspace, YouTube study tracking, and account recovery.
+- [DSA Pattern Visualizer](https://roadcode.xyz/dsa-visualizer): Step through algorithm animations with pseudocode and custom inputs.
 - [Privacy Notice (DPDP)](https://roadcode.xyz/privacy): Data minimization and DPDP Act 2023 disclosures.
 - [Sitemap](https://roadcode.xyz/sitemap.xml): Dynamic XML sitemap of indexable public pages and roadmaps.
 

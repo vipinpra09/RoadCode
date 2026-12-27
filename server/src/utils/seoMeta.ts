@@ -1,3 +1,4 @@
+import { DSA_VISUALIZER_TITLE } from '@roadcode/shared';
 export interface PageSeoMeta {
   title: string;
   description: string;
@@ -37,18 +38,18 @@ const STATIC_ROUTE_SEO: Record<string, PageSeoMeta> = {
     ],
   },
   '/dsa-visualizer': {
-    title: 'DSA Pattern Visualizer — 30 Interactive Algorithm Animations | RoadCode',
+    title: DSA_VISUALIZER_TITLE,
     description:
-      'Visualize all 30 core DSA coding interview patterns step-by-step with synchronized pseudocode and live state: Two Pointers, Sliding Window, Dutch National Flag, Kadane’s, Binary Search, Monotonic Stack, Merge Sort, Trees, Graphs, Dijkstra, Trie, Union-Find, 0/1 Knapsack, and LCS DP.',
+      'Visualize core DSA coding interview patterns step-by-step with synchronized pseudocode and live state: Two Pointers, Sliding Window, Dutch National Flag, Kadane’s, Binary Search, Monotonic Stack, Merge Sort, Trees, Graphs, Dijkstra, Trie, Union-Find, 0/1 Knapsack, and LCS DP.',
     canonicalPath: '/dsa-visualizer',
     robots: 'index, follow',
     jsonLd: [
       {
         '@context': 'https://schema.org',
         '@type': 'LearningResource',
-        name: 'DSA Pattern Visualizer — 30 Interactive Algorithm Animations',
+        name: DSA_VISUALIZER_TITLE,
         description:
-          'Interactive step-by-step visualizer covering 30 core Data Structures & Algorithms interview patterns.',
+          'Interactive step-by-step visualizer covering core Data Structures & Algorithms interview patterns.',
         url: `${SITE_URL}/dsa-visualizer`,
       },
       {

@@ -192,15 +192,15 @@ export function SettingsPage() {
     try {
       await logout();
       toast({ title: 'Signed out', description: 'Your session has been revoked.' });
+      navigate('/login');
     } catch {
       toast({
         variant: 'error',
-        title: 'Signed out locally',
-        description: 'Could not reach the server to revoke your session.',
+        title: 'Sign-out failed',
+        description: 'Your session may still be active. Please try signing out again.',
       });
     } finally {
       setLoggingOut(false);
-      navigate('/login');
     }
   };
 

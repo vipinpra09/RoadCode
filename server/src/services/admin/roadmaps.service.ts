@@ -421,9 +421,6 @@ export async function createAdminRoadmap(
         visibility: input.visibility ?? 'PUBLIC',
         status: 'ACTIVE',
         isFeatured: input.isFeatured ?? false,
-        moderationStatus: 'APPROVED',
-        moderatedAt: new Date(),
-        moderatedById: actorId,
       },
     });
 
@@ -483,6 +480,11 @@ export async function createAdminRoadmap(
       }
     }
 
+    const approvedRoadmap = await tx.roadmap.update({
+      where: { id: roadmap.id },
+      data: { moderationStatus: 'APPROVED', moderatedAt: new Date(), moderatedById: actorId },
+    });
+
     await recordAdminAuditLog(
       {
         actorId,
@@ -501,7 +503,7 @@ export async function createAdminRoadmap(
       tx,
     );
 
-    return roadmap;
+    return approvedRoadmap;
   });
 }
 
@@ -672,9 +674,6 @@ export async function saveAdminAiRoadmap(
           visibility: 'PUBLIC',
           status: 'ACTIVE',
           isFeatured: input.isFeatured ?? false,
-          moderationStatus: 'APPROVED',
-          moderatedAt: new Date(),
-          moderatedById: actorId,
         },
       });
 
@@ -685,6 +684,11 @@ export async function saveAdminAiRoadmap(
         draft.sections,
         draft.difficulty,
       );
+
+      const approvedRoadmap = await tx.roadmap.update({
+        where: { id: roadmap.id },
+        data: { moderationStatus: 'APPROVED', moderatedAt: new Date(), moderatedById: actorId },
+      });
 
       await recordAdminAuditLog(
         {
@@ -705,7 +709,7 @@ export async function saveAdminAiRoadmap(
         tx,
       );
 
-      return roadmap;
+      return approvedRoadmap;
     },
     { timeout: 30000, maxWait: 10000 },
   );

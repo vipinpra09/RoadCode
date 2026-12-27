@@ -693,7 +693,7 @@ export function AiWorkspacePage() {
               </span>
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
                 <ShieldCheck className="h-3 w-3" />
-                DPDP PII Shield Active
+                Automatic identifier masking
               </span>
             </div>
             <h2 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
@@ -701,7 +701,7 @@ export function AiWorkspacePage() {
             </h2>
             <p className="max-w-2xl text-sm text-slate-300/90">
               Generate structured roadmaps, analyze real progress, plan study weeks, and
-              test your mastery — always previewed before saving.
+              test your mastery. Leave personal or confidential information out of prompts.
             </p>
           </div>
 

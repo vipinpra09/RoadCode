@@ -1,3 +1,4 @@
+import { isPublicRoadmap } from '../utils/publicRoadmap.js';
 import path from 'node:path';
 import {
   ATTACHMENT_ALLOWED_EXTENSIONS,
@@ -18,7 +19,8 @@ import {
   ServiceUnavailableError,
 } from '../utils/errors.js';
 import {
-  deleteUploadThingFileByKey,
+  retainUploadedFile,
+  getPrivateUploadThingUrl,
   isUploadThingConfigured,
   uploadAttachmentToUploadThing,
 } from './uploadthing.service.js';
@@ -124,7 +126,7 @@ function serializeAttachment(row: {
     fileType: row.fileType === 'xlsx' ? 'xlsx' : 'pdf',
     mimeType: row.mimeType,
     sizeBytes: row.sizeBytes,
-    fileUrl: row.fileUrl ?? null,
+    fileUrl: null,
     storageType: row.fileUrl ? 'object' : 'legacy_db',
     createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : String(row.createdAt),
   };
@@ -147,12 +149,7 @@ async function assertRoadmapViewable(roadmapId: string, userId: string) {
   }
 
   const isOwner = roadmap.userId === userId;
-  if (
-    !isOwner &&
-    (roadmap.visibility !== 'PUBLIC' ||
-      roadmap.status === 'ARCHIVED' ||
-      ['REJECTED', 'REPORTED', 'PENDING_REVIEW'].includes(roadmap.moderationStatus))
-  ) {
+  if (!isOwner && !isPublicRoadmap(roadmap)) {
     throw new ForbiddenError('You do not have access to this roadmap');
   }
 
@@ -211,8 +208,8 @@ export async function uploadRoadmapAttachment(
       mimeType: validated.mimeType,
     });
 
-    try {
-      const created = await prisma.roadmapAttachment.create({
+    return prisma.$transaction(async (tx) => {
+      const created = await tx.roadmapAttachment.create({
         data: {
           roadmapId,
           userId,
@@ -227,11 +224,9 @@ export async function uploadRoadmapAttachment(
         select: ATTACHMENT_METADATA_SELECT,
       });
 
+      await retainUploadedFile(tx, uploaded.uploadId);
       return serializeAttachment(created);
-    } catch (err) {
-      await deleteUploadThingFileByKey(uploaded.key);
-      throw err;
-    }
+    });
   }
 
   // Fallback for local dev / automated tests when UPLOADTHING_TOKEN is unset:
@@ -282,7 +277,7 @@ export async function getRoadmapAttachmentFile(
       fileType: true,
       mimeType: true,
       sizeBytes: true,
-      fileUrl: true,
+      fileKey: true,
       data: true,
     },
   });
@@ -292,10 +287,10 @@ export async function getRoadmapAttachmentFile(
   }
 
   let data: Buffer;
-  if (attachment.fileUrl) {
+  if (attachment.fileKey) {
     let parsedUrl: URL;
     try {
-      parsedUrl = new URL(attachment.fileUrl);
+      parsedUrl = new URL(await getPrivateUploadThingUrl(attachment.fileKey));
     } catch {
       throw new AppError('Invalid attachment storage URL.', 502, 'ATTACHMENT_FETCH_FAILED');
     }
@@ -338,11 +333,27 @@ export async function getRoadmapAttachmentFile(
     ) {
       throw new AppError('Attachment exceeds maximum allowed size.', 502, 'ATTACHMENT_FETCH_FAILED');
     }
-    const arrayBuffer = await response.arrayBuffer();
-    if (arrayBuffer.byteLength > ATTACHMENT_MAX_FILE_SIZE_BYTES) {
-      throw new AppError('Attachment exceeds maximum allowed size.', 502, 'ATTACHMENT_FETCH_FAILED');
+    const reader = response.body?.getReader();
+    if (!reader) {
+      throw new AppError('Attachment has no content.', 502, 'ATTACHMENT_FETCH_FAILED');
     }
-    data = Buffer.from(arrayBuffer);
+    let length = 0;
+    const chunks: Uint8Array[] = [];
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        length += value.byteLength;
+        if (length > ATTACHMENT_MAX_FILE_SIZE_BYTES) {
+          await reader.cancel().catch(() => undefined);
+          throw new AppError('Attachment exceeds maximum allowed size.', 502, 'ATTACHMENT_FETCH_FAILED');
+        }
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    data = Buffer.concat(chunks, length);
   } else if (attachment.data) {
     data = Buffer.from(attachment.data);
   } else {
@@ -389,21 +400,4 @@ export async function deleteRoadmapAttachment(
     where: { id: existing.id },
   });
 
-  if (existing.fileKey) {
-    await deleteUploadThingFileByKey(existing.fileKey);
-  }
-}
-
-export async function cleanupRoadmapAttachmentObjects(roadmapId: string): Promise<void> {
-  const rows = await prisma.roadmapAttachment.findMany({
-    where: { roadmapId, fileKey: { not: null } },
-    select: { fileKey: true },
-  });
-
-  await Promise.all(
-    rows
-      .map((row) => row.fileKey)
-      .filter((key): key is string => Boolean(key))
-      .map((key) => deleteUploadThingFileByKey(key)),
-  );
 }

@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { DPDP_NOTICE_VERSION, type AuthUser } from '@roadcode/shared';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
@@ -10,8 +11,9 @@ import {
   verifySecretArgon2id,
 } from '../utils/crypto.js';
 import { ConflictError, ForbiddenError, UnauthorizedError } from '../utils/errors.js';
+import { RESERVED_CURATOR_USERNAME } from '../utils/quotas.js';
 import { recordAdminAuditLog } from './admin/audit.service.js';
-import { verifyParentalConsentToken } from './privacy.service.js';
+import { consumeParentalConsentToken } from './privacy.service.js';
 
 // Lazily precomputed dummy Argon2id hash to mitigate username-enumeration timing attacks
 let dummyArgon2HashPromise: Promise<string> | null = null;
@@ -70,6 +72,7 @@ export async function registerUser(input: {
   const department = (input.department ?? '').trim();
   const username = input.username.trim();
   const usernameLower = username.toLowerCase();
+  if (usernameLower === RESERVED_CURATOR_USERNAME) throw new ConflictError('That username is reserved.');
 
   if (input.consentAccepted !== true) {
     throw new ForbiddenError(
@@ -86,7 +89,6 @@ export async function registerUser(input: {
         'PARENTAL_CONSENT_REQUIRED',
       );
     }
-    verifyParentalConsentToken(input.parentalConsentToken, username);
     consentMechanism = 'verifiable_parental_consent_token';
   }
 
@@ -110,6 +112,9 @@ export async function registerUser(input: {
   const expiresAt = buildSessionExpiry();
 
   const created = await prisma.$transaction(async (tx) => {
+    if (!input.isAdultConfirmed && input.parentalConsentToken) {
+      await consumeParentalConsentToken(tx, input.parentalConsentToken, usernameLower);
+    }
     const user = await tx.user.create({
       data: {
         name,
@@ -118,6 +123,7 @@ export async function registerUser(input: {
         username,
         usernameLower,
         passwordHash,
+        ageAttestation: input.isAdultConfirmed ? 'ADULT' : 'MINOR',
         role: 'USER',
         status: 'ACTIVE',
         lastActiveAt: new Date(),
@@ -185,7 +191,7 @@ export async function registerUser(input: {
     });
 
     return user;
-  });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
   return {
     user: toAuthUser(created),

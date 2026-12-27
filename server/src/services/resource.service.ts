@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import { AppError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+import { publicRoadmapWhere } from '../utils/publicRoadmap.js';
 import { hasUnlimitedUserQuotas } from '../utils/quotas.js';
 import { getPlatformSettings } from './admin/settings.service.js';
 import { CURATED_PUBLIC_RESOURCES } from './curated-resources.js';
@@ -49,6 +50,12 @@ export async function listResources(
   }
   if (opts.roadmapId) where.roadmapId = opts.roadmapId;
   if (opts.topicId) where.topicId = opts.topicId;
+  if (scope === 'public' && (opts.roadmapId || opts.topicId)) {
+    where.AND = [
+      ...(opts.roadmapId ? [{ roadmap: publicRoadmapWhere }] : []),
+      ...(opts.topicId ? [{ topic: { roadmap: publicRoadmapWhere } }] : []),
+    ];
+  }
 
   if (opts.search?.trim()) {
     where.OR = [
@@ -60,38 +67,78 @@ export async function listResources(
     ];
   }
 
+  if (scope === 'public') {
+    const q = opts.search?.trim().toLowerCase();
+    const curated = opts.roadmapId || opts.topicId ? [] : CURATED_PUBLIC_RESOURCES.filter((item) => {
+      if (opts.type && opts.type !== 'ALL' && item.type !== opts.type) return false;
+      return !q || item.title.toLowerCase().includes(q) || item.description.toLowerCase().includes(q);
+    });
+    const curatedPage = curated.slice(skip, skip + limit);
+    const remaining = limit - curatedPage.length;
+    if (!remaining) return curatedPage;
+
+    const rows = await prisma.resource.findMany({
+      where,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip: Math.max(0, skip - curated.length),
+      take: remaining,
+      select: {
+        id: true, title: true, url: true, description: true, type: true,
+        visibility: true, verified: true, createdAt: true, updatedAt: true,
+        userId: true, user: { select: { username: true } },
+      },
+    });
+    return [
+      ...curatedPage,
+      ...rows.map(({ user, userId: ownerId, ...resource }) => ({
+        ...resource,
+        ownerUsername: user?.username ?? 'Learner',
+        isOwner: ownerId === userId,
+      })),
+    ];
+  }
+
   const rows = await prisma.resource.findMany({
     where,
-    orderBy: { createdAt: 'desc' },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     skip,
     take: limit,
     include: {
-      user: { select: { id: true, username: true } },
+      user: { select: { username: true } },
       roadmap: { select: { id: true, title: true } },
       topic: { select: { id: true, title: true } },
     },
   });
 
-  const mapped = rows.map((r) => ({
-    ...r,
-    notes: r.userId === userId ? r.notes : '',
-    ownerUsername: r.user?.username ?? 'Learner',
-    isOwner: r.userId === userId,
+  return rows.map(({ user, ...resource }) => ({
+    ...resource,
+    ownerUsername: user?.username ?? 'Learner',
+    isOwner: true,
   }));
+}
 
-  if (scope === 'public' && !opts.roadmapId && !opts.topicId) {
-    const q = opts.search?.trim().toLowerCase();
-    const curated = CURATED_PUBLIC_RESOURCES.filter((item) => {
-      if (opts.type && opts.type !== 'ALL' && item.type !== opts.type) return false;
-      if (q) {
-        return item.title.toLowerCase().includes(q) || item.description.toLowerCase().includes(q);
-      }
-      return true;
+async function resolveResourceRoadmap(userId: string, roadmapId: string | null, topicId: string | null) {
+  if (topicId) {
+    const topic = await prisma.topic.findUnique({
+      where: { id: topicId },
+      select: { userId: true, roadmapId: true },
     });
-    return [...mapped, ...curated];
+    if (!topic) throw new NotFoundError('Topic not found');
+    if (topic.userId !== userId) throw new ForbiddenError('Access denied');
+    if (roadmapId && roadmapId !== topic.roadmapId) {
+      throw new AppError('The topic belongs to a different roadmap.', 400, 'INVALID_REFERENCE');
+    }
+    return topic.roadmapId;
   }
-
-  return mapped;
+  if (roadmapId) {
+    const roadmap = await prisma.roadmap.findUnique({
+      where: { id: roadmapId },
+      select: { userId: true },
+    });
+    if (!roadmap) throw new NotFoundError('Roadmap not found');
+    if (roadmap.userId !== userId) throw new ForbiddenError('Access denied');
+  }
+  return roadmapId;
 }
 
 export async function createResource(userId: string, input: CreateResourceInput) {
@@ -102,23 +149,7 @@ export async function createResource(userId: string, input: CreateResourceInput)
       'RESOURCE_SUBMISSIONS_DISABLED',
     );
   }
-  if (input.roadmapId) {
-    const rm = await prisma.roadmap.findUnique({
-      where: { id: input.roadmapId },
-      select: { userId: true },
-    });
-    if (!rm) throw new NotFoundError('Roadmap not found');
-    if (rm.userId !== userId) throw new ForbiddenError('Access denied');
-  }
-
-  if (input.topicId) {
-    const topic = await prisma.topic.findUnique({
-      where: { id: input.topicId },
-      select: { userId: true },
-    });
-    if (!topic) throw new NotFoundError('Topic not found');
-    if (topic.userId !== userId) throw new ForbiddenError('Access denied');
-  }
+  const roadmapId = await resolveResourceRoadmap(userId, input.roadmapId ?? null, input.topicId ?? null);
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -142,7 +173,7 @@ export async function createResource(userId: string, input: CreateResourceInput)
       return tx.resource.create({
         data: {
           userId,
-          roadmapId: input.roadmapId ?? null,
+          roadmapId,
           topicId: input.topicId ?? null,
           title: input.title,
           url: input.url ? input.url : null,
@@ -169,28 +200,18 @@ export async function updateResource(
 ) {
   const existing = await prisma.resource.findUnique({
     where: { id: resourceId },
-    select: { id: true, userId: true },
   });
   if (!existing) throw new NotFoundError('Resource not found');
   if (existing.userId !== userId) throw new ForbiddenError('Access denied');
 
-  if (input.roadmapId) {
-    const rm = await prisma.roadmap.findUnique({
-      where: { id: input.roadmapId },
-      select: { userId: true },
-    });
-    if (!rm) throw new NotFoundError('Roadmap not found');
-    if (rm.userId !== userId) throw new ForbiddenError('Access denied');
-  }
-
-  if (input.topicId) {
-    const topic = await prisma.topic.findUnique({
-      where: { id: input.topicId },
-      select: { userId: true },
-    });
-    if (!topic) throw new NotFoundError('Topic not found');
-    if (topic.userId !== userId) throw new ForbiddenError('Access denied');
-  }
+  const linksChanged = input.roadmapId !== undefined || input.topicId !== undefined;
+  const roadmapId = linksChanged
+    ? await resolveResourceRoadmap(
+        userId,
+        input.roadmapId !== undefined ? input.roadmapId : input.topicId ? null : existing.roadmapId,
+        input.topicId !== undefined ? input.topicId : existing.topicId,
+      )
+    : existing.roadmapId;
 
   return prisma.resource.update({
     where: { id: resourceId },
@@ -200,7 +221,7 @@ export async function updateResource(
       ...(input.description !== undefined ? { description: input.description } : {}),
       ...(input.type !== undefined ? { type: input.type } : {}),
       ...(input.visibility !== undefined ? { visibility: input.visibility } : {}),
-      ...(input.roadmapId !== undefined ? { roadmapId: input.roadmapId } : {}),
+      ...(linksChanged ? { roadmapId } : {}),
       ...(input.topicId !== undefined ? { topicId: input.topicId } : {}),
       ...(input.notes !== undefined ? { notes: input.notes } : {}),
     },

@@ -1,4 +1,5 @@
-import crypto from 'node:crypto';
+import { randomBytes } from "node:crypto";
+import { Prisma } from '@prisma/client';
 import {
   CONSENT_PURPOSES,
   DPDP_NOTICE_VERSION,
@@ -8,12 +9,10 @@ import {
   type UpdateConsentInput,
   type UpsertNomineeInput,
 } from '@roadcode/shared';
-import { env } from '../config/env.js';
-import { logger } from '../config/logger.js';
 import { prisma } from '../db/prisma.js';
-import { verifySecretArgon2id } from '../utils/crypto.js';
+import { generateOpaqueToken, hashSessionToken, verifySecretArgon2id } from '../utils/crypto.js';
 import { AppError, ForbiddenError, NotFoundError, UnauthorizedError } from '../utils/errors.js';
-import { deleteUploadThingFileByKey } from './uploadthing.service.js';
+import { assertAdministratorCanBeDeleted } from './admin/users.service.js';
 
 export const GRIEVANCE_OFFICER = {
   name: 'Vipin (Data Protection & Grievance Officer)',
@@ -46,11 +45,13 @@ export async function recordConsent(input: {
 }
 
 export async function getConsentSummary(userId: string) {
-  const history = await prisma.consentRecord.findMany({
-    where: { userId },
-    orderBy: { createdAt: 'desc' },
-    take: 50,
-  });
+  const orderBy = [{ createdAt: 'desc' }, { id: 'desc' }] as const;
+  const [history, ...latestRecords] = await Promise.all([
+    prisma.consentRecord.findMany({ where: { userId }, orderBy: [...orderBy], take: 50 }),
+    ...CONSENT_PURPOSES.map((purpose) =>
+      prisma.consentRecord.findFirst({ where: { userId, purpose }, orderBy: [...orderBy] }),
+    ),
+  ]);
 
   const current: Record<ConsentPurpose, { granted: boolean; updatedAt: string | null; noticeVersion: string }> = {
     CORE_ACCOUNT: { granted: true, updatedAt: null, noticeVersion: DPDP_NOTICE_VERSION },
@@ -59,7 +60,7 @@ export async function getConsentSummary(userId: string) {
   };
 
   for (const purpose of CONSENT_PURPOSES) {
-    const latest = history.find((r) => r.purpose === purpose);
+    const latest = latestRecords.find((r) => r?.purpose === purpose);
     if (latest) {
       current[purpose] = {
         granted: latest.granted,
@@ -89,12 +90,16 @@ export async function updateConsentPreference(
     );
   }
 
+  if (input.purpose === 'AI_PROCESSING' && input.granted) {
+    await assertNotMinor(userId);
+  }
+
   await recordConsent({
     userId,
     purpose: input.purpose,
     granted: input.granted,
     noticeVersion: input.noticeVersion,
-    mechanism: input.mechanism,
+    mechanism: 'settings_toggle',
     ipAddress: meta.ipAddress,
     userAgent: meta.userAgent,
   });
@@ -102,109 +107,74 @@ export async function updateConsentPreference(
   return getConsentSummary(userId);
 }
 
+export async function assertNotMinor(userId: string): Promise<void> {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { ageAttestation: true } });
+  if (user?.ageAttestation === 'MINOR') {
+    throw new ForbiddenError('AI processing is unavailable for minor accounts.', 'MINOR_AI_RESTRICTED');
+  }
+}
+
 const PARENTAL_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 
-export async function issueParentalConsentToken(
-  guardianUserId: string,
-  minorUsername: string,
-) {
+export async function issueParentalConsentToken(guardianUserId: string, minorUsername: string) {
   const guardian = await prisma.user.findUnique({
     where: { id: guardianUserId },
-    select: { id: true, username: true },
+    select: { id: true, username: true, ageAttestation: true, status: true },
   });
-  if (!guardian) {
-    throw new NotFoundError('Guardian account not found');
+  if (!guardian) throw new NotFoundError('Guardian account not found');
+  if (guardian.ageAttestation !== 'ADULT' || guardian.status !== 'ACTIVE') {
+    throw new ForbiddenError('An active account with an adult age attestation is required.', 'GUARDIAN_ADULT_REQUIRED');
   }
 
-  // Ensure the issuing account is not itself a minor-registered account
-  const minorConsentRecord = await prisma.consentRecord.findFirst({
-    where: {
-      userId: guardianUserId,
-      purpose: 'CORE_ACCOUNT',
-      mechanism: 'verifiable_parental_consent_token',
-    },
-    select: { id: true },
-  });
-  if (minorConsentRecord) {
-    throw new ForbiddenError(
-      'Only an adult account holder (18+) can issue verifiable parental consent.',
-      'GUARDIAN_ADULT_REQUIRED',
-    );
-  }
-
-  const now = Date.now();
-  const expiresAt = now + PARENTAL_TOKEN_TTL_MS;
-  const payload = {
-    g: guardian.id,
-    m: minorUsername.trim().toLowerCase(),
-    exp: expiresAt,
-    n: crypto.randomBytes(8).toString('hex'),
-  };
-  const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
-  const sig = crypto
-    .createHmac('sha256', env.sessionSecret)
-    .update(`parental:${encoded}`)
-    .digest('base64url');
-
+  const token = generateOpaqueToken(32);
+  const expiresAt = new Date(Date.now() + PARENTAL_TOKEN_TTL_MS);
+  await prisma.$transaction(async (tx) => {
+    await tx.guardianConsentGrant.deleteMany({
+      where: {
+        guardianId: guardian.id,
+        OR: [{ expiresAt: { lte: new Date() } }, { minorUsername: minorUsername.toLowerCase() }],
+      },
+    });
+    await tx.guardianConsentGrant.create({
+      data: {
+        tokenHash: hashSessionToken(token),
+        guardianId: guardian.id,
+        minorUsername: minorUsername.toLowerCase(),
+        expiresAt,
+      },
+    });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   return {
-    parentalConsentToken: `${encoded}.${sig}`,
-    minorUsername: minorUsername.trim(),
+    parentalConsentToken: token,
+    minorUsername,
     guardianUsername: guardian.username,
-    expiresAt: new Date(expiresAt).toISOString(),
+    expiresAt: expiresAt.toISOString(),
   };
 }
 
-export function verifyParentalConsentToken(
+export async function revokeParentalConsentTokens(guardianUserId: string) {
+  await prisma.guardianConsentGrant.deleteMany({ where: { guardianId: guardianUserId, usedAt: null } });
+}
+
+export async function consumeParentalConsentToken(
+  tx: Prisma.TransactionClient,
   token: string,
-  minorUsername: string,
-): { guardianUserId: string } {
-  const parts = token.trim().split('.');
-  if (parts.length !== 2) {
-    throw new ForbiddenError(
-      'Invalid verifiable parental consent token format.',
-      'INVALID_PARENTAL_CONSENT',
-    );
+  usernameLower: string,
+) {
+  const now = new Date();
+  const claimed = await tx.guardianConsentGrant.updateMany({
+    where: {
+      tokenHash: hashSessionToken(token),
+      minorUsername: usernameLower,
+      usedAt: null,
+      expiresAt: { gt: now },
+      guardian: { ageAttestation: 'ADULT', status: 'ACTIVE' },
+    },
+    data: { usedAt: now },
+  });
+  if (claimed.count !== 1) {
+    throw new ForbiddenError('This guardian consent token is invalid, expired, or unavailable.', 'INVALID_PARENTAL_CONSENT');
   }
-  const [encoded, providedSig] = parts;
-  const expectedSig = crypto
-    .createHmac('sha256', env.sessionSecret)
-    .update(`parental:${encoded}`)
-    .digest('base64url');
-
-  const bufA = Buffer.from(providedSig);
-  const bufB = Buffer.from(expectedSig);
-  if (bufA.length !== bufB.length || !crypto.timingSafeEqual(bufA, bufB)) {
-    throw new ForbiddenError(
-      'Verifiable parental consent token signature is invalid.',
-      'INVALID_PARENTAL_CONSENT',
-    );
-  }
-
-  let parsed: { g?: string; m?: string; exp?: number };
-  try {
-    parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
-  } catch {
-    throw new ForbiddenError(
-      'Verifiable parental consent token is corrupted.',
-      'INVALID_PARENTAL_CONSENT',
-    );
-  }
-
-  if (!parsed.g || !parsed.m || !parsed.exp || Date.now() > parsed.exp) {
-    throw new ForbiddenError(
-      'Verifiable parental consent token has expired. Please ask your parent/guardian to issue a new one.',
-      'EXPIRED_PARENTAL_CONSENT',
-    );
-  }
-
-  if (parsed.m !== minorUsername.trim().toLowerCase()) {
-    throw new ForbiddenError(
-      'Verifiable parental consent token was issued for a different username.',
-      'PARENTAL_CONSENT_USERNAME_MISMATCH',
-    );
-  }
-
-  return { guardianUserId: parsed.g };
 }
 
 export async function exportUserData(userId: string) {
@@ -241,6 +211,11 @@ export async function exportUserData(userId: string) {
     dataNominee,
     grievanceTickets,
     aiUsageLogs,
+    sessions,
+    companyPacks,
+    roadmapReactions,
+    roadmapFeedback,
+    guardianConsentGrants,
   ] = await Promise.all([
     prisma.userPreferences.findUnique({ where: { userId } }),
     prisma.roadmap.findMany({ where: { userId }, include: { sections: true, topics: true } }),
@@ -288,7 +263,6 @@ export async function exportUserData(userId: string) {
     prisma.aIUsageLog.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
-      take: 200,
       select: {
         id: true,
         feature: true,
@@ -302,6 +276,20 @@ export async function exportUserData(userId: string) {
         errorCode: true,
         createdAt: true,
       },
+    }),
+    prisma.session.findMany({
+      where: { userId },
+      select: { ipAddress: true, userAgent: true, createdAt: true, expiresAt: true, revokedAt: true },
+    }),
+    prisma.companyPack.findMany({
+      where: { userId },
+      omit: { fileKey: true, fileUrl: true },
+    }),
+    prisma.roadmapReaction.findMany({ where: { userId } }),
+    prisma.roadmapFeedback.findMany({ where: { userId } }),
+    prisma.guardianConsentGrant.findMany({
+      where: { guardianId: userId },
+      select: { minorUsername: true, expiresAt: true, usedAt: true },
     }),
   ]);
 
@@ -318,7 +306,8 @@ export async function exportUserData(userId: string) {
 
   return {
     exportedAt: new Date().toISOString(),
-    exportVersion: '2.0',
+    exportVersion: '2.1',
+    exclusions: ['Authentication secrets and token hashes', 'Uploaded file bytes', 'Internal administrative audit logs'],
     dpdpaSection: 'Section 11 — Right to Access Information about Personal Data',
     noticeVersion: DPDP_NOTICE_VERSION,
     dataFiduciary: GRIEVANCE_OFFICER,
@@ -351,7 +340,7 @@ export async function exportUserData(userId: string) {
         },
       ],
       retentionPolicy:
-        'Account and learning data are retained while your account is active and permanently erased immediately upon account deletion (DPDP Rule 8). Binary attachment blobs are excluded from the JSON summary and remain downloadable via each attachment downloadPath while the account exists.',
+        'Account and learning data are retained while your account is active and removed from the application on account deletion, with remote files queued for deletion. Roadmap attachments can be downloaded through each attachment downloadPath while the account exists.',
     },
     personalData: {
       account: user,
@@ -370,6 +359,11 @@ export async function exportUserData(userId: string) {
       dataNominee,
       grievanceTickets,
       aiUsageLogs,
+      sessions,
+      companyPacks,
+      roadmapReactions,
+      roadmapFeedback,
+      guardianConsentGrants,
     },
   };
 }
@@ -418,7 +412,7 @@ export async function listGrievances(userId: string) {
 }
 
 export async function createGrievance(userId: string, input: CreateGrievanceInput) {
-  const referenceCode = `DPDP-GRV-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+  const referenceCode = `DPDP-GRV-${randomBytes(4).toString('hex').toUpperCase()}`;
   const now = new Date();
   const resolutionDueAt = new Date(now.getTime() + GRIEVANCE_OFFICER.resolutionSlaDays * 24 * 60 * 60 * 1000);
 
@@ -452,31 +446,10 @@ export async function eraseUserAccount(userId: string, input: EraseAccountInput)
     throw new UnauthorizedError('Current password is incorrect');
   }
 
-  const userNotes = await prisma.note.findMany({
-    where: { userId },
-    select: { fileKey: true },
-  });
-
-  await prisma.user.delete({
-    where: { id: userId },
-  });
-
-  // Clean up remote UploadThing files only AFTER the DB delete succeeds.
-  // DB RoadmapAttachment blobs are deleted automatically via ON DELETE CASCADE.
-  const storageCleanupFailures: string[] = [];
-  for (const note of userNotes) {
-    if (!note.fileKey) continue;
-    const result = await deleteUploadThingFileByKey(note.fileKey);
-    if (!result.deleted && !result.skipped) {
-      storageCleanupFailures.push(note.fileKey);
-    }
-  }
-  if (storageCleanupFailures.length > 0) {
-    logger.error(
-      { userId, count: storageCleanupFailures.length },
-      'Some remote files could not be deleted during account erasure and require retry cleanup',
-    );
-  }
+  await prisma.$transaction(async (tx) => {
+    await assertAdministratorCanBeDeleted(tx, userId);
+    await tx.user.delete({ where: { id: userId } });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
   return {
     erased: true,

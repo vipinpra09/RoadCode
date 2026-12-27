@@ -1,3 +1,4 @@
+import { publicRoadmapWhere } from './utils/publicRoadmap.js';
 import { httpServerHandler } from 'cloudflare:node';
 import {
   NOTE_SUBJECT_SEO,
@@ -50,8 +51,8 @@ const AI_LIMITED_PATHS = new Set([
   '/api/v1/roadmaps/import/preview',
 ]);
 
-function isDownloadCountPost(method: string, pathname: string): boolean {
-  if (method !== 'POST') return false;
+function isPublicDownload(method: string, pathname: string): boolean {
+  if (method !== 'GET' && method !== 'HEAD') return false;
   return (
     /^\/api\/v1\/(notes|study-material|company-packs)\/public\/[^/]+\/download$/.test(pathname)
   );
@@ -84,15 +85,7 @@ async function checkOptionalEdgeRateLimit(
 }
 
 function isEdgeCacheablePublicGet(pathname: string): boolean {
-  if (pathname === '/sitemap.xml') return true;
-  if (pathname === '/api/v1/roadmaps/public') return true;
-  if (/^\/api\/v1\/roadmaps\/public\/[0-9a-f-]{36}$/i.test(pathname)) return true;
-  if (pathname === '/api/v1/notes/public') return true;
-  if (pathname === '/api/v1/study-material/public') return true;
-  if (pathname === '/api/v1/company-packs/public') return true;
-  if (pathname === '/api/v1/resources/public') return true;
-  if (pathname === '/api/v1/jobs') return true;
-  return false;
+  return pathname === '/api/v1/jobs';
 }
 
 let handler: {
@@ -157,22 +150,36 @@ async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null>
   }
 
   if (normalized.startsWith('/company-packs/')) {
-    const slug = decodeURIComponent(normalized.slice('/company-packs/'.length)).toLowerCase();
-    const displayCompany = slug
-      .split('-')
-      .filter(Boolean)
-      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-      .join(' ');
-    return {
-      title: displayCompany
-        ? `${displayCompany} Interview Questions PDF | Company Packs — RoadCode`
-        : 'Company Packs — Interview Questions PDF | RoadCode',
-      description: displayCompany
-        ? `Download curated ${displayCompany} interview question PDF packs by role, timeframe, and difficulty on RoadCode.`
-        : 'Download free company-wise interview question PDF packs on RoadCode.',
-      canonicalPath: `/company-packs/${encodeURIComponent(slug)}`,
-      robots: 'index, follow',
+    const slug = normalized.slice('/company-packs/'.length).toLowerCase();
+    const missing: PageSeoMeta = {
+      title: 'Company Pack Not Found | RoadCode',
+      description: 'No public interview question packs are available for this company.',
+      canonicalPath: normalized,
+      robots: 'noindex, nofollow',
+      status: 404,
     };
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return missing;
+    try {
+      const { createPrismaClient } = await import('./db/prisma.js');
+      const client = createPrismaClient('http');
+      try {
+        const pack = await client.companyPack.findFirst({
+          where: { companySlug: slug, visibility: 'PUBLIC' },
+          select: { company: true },
+        });
+        if (!pack) return missing;
+        return {
+          title: `${pack.company} Interview Questions PDF | Company Packs — RoadCode`,
+          description: `Download curated ${pack.company} interview question PDF packs by role, timeframe, and difficulty on RoadCode.`,
+          canonicalPath: `/company-packs/${slug}`,
+          robots: 'index, follow',
+        };
+      } finally {
+        await client.$disconnect().catch(() => undefined);
+      }
+    } catch {
+      return { ...missing, title: 'Company Packs | RoadCode', status: 503 };
+    }
   }
 
   if (normalized.startsWith('/roadmaps/public/')) {
@@ -192,7 +199,7 @@ async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null>
       const client = createPrismaClient('http');
       try {
         const roadmap = await client.roadmap.findFirst({
-          where: { id, visibility: 'PUBLIC' },
+          where: { id, ...publicRoadmapWhere },
           select: { title: true, description: true, category: true },
         });
         if (!roadmap) {
@@ -222,7 +229,8 @@ async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null>
         description:
           'Preview and clone free public computer science and tech roadmaps on RoadCode.',
         canonicalPath: `/roadmaps/public/${encodeURIComponent(id)}`,
-        robots: 'index, follow',
+        robots: 'noindex, nofollow',
+        status: 503,
       };
     }
   }
@@ -244,14 +252,28 @@ function applySecurityHeaders(headers: Headers): void {
 }
 
 export default {
+  async scheduled(): Promise<void> {
+    const [{ createPrismaClient }, { processStorageCleanup }] = await Promise.all([
+      import('./db/prisma.js'),
+      import('./services/storageCleanup.service.js'),
+    ]);
+    const client = createPrismaClient('http');
+    try {
+      await processStorageCleanup(client);
+    } finally {
+      await client.$disconnect();
+    }
+  },
+
   async fetch(request: Request, env: WorkerEnv, ctx: WorkerCtx): Promise<Response> {
     const requestUrl = new URL(request.url);
     const { pathname } = requestUrl;
+    const apiPath = pathname.toLowerCase().replace(/\/+$/, '');
 
     if (
       (request.method === 'GET' || request.method === 'HEAD') &&
       env.ASSETS &&
-      !pathname.startsWith('/api/') &&
+      !apiPath.startsWith('/api/') &&
       pathname !== '/health' &&
       !pathname.startsWith('/health/') &&
       pathname !== '/sitemap.xml'
@@ -331,7 +353,7 @@ export default {
       return indexResponse;
     }
 
-    if (AUTH_LIMITED_PATHS.has(pathname)) {
+    if (AUTH_LIMITED_PATHS.has(apiPath)) {
       if (!env.AUTH_RATE_LIMITER) {
         return new Response(
           JSON.stringify({
@@ -375,7 +397,7 @@ export default {
       }
     }
 
-    if (isDownloadCountPost(request.method, pathname)) {
+    if (isPublicDownload(request.method, apiPath)) {
       const limited = await checkOptionalEdgeRateLimit(
         env.DOWNLOAD_RATE_LIMITER,
         request,
@@ -385,7 +407,7 @@ export default {
       if (limited) return limited;
     }
 
-    if (request.method === 'POST' && AI_LIMITED_PATHS.has(pathname)) {
+    if (request.method === 'POST' && AI_LIMITED_PATHS.has(apiPath)) {
       const limited = await checkOptionalEdgeRateLimit(
         env.AI_RATE_LIMITER,
         request,

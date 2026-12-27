@@ -12,7 +12,8 @@ export function getSafeUrl(
   if (!url) return null;
   const trimmed = url.trim();
   if (!trimmed) return null;
-  if (allowRelativeResources && trimmed.startsWith('/resources/')) {
+  const downloadPath = /^\/api\/v1\/(?:admin\/(?:notes|company-packs)|(?:study-material|company-packs)\/public)\/[0-9a-f-]{36}\/download(?:\?inline=true)?$/i;
+  if (allowRelativeResources && (trimmed.startsWith('/resources/') || downloadPath.test(trimmed))) {
     return trimmed;
   }
   try {

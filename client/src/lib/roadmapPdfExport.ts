@@ -187,16 +187,20 @@ export function exportRoadmapAsPrintablePdf(roadmap: RoadmapFull): boolean {
     <span>Exported from RoadCode</span>
     <span>${escapeHtml(exportedAt)}</span>
   </div>
-  <script>
-    window.addEventListener('load', function () {
-      setTimeout(function () { window.print(); }, 250);
-    });
-  </script>
 </body>
 </html>`;
 
   win.document.open();
   win.document.write(html);
+  let printed = false;
+  const print = () => {
+    if (win.closed || printed) return;
+    printed = true;
+    win.focus();
+    win.print();
+  };
+  win.addEventListener('load', print, { once: true });
   win.document.close();
+  if (win.document.readyState === 'complete') window.setTimeout(print, 0);
   return true;
 }

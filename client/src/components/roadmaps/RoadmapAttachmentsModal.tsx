@@ -1,3 +1,4 @@
+import { useUploadSignal } from '../../hooks/useUploadSignal';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   ATTACHMENT_ALLOWED_EXTENSIONS,
@@ -71,6 +72,7 @@ export function RoadmapAttachmentsModal({
   onAttachmentsChange?: (items: RoadmapAttachmentItem[]) => void;
   onOpenFile: (att: RoadmapAttachmentItem) => void;
 }) {
+  const uploadSignal = useUploadSignal();
   const { user } = useAuth();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -164,6 +166,7 @@ export function RoadmapAttachmentsModal({
         `/roadmaps/${roadmapId}/attachments`,
         formData,
         (pct) => setUploadProgress(pct),
+        uploadSignal(),
       );
     },
     onSuccess: (created) => {

@@ -5,12 +5,17 @@ import {
   NodeTone,
   VisualizerStep,
   parseNumberArray,
+  parsePatternInteger,
+  splitPatternInput,
 } from '../types';
 
 function makeModifiedBinarySearchSteps(rawInput?: string): VisualizerStep[] {
-  const parts = (rawInput || '').split('|');
-  const arr = parseNumberArray(parts[0], [6, 7, 8, 1, 2, 3, 4, 5], 3, 10);
-  const target = parts[1] !== undefined && Number.isFinite(Number(parts[1])) ? Number(parts[1]) : 2;
+  const [arrayInput, parameter] = splitPatternInput(rawInput);
+  const arr = parseNumberArray(arrayInput, [6, 7, 8, 1, 2, 3, 4, 5], 3, 10);
+  const target = parsePatternInteger(parameter, 2);
+  if (new Set(arr).size !== arr.length) throw new Error('Rotated binary search requires distinct values.');
+  const descendingEdges = arr.filter((value, index) => value > arr[(index + 1) % arr.length]);
+  if (descendingEdges.length !== 1) throw new Error('Enter a rotation of an ascending array.');
   const steps: VisualizerStep[] = [];
   let id = 0;
   let lo = 0;
@@ -268,7 +273,8 @@ function makeMergeIntervalsSteps(): VisualizerStep[] {
 }
 
 function makeFrequencyCountingSteps(rawInput?: string): VisualizerStep[] {
-  const str = (rawInput || '').trim().replace(/[^a-zA-Z0-9]/g, '').slice(0, 12) || 'roadcode';
+  const str = (rawInput ?? 'roadcode').trim();
+  if (!/^[a-zA-Z0-9]{1,12}$/.test(str)) throw new Error('Enter 1 to 12 letters or digits.');
   const chars = str.split('');
   const counts = new Map<string, number>();
   const steps: VisualizerStep[] = [];
@@ -393,7 +399,14 @@ function makeFrequencyCountingSteps(rawInput?: string): VisualizerStep[] {
 }
 
 function makeBitManipulationSteps(rawInput?: string): VisualizerStep[] {
-  const nums = parseNumberArray(rawInput, [4, 1, 2, 1, 2], 3, 9).map((n) => Math.max(0, Math.min(255, Math.abs(n))));
+  const nums = parseNumberArray(rawInput, [4, 1, 2, 1, 2], 1, 9);
+  if (nums.some((value) => value < 0 || value > 255)) throw new Error('Enter whole numbers from 0 to 255.');
+  const counts = new Map<number, number>();
+  for (const value of nums) counts.set(value, (counts.get(value) ?? 0) + 1);
+  const frequencies = [...counts.values()];
+  if (frequencies.filter((count) => count === 1).length !== 1 || frequencies.some((count) => count > 2)) {
+    throw new Error('Enter one unpaired value and exactly two occurrences of every other value.');
+  }
   const bitWidth = 8;
   const steps: VisualizerStep[] = [];
   let id = 0;

@@ -204,7 +204,7 @@ export function RoadmapVisualizer({
 
   const getAttachmentDownloadUrl = useCallback(
     (att: RoadmapAttachmentItem, inline = false) => {
-      if (att.fileUrl && (att.fileUrl.startsWith('/resources/') || att.fileUrl.startsWith('https://'))) {
+      if (att.fileUrl && getSafeUrl(att.fileUrl)) {
         return att.fileUrl;
       }
       const basePath =
@@ -837,7 +837,7 @@ export function RoadmapVisualizer({
 
     const maxStack = Math.max(1, ...visiblePhases.map((p) => p.topics.length));
     const H = Math.max(420, maxStack * (NODE_H + ROW_GAP) + 120);
-    const MID_Y = H / 2;
+    const MID_Y = 38 + NODE_H / 2;
 
     const nodes: HNode[] = [];
     const edges: HEdge[] = [];
@@ -856,6 +856,7 @@ export function RoadmapVisualizer({
       completed: roadmap.progress.percentage === 100,
     };
     nodes.push(rootNode);
+    let prevNodeId = rootNode.id;
     let prevOutX = curX + 224;
     let prevOutY = MID_Y;
     curX += 224 + COL_GAP;
@@ -877,7 +878,7 @@ export function RoadmapVisualizer({
 
       edges.push({
         id: `he-prev-${pNode.id}`,
-        sourceId: nodes[nodes.length - 2].id,
+        sourceId: prevNodeId,
         targetId: pNode.id,
         d: orthogonalBracketPath(prevOutX, prevOutY, pNode.x, MID_Y),
         accent: pNode.completed ? 'emerald' : pNode.active ? 'amber' : 'default',
@@ -886,8 +887,7 @@ export function RoadmapVisualizer({
       });
 
       const stackX = curX + PHASE_W + COL_GAP;
-      const stackH = p.topics.length * NODE_H + Math.max(0, p.topics.length - 1) * ROW_GAP;
-      let tyCursor = MID_Y - stackH / 2;
+      let tyCursor = 38;
 
       p.topics.forEach((t, tIdx) => {
         const tNode: HNode = {
@@ -928,10 +928,12 @@ export function RoadmapVisualizer({
         const anchorTopic =
           nodes.find((n) => n.topic && n.topic.status === 'IN_PROGRESS' && n.x === stackX) ||
           nodes[nodes.length - 1];
+        prevNodeId = anchorTopic.id;
         prevOutX = stackX + NODE_W;
         prevOutY = anchorTopic.y + NODE_H / 2;
         curX = stackX + NODE_W + COL_GAP;
       } else {
+        prevNodeId = pNode.id;
         prevOutX = curX + PHASE_W;
         prevOutY = MID_Y;
         curX = curX + PHASE_W + COL_GAP;
@@ -952,8 +954,8 @@ export function RoadmapVisualizer({
     const CX = W / 2; // 580
     const ROOT_W = 300;
     const ROOT_H = 52;
-    const HUB_W = 248;
-    const HUB_H = 44;
+    const HUB_W = 320;
+    const HUB_H = 60;
     const TOPIC_W = 216;
     const TOPIC_H = 44;
     const SUB_W = 168;
@@ -1393,6 +1395,31 @@ export function RoadmapVisualizer({
     orthogonalTreeGraph.edges,
   ]);
 
+  const activeGraph =
+    flowchartStyle === 'flow' ? horizontalFlowGraph :
+    flowchartStyle === 'tree' ? orthogonalTreeGraph :
+    flowchartStyle === 'mindmap' ? mindMapGraph :
+    flowchartStyle === 'custom' && customGraph ? customGraph : roadcodeFlowGraph;
+  const graphWidth = activeGraph.width;
+  const graphHeight = activeGraph.height;
+
+  const fitGraph = useCallback((overview = false) => {
+    const viewport = scrollContainerRef.current;
+    if (!viewport || viewport.clientWidth === 0 || viewport.clientHeight === 0) return;
+    const widthRatio = (viewport.clientWidth - 40) / graphWidth;
+    const heightRatio = (viewport.clientHeight - 40) / graphHeight;
+    setZoom(overview
+      ? Math.max(0.05, Math.min(1, widthRatio, heightRatio))
+      : Math.max(0.65, Math.min(1, widthRatio)));
+    viewport.scrollTo({ top: 0, left: 0 });
+  }, [graphWidth, graphHeight]);
+
+  useEffect(() => {
+    if (mainMode !== 'roadmap' || !window.matchMedia('(min-width: 768px)').matches) return;
+    const frame = requestAnimationFrame(() => fitGraph());
+    return () => cancelAnimationFrame(frame);
+  }, [flowchartStyle, mainMode, fitGraph]);
+
   const viewTabs: Array<{ id: RoadmapViewMode; label: string; icon: typeof GitFork }> = [
     { id: 'graph', label: 'Visual Flowchart', icon: GitFork },
   ];
@@ -1417,6 +1444,7 @@ export function RoadmapVisualizer({
                 type="button"
                 title={tab.label}
                 aria-label={tab.label}
+                aria-pressed={active}
                 onClick={() => {
                   onMainModeChange?.('roadmap');
                   setViewMode(tab.id);
@@ -1438,6 +1466,8 @@ export function RoadmapVisualizer({
             type="button"
             title="Attachment"
             aria-label="Attachment"
+            aria-haspopup="dialog"
+            aria-expanded={attachmentsOpen}
             onClick={() => setAttachmentsOpen(true)}
             className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition-all hover:border-blue-300 hover:bg-blue-50/70 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-blue-500/50 dark:hover:bg-blue-950/40 dark:hover:text-blue-300"
           >
@@ -1528,10 +1558,8 @@ export function RoadmapVisualizer({
               <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800">
                 <button
                   type="button"
-                  onClick={() => {
-                    setFlowchartStyle('roadcode-flow');
-                    setZoom(0.95);
-                  }}
+                  aria-pressed={flowchartStyle === 'roadcode-flow'}
+                  onClick={() => setFlowchartStyle('roadcode-flow')}
                   className={cn(
                     'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
                     flowchartStyle === 'roadcode-flow'
@@ -1543,10 +1571,8 @@ export function RoadmapVisualizer({
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setFlowchartStyle('tree');
-                    setZoom(1);
-                  }}
+                  aria-pressed={flowchartStyle === 'tree'}
+                  onClick={() => setFlowchartStyle('tree')}
                   className={cn(
                     'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
                     flowchartStyle === 'tree'
@@ -1558,10 +1584,8 @@ export function RoadmapVisualizer({
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setFlowchartStyle('mindmap');
-                    setZoom(0.85);
-                  }}
+                  aria-pressed={flowchartStyle === 'mindmap'}
+                  onClick={() => setFlowchartStyle('mindmap')}
                   className={cn(
                     'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
                     flowchartStyle === 'mindmap'
@@ -1573,10 +1597,8 @@ export function RoadmapVisualizer({
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setFlowchartStyle('flow');
-                    setZoom(0.95);
-                  }}
+                  aria-pressed={flowchartStyle === 'flow'}
+                  onClick={() => setFlowchartStyle('flow')}
                   className={cn(
                     'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
                     flowchartStyle === 'flow'
@@ -1589,10 +1611,8 @@ export function RoadmapVisualizer({
                 {customGraph && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setFlowchartStyle('custom');
-                      setZoom(1);
-                    }}
+                    aria-pressed={flowchartStyle === 'custom'}
+                    onClick={() => setFlowchartStyle('custom')}
                     className={cn(
                       'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
                       flowchartStyle === 'custom'
@@ -2156,7 +2176,7 @@ export function RoadmapVisualizer({
                                 <span className="shrink-0 rounded bg-[#0F172A]/10 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase dark:bg-white/10">
                                   {phase.meta.section.phaseLabel || `P${phase.sIdx + 1}`}
                                 </span>
-                                <span className="truncate font-display text-xs font-bold">
+                                <span title={phase.meta.section.title} className="min-w-0 break-words font-display text-xs font-bold leading-tight">
                                   {phase.meta.section.title}
                                 </span>
                                 <PhasePlaylistTags sectionId={phase.meta.section.id} />
@@ -3156,6 +3176,22 @@ export function RoadmapVisualizer({
             </span>
           </div>
 
+          {flowchartStyle === 'flow' && (
+            <button
+              type="button"
+              aria-label="Show the full flow graph"
+              onClick={() => fitGraph(true)}
+              className="absolute bottom-14 right-3 z-20 hidden h-16 w-32 rounded-lg border border-slate-300 bg-white/90 p-1 hover:border-blue-500 focus-visible:outline-2 focus-visible:outline-blue-600 md:block dark:border-slate-700 dark:bg-slate-900/90"
+            >
+              <svg viewBox={`0 0 ${horizontalFlowGraph.width} ${horizontalFlowGraph.height}`} className="h-full w-full" aria-hidden="true">
+                {horizontalFlowGraph.nodes.map((node) => (
+                  <rect key={node.id} x={node.x} y={node.y} width={node.w} height={node.h}
+                    className={node.kind === 'topic' ? 'fill-slate-400' : 'fill-blue-500'} />
+                ))}
+              </svg>
+            </button>
+          )}
+
           {/* Floating Zoom Controls (Bottom-Right) */}
           <div
             className={cn(
@@ -3165,7 +3201,7 @@ export function RoadmapVisualizer({
           >
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.max(0.55, Number((z - 0.1).toFixed(2))))}
+              onClick={() => setZoom((z) => Math.max(0.05, Number((z - 0.1).toFixed(2))))}
               aria-label="Zoom out roadmap"
               className="rounded-lg p-1 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
             >
@@ -3184,9 +3220,9 @@ export function RoadmapVisualizer({
             </button>
             <button
               type="button"
-              onClick={() => setZoom(flowchartStyle === 'mindmap' ? 0.85 : 1)}
-              aria-label="Reset zoom"
-              title="Reset zoom"
+              onClick={() => fitGraph(true)}
+              aria-label="Fit roadmap to view"
+              title="Fit to view"
               className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-navy-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
             >
               <Maximize2 className="h-3 w-3" />
@@ -3397,8 +3433,25 @@ export function RoadmapVisualizer({
               )}
             </div>
 
-            {inspectedTopic.description && (
-              <p className="text-sm text-slate-700 leading-relaxed">{inspectedTopic.description}</p>
+            {inspectedTopic.description ? (
+              <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">{inspectedTopic.description}</p>
+            ) : !roadmap.isOwner && !inspectedTopic.learningObjectives?.length && !inspectedTopic.resources?.length && !inspectedTopic.subtopics?.length ? (
+              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                This topic has no study guide yet. Review the other topics in this phase or open the roadmap’s videos for related lessons.
+              </p>
+            ) : null}
+
+            <p className="text-sm text-slate-700 dark:text-slate-300">
+              Estimated study time: {formatMinutes(inspectedTopic.estimatedMinutes)}
+            </p>
+
+            {inspectedTopic.prerequisites?.length > 0 && (
+              <div>
+                <h4 className="text-sm font-semibold">Prerequisites</h4>
+                <ul className="mt-1 list-disc pl-5 text-sm text-slate-600 dark:text-slate-300">
+                  {inspectedTopic.prerequisites.map((title, index) => <li key={index}>{title}</li>)}
+                </ul>
+              </div>
             )}
 
             {inspectedTopic.learningObjectives?.length > 0 && (

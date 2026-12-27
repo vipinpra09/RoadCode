@@ -1,3 +1,4 @@
+import { useAuth } from '../hooks/useAuth';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { SeoHead } from '../components/seo/SeoHead';
 import { GardenEngine } from '../garden/engine/GardenEngine';
@@ -11,13 +12,14 @@ const MobileControls = lazy(() =>
   import('../garden/ui/MobileControls').then((m) => ({ default: m.MobileControls })),
 );
 
-function GardenPageInner() {
+function GardenPageInner({ accountId }: { accountId?: string }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<GardenEngine | null>(null);
   const [contextLost, setContextLost] = useState(false);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
 
   const mode = useGardenSelector((s) => s.mode);
+  const saveFailed = useGardenSelector((s) => s.saveFailed);
   const hasInteract = useGardenSelector((s) => Boolean(s.nearbyPrompt));
 
   useEffect(() => {
@@ -32,6 +34,7 @@ function GardenPageInner() {
     gardenStore.resetForMount();
     const engine = new GardenEngine({
       container: el,
+      accountId,
       onContextLost: () => setContextLost(true),
     });
     engineRef.current = engine;
@@ -39,7 +42,7 @@ function GardenPageInner() {
       engine.dispose();
       engineRef.current = null;
     };
-  }, []);
+  }, [accountId]);
 
   if (contextLost) {
     return (
@@ -51,6 +54,12 @@ function GardenPageInner() {
     <main className="relative h-dvh w-screen overflow-hidden bg-slate-950 select-none">
       {/* Dedicated Three.js WebGL Mount */}
       <div ref={containerRef} className="absolute inset-0 h-full w-full" />
+
+      {saveFailed && (
+        <p role="alert" className="absolute bottom-5 left-1/2 z-50 w-max max-w-[90%] -translate-x-1/2 rounded-lg bg-slate-950/95 px-4 py-2 text-sm text-amber-100">
+          Garden progress could not be saved. Check that this browser allows local storage.
+        </p>
+      )}
 
       {/* Minimal In-Game HUD */}
       <GardenHUD
@@ -97,6 +106,7 @@ function GardenPageInner() {
 }
 
 export function GardenPage() {
+  const { user, loading } = useAuth();
   return (
     <GardenErrorBoundary>
       <SeoHead
@@ -104,7 +114,7 @@ export function GardenPage() {
         description="Explore a living 3D fantasy garden with waterfalls, a bamboo forest, a canopy treehouse, and Zuno the pet panda."
         canonicalPath="/garden"
       />
-      <GardenPageInner />
+      {!loading && <GardenPageInner key={user?.id ?? 'guest'} accountId={user?.id} />}
     </GardenErrorBoundary>
   );
 }

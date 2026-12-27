@@ -43,7 +43,7 @@ import { AREA_BY_ID, WORLD_LANDMARKS, detectAreaAt } from '../core/worldLayout';
 import { GardenAudio } from '../audio/gardenAudio';
 import {
   createInitialSaveData,
-  loadGardenSave,
+  readGardenSave,
   saveGardenProgress,
 } from '../persistence/gardenSave';
 import { gardenStore, type GardenScreenMode } from '../state/gardenStore';
@@ -70,6 +70,7 @@ export interface MobileInputState {
 export interface GardenEngineOptions {
   container: HTMLElement;
   onContextLost?: () => void;
+  accountId?: string;
 }
 
 export class GardenEngine {
@@ -193,16 +194,26 @@ export class GardenEngine {
   private lastFrameTime = performance.now();
   private elapsed = 0;
   private disposed = false;
+  private started = false;
+  private readonly accountId?: string;
+  private readonly onContextLost: (event: Event) => void;
 
   constructor(options: GardenEngineOptions) {
     this.container = options.container;
+    this.accountId = options.accountId;
+    this.onContextLost = (event) => {
+      event.preventDefault();
+      this.dispose();
+      options.onContextLost?.();
+    };
     const params = new URLSearchParams(window.location.search);
     const urlSeed = Number(params.get('seed'));
     this.seed = Number.isFinite(urlSeed) && urlSeed > 0 ? Math.floor(urlSeed) : DEFAULT_WORLD_SEED;
     this.debugMode = params.get('debug') === '1';
 
-    const saved = loadGardenSave();
-    const bootData = saved ?? createInitialSaveData(this.seed);
+    const saved = readGardenSave(this.accountId);
+    gardenStore.patch({ saveStatus: saved.status });
+    const bootData = saved.data ?? createInitialSaveData(this.seed);
     this.settings = { ...bootData.settings };
     const urlTime = params.get('t');
     if (urlTime !== null && Number.isFinite(Number(urlTime))) {
@@ -232,10 +243,7 @@ export class GardenEngine {
     this.container.innerHTML = '';
     this.container.appendChild(this.renderer.domElement);
 
-    this.renderer.domElement.addEventListener('webglcontextlost', (e) => {
-      e.preventDefault();
-      options.onContextLost?.();
-    });
+    this.renderer.domElement.addEventListener('webglcontextlost', this.onContextLost);
 
     // Scene + Fog
     this.scene = new THREE.Scene();
@@ -541,6 +549,7 @@ export class GardenEngine {
   }
 
   startNewGame(): void {
+    this.started = true;
     const fresh = createInitialSaveData(this.seed);
     fresh.settings = { ...this.settings };
     this.applyBootData(fresh, true);
@@ -556,10 +565,11 @@ export class GardenEngine {
   }
 
   continueGame(): void {
-    const saved = loadGardenSave();
-    if (saved) {
-      this.applyBootData(saved, true);
-    }
+    const saved = readGardenSave(this.accountId);
+    gardenStore.patch({ saveStatus: saved.status });
+    if (!saved.data) return;
+    this.started = true;
+    this.applyBootData(saved.data, true);
     this.setMode('playing');
     this.syncStoreFull();
   }
@@ -980,7 +990,6 @@ export class GardenEngine {
       secretUnlocked: this.secretUnlocked,
     });
     gardenStore.patch({
-      hasSave: true,
       currentAreaId: this.currentAreaId,
       currentAreaName: area.name,
       currentAreaSubtitle: area.subtitle,
@@ -1012,7 +1021,8 @@ export class GardenEngine {
   }
 
   private persistProgress(): void {
-    saveGardenProgress({
+    if (!this.started) return;
+    const saved = saveGardenProgress({
       version: 1,
       seed: this.seed,
       player: { x: this.px, y: this.py, z: this.pz, yaw: this.playerYaw },
@@ -1041,7 +1051,11 @@ export class GardenEngine {
       photographedSpecies: Array.from(this.photographedSpecies),
       settings: { ...this.settings },
       updatedAt: new Date().toISOString(),
-    });
+    }, this.accountId);
+    const { saveFailed, saveStatus } = gardenStore.getState();
+    if (saveFailed === saved || (saved && saveStatus !== 'saved')) {
+      gardenStore.patch({ saveFailed: !saved, ...(saved ? { saveStatus: 'saved' } : {}) });
+    }
   }
 
   private readonly loop = (now: number) => {
@@ -1661,6 +1675,7 @@ export class GardenEngine {
   }
 
   dispose(): void {
+    if (this.disposed) return;
     this.disposed = true;
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
 
@@ -1675,6 +1690,7 @@ export class GardenEngine {
     dom.removeEventListener('pointercancel', this.onPointerUp);
     dom.removeEventListener('wheel', this.onWheel);
     dom.removeEventListener('contextmenu', this.onContextMenu);
+    dom.removeEventListener('webglcontextlost', this.onContextLost);
 
     this.persistProgress();
     this.audio.dispose();

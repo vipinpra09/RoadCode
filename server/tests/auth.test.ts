@@ -143,6 +143,13 @@ describe('Authentication & Session Security', () => {
       .set('X-CSRF-Token', csrfToken);
     expect(logoutRes.status).toBe(200);
 
+    const retry = await request(app)
+      .post('/api/v1/auth/logout')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrfToken);
+    expect(retry.status).toBe(200);
+    expect(retry.headers['set-cookie']).toBeDefined();
+
     const meAfterLogout = await request(app)
       .get('/api/v1/auth/me')
       .set('Cookie', cookies);

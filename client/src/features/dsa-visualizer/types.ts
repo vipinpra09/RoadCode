@@ -205,15 +205,37 @@ export const PATTERN_CATEGORIES: PatternCategory[] = [
 ];
 
 export function parseNumberArray(raw: string | undefined, fallback: number[], minLen = 2, maxLen = 12): number[] {
-  if (!raw || !raw.trim()) return fallback;
-  const nums = raw
-    .split(/[,\s]+/)
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0)
-    .map((s) => Number(s))
-    .filter((n) => Number.isFinite(n));
-  if (nums.length < minLen || nums.length > maxLen) return fallback;
-  return nums.map((n) => Math.max(-99, Math.min(999, Math.round(n))));
+  if (raw === undefined) return [...fallback];
+  const trimmed = raw.trim();
+  if (!/^[+-]?\d+(?:(?:\s*,\s*|\s+)[+-]?\d+)*$/.test(trimmed)) {
+    throw new Error('Enter whole numbers separated by commas or spaces.');
+  }
+  const numbers = trimmed.split(/\s*,\s*|\s+/).map(Number);
+  if (numbers.length < minLen || numbers.length > maxLen) {
+    throw new Error(`Enter between ${minLen} and ${maxLen} values.`);
+  }
+  if (numbers.some((value) => value < -99 || value > 999)) {
+    throw new Error('Array values must be between -99 and 999.');
+  }
+  return numbers;
+}
+
+export function splitPatternInput(raw: string | undefined): [string | undefined, string | undefined] {
+  if (raw === undefined) return [undefined, undefined];
+  const parts = raw.split('|');
+  if (parts.length !== 2 || parts.some((part) => !part.trim())) {
+    throw new Error('Separate the array and parameter with a | character.');
+  }
+  return [parts[0], parts[1]];
+}
+
+export function parsePatternInteger(raw: string | undefined, fallback: number): number {
+  if (raw === undefined) return fallback;
+  const value = Number(raw);
+  if (!/^[+-]?\d+$/.test(raw.trim()) || !Number.isSafeInteger(value)) {
+    throw new Error('Enter a whole number after the | character.');
+  }
+  return value;
 }
 
 export function layoutCompleteBinaryTree(

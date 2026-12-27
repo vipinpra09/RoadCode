@@ -39,9 +39,9 @@ export function ConsentBanner() {
   return (
     <aside
       aria-label="DPDP Privacy & Cookie Notice"
-      className="fixed bottom-3 left-3 right-3 z-50 mx-auto max-w-3xl rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)]/95 p-4 shadow-elevated backdrop-blur-xl sm:bottom-5 sm:left-4 sm:right-4 sm:p-5"
+      className="border-b border-[var(--rc-border)] bg-[var(--rc-surface)] px-4 py-2"
     >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mx-auto flex max-w-7xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2 text-xs font-semibold text-[var(--rc-primary)]">
             <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />

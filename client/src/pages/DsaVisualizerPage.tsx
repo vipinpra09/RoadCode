@@ -1,3 +1,4 @@
+import { DSA_VISUALIZER_TITLE } from '@roadcode/shared';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Clock,
@@ -125,30 +126,28 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
     setStepIndex(0);
   }, []);
 
-  // Keyboard shortcuts
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.code === 'Space') {
-        e.preventDefault();
-        handleTogglePlay();
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        handleStep(1);
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        handleStep(-1);
-      } else if (e.key.toLowerCase() === 'r') {
-        handleReset();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleTogglePlay, handleStep, handleReset]);
+  const [inputError, setInputError] = useState<{ patternId: string; message: string } | null>(null);
+  const activeError = inputError?.patternId === pattern.id ? inputError.message : null;
+
+  const handleStageKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    switch (event.key) {
+      case ' ': event.preventDefault(); handleTogglePlay(); break;
+      case 'ArrowRight': event.preventDefault(); handleStep(1); break;
+      case 'ArrowLeft': event.preventDefault(); handleStep(-1); break;
+      case 'r': event.preventDefault(); handleReset(); break;
+    }
+  };
 
   const applyCustomInput = (e: React.FormEvent) => {
     e.preventDefault();
+    try {
+      pattern.generateSteps(customInput, mode);
+    } catch (error) {
+      setInputError({ patternId: pattern.id, message: error instanceof Error ? error.message : 'Invalid input.' });
+      return;
+    }
+    setInputError(null);
     setAppliedInputByPattern((prev) => ({ ...prev, [pattern.id]: customInput }));
     setStepIndex(0);
     setIsPlaying(false);
@@ -157,8 +156,8 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
   const content = (
     <div className={cn('w-full space-y-5', standalone && 'mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8')}>
       <SeoHead
-        title="DSA Pattern Visualizer — Interactive 30 Algorithm Animations | RoadCode"
-        description="Visualize all 30 core DSA coding interview patterns step-by-step: Two Pointers, Sliding Window, Dutch National Flag, Kadane's, Binary Search, Monotonic Stack, Merge Sort, Trees, Graphs, Dijkstra, Trie, Union-Find, 0/1 Knapsack, and LCS DP."
+        title={DSA_VISUALIZER_TITLE}
+        description="Visualize core DSA coding interview patterns step-by-step: Two Pointers, Sliding Window, Dutch National Flag, Kadane's, Binary Search, Monotonic Stack, Merge Sort, Trees, Graphs, Dijkstra, Trie, Union-Find, 0/1 Knapsack, and LCS DP."
         canonicalPath="/dsa-visualizer"
       />
 
@@ -283,6 +282,8 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
                 <input
                   id="dsa-custom-input"
                   type="text"
+                  aria-invalid={Boolean(activeError)}
+                  aria-describedby={activeError ? 'dsa-input-error' : undefined}
                   value={customInput}
                   onChange={(e) =>
                     setInputDraftByPattern((prev) => ({ ...prev, [pattern.id]: e.target.value }))
@@ -298,11 +299,12 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
                 </button>
               </form>
             )}
+            {activeError && <p role="alert" id="dsa-input-error" className="mt-2 text-xs text-red-600 dark:text-red-300">{activeError}</p>}
             </div>
           </div>
 
           {/* Interactive Visualization Stage */}
-          <div className="roadcode-dot-canvas overflow-hidden rounded-2xl border border-slate-200/90 p-4 sm:p-6 dark:border-slate-800">
+          <div tabIndex={0} role="region" aria-label="DSA visualization" aria-keyshortcuts="Space ArrowLeft ArrowRight R" onKeyDown={handleStageKeyDown} className="roadcode-dot-canvas overflow-hidden rounded-2xl border border-slate-200/90 p-4 sm:p-6 dark:border-slate-800">
             {/* Color legend */}
             <div className="mb-4 flex flex-wrap items-center justify-end gap-3 text-[11px] font-medium text-slate-600 dark:text-slate-400">
               <span className="inline-flex items-center gap-1.5">

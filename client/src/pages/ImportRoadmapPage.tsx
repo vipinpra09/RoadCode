@@ -1,3 +1,4 @@
+import { useUploadSignal } from '../hooks/useUploadSignal';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   IMPORT_MAX_FILE_SIZE_BYTES,
@@ -50,6 +51,7 @@ function swapItems<T>(arr: T[], fromIdx: number, toIdx: number): T[] {
 }
 
 export function ImportRoadmapPage() {
+  const uploadSignal = useUploadSignal();
   const { toast } = useToast();
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -146,6 +148,7 @@ export function ImportRoadmapPage() {
               }
             }
           },
+          uploadSignal(),
         );
         setStageIndex(4);
         return result;

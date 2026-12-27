@@ -32,13 +32,16 @@ export async function toggleRoadmapShareCard(
     throw new ForbiddenError('Only the roadmap owner can manage the share progress card');
   }
 
-  const slug = existing.shareSlug || (enabled ? generateShareSlug() : null);
+  if (enabled && existing.shareProgressEnabled && existing.shareSlug) {
+    return { roadmapId, shareSlug: existing.shareSlug, shareProgressEnabled: true };
+  }
+  const slug = enabled ? generateShareSlug() : null;
 
   const updated = await prisma.roadmap.update({
     where: { id: roadmapId },
     data: {
       shareProgressEnabled: enabled,
-      ...(slug ? { shareSlug: slug } : {}),
+      shareSlug: slug,
     },
     select: {
       id: true,

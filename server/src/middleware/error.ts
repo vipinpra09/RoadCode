@@ -9,7 +9,27 @@ export function errorHandler(
   res: Response,
   _next: NextFunction,
 ): void {
+  if (res.headersSent) {
+    _next(err);
+    return;
+  }
+
   const requestId = typeof res.locals?.requestId === 'string' ? res.locals.requestId : undefined;
+
+  if (typeof err === 'object' && err !== null && 'type' in err) {
+    const tooLarge = err.type === 'entity.too.large';
+    if (tooLarge || err.type === 'entity.parse.failed') {
+      res.status(tooLarge ? 413 : 400).json({
+        success: false,
+        error: {
+          code: tooLarge ? 'PAYLOAD_TOO_LARGE' : 'INVALID_JSON',
+          message: tooLarge ? 'Request payload is too large' : 'Request contains malformed JSON',
+          ...(requestId ? { requestId } : {}),
+        },
+      });
+      return;
+    }
+  }
 
   if (err instanceof AppError) {
     res.status(err.statusCode).json({
@@ -48,6 +68,13 @@ export function errorHandler(
     typeof (err as { code?: unknown }).code === 'string'
   ) {
     const prismaCode = (err as { code: string }).code;
+    if (prismaCode === 'P2034') {
+      res.status(409).json({
+        success: false,
+        error: { code: 'CONCURRENT_UPDATE', message: 'Another update occurred. Please retry.' },
+      });
+      return;
+    }
     if (prismaCode === 'P2002') {
       res.status(409).json({
         success: false,

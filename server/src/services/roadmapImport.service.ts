@@ -13,7 +13,7 @@ import { getPlatformSettings } from './admin/settings.service.js';
 import {
   assertAiConsentGranted,
   callGemini,
-  consumeAiQuota,
+  withAiQuota,
   recordAiUsageLog,
   saveGeneratedRoadmap,
 } from './ai.service.js';
@@ -305,74 +305,77 @@ export async function importRoadmapFromDocument(opts: {
   const extracted = await extractDocumentContent(opts.buffer, opts.originalFilename);
   const chunks = chunkExtractedDocument(extracted.normalizedText);
 
-  await consumeAiQuota(opts.userId);
+  const { result: { finalRoadmap, allWarnings } } = await withAiQuota(opts.userId, async () => {
+    const signal = AbortSignal.timeout(80_000);
+    const allWarnings = [...extracted.warnings];
+    let mergedRoadmap: ImportedRoadmapData | null = null;
+    const seenSections: string[] = [];
 
-  const allWarnings = [...extracted.warnings];
-  let mergedRoadmap: ImportedRoadmapData | null = null;
-  const seenSections: string[] = [];
+    const fallbackTitle = opts.originalFilename.replace(/\.(pdf|docx)$/i, '').trim() || 'Imported Roadmap';
 
-  const fallbackTitle = opts.originalFilename.replace(/\.(pdf|docx)$/i, '').trim() || 'Imported Roadmap';
+    for (let i = 0; i < chunks.length; i++) {
+      const rawText = await callGemini({
+        systemInstruction: IMPORT_SYSTEM_INSTRUCTION,
+        userPrompt: buildChunkPrompt(chunks[i], i, chunks.length, seenSections),
+        expectJson: true,
+        temperature: 0.1,
+        model: opts.model,
+        userId: opts.userId,
+        feature: 'roadmap_import_chunk',
+        signal,
+      });
 
-  for (let i = 0; i < chunks.length; i++) {
-    const rawText = await callGemini({
-      systemInstruction: IMPORT_SYSTEM_INSTRUCTION,
-      userPrompt: buildChunkPrompt(chunks[i], i, chunks.length, seenSections),
-      expectJson: true,
-      temperature: 0.1,
-      model: opts.model,
-      userId: opts.userId,
-      feature: 'roadmap_import_chunk',
-    });
-
-    let parsedJson: unknown;
-    try {
-      parsedJson = JSON.parse(extractJsonString(rawText));
-    } catch {
-      throw new AppError(
-        'Zuno AI returned malformed JSON while structuring your document. Please try again.',
-        502,
-        'AI_INVALID_JSON',
-      );
-    }
-
-    const normalized = normalizeImportAiPayload(parsedJson, fallbackTitle);
-    const validated = importAiExtractionResponseSchema.safeParse(normalized);
-    if (!validated.success) {
-      logger.warn({ issues: validated.error.issues }, 'Imported roadmap failed Zod validation');
-      throw new AppError(
-        'Could not structure this document into a valid roadmap. Please ensure the document contains clear phases or topics.',
-        502,
-        'AI_SCHEMA_MISMATCH',
-        validated.error.issues,
-      );
-    }
-
-    const result = validated.data as { roadmap: ImportedRoadmapData; warnings: string[] };
-
-    if (result.warnings.length > 0) {
-      allWarnings.push(...result.warnings);
-    }
-
-    if (!mergedRoadmap) {
-      mergedRoadmap = result.roadmap;
-      for (const sec of result.roadmap.sections) {
-        seenSections.push(sec.title);
+      let parsedJson: unknown;
+      try {
+        parsedJson = JSON.parse(extractJsonString(rawText));
+      } catch {
+        throw new AppError(
+          'Zuno AI returned malformed JSON while structuring your document. Please try again.',
+          502,
+          'AI_INVALID_JSON',
+        );
       }
-    } else {
-      for (const sec of result.roadmap.sections) {
-        if (mergedRoadmap.sections.length < 30) {
-          mergedRoadmap.sections.push(sec);
+
+      const normalized = normalizeImportAiPayload(parsedJson, fallbackTitle);
+      const validated = importAiExtractionResponseSchema.safeParse(normalized);
+      if (!validated.success) {
+        logger.warn({ issues: validated.error.issues }, 'Imported roadmap failed Zod validation');
+        throw new AppError(
+          'Could not structure this document into a valid roadmap. Please ensure the document contains clear phases or topics.',
+          502,
+          'AI_SCHEMA_MISMATCH',
+          validated.error.issues,
+        );
+      }
+
+      const result = validated.data as { roadmap: ImportedRoadmapData; warnings: string[] };
+
+      if (result.warnings.length > 0) {
+        allWarnings.push(...result.warnings);
+      }
+
+      if (!mergedRoadmap) {
+        mergedRoadmap = result.roadmap;
+        for (const sec of result.roadmap.sections) {
           seenSections.push(sec.title);
-        } else {
-          allWarnings.push(
-            `Section "${sec.title}" exceeded the 30-section preview limit and was omitted.`,
-          );
+        }
+      } else {
+        for (const sec of result.roadmap.sections) {
+          if (mergedRoadmap.sections.length < 30) {
+            mergedRoadmap.sections.push(sec);
+            seenSections.push(sec.title);
+          } else {
+            allWarnings.push(
+              `Section "${sec.title}" exceeded the 30-section preview limit and was omitted.`,
+            );
+          }
         }
       }
     }
-  }
 
-  const finalRoadmap = mergedRoadmap!;
+    return { finalRoadmap: mergedRoadmap!, allWarnings };
+
+  });
 
   await recordAiUsageLog({
     userId: opts.userId,

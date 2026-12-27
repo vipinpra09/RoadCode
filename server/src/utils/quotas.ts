@@ -1,4 +1,4 @@
-const UNLIMITED_QUOTA_USERNAMES = new Set(['roadcode_curated']);
+export const RESERVED_CURATOR_USERNAME = 'roadcode_curated';
 
 export function hasUnlimitedUserQuotas(
   user?: {
@@ -7,8 +7,5 @@ export function hasUnlimitedUserQuotas(
     usernameLower?: string | null;
   } | null,
 ): boolean {
-  if (!user) return false;
-  if (user.role === 'ADMIN') return true;
-  const uname = (user.usernameLower || user.username || '').toLowerCase();
-  return UNLIMITED_QUOTA_USERNAMES.has(uname);
+  return user?.role === 'ADMIN';
 }

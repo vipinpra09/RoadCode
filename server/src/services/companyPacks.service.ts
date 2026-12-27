@@ -1,10 +1,10 @@
+import { COMPANY_CATEGORIES } from '@roadcode/shared';
 import type { Prisma } from '@prisma/client';
 import { toCompanySlug, type Difficulty, type UpdateCompanyPackInput } from '@roadcode/shared';
-import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import { NotFoundError } from '../utils/errors.js';
 import { recordAdminAuditLog } from './admin/audit.service.js';
-import { deleteUploadThingFileByKey } from './uploadthing.service.js';
+import { makeUploadThingFilePrivate, retainUploadedFile } from './uploadthing.service.js';
 
 function serializeCompanyPack(row: {
   id: string;
@@ -38,8 +38,8 @@ function serializeCompanyPack(row: {
     difficulty: row.difficulty as Difficulty,
     questionCount: row.questionCount ?? null,
     fileName: row.fileName,
-    fileKey: row.fileKey,
-    fileUrl: row.fileUrl,
+    fileKey: '',
+    fileUrl: `/api/v1/admin/company-packs/${row.id}/download`,
     mimeType: row.mimeType || 'application/pdf',
     sizeBytes: row.sizeBytes,
     downloadCount: row.downloadCount ?? 0,
@@ -50,20 +50,27 @@ function serializeCompanyPack(row: {
   };
 }
 
-const PUBLIC_PACKS_CACHE_TTL_MS = 30_000;
-let publicPacksCache: {
-  items: ReturnType<typeof serializeCompanyPack>[];
-  expiresAt: number;
-} | null = null;
-
-export function invalidatePublicCompanyPacksCache(): void {
-  publicPacksCache = null;
+export async function listPublicCompanies() {
+  const groups = await prisma.companyPack.groupBy({
+    by: ['companySlug'],
+    where: { visibility: 'PUBLIC' },
+    _min: { company: true },
+    _count: { _all: true },
+  });
+  return groups.map((group) => ({
+    slug: group.companySlug,
+    name: group._min.company ?? group.companySlug,
+    count: group._count._all,
+  })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
 export async function listPublicCompanyPacks(
   opts: {
+    page?: number;
+    limit?: number;
     search?: string;
     company?: string;
+    companyGroup?: string;
     role?: string;
     timeframe?: string;
     difficulty?: string;
@@ -75,22 +82,16 @@ export async function listPublicCompanyPacks(
   const difficulty = opts.difficulty?.trim().toUpperCase();
   const q = opts.search?.trim();
 
-  const isUnfiltered =
-    (!company || company.toUpperCase() === 'ALL') &&
-    (!role || role.toUpperCase() === 'ALL') &&
-    (!timeframe || timeframe.toUpperCase() === 'ALL') &&
-    (!difficulty || difficulty === 'ALL') &&
-    !q;
-  const useCache = env.nodeEnv !== 'test' && isUnfiltered;
-
-  if (useCache && publicPacksCache && publicPacksCache.expiresAt > Date.now()) {
-    return publicPacksCache.items;
-  }
+  const limit = Math.min(100, Math.max(1, Math.trunc(opts.limit || 24)));
+  const skip = (Math.min(10_000, Math.max(1, Math.trunc(opts.page || 1))) - 1) * limit;
 
   const where: Prisma.CompanyPackWhereInput = { visibility: 'PUBLIC' };
 
   if (company && company.toUpperCase() !== 'ALL') {
     where.companySlug = toCompanySlug(company);
+  } else if (opts.companyGroup) {
+    const group = COMPANY_CATEGORIES.find((category) => category.name === opts.companyGroup);
+    if (group) where.companySlug = { in: group.companies.map(toCompanySlug) };
   }
   if (role && role.toUpperCase() !== 'ALL') {
     where.role = { equals: role, mode: 'insensitive' };
@@ -117,7 +118,9 @@ export async function listPublicCompanyPacks(
 
   const rows = await prisma.companyPack.findMany({
     where,
-    orderBy: [{ downloadCount: 'desc' }, { createdAt: 'desc' }],
+    orderBy: [{ downloadCount: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    skip,
+    take: limit,
     select: {
       id: true,
       company: true,
@@ -141,12 +144,10 @@ export async function listPublicCompanyPacks(
     },
   });
 
-  const result = rows.map(serializeCompanyPack);
-  if (useCache) {
-    publicPacksCache = { items: result, expiresAt: Date.now() + PUBLIC_PACKS_CACHE_TTL_MS };
-  }
-
-  return result;
+  return rows.map((row) => ({
+    ...serializeCompanyPack(row),
+    fileUrl: `/api/v1/company-packs/public/${row.id}/download`,
+  }));
 }
 
 export async function listAdminCompanyPacks(opts: {
@@ -219,6 +220,7 @@ export async function createAdminCompanyPack(
     questionCount?: number | null;
     fileName: string;
     fileKey: string;
+    uploadId: string;
     fileUrl: string;
     sizeBytes: number;
     visibility: 'PUBLIC' | 'PRIVATE';
@@ -273,7 +275,7 @@ export async function createAdminCompanyPack(
       tx,
     );
 
-    invalidatePublicCompanyPacksCache();
+    await retainUploadedFile(tx, input.uploadId);
     return serializeCompanyPack(created);
   });
 }
@@ -286,9 +288,13 @@ export async function updateAdminCompanyPack(
 ) {
   const existing = await prisma.companyPack.findUnique({
     where: { id: packId },
-    select: { id: true, title: true, company: true },
+    select: { id: true, title: true, fileKey: true, visibility: true, company: true },
   });
   if (!existing) throw new NotFoundError('Company pack not found');
+
+  if (input.visibility === 'PRIVATE' && existing.visibility === 'PUBLIC') {
+    await makeUploadThingFilePrivate(existing.fileKey);
+  }
 
   return prisma.$transaction(async (tx) => {
     const updated = await tx.companyPack.update({
@@ -322,7 +328,6 @@ export async function updateAdminCompanyPack(
       tx,
     );
 
-    invalidatePublicCompanyPacksCache();
     return serializeCompanyPack(updated);
   });
 }
@@ -353,53 +358,22 @@ export async function deleteAdminCompanyPack(
     await tx.companyPack.delete({ where: { id: packId } });
   });
 
-  await deleteUploadThingFileByKey(existing.fileKey);
-  invalidatePublicCompanyPacksCache();
 
   return { deleted: true, id: packId };
 }
 
-export async function getPublicCompanyPackDownloadUrl(packId: string): Promise<string> {
-  const pack = await prisma.companyPack.findFirst({
-    where: { id: packId, visibility: 'PUBLIC' },
-    select: { fileUrl: true },
+export async function getCompanyPackDownload(id: string, publicOnly = true) {
+  const file = await prisma.companyPack.findFirst({
+    where: { id, ...(publicOnly ? { visibility: 'PUBLIC' } : {}) },
+    select: { fileKey: true, fileName: true, mimeType: true, sizeBytes: true },
   });
-  if (!pack) throw new NotFoundError('Company pack not found');
-  return pack.fileUrl;
+  if (!file) throw new NotFoundError('File not found');
+  return file;
 }
 
-export async function incrementPublicCompanyPackDownloadCount(packId: string): Promise<{
-  id: string;
-  downloadCount: number;
-  fileUrl: string;
-}> {
-  const existing = await prisma.companyPack.findFirst({
-    where: { id: packId, visibility: 'PUBLIC' },
-    select: { id: true },
-  });
-  if (!existing) {
-    throw new NotFoundError('Company pack not found');
-  }
-
-  const updated = await prisma.companyPack.update({
-    where: { id: existing.id },
+export function recordPublicCompanyPackDownload(id: string) {
+  return prisma.companyPack.updateMany({
+    where: { id, visibility: 'PUBLIC' },
     data: { downloadCount: { increment: 1 } },
-    select: { id: true, downloadCount: true, fileUrl: true },
   });
-  if (publicPacksCache) {
-    const item = publicPacksCache.items.find((p) => p.id === updated.id);
-    if (item) {
-      item.downloadCount = updated.downloadCount;
-      publicPacksCache.items.sort((a, b) => {
-        if (b.downloadCount !== a.downloadCount) return b.downloadCount - a.downloadCount;
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      });
-    }
-  }
-
-  return {
-    id: updated.id,
-    downloadCount: updated.downloadCount,
-    fileUrl: updated.fileUrl,
-  };
 }

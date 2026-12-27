@@ -1,3 +1,4 @@
+import { isPublicRoadmap } from '../utils/publicRoadmap.js';
 import type {
   Difficulty,
   RoadmapCommunitySummary,
@@ -39,12 +40,7 @@ async function assertPublicOrOwnedRoadmap(roadmapId: string, userId: string) {
   }
 
   const isOwner = Boolean(userId) && roadmap.userId === userId;
-  if (
-    !isOwner &&
-    (roadmap.visibility !== 'PUBLIC' ||
-      roadmap.status === 'ARCHIVED' ||
-      ['REJECTED', 'REPORTED', 'PENDING_REVIEW'].includes(roadmap.moderationStatus))
-  ) {
+  if (!isOwner && !isPublicRoadmap(roadmap)) {
     throw new ForbiddenError('You do not have access to this roadmap');
   }
 

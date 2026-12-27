@@ -3,7 +3,13 @@ import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { prisma } from './db/prisma.js';
 
+import { processStorageCleanup } from './services/storageCleanup.service.js';
+
 const app = createApp();
+const storageCleanupTimer = setInterval(() => {
+  void processStorageCleanup(prisma).catch((err) => logger.error({ err }, 'Storage cleanup failed'));
+}, 5 * 60_000);
+storageCleanupTimer.unref();
 
 const server = app.listen(env.port, () => {
   logger.info(
@@ -19,6 +25,7 @@ const server = app.listen(env.port, () => {
 
 async function shutdown(signal: string) {
   logger.info({ signal }, 'Shutting down server gracefully');
+  clearInterval(storageCleanupTimer);
   server.close(async () => {
     await prisma.$disconnect();
     process.exit(0);

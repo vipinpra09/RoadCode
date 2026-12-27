@@ -1,3 +1,4 @@
+import { isPublicRoadmap } from '../utils/publicRoadmap.js';
 import crypto from 'node:crypto';
 import type {
   CreateRoadmapFromGraphInput,
@@ -19,7 +20,6 @@ import { AppError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { hasUnlimitedUserQuotas } from '../utils/quotas.js';
 import { calculateRoadmapProgress } from '../utils/progress.js';
 import { getPlatformSettings } from './admin/settings.service.js';
-import { cleanupRoadmapAttachmentObjects } from './roadmapAttachment.service.js';
 import {
   getRoadmapCommunitySummaries,
   getUpstreamUpdateInfo,
@@ -772,12 +772,7 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
   }
 
   const isOwner = roadmap.userId === userId;
-  if (
-    !isOwner &&
-    (roadmap.visibility !== 'PUBLIC' ||
-      roadmap.status === 'ARCHIVED' ||
-      ['REJECTED', 'REPORTED', 'PENDING_REVIEW'].includes(roadmap.moderationStatus))
-  ) {
+  if (!isOwner && !isPublicRoadmap(roadmap)) {
     throw new ForbiddenError('You do not have access to this roadmap');
   }
 
@@ -788,16 +783,17 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
       moderationStatus: string;
       notes: string;
       moderatedById?: string | null;
+      moderatedAt?: Date | string | null;
       moderationReason?: string | null;
     },
   >(
     res: T,
   ) => {
-    const { moderatedById: _mBy, moderationReason: _mReason, notes, ...rest } = res;
+    const { moderatedById, moderatedAt, moderationReason, notes, ...rest } = res;
     return {
       ...rest,
       notes: res.userId === userId ? notes : '',
-      ...(res.userId === userId ? { moderatedById: _mBy, moderationReason: _mReason } : {}),
+      ...(res.userId === userId ? { moderatedById, moderatedAt, moderationReason } : {}),
     };
   };
 
@@ -816,7 +812,8 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
           status: 'NOT_STARTED' as const,
           actualMinutes: 0,
           completedAt: null,
-          lastRevisedAt: null,
+          lastReviewedAt: null,
+          startedAt: null,
           revisionCount: 0,
           isBookmarked: false,
           notes: '',
@@ -850,7 +847,8 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
         status: roadmap.status === 'COMPLETED' ? ('ACTIVE' as const) : roadmap.status,
         moderatedById: null,
         moderationReason: null,
-        shareSlug: roadmap.shareProgressEnabled ? roadmap.shareSlug : null,
+        shareSlug: null,
+        shareProgressEnabled: false,
       };
 
   const [communityMap, upstreamUpdate] = await Promise.all([
@@ -1053,7 +1051,6 @@ export async function deleteRoadmap(roadmapId: string, userId: string): Promise<
   if (!existing) throw new NotFoundError('Roadmap not found');
   if (existing.userId !== userId) throw new ForbiddenError('Access denied');
 
-  await cleanupRoadmapAttachmentObjects(roadmapId).catch(() => {});
   await prisma.roadmap.delete({ where: { id: roadmapId } });
 }
 

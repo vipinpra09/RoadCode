@@ -25,24 +25,24 @@ export function LandingFooter() {
               </h3>
               <ul className="mt-3 space-y-2.5 text-xs text-[var(--rc-text-secondary)]">
                 <li>
-                  <a href="#features" className="transition-colors hover:text-[var(--rc-text)]">
+                  <Link to="/#features" className="transition-colors hover:text-[var(--rc-text)]">
                     Features
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="#how-it-works" className="transition-colors hover:text-[var(--rc-text)]">
+                  <Link to="/#how-it-works" className="transition-colors hover:text-[var(--rc-text)]">
                     How It Works
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="#zuno-ai" className="transition-colors hover:text-[var(--rc-text)]">
+                  <Link to="/#zuno-ai" className="transition-colors hover:text-[var(--rc-text)]">
                     Zuno AI
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="#plans" className="transition-colors hover:text-[var(--rc-text)]">
+                  <Link to="/#plans" className="transition-colors hover:text-[var(--rc-text)]">
                     Plans
-                  </a>
+                  </Link>
                 </li>
                 <li>
                   <Link to="/explore" className="transition-colors hover:text-[var(--rc-text)]">
@@ -118,9 +118,9 @@ export function LandingFooter() {
                   </Link>
                 </li>
                 <li>
-                  <a href="#faq" className="transition-colors hover:text-[var(--rc-text)]">
+                  <Link to="/#faq" className="transition-colors hover:text-[var(--rc-text)]">
                     FAQ
-                  </a>
+                  </Link>
                 </li>
               </ul>
             </div>

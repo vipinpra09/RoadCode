@@ -9,8 +9,8 @@ import {
 } from '../types';
 
 function makeDutchNationalFlagSteps(rawInput?: string): VisualizerStep[] {
-  const raw = parseNumberArray(rawInput, [2, 0, 2, 1, 1, 0, 2, 1], 4, 10);
-  const arr = raw.map((v) => Math.max(0, Math.min(2, Math.abs(v) % 3)));
+  const arr = parseNumberArray(rawInput, [2, 0, 2, 1, 1, 0, 2, 1], 1, 10);
+  if (arr.some((value) => value < 0 || value > 2)) throw new Error('Enter only 0, 1, or 2.');
   const steps: VisualizerStep[] = [];
   let id = 0;
   let low = 0;
@@ -179,8 +179,8 @@ function makeKadaneSteps(rawInput?: string): VisualizerStep[] {
 }
 
 function makeBalancedParensSteps(rawInput?: string): VisualizerStep[] {
-  const cleaned = (rawInput || '').replace(/[^()[\]{}]/g, '').slice(0, 12);
-  const str = cleaned.length >= 2 ? cleaned : '{[()]}';
+  const str = (rawInput ?? '{[()]}').trim();
+  if (!/^[()[\]{}]{1,12}$/.test(str)) throw new Error('Enter 1 to 12 brackets using only (), [], and {}.');
   const chars = str.split('');
   const match: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
   const stack: string[] = [];

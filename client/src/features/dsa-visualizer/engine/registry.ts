@@ -30,6 +30,6 @@ export const DSA_PATTERN_GROUPS: Array<{
 }));
 
 export function getDsaPattern(id?: string | null): DsaPatternDefinition {
-  if (id && DSA_PATTERNS_BY_ID[id]) return DSA_PATTERNS_BY_ID[id];
+  if (id && Object.hasOwn(DSA_PATTERNS_BY_ID, id)) return DSA_PATTERNS_BY_ID[id];
   return ALL_DSA_PATTERNS[0];
 }
