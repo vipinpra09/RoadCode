@@ -13,7 +13,7 @@ import { useMemo, useState } from 'react';
 import { cn } from '../../../lib/utils';
 import { DSA_PATTERN_GROUPS } from '../engine/registry';
 import { DsaPatternDefinition } from '../types';
-import { DIFFICULTY_BADGE_CLASS } from './toneStyles';
+import { CATEGORY_ACCENT, DIFFICULTY_BADGE_CLASS } from './toneStyles';
 
 export function PseudocodePanel({
   lines,
@@ -111,7 +111,7 @@ export function PlaybackControls({
           type="button"
           onClick={onTogglePlay}
           aria-label={isPlaying ? 'Pause animation' : 'Play animation'}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:bg-[#4D7C5A] dark:hover:bg-[#5B8F69]"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-4 text-xs font-semibold text-white shadow-sm shadow-blue-500/25 transition-all hover:from-blue-700 hover:to-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:from-emerald-600 dark:to-teal-600 dark:hover:from-emerald-500 dark:hover:to-teal-500"
         >
           {isPlaying ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
           <span>{isPlaying ? 'Pause' : stepIndex >= maxIdx ? 'Replay' : 'Play'}</span>
@@ -242,42 +242,49 @@ export function PatternSidebar({
       </div>
 
       <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-2.5">
-        {filteredGroups.map((group) => (
-          <div key={group.category} className="space-y-1">
-            <p className="px-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              {group.category}
-            </p>
-            {group.patterns.map((p) => {
-              const active = p.id === selectedId;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => {
-                    onSelect(p);
-                    onCloseMobile();
-                  }}
-                  className={cn(
-                    'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
-                    active
-                      ? 'bg-blue-50 font-semibold text-blue-800 ring-1 ring-blue-200 dark:bg-[#6FA37A]/20 dark:text-[#E5F2E8] dark:ring-[#6FA37A]/40'
-                      : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[#1D2520]',
-                  )}
-                >
-                  <span className="truncate">{p.shortName}</span>
-                  <span
+        {filteredGroups.map((group) => {
+          const accent = CATEGORY_ACCENT[group.category];
+          return (
+            <div key={group.category} className="space-y-1">
+              <p className="flex items-center gap-1.5 px-2 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                <span className={cn('size-2 rounded-full', accent.dot)} />
+                <span>{group.category}</span>
+              </p>
+              {group.patterns.map((p) => {
+                const active = p.id === selectedId;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      onSelect(p);
+                      onCloseMobile();
+                    }}
                     className={cn(
-                      'shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-semibold',
-                      DIFFICULTY_BADGE_CLASS[p.difficulty],
+                      'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
+                      active
+                        ? cn('font-semibold', accent.activeRow)
+                        : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[#1D2520]',
                     )}
                   >
-                    {p.difficulty === 'Intermediate' ? 'Med' : p.difficulty === 'Beginner' ? 'Easy' : 'Hard'}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        ))}
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      {active && <span className={cn('size-1.5 shrink-0 rounded-full', accent.dot)} />}
+                      <span className="truncate">{p.shortName}</span>
+                    </span>
+                    <span
+                      className={cn(
+                        'shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-semibold',
+                        DIFFICULTY_BADGE_CLASS[p.difficulty],
+                      )}
+                    >
+                      {p.difficulty === 'Intermediate' ? 'Med' : p.difficulty === 'Beginner' ? 'Easy' : 'Hard'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

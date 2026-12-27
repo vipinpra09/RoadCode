@@ -18,36 +18,57 @@ import {
   PlaybackControls,
   PseudocodePanel,
 } from '../features/dsa-visualizer/components/StudioControls';
-import { DIFFICULTY_BADGE_CLASS } from '../features/dsa-visualizer/components/toneStyles';
+import { CATEGORY_ACCENT, DIFFICULTY_BADGE_CLASS } from '../features/dsa-visualizer/components/toneStyles';
 import { DsaPatternDefinition } from '../features/dsa-visualizer/types';
 import { cn } from '../lib/utils';
 
 const ACTION_BADGE: Record<string, string> = {
-  init: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
-  compare: 'bg-blue-50 text-blue-700 dark:bg-blue-500/20 dark:text-blue-200',
-  update: 'bg-amber-50 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200',
-  push: 'bg-cyan-50 text-cyan-800 dark:bg-cyan-500/20 dark:text-cyan-200',
-  pop: 'bg-rose-50 text-rose-700 dark:bg-rose-500/20 dark:text-rose-200',
-  swap: 'bg-blue-50 text-blue-700 dark:bg-blue-500/20 dark:text-blue-200',
-  visit: 'bg-blue-50 text-blue-700 dark:bg-[#6FA37A]/20 dark:text-[#E5F2E8]',
-  found: 'bg-emerald-50 text-emerald-800 dark:bg-[#4D7C5A]/30 dark:text-[#E5F2E8]',
-  done: 'bg-emerald-100 text-emerald-900 dark:bg-[#6FA37A]/30 dark:text-[#EDF1EE]',
+  init: 'bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-100',
+  compare: 'bg-blue-100 text-blue-800 dark:bg-blue-500/25 dark:text-blue-200',
+  update: 'bg-amber-100 text-amber-900 dark:bg-amber-500/25 dark:text-amber-200',
+  push: 'bg-cyan-100 text-cyan-900 dark:bg-cyan-500/25 dark:text-cyan-200',
+  pop: 'bg-rose-100 text-rose-800 dark:bg-rose-500/25 dark:text-rose-200',
+  swap: 'bg-violet-100 text-violet-800 dark:bg-violet-500/25 dark:text-violet-200',
+  visit: 'bg-sky-100 text-sky-900 dark:bg-sky-500/25 dark:text-sky-200',
+  found: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-500/25 dark:text-emerald-200',
+  done: 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950',
+};
+
+const ACTION_BORDER: Record<string, string> = {
+  init: 'border-l-slate-400',
+  compare: 'border-l-blue-500',
+  update: 'border-l-amber-500',
+  push: 'border-l-cyan-500',
+  pop: 'border-l-rose-500',
+  swap: 'border-l-violet-500',
+  visit: 'border-l-sky-500',
+  found: 'border-l-emerald-500',
+  done: 'border-l-emerald-600',
 };
 
 export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean }) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialPattern = getDsaPattern(searchParams.get('pattern'));
+  // Single source of truth: URL search param (?pattern=...) prevents stale-state snap-back
+  const pattern = useMemo(
+    () => getDsaPattern(searchParams.get('pattern')),
+    [searchParams],
+  );
+  const accent = CATEGORY_ACCENT[pattern.category];
 
-  const [selectedId, setSelectedId] = useState(initialPattern.id);
-  const [mode, setMode] = useState<string>(initialPattern.modes?.[0]?.id ?? '');
-  const [customInput, setCustomInput] = useState(initialPattern.inputConfig?.defaultValue ?? '');
-  const [appliedInput, setAppliedInput] = useState(initialPattern.inputConfig?.defaultValue ?? '');
+  const [modeByPattern, setModeByPattern] = useState<Record<string, string>>({});
+  const [inputDraftByPattern, setInputDraftByPattern] = useState<Record<string, string>>({});
+  const [appliedInputByPattern, setAppliedInputByPattern] = useState<Record<string, string>>({});
   const [stepIndex, setStepIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [speedMs, setSpeedMs] = useState(900);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const pattern = useMemo(() => getDsaPattern(selectedId), [selectedId]);
+  const mode = modeByPattern[pattern.id] ?? pattern.modes?.[0]?.id ?? '';
+  const customInput =
+    inputDraftByPattern[pattern.id] ?? pattern.inputConfig?.defaultValue ?? '';
+  const appliedInput =
+    appliedInputByPattern[pattern.id] ?? pattern.inputConfig?.defaultValue ?? '';
+
   const steps = useMemo(
     () => pattern.generateSteps(appliedInput, mode || pattern.modes?.[0]?.id),
     [pattern, appliedInput, mode],
@@ -56,29 +77,18 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
 
   const handleSelectPattern = useCallback(
     (next: DsaPatternDefinition) => {
-      setSelectedId(next.id);
-      const defaultMode = next.modes?.[0]?.id ?? '';
-      const defaultIn = next.inputConfig?.defaultValue ?? '';
-      setMode(defaultMode);
-      setCustomInput(defaultIn);
-      setAppliedInput(defaultIn);
-      setStepIndex(0);
       setIsPlaying(false);
+      setStepIndex(0);
       setSearchParams({ pattern: next.id }, { replace: true });
     },
     [setSearchParams],
   );
 
-  // Sync URL change if navigated externally
+  // Reset step & playback whenever the URL pattern changes externally
   useEffect(() => {
-    const paramId = searchParams.get('pattern');
-    if (paramId && paramId !== selectedId) {
-      const target = getDsaPattern(paramId);
-      if (target.id === paramId) {
-        handleSelectPattern(target);
-      }
-    }
-  }, [searchParams, selectedId, handleSelectPattern]);
+    setStepIndex(0);
+    setIsPlaying(false);
+  }, [pattern.id]);
 
   // Playback timer
   useEffect(() => {
@@ -139,7 +149,7 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
 
   const applyCustomInput = (e: React.FormEvent) => {
     e.preventDefault();
-    setAppliedInput(customInput);
+    setAppliedInputByPattern((prev) => ({ ...prev, [pattern.id]: customInput }));
     setStepIndex(0);
     setIsPlaying(false);
   };
@@ -184,13 +194,23 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
 
         <div className="min-w-0 flex-1 space-y-4">
           {/* Active Pattern Header Card */}
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 dark:border-slate-800 dark:bg-[#141916] sm:p-5">
+          <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white dark:border-slate-800 dark:bg-[#141916]">
+            <div className={cn('h-1.5 w-full', accent.topBar)} />
+            <div className="p-4 sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="font-display text-lg font-bold text-slate-900 dark:text-[#EDF1EE] sm:text-xl">
                     {pattern.name}
                   </h2>
+                  <span
+                    className={cn(
+                      'rounded-md border px-2 py-0.5 text-[11px] font-semibold',
+                      accent.pill,
+                    )}
+                  >
+                    {pattern.category}
+                  </span>
                   <span
                     className={cn(
                       'rounded-md border px-2 py-0.5 text-[11px] font-semibold',
@@ -206,17 +226,17 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-[#0E110F]">
-                  <Clock className="size-3.5 text-blue-600 dark:text-[#6FA37A]" />
-                  <span className="text-slate-500 dark:text-slate-400">Time</span>
-                  <code className="font-mono font-bold text-slate-900 dark:text-[#EDF1EE]">
+                <div className="flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-1.5 text-xs dark:border-blue-500/30 dark:bg-blue-500/10">
+                  <Clock className="size-3.5 text-blue-600 dark:text-blue-400" />
+                  <span className="text-blue-700/80 dark:text-blue-300/80">Time</span>
+                  <code className="font-mono font-bold text-blue-950 dark:text-blue-100">
                     {pattern.timeComplexity}
                   </code>
                 </div>
-                <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-[#0E110F]">
-                  <Cpu className="size-3.5 text-amber-600 dark:text-[#D6A85E]" />
-                  <span className="text-slate-500 dark:text-slate-400">Space</span>
-                  <code className="font-mono font-bold text-slate-900 dark:text-[#EDF1EE]">
+                <div className="flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-1.5 text-xs dark:border-amber-500/30 dark:bg-amber-500/10">
+                  <Cpu className="size-3.5 text-amber-600 dark:text-amber-400" />
+                  <span className="text-amber-700/80 dark:text-amber-300/80">Space</span>
+                  <code className="font-mono font-bold text-amber-950 dark:text-amber-100">
                     {pattern.spaceComplexity}
                   </code>
                 </div>
@@ -231,14 +251,14 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
                     key={m.id}
                     type="button"
                     onClick={() => {
-                      setMode(m.id);
+                      setModeByPattern((prev) => ({ ...prev, [pattern.id]: m.id }));
                       setStepIndex(0);
                       setIsPlaying(false);
                     }}
                     className={cn(
                       'rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors',
                       (mode || pattern.modes?.[0]?.id) === m.id
-                        ? 'bg-blue-600 text-white dark:bg-[#4D7C5A]'
+                        ? 'bg-emerald-600 text-white shadow-sm dark:bg-emerald-500 dark:text-slate-950'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#0E110F] dark:text-slate-300 dark:hover:bg-[#1D2520]',
                     )}
                   >
@@ -264,22 +284,41 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
                   id="dsa-custom-input"
                   type="text"
                   value={customInput}
-                  onChange={(e) => setCustomInput(e.target.value)}
+                  onChange={(e) =>
+                    setInputDraftByPattern((prev) => ({ ...prev, [pattern.id]: e.target.value }))
+                  }
                   placeholder={pattern.inputConfig.placeholder}
-                  className="h-9 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 font-mono text-xs text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-[#0E110F] dark:text-[#EDF1EE] dark:focus:border-[#6FA37A]"
+                  className="h-9 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 font-mono text-xs text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-[#0E110F] dark:text-[#EDF1EE] dark:focus:border-emerald-400"
                 />
                 <button
                   type="submit"
-                  className="h-9 shrink-0 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-[#1D2520] dark:text-[#EDF1EE] dark:hover:bg-[#263129]"
+                  className="h-9 shrink-0 rounded-lg bg-slate-900 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
                 >
                   Run Input
                 </button>
               </form>
             )}
+            </div>
           </div>
 
           {/* Interactive Visualization Stage */}
           <div className="roadcode-dot-canvas overflow-hidden rounded-2xl border border-slate-200/90 p-4 sm:p-6 dark:border-slate-800">
+            {/* Color legend */}
+            <div className="mb-4 flex flex-wrap items-center justify-end gap-3 text-[11px] font-medium text-slate-600 dark:text-slate-400">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="size-2.5 rounded-sm bg-blue-500" /> Active
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="size-2.5 rounded-sm bg-amber-400" /> Window / Frontier
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="size-2.5 rounded-sm bg-emerald-500" /> Found / Locked
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="size-2.5 rounded-sm bg-rose-300 dark:bg-rose-800" /> Discarded
+              </span>
+            </div>
+
             <div className="flex min-h-[260px] flex-col items-center justify-center">
               <StageRouter visual={currentStep.visual} />
             </div>
@@ -292,7 +331,10 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0.65, y: -4 }}
                 transition={{ duration: 0.16 }}
-                className="mt-5 rounded-xl border border-slate-200/90 bg-white/95 p-3.5 shadow-sm dark:border-slate-700/80 dark:bg-[#141916]/95"
+                className={cn(
+                  'mt-5 rounded-xl border border-l-4 border-slate-200/90 bg-white/95 p-3.5 shadow-sm dark:border-slate-700/80 dark:bg-[#141916]/95',
+                  ACTION_BORDER[currentStep.action] ?? ACTION_BORDER.init,
+                )}
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span
