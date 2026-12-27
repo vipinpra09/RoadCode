@@ -14,8 +14,8 @@ export interface TerrainMeshBundle {
  * mossy cliff faces, and mystical purple-tinted turf inside the Secret Garden.
  */
 export function createTerrainMesh(seed: number): TerrainMeshBundle {
-  const size = 160;
-  const segs = 136;
+  const size = 320;
+  const segs = 184;
   const geo = new THREE.PlaneGeometry(size, size, segs, segs);
   geo.rotateX(-Math.PI / 2);
 
@@ -72,13 +72,17 @@ export function createTerrainMesh(seed: number): TerrainMeshBundle {
       cTmp.lerp(cSand, sandT * 0.88);
     }
 
-    // Rocky slopes & waterfall cliff
+    // Rocky slopes, waterfall cliff & snow-dusted alpine peaks
     if (slope > 0.14) {
       const rockT = smoothstep(0.14, 0.36, slope);
       cTmp.lerp(cRock, rockT);
       if (y > 2.0 && slope < 0.32) {
         cTmp.lerp(cCliffMoss, 0.35);
       }
+    }
+    if (y > 11.5) {
+      const snowT = smoothstep(11.5, 19.5, y);
+      cTmp.lerp(new THREE.Color('#eef4ff'), snowT * 0.85);
     }
 
     colors[i * 3] = cTmp.r;

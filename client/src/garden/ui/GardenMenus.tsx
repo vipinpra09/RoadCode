@@ -195,8 +195,8 @@ export function GardenMenus({
               {/* Graphics Quality */}
               <div>
                 <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">Graphics Quality</p>
-                <div className="grid grid-cols-3 gap-2">
-                  {(['low', 'medium', 'high'] as QualityTier[]).map((q) => (
+                <div className="grid grid-cols-4 gap-1.5">
+                  {(['low', 'medium', 'high', 'ultra'] as QualityTier[]).map((q) => (
                     <button
                       key={q}
                       type="button"

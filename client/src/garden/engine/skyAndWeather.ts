@@ -13,8 +13,8 @@ export function createSkyAndWeather(rainCount: number): SkyAndWeatherRig {
   const group = new THREE.Group();
   group.name = 'SkyAndWeather';
 
-  // 1. Gradient Sky Dome Shader
-  const skyGeo = new THREE.SphereGeometry(210, 32, 20);
+  // 1. Gradient Sky Dome Shader (expanded for massive open world)
+  const skyGeo = new THREE.SphereGeometry(340, 32, 20);
   const skyUniforms = {
     uTopColor: { value: new THREE.Color('#4f9be8') },
     uMidColor: { value: new THREE.Color('#93cef5') },
@@ -63,7 +63,7 @@ export function createSkyAndWeather(rainCount: number): SkyAndWeatherRig {
   for (let i = 0; i < starCount; i++) {
     const theta = rng.range(0, Math.PI * 2);
     const phi = Math.acos(rng.range(0.18, 0.98));
-    const r = 185;
+    const r = 300;
     starPos[i * 3] = Math.sin(phi) * Math.cos(theta) * r;
     starPos[i * 3 + 1] = Math.cos(phi) * r;
     starPos[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * r;
@@ -92,13 +92,13 @@ export function createSkyAndWeather(rainCount: number): SkyAndWeatherRig {
     transparent: true,
     opacity: 0.88,
   });
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 18; i++) {
     const cluster = new THREE.Group();
-    const angle = (i / 14) * Math.PI * 2 + rng.range(-0.2, 0.2);
-    const dist = rng.range(38, 105);
+    const angle = (i / 18) * Math.PI * 2 + rng.range(-0.2, 0.2);
+    const dist = rng.range(60, 175);
     cluster.position.set(
       Math.cos(angle) * dist,
-      rng.range(28, 44),
+      rng.range(36, 58),
       Math.sin(angle) * dist,
     );
     const puffs = rng.int(3, 5);

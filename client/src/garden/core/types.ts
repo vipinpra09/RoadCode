@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export type QualityTier = 'low' | 'medium' | 'high';
+export type QualityTier = 'low' | 'medium' | 'high' | 'ultra';
 
 export type TimeOfDayPreset = 'morning' | 'afternoon' | 'sunset' | 'night';
 
@@ -8,10 +8,12 @@ export type WeatherKind = 'clear' | 'rain' | 'fog';
 
 export type GardenAreaId =
   | 'entrance'
+  | 'grasslands'
   | 'waterfall'
   | 'bamboo'
   | 'treehouse'
-  | 'secret';
+  | 'secret'
+  | 'mountain';
 
 export type CollectibleKind =
   | 'golden_leaf'
@@ -165,7 +167,9 @@ export const GardenSaveSchema = z.object({
   }),
   collectedIds: z.array(z.string()).default([]),
   bambooStock: z.number().int().min(0).default(3),
-  discoveredAreas: z.array(z.enum(['entrance', 'waterfall', 'bamboo', 'treehouse', 'secret'])).default(['entrance']),
+  discoveredAreas: z
+    .array(z.enum(['entrance', 'grasslands', 'waterfall', 'bamboo', 'treehouse', 'secret', 'mountain']))
+    .default(['entrance']),
   completedQuestIds: z.array(z.string()).default([]),
   unlockedAchievementIds: z.array(z.string()).default([]),
   secretUnlocked: z.boolean().default(false),
@@ -196,7 +200,7 @@ export const GardenSaveSchema = z.object({
   homeDecor: z.array(z.enum(['cozy_rug', 'lantern_string', 'bonsai', 'trophy_shelf'])).default(['cozy_rug']),
   settings: z
     .object({
-      quality: z.enum(['low', 'medium', 'high']).default('medium'),
+      quality: z.enum(['low', 'medium', 'high', 'ultra']).default('medium'),
       muted: z.boolean().default(false),
       volume: z.number().min(0).max(1).default(0.6),
       timeOfDay: z.enum(['morning', 'afternoon', 'sunset', 'night']).default('morning'),
@@ -244,40 +248,52 @@ export interface QualityPresetConfig {
 
 export const QUALITY_PRESETS: Record<QualityTier, QualityPresetConfig> = {
   low: {
-    dpr: [1, 1.2],
+    dpr: [1, 1.15],
     shadowMapSize: 1024,
     shadowsEnabled: true,
-    grassCount: 2400,
-    treeDensity: 0.65,
+    grassCount: 2800,
+    treeDensity: 0.6,
     bambooDensity: 0.65,
     fireflyCount: 90,
     rainCount: 380,
-    butterflyCount: 10,
+    butterflyCount: 12,
     fogScale: 1.15,
   },
   medium: {
     dpr: [1, 1.5],
     shadowMapSize: 1536,
     shadowsEnabled: true,
-    grassCount: 5200,
+    grassCount: 6400,
     treeDensity: 0.85,
     bambooDensity: 0.85,
-    fireflyCount: 180,
+    fireflyCount: 190,
     rainCount: 750,
-    butterflyCount: 18,
+    butterflyCount: 22,
     fogScale: 1.0,
   },
   high: {
     dpr: [1, 2],
     shadowMapSize: 2048,
     shadowsEnabled: true,
-    grassCount: 8500,
+    grassCount: 10500,
     treeDensity: 1.0,
     bambooDensity: 1.0,
     fireflyCount: 280,
     rainCount: 1200,
-    butterflyCount: 26,
-    fogScale: 0.92,
+    butterflyCount: 32,
+    fogScale: 0.88,
+  },
+  ultra: {
+    dpr: [1, 2],
+    shadowMapSize: 2048,
+    shadowsEnabled: true,
+    grassCount: 14000,
+    treeDensity: 1.18,
+    bambooDensity: 1.15,
+    fireflyCount: 360,
+    rainCount: 1500,
+    butterflyCount: 40,
+    fogScale: 0.78,
   },
 };
 

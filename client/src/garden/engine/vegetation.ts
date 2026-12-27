@@ -57,16 +57,16 @@ export function createVegetation(
     return false;
   };
 
-  // ── 1. Stylized Layered Trees (Oak / Blossom / Pine) ──────────────────────
-  const treeCount = Math.round(92 * quality.treeDensity);
+  // ── 1. Stylized Layered Trees (Oak / Blossom / Wisteria / Alpine Pine) ──
+  const treeCount = Math.round(185 * quality.treeDensity);
   const placedTrees: Array<{ x: number; y: number; z: number; scale: number; rot: number; kind: number }> = [];
   const treeRng = rng.fork();
 
   let attempts = 0;
-  while (placedTrees.length < treeCount && attempts < treeCount * 14) {
+  while (placedTrees.length < treeCount && attempts < treeCount * 16) {
     attempts++;
     const angle = treeRng.range(0, Math.PI * 2);
-    const dist = Math.sqrt(treeRng.next()) * (WORLD_RADIUS - 14);
+    const dist = Math.sqrt(treeRng.next()) * (WORLD_RADIUS - 28);
     const x = Math.cos(angle) * dist;
     const z = Math.sin(angle) * dist;
 
@@ -286,30 +286,42 @@ export function createVegetation(
   group.add(rocks);
   disposables.push(rockGeo, rockMat);
 
-  // ── 4. Wildflower Tufts ───────────────────────────────────────────────────
-  const flowerCount = 260;
-  const flowerGeo = new THREE.OctahedronGeometry(0.16, 0);
-  flowerGeo.translate(0, 0.26, 0);
-  const flowerMat = new THREE.MeshStandardMaterial({ roughness: 0.7 });
+  // ── 4. Grand Flower Valley Fields (Red, Yellow, Purple, Pink, White!) ────
+  const flowerCount = Math.round(1650 * quality.treeDensity);
+  const flowerGeo = new THREE.OctahedronGeometry(0.18, 0);
+  flowerGeo.translate(0, 0.28, 0);
+  const flowerMat = new THREE.MeshStandardMaterial({ roughness: 0.68 });
   const flowers = new THREE.InstancedMesh(flowerGeo, flowerMat, flowerCount);
   const fRng = rng.fork();
-  const fPalette = [0xfef08a, 0xfbcfe8, 0xc4b5fd, 0xffffff, 0xfdba74, 0x93c5fd];
+  const fPalette = [0xf43f5e, 0xfde047, 0xc084fc, 0xf9a8d4, 0xffffff, 0xfb923c, 0x93c5fd];
   let placedFlowers = 0;
   for (let i = 0; i < flowerCount * 3 && placedFlowers < flowerCount; i++) {
-    const a = fRng.range(0, Math.PI * 2);
-    const r = Math.sqrt(fRng.next()) * 44;
-    const x = Math.cos(a) * r;
-    const z = Math.sin(a) * r;
+    const inValley = fRng.chance(0.55);
+    let x: number;
+    let z: number;
+    if (inValley) {
+      const a = fRng.range(0, Math.PI * 2);
+      const r = Math.sqrt(fRng.next()) * 38;
+      x = -8 + Math.cos(a) * r;
+      z = 26 + Math.sin(a) * r;
+    } else {
+      const a = fRng.range(0, Math.PI * 2);
+      const r = Math.sqrt(fRng.next()) * 86;
+      x = Math.cos(a) * r;
+      z = Math.sin(a) * r;
+    }
     if (sampleRoadDistance(x, z) < 1.9 || samplePondMask(x, z) > 0.1) continue;
     const y = groundHeightAt(x, z, seed);
-    if (y < WATER_LEVEL + 0.18) continue;
+    if (y < WATER_LEVEL + 0.18 || y > 9.5) continue;
     dummy.position.set(x, y, z);
     dummy.rotation.set(0, fRng.range(0, Math.PI * 2), 0);
-    const sc = fRng.range(0.75, 1.45);
+    const sc = fRng.range(0.75, 1.55);
     dummy.scale.set(sc, sc, sc);
     dummy.updateMatrix();
     flowers.setMatrixAt(placedFlowers, dummy.matrix);
-    cTmp.setHex(fRng.pick(fPalette));
+    // Natural color patches based on sine cluster coordinates
+    const patchIdx = Math.abs(Math.floor(Math.sin(x * 0.18) * 3 + Math.cos(z * 0.18) * 4)) % fPalette.length;
+    cTmp.setHex(fRng.chance(0.72) ? fPalette[patchIdx] : fRng.pick(fPalette));
     flowers.setColorAt(placedFlowers, cTmp);
     placedFlowers++;
   }
@@ -318,6 +330,55 @@ export function createVegetation(
   if (flowers.instanceColor) flowers.instanceColor.needsUpdate = true;
   group.add(flowers);
   disposables.push(flowerGeo, flowerMat);
+
+  // ── 4b. Wooden Country Fences in Emerald Grasslands ───────────────────────
+  const fenceWoodMat = new THREE.MeshStandardMaterial({ color: '#7c5333', roughness: 0.9 });
+  const fencePostGeo = new THREE.BoxGeometry(0.18, 1.05, 0.18);
+  const fenceRailGeo = new THREE.BoxGeometry(2.6, 0.14, 0.12);
+  const fenceCoords: Array<[number, number, number]> = [
+    [16, 22, 0.55], [18.2, 23.6, 0.55], [20.4, 25.2, 0.55],
+    [32, 33, 0.18], [34.5, 33.4, 0.18], [37, 33.8, 0.18],
+    [-10, 34, -0.35], [-12.3, 34.8, -0.35], [-14.6, 35.6, -0.35],
+  ];
+  for (const [fx, fz, frot] of fenceCoords) {
+    const fy = groundHeightAt(fx, fz, seed);
+    const seg = new THREE.Group();
+    seg.position.set(fx, fy, fz);
+    seg.rotation.y = frot;
+    const p1 = new THREE.Mesh(fencePostGeo, fenceWoodMat);
+    p1.position.set(-1.25, 0.5, 0);
+    const p2 = new THREE.Mesh(fencePostGeo, fenceWoodMat);
+    p2.position.set(1.25, 0.5, 0);
+    const rTop = new THREE.Mesh(fenceRailGeo, fenceWoodMat);
+    rTop.position.set(0, 0.78, 0);
+    const rBot = new THREE.Mesh(fenceRailGeo, fenceWoodMat);
+    rBot.position.set(0, 0.42, 0);
+    seg.add(p1, p2, rTop, rBot);
+    group.add(seg);
+  }
+  disposables.push(fenceWoodMat, fencePostGeo, fenceRailGeo);
+
+  // ── 4c. Falling Blossom Petals Drifting in the Wind (1 Points draw call) ──
+  const petalCount = 120;
+  const petalPos = new Float32Array(petalCount * 3);
+  for (let i = 0; i < petalCount; i++) {
+    petalPos[i * 3] = rng.range(-48, 48);
+    petalPos[i * 3 + 1] = rng.range(1, 16);
+    petalPos[i * 3 + 2] = rng.range(-48, 48);
+  }
+  const petalGeo = new THREE.BufferGeometry();
+  petalGeo.setAttribute('position', new THREE.BufferAttribute(petalPos, 3));
+  const petalMat = new THREE.PointsMaterial({
+    color: '#fbcfe8',
+    size: 0.34,
+    transparent: true,
+    opacity: 0.8,
+    depthWrite: false,
+  });
+  const petals = new THREE.Points(petalGeo, petalMat);
+  petals.frustumCulled = false;
+  group.add(petals);
+  disposables.push(petalGeo, petalMat);
 
   // ── 5. Interactive Wind-Swept Grass Blades (trampleField uniform!) ────────
   const grassCount = quality.grassCount;
@@ -395,7 +456,7 @@ export function createVegetation(
   let placedGrass = 0;
   for (let i = 0; i < grassCount * 2 && placedGrass < grassCount; i++) {
     const a = gRng.range(0, Math.PI * 2);
-    const r = Math.sqrt(gRng.next()) * 48;
+    const r = Math.sqrt(gRng.next()) * 78;
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
     if (sampleRoadDistance(x, z) < 1.65) continue;
@@ -434,6 +495,17 @@ export function createVegetation(
       trampleBuffer[7] = 1;
       grassUniforms.uTramplers.value[0].set(playerX, playerY, playerZ, 1);
       grassUniforms.uTramplers.value[1].set(zunoX, zunoY, zunoZ, 1);
+
+      // Gently drift falling blossom petals
+      const pAttr = petalGeo.getAttribute('position') as THREE.BufferAttribute;
+      const pArr = pAttr.array as Float32Array;
+      for (let i = 0; i < petalCount; i++) {
+        const o = i * 3;
+        pArr[o] += Math.sin(elapsed * 0.7 + i) * 0.012 * windMult;
+        pArr[o + 1] -= 0.018 * (0.7 + (i % 3) * 0.2);
+        if (pArr[o + 1] < 0.2) pArr[o + 1] = 16;
+      }
+      pAttr.needsUpdate = true;
     },
     dispose: () => {
       disposables.forEach((d) => d.dispose());

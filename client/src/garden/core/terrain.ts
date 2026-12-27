@@ -62,12 +62,27 @@ export function groundHeightAt(x: number, z: number, seed = DEFAULT_WORLD_SEED):
     h = h * (1 - roadBlend * 0.35) + Math.max(h, 0.25) * (roadBlend * 0.35);
   }
 
-  // Surrounding mountain rim framing the valley and hiding world edges
+  // Surrounding dramatic mountain rim & Mountain/Sky ridge framing the entire open world
+  const mtnRidgeDist = Math.hypot((x - 4) * 0.72, z - -94);
+  if (mtnRidgeDist < 42) {
+    const ridge = 1 - smoothstep(10, 42, mtnRidgeDist);
+    const ridgeNoise = 0.75 + 0.55 * fractalNoise2(x * 0.045, z * 0.045, seed + 2027, 4);
+    h += ridge * ridge * 24.0 * ridgeNoise;
+  }
+
+  // Rolling Emerald Grasslands gentle vistas
+  const glDist = Math.hypot(x - 42, z - 38);
+  if (glDist < 36) {
+    const glMask = 1 - smoothstep(10, 36, glDist);
+    h += glMask * Math.sin(x * 0.08) * Math.cos(z * 0.07) * 2.1;
+  }
+
+  // Wide winding outer mountain horizon
   const edgeDist = Math.hypot(x, z);
-  if (edgeDist > WORLD_RADIUS - 20) {
-    const rim = smoothstep(WORLD_RADIUS - 20, WORLD_RADIUS + 4, edgeDist);
-    const rimNoise = 0.7 + 0.55 * fractalNoise2(x * 0.06, z * 0.06, seed + 1337, 3);
-    h += rim * rim * 16.5 * rimNoise;
+  if (edgeDist > WORLD_RADIUS - 36) {
+    const rim = smoothstep(WORLD_RADIUS - 36, WORLD_RADIUS + 8, edgeDist);
+    const rimNoise = 0.7 + 0.6 * fractalNoise2(x * 0.04, z * 0.04, seed + 1337, 4);
+    h += rim * rim * 32.0 * rimNoise;
   }
 
   return h;

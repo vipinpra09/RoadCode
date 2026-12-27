@@ -1,4 +1,5 @@
-import { Check, Home, Lock, Map as MapIcon, Sparkles, X } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Home, Lock, Map as MapIcon, Minus, Plus, RotateCcw, Sparkles, X } from 'lucide-react';
 import {
   AURA_OPTIONS,
   BACKPACK_OPTIONS,
@@ -38,6 +39,7 @@ export function GardenExpansionPanels({
   const discoveredAreas = useGardenSelector((s) => s.discoveredAreas);
   const discoveredCaveIds = useGardenSelector((s) => s.discoveredCaveIds);
   const mapCoords = useGardenSelector((s) => s.mapCoords);
+  const [mapZoom, setMapZoom] = useState(1);
 
   if (activePanel !== 'customize' && activePanel !== 'map') return null;
 
@@ -257,30 +259,63 @@ export function GardenExpansionPanels({
     );
   }
 
-  // Interactive 2D Garden Map Panel
+  // Interactive Zoomable 2D Open-World Map Panel (all 7 regions!)
   const toPct = (x: number, z: number) => ({
-    left: `${Math.max(4, Math.min(96, ((x + 48) / 96) * 100))}%`,
-    top: `${Math.max(4, Math.min(96, ((z + 48) / 96) * 100))}%`,
+    left: `${Math.max(4, Math.min(96, ((x + 110) / 220) * 100))}%`,
+    top: `${Math.max(4, Math.min(96, ((z + 118) / 200) * 100))}%`,
   });
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-xl rounded-3xl border border-white/20 bg-slate-900/95 p-6 text-white shadow-2xl">
+      <div className="w-full max-w-2xl rounded-3xl border border-white/20 bg-slate-900/95 p-6 text-white shadow-2xl">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <MapIcon className="size-5 text-emerald-300" />
-            <h2 className="font-display text-xl font-bold">Garden Map</h2>
+            <h2 className="font-display text-xl font-bold">Open-World Map</h2>
+            <span className="rounded-lg bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+              {discoveredAreas.length}/{GARDEN_AREAS.length} Regions
+            </span>
           </div>
-          <button
-            type="button"
-            onClick={close}
-            className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
-          >
-            <X className="size-5" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setMapZoom((z) => Math.max(0.85, Math.round((z - 0.25) * 100) / 100))}
+              className="rounded-lg border border-white/15 bg-white/5 p-1.5 text-slate-200 hover:bg-white/15"
+              title="Zoom Out"
+            >
+              <Minus className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setMapZoom((z) => Math.min(2.25, Math.round((z + 0.25) * 100) / 100))}
+              className="rounded-lg border border-white/15 bg-white/5 p-1.5 text-slate-200 hover:bg-white/15"
+              title="Zoom In"
+            >
+              <Plus className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setMapZoom(1)}
+              className="rounded-lg border border-white/15 bg-white/5 p-1.5 text-slate-200 hover:bg-white/15"
+              title="Reset Zoom"
+            >
+              <RotateCcw className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={close}
+              className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
+            >
+              <X className="size-5" />
+            </button>
+          </div>
         </div>
 
-        <div className="relative mt-4 aspect-square w-full overflow-hidden rounded-2xl border border-white/15 bg-[radial-gradient(circle_at_center,#1e3a2f_0%,#0f1f26_65%,#091119_100%)]">
+        <div className="relative mt-4 aspect-[4/3] w-full overflow-auto rounded-2xl border border-white/15 bg-[radial-gradient(circle_at_center,#1e3a2f_0%,#0f1f26_65%,#091119_100%)]">
+          <div
+            className="relative h-full w-full origin-center transition-transform duration-150"
+            style={{ transform: `scale(${mapZoom})` }}
+          >
           {/* Areas */}
           {GARDEN_AREAS.map((a) => {
             const pos = toPct(a.center.x, a.center.z);
@@ -363,6 +398,7 @@ export function GardenExpansionPanels({
             title="You"
             className="absolute -translate-x-1/2 -translate-y-1/2 size-3.5 rounded-full border-2 border-white bg-sky-400 shadow-lg"
           />
+          </div>
         </div>
 
         <div className="mt-3 flex flex-wrap items-center justify-center gap-3 text-[11px] text-slate-300">

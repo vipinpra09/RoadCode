@@ -1,54 +1,71 @@
 import type { GardenAreaDef, GardenAreaId, Vec2 } from './types';
 import { distToPolyline } from './characterMath';
 
-export const WORLD_RADIUS = 72;
+export const WORLD_RADIUS = 148;
 export const WATER_LEVEL = -0.35;
 
 /**
- * Five connected explorable areas radiating around the Entrance Garden.
- * All paths connect seamlessly so the player and Zuno can walk everywhere.
+ * Seven seamlessly connected open-world regions forming a vast fantasy nature adventure.
+ * Existing core coordinates stay grounded while rolling valleys, grasslands, rivers,
+ * and alpine mountains dramatically expand exploration scale.
  */
 export const GARDEN_AREAS: readonly GardenAreaDef[] = [
   {
     id: 'entrance',
-    name: 'Entrance Garden',
-    subtitle: 'Blossom arch, tranquil fountain & welcoming meadow',
-    center: { x: 0, z: 16 },
-    radius: 17,
+    name: 'Grand Flower Valley',
+    subtitle: 'Colorful blossom fields, welcome arch & tranquil fountain',
+    center: { x: 0, z: 18 },
+    radius: 26,
+    accentColor: '#f472b6',
+  },
+  {
+    id: 'grasslands',
+    name: 'Emerald Grasslands',
+    subtitle: 'Wide sunlit rolling meadows, fences & open skies',
+    center: { x: 42, z: 38 },
+    radius: 30,
     accentColor: '#34d399',
   },
   {
     id: 'waterfall',
-    name: 'Waterfall Valley',
-    subtitle: 'Cascading spring, koi pond & cedar footbridge',
-    center: { x: -24, z: -2 },
-    radius: 16,
+    name: 'Waterfall & Lake Valley',
+    subtitle: 'Grand cascade, reflective lake, river & cedar bridge',
+    center: { x: -28, z: -2 },
+    radius: 24,
     accentColor: '#38bdf8',
   },
   {
     id: 'bamboo',
     name: 'Bamboo Forest',
-    subtitle: "Zuno's favorite glowing grove of towering stalks",
-    center: { x: 24, z: 2 },
-    radius: 17,
+    subtitle: "Zuno's favorite sunlit grove & hidden Coding Cave",
+    center: { x: 28, z: 2 },
+    radius: 24,
     accentColor: '#a3e635',
   },
   {
     id: 'treehouse',
-    name: 'Canopy Treehouse',
-    subtitle: 'Elevated wooden deck overlooking the whole valley',
+    name: 'Treehouse Village',
+    subtitle: "Elevated canopy decks, sky bridges & Zuno's personal home",
     center: { x: 6, z: -26 },
-    radius: 14,
+    radius: 18,
     accentColor: '#fbbf24',
   },
   {
     id: 'secret',
-    name: 'Secret Garden',
-    subtitle: 'Hidden crystal sanctuary beyond the ancient stone arch',
-    center: { x: -24, z: -34 },
-    radius: 13,
+    name: 'Ancient Forest & Ruins',
+    subtitle: 'Overgrown stone temple, glowing runes & sanctuary vault',
+    center: { x: -26, z: -36 },
+    radius: 20,
     accentColor: '#c084fc',
     locked: true,
+  },
+  {
+    id: 'mountain',
+    name: 'Mountain & Sky Region',
+    subtitle: 'Alpine ridges, drifting mist & panoramic world viewpoint',
+    center: { x: 8, z: -78 },
+    radius: 34,
+    accentColor: '#93c5fd',
   },
 ];
 
@@ -139,6 +156,35 @@ export const GARDEN_PATHS: ReadonlyArray<ReadonlyArray<Vec2>> = [
     { x: -18.5, z: -21.2 },
     { x: -21.5, z: -27.5 },
     { x: -25.0, z: -33.5 },
+  ],
+  // Grand Flower Valley -> Emerald Grasslands country trail
+  [
+    { x: 4.4, z: 17.5 },
+    { x: 14.0, z: 23.5 },
+    { x: 25.0, z: 30.0 },
+    { x: 38.0, z: 36.0 },
+    { x: 52.0, z: 34.0 },
+    { x: 54.0, z: 20.0 },
+    { x: 42.0, z: 8.0 },
+    { x: 28.5, z: 1.5 },
+  ],
+  // Flower Valley south-west meadow loop
+  [
+    { x: 0, z: 32 },
+    { x: -12, z: 38 },
+    { x: -26, z: 36 },
+    { x: -34, z: 24 },
+    { x: -22, z: 14 },
+    { x: -10, z: 10 },
+  ],
+  // Treehouse Village -> Mountain & Sky Region panoramic trail
+  [
+    { x: 12, z: -26 },
+    { x: 16, z: -38 },
+    { x: 14, z: -52 },
+    { x: 8, z: -66 },
+    { x: 6, z: -78 },
+    { x: -6, z: -86 },
   ],
 ];
 

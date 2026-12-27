@@ -235,9 +235,9 @@ export class GardenEngine {
     this.fog = new THREE.FogExp2(initPal.fogColor, initPal.fogDensity * qualityCfg.fogScale);
     this.scene.fog = this.fog;
 
-    // Camera
+    // Camera (extended far clip for massive open world mountain vistas)
     const aspect = (this.container.clientWidth || window.innerWidth) / Math.max(1, this.container.clientHeight || window.innerHeight);
-    this.camera = new THREE.PerspectiveCamera(56, aspect, 0.2, 260);
+    this.camera = new THREE.PerspectiveCamera(56, aspect, 0.2, 440);
 
     // Lighting Rig
     this.hemiLight = new THREE.HemisphereLight(initPal.hemiSky, initPal.hemiGround, initPal.hemiIntensity);
@@ -1223,6 +1223,14 @@ export class GardenEngine {
 
     this.camera.position.copy(this.camDesired);
     this.camera.lookAt(this.camPivot);
+
+    // Subtle cinematic FOV boost while sprinting across the open world
+    const sprinting = this.mode === 'playing' && this.isSprinting() && Math.hypot(this.vx, this.vz) > 4.5;
+    const targetFov = sprinting ? 62 : 56;
+    if (Math.abs(this.camera.fov - targetFov) > 0.05) {
+      this.camera.fov += (targetFov - this.camera.fov) * (1 - Math.exp(-6.5 * dt));
+      this.camera.updateProjectionMatrix();
+    }
   }
 
   private stepPlayBall(dt: number): void {
@@ -1322,9 +1330,19 @@ export class GardenEngine {
         this.discoveredAreas.add(area.id);
         this.audio.playDiscovery();
         this.zuno.celebrateCollectible(true);
+        const zunoHint =
+          area.id === 'grasslands'
+            ? 'Zuno dashes happily through the wide Emerald Grasslands!'
+            : area.id === 'mountain'
+              ? 'Zuno gazes out in awe over the entire world!'
+              : area.id === 'bamboo'
+                ? "Zuno's ears perk up — favorite bamboo grove!"
+                : area.id === 'waterfall'
+                  ? 'Zuno tilts its head at the roaring waterfall!'
+                  : area.subtitle;
         gardenStore.pushToast({
           title: `Discovered: ${area.name}`,
-          subtitle: area.subtitle,
+          subtitle: zunoHint,
           tone: 'discovery',
         });
         this.evaluateGoalsAndAchievements();
