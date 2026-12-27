@@ -51,7 +51,7 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
   const treeTrunkGeo = new THREE.CylinderGeometry(0.22, 0.38, 3.2, 6);
   treeTrunkGeo.translate(0, 1.6, 0);
   const treeTrunkMat = new THREE.MeshStandardMaterial({ color: '#6b4931', roughness: 0.92 });
-  const treeCrownGeo = new THREE.IcosahedronGeometry(1.75, 0);
+  const treeCrownGeo = new THREE.SphereGeometry(1.75, 9, 6);
   treeCrownGeo.translate(0, 4.0, 0);
   const treeCrownMat = new THREE.MeshStandardMaterial({ roughness: 0.85 });
 
@@ -150,6 +150,7 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
       const propCount = 12;
       const trunks = new THREE.InstancedMesh(treeTrunkGeo, treeTrunkMat, propCount);
       const crowns = new THREE.InstancedMesh(treeCrownGeo, treeCrownMat, propCount);
+      const crownLobes = new THREE.InstancedMesh(treeCrownGeo, treeCrownMat, propCount);
       let placed = 0;
 
       for (let i = 0; i < propCount * 3 && placed < propCount; i++) {
@@ -176,15 +177,21 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
         else cTmp.setHex(0x3f8f47);
 
         crowns.setColorAt(placed, cTmp);
+        dummy.position.set(wx + Math.cos(dummy.rotation.y) * sc * 0.65, wy + sc * 0.72, wz + Math.sin(dummy.rotation.y) * sc * 0.65);
+        dummy.scale.set(sc * 0.72, sc * 0.68, sc * 0.72);
+        dummy.updateMatrix();
+        crownLobes.setMatrixAt(placed, dummy.matrix);
+        crownLobes.setColorAt(placed, cTmp.clone().offsetHSL(0, 0, 0.035));
         placed++;
       }
       trunks.count = placed;
-      crowns.count = placed;
+      crowns.count = crownLobes.count = placed;
       trunks.instanceMatrix.needsUpdate = true;
-      crowns.instanceMatrix.needsUpdate = true;
+      crowns.instanceMatrix.needsUpdate = crownLobes.instanceMatrix.needsUpdate = true;
       if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
-      cGroup.add(trunks, crowns);
-      disposables.push(trunks, crowns);
+      if (crownLobes.instanceColor) crownLobes.instanceColor.needsUpdate = true;
+      cGroup.add(trunks, crowns, crownLobes);
+      disposables.push(trunks, crowns, crownLobes);
     }
 
     group.add(cGroup);

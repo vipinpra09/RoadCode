@@ -71,12 +71,12 @@ export function GardenMenus({
       {/* ── MAIN MENU (floating over live animated 3D Garden!) ── */}
       {mode === 'menu' && activePanel === 'none' && (
         <div className="fixed inset-0 z-40 flex flex-col items-center justify-center bg-gradient-to-b from-slate-950/35 via-transparent to-slate-950/65 p-6 text-center text-white">
-          <div className="max-w-lg">
+          <div className="w-full max-w-lg rounded-[2rem] border border-white/15 bg-slate-950/40 p-6 shadow-2xl backdrop-blur-sm sm:p-9">
             <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-300/35 bg-slate-950/45 px-4 py-1.5 text-xs font-semibold tracking-wide text-emerald-200 backdrop-blur-md">
               <span className="text-base">🐼</span>
               featuring Zuno the Pet Panda
             </div>
-            <h1 className="font-display text-4xl font-extrabold tracking-tight drop-shadow-xl sm:text-6xl">
+            <h1 className="font-display text-4xl font-extrabold tracking-tight !text-white drop-shadow-xl sm:text-6xl">
               Roadcode <span className="text-emerald-300">Garden</span>
             </h1>
             <p className="mx-auto mt-3 max-w-md text-sm text-slate-100/95 drop-shadow sm:text-base">

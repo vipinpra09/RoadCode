@@ -106,7 +106,15 @@ export function createVegetation(
   trunks.castShadow = true;
   trunks.receiveShadow = true;
 
-  const crownGeo = new THREE.IcosahedronGeometry(1.75, 1);
+  const crownGeo = new THREE.SphereGeometry(1.75, 14, 10);
+  // Uneven but smooth foliage silhouette, with no extra texture or draw call.
+  const canopyPos = crownGeo.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < canopyPos.count; i++) {
+    const x = canopyPos.getX(i), y = canopyPos.getY(i), z = canopyPos.getZ(i);
+    const ripple = 1 + 0.09 * Math.sin(x * 3.7 + y * 2.1) * Math.cos(z * 3.1 - y * 2.6);
+    canopyPos.setXYZ(i, x * ripple, y * ripple, z * ripple);
+  }
+  crownGeo.computeVertexNormals();
   crownGeo.translate(0, 4.1, 0);
   const crownMat = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0.0 });
   crownMat.onBeforeCompile = (shader) => {
