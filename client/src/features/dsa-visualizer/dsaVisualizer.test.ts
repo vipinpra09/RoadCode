@@ -6,15 +6,15 @@ import {
 } from './engine/registry';
 
 describe('DSA Pattern Visualizer engine', () => {
-  it('registers all 24 unique DSA patterns across 6 groups', () => {
-    expect(ALL_DSA_PATTERNS).toHaveLength(24);
+  it('registers all 30 unique DSA patterns across 6 groups', () => {
+    expect(ALL_DSA_PATTERNS).toHaveLength(30);
     expect(DSA_PATTERN_GROUPS).toHaveLength(6);
 
     const ids = new Set(ALL_DSA_PATTERNS.map((p) => p.id));
-    expect(ids.size).toBe(24);
+    expect(ids.size).toBe(30);
 
     for (const group of DSA_PATTERN_GROUPS) {
-      expect(group.patterns).toHaveLength(4);
+      expect(group.patterns).toHaveLength(5);
     }
   });
 

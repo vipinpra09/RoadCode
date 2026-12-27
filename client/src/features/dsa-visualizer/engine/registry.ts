@@ -1,5 +1,6 @@
 import { DsaPatternDefinition, PATTERN_CATEGORIES, PatternCategory } from '../types';
 import { ARRAYS_AND_WINDOWS_PATTERNS } from './arraysAndWindows';
+import { BONUS_PATTERNS } from './bonusPatterns';
 import { GRAPHS_AND_DP_PATTERNS } from './graphsAndDp';
 import { HEAPS_AND_MERGING_PATTERNS } from './heapsAndMerging';
 import { LINKED_LISTS_AND_STACKS_PATTERNS } from './linkedListsAndStacks';
@@ -13,6 +14,7 @@ export const ALL_DSA_PATTERNS: DsaPatternDefinition[] = [
   ...HEAPS_AND_MERGING_PATTERNS,
   ...TREES_AND_GRIDS_PATTERNS,
   ...GRAPHS_AND_DP_PATTERNS,
+  ...BONUS_PATTERNS,
 ];
 
 export const DSA_PATTERNS_BY_ID: Record<string, DsaPatternDefinition> = Object.fromEntries(

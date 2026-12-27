@@ -157,8 +157,8 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
   const content = (
     <div className={cn('w-full space-y-5', standalone && 'mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8')}>
       <SeoHead
-        title="DSA Pattern Visualizer — Interactive 24 Algorithm Animations | RoadCode"
-        description="Visualize all 24 core DSA coding interview patterns step-by-step: Two Pointers, Sliding Window, Binary Search, Monotonic Stack, Trees, Graphs, Dijkstra, Trie, Union-Find, and 0/1 Knapsack DP."
+        title="DSA Pattern Visualizer — Interactive 30 Algorithm Animations | RoadCode"
+        description="Visualize all 30 core DSA coding interview patterns step-by-step: Two Pointers, Sliding Window, Dutch National Flag, Kadane's, Binary Search, Monotonic Stack, Merge Sort, Trees, Graphs, Dijkstra, Trie, Union-Find, 0/1 Knapsack, and LCS DP."
         canonicalPath="/dsa-visualizer"
       />
 

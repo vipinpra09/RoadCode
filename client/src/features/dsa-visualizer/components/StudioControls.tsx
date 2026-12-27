@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { cn } from '../../../lib/utils';
-import { DSA_PATTERN_GROUPS } from '../engine/registry';
+import { ALL_DSA_PATTERNS, DSA_PATTERN_GROUPS } from '../engine/registry';
 import { DsaPatternDefinition } from '../types';
 import { CATEGORY_ACCENT, DIFFICULTY_BADGE_CLASS } from './toneStyles';
 
@@ -214,8 +214,12 @@ export function PatternSidebar({
     <div className="flex h-full flex-col bg-white dark:bg-[#141916]">
       <div className="flex items-center justify-between border-b border-slate-200/80 px-3.5 py-3 dark:border-slate-800">
         <div>
-          <p className="text-sm font-bold text-slate-900 dark:text-[#EDF1EE]">24 DSA Patterns</p>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">Pick a pattern to animate</p>
+          <p className="text-sm font-bold text-slate-900 dark:text-[#EDF1EE]">
+            {ALL_DSA_PATTERNS.length} DSA Patterns
+          </p>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            Scroll to explore all categories
+          </p>
         </div>
         <button
           type="button"
@@ -291,7 +295,7 @@ export function PatternSidebar({
 
   return (
     <>
-      <aside className="hidden overflow-hidden rounded-2xl border border-slate-200/90 lg:sticky lg:top-20 lg:block lg:max-h-[calc(100vh-6rem)] lg:w-64 lg:shrink-0 dark:border-slate-800">
+      <aside className="hidden overflow-hidden rounded-2xl border border-slate-200/90 lg:sticky lg:top-20 lg:flex lg:h-[calc(100vh-6rem)] lg:w-64 lg:shrink-0 lg:flex-col dark:border-slate-800">
         {list}
       </aside>
 
