@@ -403,7 +403,7 @@ export function createZunoRig(): ZunoRig {
       eyeGroupR.scale.y = sleepClosed;
 
       // Pose targets by state
-      let targetRootY = 0;
+      let targetRootY: number;
       let targetRootPitch = 0;
       let targetRootRoll = 0;
       let targetHeadPitch = 0;

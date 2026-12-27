@@ -9,10 +9,9 @@ import { RoadcodeLogo } from '../layout/RoadcodeLogo';
 import { Button } from '../ui/button';
 
 const NAV_LINKS = [
+  { href: '#whats-new', label: "What's New" },
   { href: '#features', label: 'Features' },
-  { href: '#how-it-works', label: 'How It Works' },
   { href: '#zuno-ai', label: 'Zuno AI' },
-  { href: '#plans', label: 'Plans' },
   { href: '#faq', label: 'FAQ' },
 ] as const;
 
@@ -87,6 +86,18 @@ export function LandingNavbar() {
             className="rounded-md px-1 py-1 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-white"
           >
             Study Material
+          </Link>
+          <Link
+            to="/company-packs"
+            className="rounded-md px-1 py-1 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-white"
+          >
+            Company Packs
+          </Link>
+          <Link
+            to="/jobs"
+            className="rounded-md px-1 py-1 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-white"
+          >
+            Jobs
           </Link>
         </nav>
 
@@ -175,6 +186,34 @@ export function LandingNavbar() {
               className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
             >
               Study Material
+            </Link>
+            <Link
+              to="/company-packs"
+              onClick={() => setMobileOpen(false)}
+              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
+            >
+              Company Packs
+            </Link>
+            <Link
+              to="/jobs"
+              onClick={() => setMobileOpen(false)}
+              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
+            >
+              Latest Tech Jobs
+            </Link>
+            <Link
+              to="/garden"
+              onClick={() => setMobileOpen(false)}
+              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
+            >
+              Roadcode Garden 2.0
+            </Link>
+            <Link
+              to="/bamboo-run"
+              onClick={() => setMobileOpen(false)}
+              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
+            >
+              Bamboo Run 3D
             </Link>
             <a
               href="/docs"

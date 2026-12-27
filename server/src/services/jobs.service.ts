@@ -77,7 +77,7 @@ async function fetchJsonWithTimeout<T>(url: string): Promise<T> {
   const res = await fetch(url, {
     headers: {
       Accept: 'application/json',
-      'User-Agent': 'RoadCode-Jobs/1.0 (+https://roadcode.dev)',
+      'User-Agent': 'RoadCode-Jobs/1.0 (+https://roadcode.xyz)',
     },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });

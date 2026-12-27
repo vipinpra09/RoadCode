@@ -350,7 +350,16 @@ export async function incrementPublicNoteDownloadCount(noteId: string): Promise<
     data: { downloadCount: { increment: 1 } },
     select: { id: true, downloadCount: true, fileUrl: true },
   });
-  invalidatePublicNotesCache();
+  if (publicNotesCache) {
+    const item = publicNotesCache.items.find((n) => n.id === updated.id);
+    if (item) {
+      item.downloadCount = updated.downloadCount;
+      publicNotesCache.items.sort((a, b) => {
+        if (b.downloadCount !== a.downloadCount) return b.downloadCount - a.downloadCount;
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      });
+    }
+  }
 
   return {
     id: updated.id,

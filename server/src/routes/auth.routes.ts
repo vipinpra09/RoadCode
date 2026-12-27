@@ -182,6 +182,7 @@ authRouter.get('/me', requireAuth, (req: AuthenticatedRequest, res) => {
 
 authRouter.post(
   '/change-password',
+  requireTrustedOrigin,
   authRateLimiter,
   requireAuth,
   requireCsrf,

@@ -386,7 +386,16 @@ export async function incrementPublicCompanyPackDownloadCount(packId: string): P
     data: { downloadCount: { increment: 1 } },
     select: { id: true, downloadCount: true, fileUrl: true },
   });
-  invalidatePublicCompanyPacksCache();
+  if (publicPacksCache) {
+    const item = publicPacksCache.items.find((p) => p.id === updated.id);
+    if (item) {
+      item.downloadCount = updated.downloadCount;
+      publicPacksCache.items.sort((a, b) => {
+        if (b.downloadCount !== a.downloadCount) return b.downloadCount - a.downloadCount;
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      });
+    }
+  }
 
   return {
     id: updated.id,

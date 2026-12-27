@@ -153,56 +153,101 @@ export async function getAdminDashboardOverview(range: AdminDateRange) {
   const trendEnd = new Date();
   const buckets = buildDayBuckets(trendStart, trendEnd);
 
-  const [recentUsers, recentRoadmaps, recentAiLogs, recentSessions] = await Promise.all([
-    prisma.user.findMany({
-      where: { createdAt: { gte: trendStart } },
-      select: { createdAt: true },
-      take: 5000,
-    }),
-    prisma.roadmap.findMany({
-      where: { createdAt: { gte: trendStart } },
-      select: { createdAt: true, visibility: true },
-      take: 5000,
-    }),
-    prisma.aIUsageLog.findMany({
-      where: { createdAt: { gte: trendStart } },
-      select: { createdAt: true, success: true },
-      take: 5000,
-    }),
-    prisma.studySession.findMany({
-      where: { startedAt: { gte: trendStart } },
-      select: { startedAt: true, userId: true },
-      take: 5000,
-    }),
-  ]);
-
   const regByDay = new Map<string, number>();
   const rmByDay = new Map<string, number>();
   const aiOkByDay = new Map<string, number>();
   const aiErrByDay = new Map<string, number>();
-  const dauByDay = new Map<string, Set<string>>();
+  const dauByDay = new Map<string, number>();
 
-  for (const u of recentUsers) {
-    const k = toDayKey(u.createdAt);
-    regByDay.set(k, (regByDay.get(k) ?? 0) + 1);
-  }
-  for (const r of recentRoadmaps) {
-    const k = toDayKey(r.createdAt);
-    rmByDay.set(k, (rmByDay.get(k) ?? 0) + 1);
-  }
-  for (const a of recentAiLogs) {
-    const k = toDayKey(a.createdAt);
-    if (a.success) {
-      aiOkByDay.set(k, (aiOkByDay.get(k) ?? 0) + 1);
-    } else {
-      aiErrByDay.set(k, (aiErrByDay.get(k) ?? 0) + 1);
+  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+    type DayCountRow = { day: string; count: number };
+    type DayAiRow = { day: string; okCount: number; errCount: number };
+
+    const [regRows, rmRows, aiRows, dauRows] = await Promise.all([
+      prisma.$queryRaw<DayCountRow[]>`
+        SELECT to_char(date_trunc('day', "createdAt"), 'YYYY-MM-DD') AS "day", COUNT(*)::int AS "count"
+        FROM "User"
+        WHERE "createdAt" >= ${trendStart}
+        GROUP BY 1
+      `,
+      prisma.$queryRaw<DayCountRow[]>`
+        SELECT to_char(date_trunc('day', "createdAt"), 'YYYY-MM-DD') AS "day", COUNT(*)::int AS "count"
+        FROM "Roadmap"
+        WHERE "createdAt" >= ${trendStart}
+        GROUP BY 1
+      `,
+      prisma.$queryRaw<DayAiRow[]>`
+        SELECT
+          to_char(date_trunc('day', "createdAt"), 'YYYY-MM-DD') AS "day",
+          COUNT(*) FILTER (WHERE "success" = true)::int AS "okCount",
+          COUNT(*) FILTER (WHERE "success" = false)::int AS "errCount"
+        FROM "AIUsageLog"
+        WHERE "createdAt" >= ${trendStart}
+        GROUP BY 1
+      `,
+      prisma.$queryRaw<DayCountRow[]>`
+        SELECT to_char(date_trunc('day', "startedAt"), 'YYYY-MM-DD') AS "day", COUNT(DISTINCT "userId")::int AS "count"
+        FROM "StudySession"
+        WHERE "startedAt" >= ${trendStart}
+        GROUP BY 1
+      `,
+    ]);
+
+    for (const r of regRows) regByDay.set(r.day, Number(r.count) || 0);
+    for (const r of rmRows) rmByDay.set(r.day, Number(r.count) || 0);
+    for (const r of aiRows) {
+      aiOkByDay.set(r.day, Number(r.okCount) || 0);
+      aiErrByDay.set(r.day, Number(r.errCount) || 0);
     }
-  }
-  for (const s of recentSessions) {
-    const k = toDayKey(s.startedAt);
-    const set = dauByDay.get(k) ?? new Set<string>();
-    set.add(s.userId);
-    dauByDay.set(k, set);
+    for (const r of dauRows) dauByDay.set(r.day, Number(r.count) || 0);
+  } else {
+    const [recentUsers, recentRoadmaps, recentAiLogs, recentSessions] = await Promise.all([
+      prisma.user.findMany({
+        where: { createdAt: { gte: trendStart } },
+        select: { createdAt: true },
+        take: 5000,
+      }),
+      prisma.roadmap.findMany({
+        where: { createdAt: { gte: trendStart } },
+        select: { createdAt: true, visibility: true },
+        take: 5000,
+      }),
+      prisma.aIUsageLog.findMany({
+        where: { createdAt: { gte: trendStart } },
+        select: { createdAt: true, success: true },
+        take: 5000,
+      }),
+      prisma.studySession.findMany({
+        where: { startedAt: { gte: trendStart } },
+        select: { startedAt: true, userId: true },
+        take: 5000,
+      }),
+    ]);
+
+    const dauSets = new Map<string, Set<string>>();
+    for (const u of recentUsers) {
+      const k = toDayKey(u.createdAt);
+      regByDay.set(k, (regByDay.get(k) ?? 0) + 1);
+    }
+    for (const r of recentRoadmaps) {
+      const k = toDayKey(r.createdAt);
+      rmByDay.set(k, (rmByDay.get(k) ?? 0) + 1);
+    }
+    for (const a of recentAiLogs) {
+      const k = toDayKey(a.createdAt);
+      if (a.success) {
+        aiOkByDay.set(k, (aiOkByDay.get(k) ?? 0) + 1);
+      } else {
+        aiErrByDay.set(k, (aiErrByDay.get(k) ?? 0) + 1);
+      }
+    }
+    for (const s of recentSessions) {
+      const k = toDayKey(s.startedAt);
+      const set = dauSets.get(k) ?? new Set<string>();
+      set.add(s.userId);
+      dauSets.set(k, set);
+    }
+    for (const [k, set] of dauSets.entries()) dauByDay.set(k, set.size);
   }
 
   const trends = buckets.map((date) => ({
@@ -211,7 +256,7 @@ export async function getAdminDashboardOverview(range: AdminDateRange) {
     roadmapsCreated: rmByDay.get(date) ?? 0,
     aiSuccess: aiOkByDay.get(date) ?? 0,
     aiFailed: aiErrByDay.get(date) ?? 0,
-    activeLearners: dauByDay.get(date)?.size ?? 0,
+    activeLearners: dauByDay.get(date) ?? 0,
   }));
 
   return {

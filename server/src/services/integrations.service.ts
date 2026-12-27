@@ -78,7 +78,14 @@ export async function fetchGithubHeatmap(username: string) {
     );
   }
 
+  const ghContentLength = Number(res.headers?.get?.('content-length') || 0);
+  if (Number.isFinite(ghContentLength) && ghContentLength > 2 * 1024 * 1024) {
+    throw new ServiceUnavailableError('GitHub response exceeded size limit.', 'GITHUB_FETCH_ERROR');
+  }
   const html = await res.text();
+  if (html.length > 2 * 1024 * 1024) {
+    throw new ServiceUnavailableError('GitHub response exceeded size limit.', 'GITHUB_FETCH_ERROR');
+  }
 
   // Map tooltip element id -> contribution count
   const tooltipCounts = new Map<string, number>();
@@ -187,6 +194,10 @@ export async function fetchLeetcodeHeatmap(username: string) {
     );
   }
 
+  const lcContentLength = Number(res.headers?.get?.('content-length') || 0);
+  if (Number.isFinite(lcContentLength) && lcContentLength > 2 * 1024 * 1024) {
+    throw new ServiceUnavailableError('LeetCode response exceeded size limit.', 'LEETCODE_FETCH_ERROR');
+  }
   const json = (await res.json()) as {
     data?: {
       matchedUser?: {

@@ -67,8 +67,11 @@ export function createApp() {
       if (
         p === '/sitemap.xml' ||
         p === '/api/v1/roadmaps/public' ||
-        p === '/api/v1/notes' ||
-        p === '/api/v1/company-packs' ||
+        /^\/api\/v1\/roadmaps\/public\/[0-9a-f-]{36}$/i.test(p) ||
+        p === '/api/v1/notes/public' ||
+        p === '/api/v1/study-material/public' ||
+        p === '/api/v1/company-packs/public' ||
+        p === '/api/v1/resources/public' ||
         p === '/api/v1/jobs'
       ) {
         res.setHeader(

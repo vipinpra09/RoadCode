@@ -18,12 +18,32 @@ type WorkerEnv = {
   };
 };
 
+type WorkerCtx = {
+  waitUntil?(promise: Promise<unknown>): void;
+};
+
+type WorkerCacheStorage = {
+  default: Cache;
+};
+
 const AUTH_LIMITED_PATHS = new Set([
   '/api/v1/auth/register',
   '/api/v1/auth/login',
   '/api/v1/auth/recover',
   '/api/v1/auth/change-password',
 ]);
+
+function isEdgeCacheablePublicGet(pathname: string): boolean {
+  if (pathname === '/sitemap.xml') return true;
+  if (pathname === '/api/v1/roadmaps/public') return true;
+  if (/^\/api\/v1\/roadmaps\/public\/[0-9a-f-]{36}$/i.test(pathname)) return true;
+  if (pathname === '/api/v1/notes/public') return true;
+  if (pathname === '/api/v1/study-material/public') return true;
+  if (pathname === '/api/v1/company-packs/public') return true;
+  if (pathname === '/api/v1/resources/public') return true;
+  if (pathname === '/api/v1/jobs') return true;
+  return false;
+}
 
 let handler: {
   fetch(request: Request, env: unknown, ctx: unknown): Promise<Response>;
@@ -161,7 +181,7 @@ async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null>
 }
 
 export default {
-  async fetch(request: Request, env: WorkerEnv, ctx: unknown): Promise<Response> {
+  async fetch(request: Request, env: WorkerEnv, ctx: WorkerCtx): Promise<Response> {
     const { pathname } = new URL(request.url);
 
     if (
@@ -296,6 +316,30 @@ export default {
       }
     }
 
+    const canEdgeCache =
+      request.method === 'GET' &&
+      isEdgeCacheablePublicGet(pathname) &&
+      typeof caches !== 'undefined';
+
+    if (canEdgeCache) {
+      const edgeCache = (caches as unknown as WorkerCacheStorage).default;
+      const cacheKey = new Request(request.url, { method: 'GET' });
+      try {
+        const cached = await edgeCache.match(cacheKey);
+        if (cached) {
+          const hitHeaders = new Headers(cached.headers);
+          hitHeaders.set('X-Edge-Cache', 'HIT');
+          return new Response(cached.body, {
+            status: cached.status,
+            statusText: cached.statusText,
+            headers: hitHeaders,
+          });
+        }
+      } catch {
+        // Proceed to origin handler if Cache API is unavailable.
+      }
+    }
+
     if (!handler) {
       const [{ createApp }, { env: appEnv }] = await Promise.all([
         import('./app.js'),
@@ -306,6 +350,29 @@ export default {
       app.listen(port);
       handler = httpServerHandler({ port });
     }
-    return handler.fetch(request, env, ctx);
+    const response = await handler.fetch(request, env, ctx);
+
+    if (canEdgeCache && response.status === 200) {
+      const cc = response.headers.get('cache-control') || '';
+      const hasSetCookie = response.headers.has('set-cookie');
+      if (cc.includes('public') && !hasSetCookie) {
+        const edgeCache = (caches as unknown as WorkerCacheStorage).default;
+        const cacheKey = new Request(request.url, { method: 'GET' });
+        const missHeaders = new Headers(response.headers);
+        missHeaders.set('X-Edge-Cache', 'MISS');
+        const cacheableResponse = new Response(response.body, {
+          status: response.status,
+          statusText: response.statusText,
+          headers: missHeaders,
+        });
+        const putPromise = edgeCache.put(cacheKey, cacheableResponse.clone()).catch(() => undefined);
+        if (typeof ctx?.waitUntil === 'function') {
+          ctx.waitUntil(putPromise);
+        }
+        return cacheableResponse;
+      }
+    }
+
+    return response;
   },
 };

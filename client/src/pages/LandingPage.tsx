@@ -8,6 +8,7 @@ import { LandingFooter } from '../components/landing/LandingFooter';
 import { LandingNavbar } from '../components/landing/LandingNavbar';
 import { ProductShowcaseSection } from '../components/landing/ProductShowcaseSection';
 import { WhyRoadcodeSection } from '../components/landing/WhyRoadcodeSection';
+import { WhatsNewSection } from '../components/landing/WhatsNewSection';
 import { ZunoAiSection } from '../components/landing/ZunoAiSection';
 import { UpcomingPlansSection } from '../components/plans/UpcomingPlansSection';
 import type { RoadmapListItem } from '../components/roadmaps/RoadmapCard';
@@ -47,8 +48,8 @@ export function LandingPage() {
   return (
     <div className="min-h-screen overflow-x-clip bg-[var(--rc-bg)] text-[var(--rc-text)]">
       <SeoHead
-        title="RoadCode — CS Roadmaps, DS & COA Notes PDF, AI Study Planner"
-        description="Free computer science roadmaps, Data Structures (DS) & COA PDF notes, visual learning paths, and AI study planning on RoadCode."
+        title="RoadCode — CS Roadmaps, Study Material, Company Packs, Tech Jobs & 3D Worlds"
+        description="Free CS roadmaps, DS & COA PDF notes, Excel DSA sheets, Top 50 company interview packs, live tech jobs, Gemini AI planning, Bamboo Run 3D, and Roadcode Garden 2.0."
         canonicalPath="/"
         jsonLd={{
           '@context': 'https://schema.org',
@@ -99,6 +100,8 @@ export function LandingPage() {
           featuredDetailLoading={featuredDetailQuery.isLoading}
           onToast={toast}
         />
+
+        <WhatsNewSection />
 
         <ProductShowcaseSection />
 

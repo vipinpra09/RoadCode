@@ -70,12 +70,22 @@ export function LandingFooter() {
                   </Link>
                 </li>
                 <li>
+                  <Link to="/garden" className="transition-colors hover:text-[var(--rc-text)]">
+                    Roadcode Garden 2.0
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/bamboo-run" className="transition-colors hover:text-[var(--rc-text)]">
+                    Bamboo Run 3D
+                  </Link>
+                </li>
+                <li>
                   <Link to="/study-material/ds" className="transition-colors hover:text-[var(--rc-text)]">
                     DS Study Material PDF
                   </Link>
                 </li>
                 <li>
-                  <Link to="/notes/coa" className="transition-colors hover:text-[var(--rc-text)]">
+                  <Link to="/study-material/coa" className="transition-colors hover:text-[var(--rc-text)]">
                     COA Notes PDF
                   </Link>
                 </li>

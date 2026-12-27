@@ -76,13 +76,30 @@ export async function listAdminUsers(opts: {
             studySessions: true,
           },
         },
-        topics: {
-          where: { status: 'COMPLETED' },
-          select: { id: true },
-        },
       },
     }),
   ]);
+
+  const userIds = users.map((u) => u.id);
+  const completedCountByUser = new Map<string, number>();
+  if (userIds.length > 0 && typeof prisma.topic.groupBy === 'function') {
+    const grouped = await prisma.topic.groupBy({
+      by: ['userId'],
+      where: { userId: { in: userIds }, status: 'COMPLETED' },
+      _count: { _all: true },
+    });
+    for (const row of grouped) {
+      completedCountByUser.set(row.userId, row._count._all);
+    }
+  } else if (userIds.length > 0) {
+    const completedRows = await prisma.topic.findMany({
+      where: { userId: { in: userIds }, status: 'COMPLETED' },
+      select: { userId: true },
+    });
+    for (const row of completedRows) {
+      completedCountByUser.set(row.userId, (completedCountByUser.get(row.userId) ?? 0) + 1);
+    }
+  }
 
   return {
     items: users.map((u) => ({
@@ -98,7 +115,7 @@ export async function listAdminUsers(opts: {
       updatedAt: u.updatedAt,
       roadmapCount: u._count.roadmaps,
       totalTopics: u._count.topics,
-      completedTopics: u.topics.length,
+      completedTopics: completedCountByUser.get(u.id) ?? 0,
       studySessionCount: u._count.studySessions,
     })),
     pagination: {

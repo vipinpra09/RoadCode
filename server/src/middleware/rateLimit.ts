@@ -76,3 +76,17 @@ export const youtubeRateLimiter = rateLimit({
     },
   },
 });
+
+export const downloadCountRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: isTest ? 1000 : 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'DOWNLOAD_RATE_LIMITED',
+      message: 'Too many download requests. Please wait a minute and try again.',
+    },
+  },
+});

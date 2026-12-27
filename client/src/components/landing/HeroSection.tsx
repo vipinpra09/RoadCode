@@ -46,8 +46,9 @@ export function HeroSection({
           </h1>
 
           <p className="mt-5 max-w-lg text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-400">
-            Master Data Structures, COA, OS, and modern engineering with interactive visual paths,
-            free downloadable PDF notes, and Gemini AI study planning.
+            Master DSA, COA, OS, and interviews with interactive roadmaps, free PDF &amp; Excel
+            study material, Top 50 company packs, live tech jobs, Gemini AI planning, and 3D study
+            breaks.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -74,7 +75,7 @@ export function HeroSection({
                 className="size-3.5 text-slate-500 dark:text-slate-400"
                 aria-hidden="true"
               />
-              Argon2id &amp; private workspaces
+              Strong hashing &amp; private workspaces
             </span>
             <span className="flex items-center gap-1.5">
               <Brain className="size-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />

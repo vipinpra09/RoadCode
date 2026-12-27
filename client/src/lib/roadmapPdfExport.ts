@@ -14,6 +14,17 @@ export function exportRoadmapAsPrintablePdf(roadmap: RoadmapFull): boolean {
   if (!win) return false;
   win.opener = null;
 
+  const safePercentage = Math.max(
+    0,
+    Math.min(100, Math.round(Number(roadmap.progress.percentage) || 0)),
+  );
+  const safeEstimatedHours = Math.max(
+    0,
+    Math.round((Number(roadmap.progress.totalEstimatedMinutes) || 0) / 60),
+  );
+  const safeCompletedTopics = Math.max(0, Math.round(Number(roadmap.progress.completedTopics) || 0));
+  const safeTotalTopics = Math.max(0, Math.round(Number(roadmap.progress.totalTopics) || 0));
+
   const sectionsHtml = roadmap.sections
     .map((section, sIdx) => {
       const completed = section.topics.filter((t) => t.status === 'COMPLETED').length;
@@ -34,7 +45,7 @@ export function exportRoadmapAsPrintablePdf(roadmap: RoadmapFull): boolean {
               <td class="check">${isDone ? '☑' : '☐'}</td>
               <td class="title">${escapeHtml(topic.title)}</td>
               <td class="meta">${escapeHtml(topic.difficulty)}</td>
-              <td class="meta">${topic.estimatedMinutes}m</td>
+              <td class="meta">${Math.max(0, Math.round(Number(topic.estimatedMinutes) || 0))}m</td>
               <td class="meta status">${escapeHtml(statusLabel)}</td>
             </tr>`;
         })
@@ -111,7 +122,7 @@ export function exportRoadmapAsPrintablePdf(roadmap: RoadmapFull): boolean {
     }
     .pct { font-size: 28px; font-weight: 800; color: #2563eb; line-height: 1; margin-bottom: 4px; }
     .bar { height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin: 8px 0; }
-    .bar > span { display: block; height: 100%; background: #2563eb; width: ${roadmap.progress.percentage}%; }
+    .bar > span { display: block; height: 100%; background: #2563eb; width: ${safePercentage}%; }
     .section { margin-bottom: 22px; break-inside: avoid; }
     .section-head {
       display: flex;
@@ -162,13 +173,13 @@ export function exportRoadmapAsPrintablePdf(roadmap: RoadmapFull): boolean {
       <p class="desc" style="margin-top:8px">
         <strong>Category:</strong> ${escapeHtml(roadmap.category)} &nbsp;·&nbsp;
         <strong>Difficulty:</strong> ${escapeHtml(roadmap.difficulty)} &nbsp;·&nbsp;
-        <strong>Est. Time:</strong> ${Math.round(roadmap.progress.totalEstimatedMinutes / 60)}h
+        <strong>Est. Time:</strong> ${safeEstimatedHours}h
       </p>
     </div>
     <div class="summary">
-      <div class="pct">${roadmap.progress.percentage}%</div>
+      <div class="pct">${safePercentage}%</div>
       <div class="bar"><span></span></div>
-      <div>${roadmap.progress.completedTopics} / ${roadmap.progress.totalTopics} topics done</div>
+      <div>${safeCompletedTopics} / ${safeTotalTopics} topics done</div>
     </div>
   </div>
   ${sectionsHtml}

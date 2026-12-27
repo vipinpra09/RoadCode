@@ -40,6 +40,8 @@ seoRouter.get('/sitemap.xml', async (_req, res) => {
     { loc: `${baseUrl}/company-packs`, changefreq: 'daily', priority: '0.9' },
     { loc: `${baseUrl}/jobs`, changefreq: 'daily', priority: '0.9' },
     { loc: `${baseUrl}/docs`, changefreq: 'monthly', priority: '0.8' },
+    { loc: `${baseUrl}/garden`, changefreq: 'weekly', priority: '0.7' },
+    { loc: `${baseUrl}/bamboo-run`, changefreq: 'monthly', priority: '0.6' },
     { loc: `${baseUrl}/privacy`, changefreq: 'yearly', priority: '0.3' },
   ];
 
@@ -126,7 +128,11 @@ seoRouter.get('/sitemap.xml', async (_req, res) => {
 
   try {
     const publicRoadmaps = await prisma.roadmap.findMany({
-      where: { visibility: 'PUBLIC' },
+      where: {
+        visibility: 'PUBLIC',
+        moderationStatus: { in: ['NONE', 'APPROVED'] },
+        status: { in: ['ACTIVE', 'COMPLETED', 'PAUSED'] },
+      },
       select: { id: true, updatedAt: true },
       orderBy: { updatedAt: 'desc' },
       take: 5000,

@@ -62,10 +62,12 @@ export async function getXpLeaderboard(
         const hitCurrent = cached.topUsers.find((u) => u.userId === currentUserId);
         if (hitCurrent) {
           return {
-            topUsers: cached.topUsers.map((u) => ({
-              ...u,
-              isCurrentUser: u.userId === currentUserId,
-            })),
+            topUsers: cached.topUsers
+              .slice(0, safeLimit)
+              .map((u) => ({
+                ...u,
+                isCurrentUser: u.userId === currentUserId,
+              })),
             currentUser: { ...hitCurrent, isCurrentUser: true },
             totalRankedUsers: cached.totalRankedUsers,
             xpRules,
@@ -74,6 +76,7 @@ export async function getXpLeaderboard(
       }
     }
 
+    const cachedLimit = Math.max(safeLimit, 100);
     type RankedRow = {
       userId: string;
       username: string;
@@ -141,7 +144,7 @@ export async function getXpLeaderboard(
         "rank",
         "totalRankedUsers"
       FROM ranked
-      WHERE "rank" <= ${safeLimit} OR "userId" = ${currentUserId}::uuid
+      WHERE "rank" <= ${cachedLimit} OR "userId" = ${currentUserId}::uuid
       ORDER BY "rank" ASC
     `;
 
@@ -159,12 +162,13 @@ export async function getXpLeaderboard(
     }));
 
     const topUsers = mapped.filter((entry) => entry.rank <= safeLimit);
+    const cachedTopUsers = mapped.filter((entry) => entry.rank <= cachedLimit);
     const totalRankedUsers = rows.length > 0 ? Number(rows[0].totalRankedUsers) : 0;
 
     if (env.nodeEnv !== 'test') {
       if (leaderboardCache.size > 20) leaderboardCache.clear();
       leaderboardCache.set(cacheKey, {
-        topUsers: topUsers.map(({ isCurrentUser: _ignored, ...rest }) => rest),
+        topUsers: cachedTopUsers.map(({ isCurrentUser: _ignored, ...rest }) => rest),
         totalRankedUsers,
         expiresAt: Date.now() + LEADERBOARD_CACHE_TTL_MS,
       });
