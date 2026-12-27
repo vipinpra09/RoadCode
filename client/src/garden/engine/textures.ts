@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SeededRng } from '../core/random';
 
 function createCanvas(size = 256): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
@@ -136,4 +137,27 @@ export function createSoftFurTexture(baseHex: string, tintHex: string): THREE.Ca
   tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+/** Small, tileable greyscale microdetail multiplies biome vertex colours. */
+export function createGroundDetailTexture(seed: number): THREE.DataTexture {
+  const size = 128;
+  const rng = new SeededRng(seed + 183);
+  const pixels = new Uint8Array(size * size * 4);
+  for (let z = 0; z < size; z++) {
+    for (let x = 0; x < size; x++) {
+      const i = (z * size + x) * 4;
+      const broad = Math.sin(x * Math.PI / 16) * Math.cos(z * Math.PI / 16);
+      const value = Math.round(223 + broad * 10 + rng.range(-19, 19));
+      pixels[i] = pixels[i + 1] = pixels[i + 2] = value;
+      pixels[i + 3] = 255;
+    }
+  }
+  const texture = new THREE.DataTexture(pixels, size, size);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
+  return texture;
 }

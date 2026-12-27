@@ -51,7 +51,7 @@ function GardenPageInner({ accountId }: { accountId?: string }) {
   }
 
   return (
-    <main className="relative h-dvh w-screen overflow-hidden bg-slate-950 select-none">
+    <main className="relative isolate h-dvh w-screen overflow-hidden bg-slate-950 select-none [contain:paint]">
       {/* Dedicated Three.js WebGL Mount */}
       <div ref={containerRef} className="absolute inset-0 h-full w-full" />
 

@@ -54,7 +54,7 @@ import { createLandmarks, type LandmarksBundle } from './landmarks';
 import { createPlayerRig, type PlayerRig } from './playerRig';
 import { createChunkManager, type ChunkManagerBundle } from './chunkManager';
 import { createSkyAndWeather, type SkyAndWeatherRig } from './skyAndWeather';
-import { createTerrainMesh, type TerrainMeshBundle } from './terrainMesh';
+import { CHUNK_VIEW_RADIUS, nextRenderScale, entranceArchCameraScale } from '../core/renderBudget';
 import { createVegetation, type VegetationBundle } from './vegetation';
 import { createWaterAndWaterfall, type WaterAndWaterfallBundle } from './waterAndWaterfall';
 import { createWildlifeAndFx, type WildlifeAndFxBundle } from './wildlifeAndFx';
@@ -94,7 +94,6 @@ export class GardenEngine {
   private seed = DEFAULT_WORLD_SEED;
   private settings: GameSettings;
   private collision: SpatialCircleGrid;
-  private terrain: TerrainMeshBundle;
   private skyWeather: SkyAndWeatherRig;
   private chunks: ChunkManagerBundle;
   private water: WaterAndWaterfallBundle;
@@ -184,6 +183,9 @@ export class GardenEngine {
   private debugTimer = 0;
   private fpsFrames = 0;
   private debugMode = false;
+  private renderScale = 1;
+  private frameBudgetTime = 0;
+  private frameBudgetFrames = 0;
 
   // Input flags
   private readonly keys = new Set<string>();
@@ -280,8 +282,7 @@ export class GardenEngine {
     // Build World
     this.collision = new SpatialCircleGrid(4);
     this.skyWeather = createSkyAndWeather(qualityCfg.rainCount);
-    this.chunks = createChunkManager(this.seed);
-    this.terrain = createTerrainMesh(this.seed);
+    this.chunks = createChunkManager(this.seed, CHUNK_VIEW_RADIUS[this.settings.quality]);
     this.water = createWaterAndWaterfall();
     this.vegetation = createVegetation(this.seed, this.collision, qualityCfg);
     this.landmarks = createLandmarks(this.seed, this.collision);
@@ -575,10 +576,20 @@ export class GardenEngine {
   }
 
   updateSettings(partial: Partial<GameSettings>): void {
+    const previousQuality = this.settings.quality;
     this.settings = { ...this.settings, ...partial };
     const q = QUALITY_PRESETS[this.settings.quality];
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.dpr[1]));
-    this.sunLight.shadow.mapSize.set(q.shadowMapSize, q.shadowMapSize);
+    if (previousQuality !== this.settings.quality) {
+      this.renderScale = 1;
+      this.frameBudgetTime = this.frameBudgetFrames = 0;
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.dpr[1]));
+      this.renderer.shadowMap.enabled = q.shadowsEnabled;
+      this.sunLight.castShadow = q.shadowsEnabled;
+      this.sunLight.shadow.map?.dispose();
+      this.sunLight.shadow.map = null;
+      this.sunLight.shadow.mapSize.set(q.shadowMapSize, q.shadowMapSize);
+      this.chunks.setViewRadius(CHUNK_VIEW_RADIUS[this.settings.quality]);
+    }
     this.audio.configure(this.settings.muted, this.settings.volume);
     this.audio.setAmbience(this.settings.weather, this.mode === 'playing');
     this.applyPaletteAndWeather();
@@ -1218,6 +1229,25 @@ export class GardenEngine {
 
     this.renderer.render(this.scene, this.camera);
 
+    // Use real frame time, not the simulation's clamped delta. Ignore hidden tabs
+    // and resume spikes so a background tab does not permanently lower quality.
+    if (!document.hidden && rawDt > 0 && rawDt < 0.5) {
+      this.frameBudgetTime += rawDt;
+      this.frameBudgetFrames++;
+      if (this.frameBudgetTime >= 3) {
+        const fps = this.frameBudgetFrames / this.frameBudgetTime;
+        const scale = nextRenderScale(this.renderScale, fps);
+        if (scale !== this.renderScale) {
+          this.renderScale = scale;
+          const cap = QUALITY_PRESETS[this.settings.quality].dpr[1];
+          this.renderer.setPixelRatio(Math.max(0.6, Math.min(window.devicePixelRatio || 1, cap) * scale));
+        }
+        this.frameBudgetTime = this.frameBudgetFrames = 0;
+      }
+    } else {
+      this.frameBudgetTime = this.frameBudgetFrames = 0;
+    }
+
     // Optional debug overlay stats (?debug=1)
     if (this.debugMode) {
       this.fpsFrames++;
@@ -1353,6 +1383,15 @@ export class GardenEngine {
       this.camPivot.y + Math.sin(this.camPitch) * this.camDist,
       this.camPivot.z + Math.cos(this.camYaw) * planar,
     );
+
+    // Keep the avatar visible when the camera boom crosses the entrance arch.
+    if (this.mode === 'playing') {
+      const arch = WORLD_LANDMARKS.entranceArch;
+      const scale = entranceArchCameraScale(
+        this.camPivot.x, this.camPivot.z, this.camDesired.x, this.camDesired.z, arch.x, arch.z,
+      );
+      if (scale < 1) this.camDesired.lerpVectors(this.camPivot, this.camDesired, scale);
+    }
 
     // Terrain-aware floor clamp so the camera never dips underground
     const floorY = walkableHeightAt(this.camDesired.x, this.camDesired.z, this.py, this.seed) + 0.55;
@@ -1696,7 +1735,6 @@ export class GardenEngine {
     this.audio.dispose();
     this.skyWeather.dispose();
     this.chunks.dispose();
-    this.terrain.dispose();
     this.water.dispose();
     this.vegetation.dispose();
     this.landmarks.dispose();

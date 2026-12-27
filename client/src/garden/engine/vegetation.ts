@@ -106,7 +106,15 @@ export function createVegetation(
   trunks.castShadow = true;
   trunks.receiveShadow = true;
 
-  const crownGeo = new THREE.IcosahedronGeometry(1.75, 1);
+  const crownGeo = new THREE.SphereGeometry(1.75, 14, 10);
+  // Uneven but smooth foliage silhouette, with no extra texture or draw call.
+  const canopyPos = crownGeo.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < canopyPos.count; i++) {
+    const x = canopyPos.getX(i), y = canopyPos.getY(i), z = canopyPos.getZ(i);
+    const ripple = 1 + 0.09 * Math.sin(x * 3.7 + y * 2.1) * Math.cos(z * 3.1 - y * 2.6);
+    canopyPos.setXYZ(i, x * ripple, y * ripple, z * ripple);
+  }
+  crownGeo.computeVertexNormals();
   crownGeo.translate(0, 4.1, 0);
   const crownMat = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0.0 });
   crownMat.onBeforeCompile = (shader) => {
@@ -215,8 +223,11 @@ export function createVegetation(
   const bambooStalks = new THREE.InstancedMesh(stalkGeo, stalkMat, bambooPlaced.length);
   bambooStalks.castShadow = true;
 
-  const nodeGeo = new THREE.TorusGeometry(0.145, 0.028, 4, 8);
+  const nodeGeo = new THREE.TorusGeometry(0.145, 0.018, 3, 8);
   nodeGeo.rotateX(Math.PI / 2);
+  const nodesPerStalk = 4;
+  const nodeMat = new THREE.MeshStandardMaterial({ color: '#a1c86a', roughness: 0.8 });
+  const bambooNodes = new THREE.InstancedMesh(nodeGeo, nodeMat, bambooPlaced.length * nodesPerStalk);
   const bambooLeavesGeo = new THREE.ConeGeometry(0.85, 2.2, 5);
   bambooLeavesGeo.translate(0, 0.5, 0);
   const bambooLeavesMat = new THREE.MeshStandardMaterial({ color: '#78c850', roughness: 0.78 });
@@ -230,6 +241,15 @@ export function createVegetation(
     bambooStalks.setMatrixAt(i, dummy.matrix);
     cTmp.setHex(i % 3 === 0 ? 0x5ea944 : i % 3 === 1 ? 0x72be4d : 0x4b933b);
     bambooStalks.setColorAt(i, cTmp);
+    const stalkMatrix = dummy.matrix.clone();
+    for (let n = 0; n < nodesPerStalk; n++) {
+      dummy.position.set(0, (n + 1) / (nodesPerStalk + 1), 0);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1 / b.h, 1);
+      dummy.updateMatrix();
+      bambooNodes.setMatrixAt(i * nodesPerStalk + n, stalkMatrix.clone().multiply(dummy.matrix));
+    }
+    dummy.rotation.set(b.leanX, i * 0.9, b.leanZ);
 
     dummy.position.set(b.x + Math.sin(b.leanZ) * -b.h * 0.85, b.y + b.h * 0.88, b.z + Math.sin(b.leanX) * b.h * 0.85);
     dummy.scale.set(0.95, 1.0, 0.95);
@@ -239,8 +259,9 @@ export function createVegetation(
   bambooStalks.instanceMatrix.needsUpdate = true;
   bambooTops.instanceMatrix.needsUpdate = true;
   if (bambooStalks.instanceColor) bambooStalks.instanceColor.needsUpdate = true;
-  group.add(bambooStalks, bambooTops);
-  disposables.push(stalkGeo, stalkMat, nodeGeo, bambooLeavesGeo, bambooLeavesMat);
+  bambooNodes.instanceMatrix.needsUpdate = true;
+  group.add(bambooStalks, bambooTops, bambooNodes);
+  disposables.push(bambooNodes, stalkGeo, stalkMat, nodeGeo, nodeMat, bambooLeavesGeo, bambooLeavesMat);
 
   // ── 3. Mossy Rocks & Boulders ─────────────────────────────────────────────
   const rockCount = 46;
@@ -288,10 +309,38 @@ export function createVegetation(
 
   // ── 4. Grand Flower Valley Fields (Red, Yellow, Purple, Pink, White!) ────
   const flowerCount = Math.round(1650 * quality.treeDensity);
-  const flowerGeo = new THREE.OctahedronGeometry(0.18, 0);
-  flowerGeo.translate(0, 0.28, 0);
-  const flowerMat = new THREE.MeshStandardMaterial({ roughness: 0.68 });
+  // Five sculpted petals per blossom, a separate golden centre, and a slender
+  // stem, all batched into three instanced draws (rather than per-flower meshes).
+  const flowerPositions: number[] = [];
+  const flowerIndices: number[] = [];
+  for (let petal = 0; petal < 5; petal++) {
+    const angle = petal * Math.PI * 2 / 5;
+    const a = Math.cos(angle), b = Math.sin(angle);
+    const start = flowerPositions.length / 3;
+    flowerPositions.push(
+      0, 0.31, 0,
+      a * 0.11 - b * 0.09, 0.35, b * 0.11 + a * 0.09,
+      a * 0.22, 0.39, b * 0.22,
+      a * 0.11 + b * 0.09, 0.35, b * 0.11 - a * 0.09,
+      a * 0.12, 0.38, b * 0.12,
+    );
+    flowerIndices.push(start, start + 1, start + 4, start + 1, start + 2, start + 4,
+      start + 2, start + 3, start + 4, start + 3, start, start + 4);
+  }
+  const flowerGeo = new THREE.BufferGeometry();
+  flowerGeo.setAttribute('position', new THREE.Float32BufferAttribute(flowerPositions, 3));
+  flowerGeo.setIndex(flowerIndices);
+  flowerGeo.computeVertexNormals();
+  const flowerMat = new THREE.MeshStandardMaterial({ roughness: 0.68, side: THREE.DoubleSide });
   const flowers = new THREE.InstancedMesh(flowerGeo, flowerMat, flowerCount);
+  const stemGeo = new THREE.CylinderGeometry(0.012, 0.019, 0.31, 5);
+  stemGeo.translate(0, 0.15, 0);
+  const stemMat = new THREE.MeshStandardMaterial({ color: '#477d39', roughness: 0.9 });
+  const stems = new THREE.InstancedMesh(stemGeo, stemMat, flowerCount);
+  const centerGeo = new THREE.IcosahedronGeometry(0.057, 0);
+  centerGeo.translate(0, 0.37, 0);
+  const centerMat = new THREE.MeshStandardMaterial({ color: '#f7cf62', roughness: 0.65 });
+  const centers = new THREE.InstancedMesh(centerGeo, centerMat, flowerCount);
   const fRng = rng.fork();
   const fPalette = [0xf43f5e, 0xfde047, 0xc084fc, 0xf9a8d4, 0xffffff, 0xfb923c, 0x93c5fd];
   let placedFlowers = 0;
@@ -319,17 +368,19 @@ export function createVegetation(
     dummy.scale.set(sc, sc, sc);
     dummy.updateMatrix();
     flowers.setMatrixAt(placedFlowers, dummy.matrix);
+    stems.setMatrixAt(placedFlowers, dummy.matrix);
+    centers.setMatrixAt(placedFlowers, dummy.matrix);
     // Natural color patches based on sine cluster coordinates
     const patchIdx = Math.abs(Math.floor(Math.sin(x * 0.18) * 3 + Math.cos(z * 0.18) * 4)) % fPalette.length;
     cTmp.setHex(fRng.chance(0.72) ? fPalette[patchIdx] : fRng.pick(fPalette));
     flowers.setColorAt(placedFlowers, cTmp);
     placedFlowers++;
   }
-  flowers.count = placedFlowers;
-  flowers.instanceMatrix.needsUpdate = true;
+  flowers.count = stems.count = centers.count = placedFlowers;
+  flowers.instanceMatrix.needsUpdate = stems.instanceMatrix.needsUpdate = centers.instanceMatrix.needsUpdate = true;
   if (flowers.instanceColor) flowers.instanceColor.needsUpdate = true;
-  group.add(flowers);
-  disposables.push(flowerGeo, flowerMat);
+  group.add(flowers, stems, centers);
+  disposables.push(flowers, stems, centers, flowerGeo, flowerMat, stemGeo, stemMat, centerGeo, centerMat);
 
   // ── 4b. Wooden Country Fences in Emerald Grasslands ───────────────────────
   const fenceWoodMat = new THREE.MeshStandardMaterial({ color: '#7c5333', roughness: 0.9 });

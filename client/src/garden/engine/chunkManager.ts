@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { smoothstep } from '../core/characterMath';
 import { SeededRng } from '../core/random';
+import { createGroundDetailTexture } from './textures';
 import { groundHeightAt, groundNormalAt } from '../core/terrain';
 import {
   WATER_LEVEL,
@@ -22,6 +23,7 @@ interface LoadedChunk {
 export interface ChunkManagerBundle {
   group: THREE.Group;
   update: (playerX: number, playerZ: number) => void;
+  setViewRadius: (radius: number) => void;
   getLoadedChunkCount: () => number;
   dispose: () => void;
 }
@@ -33,11 +35,13 @@ export interface ChunkManagerBundle {
  * - Populates regional trees, savannah acacias, enchanted glowing mushrooms & palms
  * - Strictly disposes geometries of unloaded chunks for stable mobile memory
  */
-export function createChunkManager(seed: number): ChunkManagerBundle {
+export function createChunkManager(seed: number, initialRadius = 2): ChunkManagerBundle {
   const group = new THREE.Group();
   group.name = 'TerrainChunkManager';
 
+  const groundDetail = createGroundDetailTexture(seed);
   const terrainMat = new THREE.MeshStandardMaterial({
+    map: groundDetail,
     vertexColors: true,
     roughness: 0.92,
     metalness: 0.0,
@@ -47,11 +51,12 @@ export function createChunkManager(seed: number): ChunkManagerBundle {
   const treeTrunkGeo = new THREE.CylinderGeometry(0.22, 0.38, 3.2, 6);
   treeTrunkGeo.translate(0, 1.6, 0);
   const treeTrunkMat = new THREE.MeshStandardMaterial({ color: '#6b4931', roughness: 0.92 });
-  const treeCrownGeo = new THREE.IcosahedronGeometry(1.75, 0);
+  const treeCrownGeo = new THREE.SphereGeometry(1.75, 9, 6);
   treeCrownGeo.translate(0, 4.0, 0);
   const treeCrownMat = new THREE.MeshStandardMaterial({ roughness: 0.85 });
 
   const chunks = new Map<string, LoadedChunk>();
+  let viewRadius = Math.max(1, Math.min(3, Math.round(initialRadius)));
   let lastCx = Number.NaN;
   let lastCz = Number.NaN;
 
@@ -79,12 +84,14 @@ export function createChunkManager(seed: number): ChunkManagerBundle {
 
     const pos = geo.getAttribute('position') as THREE.BufferAttribute;
     const colors = new Float32Array(pos.count * 3);
+    const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
 
     for (let i = 0; i < pos.count; i++) {
       const wx = centerX + pos.getX(i);
       const wz = centerZ + pos.getZ(i);
       const wy = groundHeightAt(wx, wz, seed);
       pos.setY(i, wy);
+      uv.setXY(i, wx / 5, wz / 5);
 
       const normal = groundNormalAt(wx, wz, seed);
       const slope = 1 - normal.y;
@@ -143,6 +150,7 @@ export function createChunkManager(seed: number): ChunkManagerBundle {
       const propCount = 12;
       const trunks = new THREE.InstancedMesh(treeTrunkGeo, treeTrunkMat, propCount);
       const crowns = new THREE.InstancedMesh(treeCrownGeo, treeCrownMat, propCount);
+      const crownLobes = new THREE.InstancedMesh(treeCrownGeo, treeCrownMat, propCount);
       let placed = 0;
 
       for (let i = 0; i < propCount * 3 && placed < propCount; i++) {
@@ -169,14 +177,21 @@ export function createChunkManager(seed: number): ChunkManagerBundle {
         else cTmp.setHex(0x3f8f47);
 
         crowns.setColorAt(placed, cTmp);
+        dummy.position.set(wx + Math.cos(dummy.rotation.y) * sc * 0.65, wy + sc * 0.72, wz + Math.sin(dummy.rotation.y) * sc * 0.65);
+        dummy.scale.set(sc * 0.72, sc * 0.68, sc * 0.72);
+        dummy.updateMatrix();
+        crownLobes.setMatrixAt(placed, dummy.matrix);
+        crownLobes.setColorAt(placed, cTmp.clone().offsetHSL(0, 0, 0.035));
         placed++;
       }
       trunks.count = placed;
-      crowns.count = placed;
+      crowns.count = crownLobes.count = placed;
       trunks.instanceMatrix.needsUpdate = true;
-      crowns.instanceMatrix.needsUpdate = true;
+      crowns.instanceMatrix.needsUpdate = crownLobes.instanceMatrix.needsUpdate = true;
       if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
-      cGroup.add(trunks, crowns);
+      if (crownLobes.instanceColor) crownLobes.instanceColor.needsUpdate = true;
+      cGroup.add(trunks, crowns, crownLobes);
+      disposables.push(trunks, crowns, crownLobes);
     }
 
     group.add(cGroup);
@@ -190,7 +205,6 @@ export function createChunkManager(seed: number): ChunkManagerBundle {
     lastCx = curCx;
     lastCz = curCz;
 
-    const viewRadius = 3; // 7×7 = 448m × 448m active streamed window
     const needed = new Set<string>();
 
     for (let dz = -viewRadius; dz <= viewRadius; dz++) {
@@ -218,6 +232,13 @@ export function createChunkManager(seed: number): ChunkManagerBundle {
   return {
     group,
     update,
+    setViewRadius: (radius) => {
+      const next = Math.max(1, Math.min(3, Math.round(radius)));
+      if (next !== viewRadius) {
+        viewRadius = next;
+        lastCx = lastCz = Number.NaN;
+      }
+    },
     getLoadedChunkCount: () => chunks.size,
     dispose: () => {
       for (const ch of chunks.values()) {
@@ -226,6 +247,7 @@ export function createChunkManager(seed: number): ChunkManagerBundle {
       }
       chunks.clear();
       terrainMat.dispose();
+      groundDetail.dispose();
       treeTrunkGeo.dispose();
       treeTrunkMat.dispose();
       treeCrownGeo.dispose();
