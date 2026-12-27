@@ -9,13 +9,18 @@ import {
   type PageSeoMeta,
 } from './utils/seoMeta.js';
 
+type RateLimiterBinding = {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+};
+
 type WorkerEnv = {
   ASSETS?: {
     fetch(request: Request): Promise<Response>;
   };
-  AUTH_RATE_LIMITER: {
-    limit(options: { key: string }): Promise<{ success: boolean }>;
-  };
+  AUTH_RATE_LIMITER: RateLimiterBinding;
+  DOWNLOAD_RATE_LIMITER?: RateLimiterBinding;
+  AI_RATE_LIMITER?: RateLimiterBinding;
+  YOUTUBE_RATE_LIMITER?: RateLimiterBinding;
 };
 
 type WorkerCtx = {
@@ -32,6 +37,50 @@ const AUTH_LIMITED_PATHS = new Set([
   '/api/v1/auth/recover',
   '/api/v1/auth/change-password',
 ]);
+
+const AI_LIMITED_PATHS = new Set([
+  '/api/v1/ai/generate-roadmap',
+  '/api/v1/ai/improve-roadmap',
+  '/api/v1/ai/analyze-progress',
+  '/api/v1/ai/create-study-plan',
+  '/api/v1/ai/generate-quiz',
+  '/api/v1/ai/chat',
+  '/api/v1/ai/find-resources',
+  '/api/v1/roadmaps/import/preview',
+]);
+
+function isDownloadCountPost(method: string, pathname: string): boolean {
+  if (method !== 'POST') return false;
+  return (
+    /^\/api\/v1\/(notes|study-material|company-packs)\/public\/[^/]+\/download$/.test(pathname)
+  );
+}
+
+async function checkOptionalEdgeRateLimit(
+  limiter: RateLimiterBinding | undefined,
+  request: Request,
+  code: string,
+  message: string,
+): Promise<Response | null> {
+  if (!limiter) return null;
+  const clientIp = request.headers.get('CF-Connecting-IP');
+  if (!clientIp) return null;
+  try {
+    const { success } = await limiter.limit({ key: clientIp });
+    if (!success) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: { code, message },
+        }),
+        { status: 429, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+  } catch {
+    // Allow Express-layer rate limiting to remain as fallback for non-auth routes.
+  }
+  return null;
+}
 
 function isEdgeCacheablePublicGet(pathname: string): boolean {
   if (pathname === '/sitemap.xml') return true;
@@ -314,6 +363,36 @@ export default {
           { status: 503, headers: { 'Content-Type': 'application/json' } },
         );
       }
+    }
+
+    if (isDownloadCountPost(request.method, pathname)) {
+      const limited = await checkOptionalEdgeRateLimit(
+        env.DOWNLOAD_RATE_LIMITER,
+        request,
+        'DOWNLOAD_RATE_LIMITED',
+        'Too many download requests. Please wait a minute and try again.',
+      );
+      if (limited) return limited;
+    }
+
+    if (request.method === 'POST' && AI_LIMITED_PATHS.has(pathname)) {
+      const limited = await checkOptionalEdgeRateLimit(
+        env.AI_RATE_LIMITER,
+        request,
+        'AI_RATE_LIMITED',
+        'AI request rate limit reached. Please wait a minute before sending another request.',
+      );
+      if (limited) return limited;
+    }
+
+    if (request.method === 'GET' && pathname.startsWith('/api/v1/youtube/playlist/')) {
+      const limited = await checkOptionalEdgeRateLimit(
+        env.YOUTUBE_RATE_LIMITER,
+        request,
+        'YOUTUBE_RATE_LIMITED',
+        'Too many YouTube playlist lookups. Please wait a minute and try again.',
+      );
+      if (limited) return limited;
     }
 
     const canEdgeCache =

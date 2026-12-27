@@ -15,6 +15,21 @@
       "name": "AUTH_RATE_LIMITER",
       "namespace_id": "2026121801",
       "simple": { "limit": 20, "period": 60 }
+    },
+    {
+      "name": "DOWNLOAD_RATE_LIMITER",
+      "namespace_id": "2026121802",
+      "simple": { "limit": 30, "period": 60 }
+    },
+    {
+      "name": "AI_RATE_LIMITER",
+      "namespace_id": "2026121803",
+      "simple": { "limit": 20, "period": 60 }
+    },
+    {
+      "name": "YOUTUBE_RATE_LIMITER",
+      "namespace_id": "2026121804",
+      "simple": { "limit": 30, "period": 60 }
     }
   ],
   "assets": {
