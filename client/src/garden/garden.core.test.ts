@@ -15,12 +15,22 @@ import { evaluateQuests } from './core/quests';
 import { evaluateUnlockedAchievements } from './core/achievements';
 import { GARDEN_COLLECTIBLES, countCollectedByKind } from './core/collectibles';
 import { GardenSaveSchema } from './core/types';
+import { CHUNK_VIEW_RADIUS, nextRenderScale } from './core/renderBudget';
 import { getFriendshipInfo, getUnlockedCosmetics } from './core/customization';
 import { PARKOUR_COURSES, findSupportingParkourPlatform, samplePlatformPosition } from './core/parkour';
 import { INITIAL_RUNE_STEPS, isRunePuzzleSolved } from './core/adventures';
 import { WILDLIFE_SPAWNS, WildlifeAgent } from './core/wildlife';
 
 describe('Roadcode Garden 2.0 — Pure Core', () => {
+  it('adapts resolution within a bounded range and avoids rapid oscillation', () => {
+    expect(nextRenderScale(1, 20)).toBeCloseTo(0.88);
+    expect(nextRenderScale(0.65, 12)).toBe(0.6);
+    expect(nextRenderScale(0.8, 40)).toBe(0.8);
+    expect(nextRenderScale(0.98, 60)).toBe(1);
+    expect(nextRenderScale(0.8, NaN)).toBe(0.8);
+    expect(CHUNK_VIEW_RADIUS.low).toBeLessThan(CHUNK_VIEW_RADIUS.high);
+  });
+
   it('SeededRng and fractalNoise2 are completely deterministic', () => {
     const a = new SeededRng(202604);
     const b = new SeededRng(202604);

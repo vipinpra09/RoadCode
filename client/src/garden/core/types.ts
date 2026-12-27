@@ -268,7 +268,7 @@ export const QUALITY_PRESETS: Record<QualityTier, QualityPresetConfig> = {
   low: {
     dpr: [1, 1.15],
     shadowMapSize: 1024,
-    shadowsEnabled: true,
+    shadowsEnabled: false,
     grassCount: 2800,
     treeDensity: 0.6,
     bambooDensity: 0.65,

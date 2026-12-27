@@ -27,6 +27,7 @@ export function createWaterAndWaterfall(): WaterAndWaterfallBundle {
     uShallow: { value: new THREE.Color('#5ad6e2') },
     uDeep: { value: new THREE.Color('#1d7698') },
     uFoam: { value: new THREE.Color('#eafaff') },
+    uSky: { value: new THREE.Color('#b7e4ff') },
   };
 
   const waterMat = new THREE.ShaderMaterial({
@@ -37,6 +38,7 @@ export function createWaterAndWaterfall(): WaterAndWaterfallBundle {
       uniform float uTime;
       varying vec2 vUv;
       varying float vWave;
+      varying vec3 vWorld;
       void main() {
         vUv = uv;
         vec3 p = position;
@@ -44,6 +46,7 @@ export function createWaterAndWaterfall(): WaterAndWaterfallBundle {
         float w2 = cos(p.z * 1.15 - uTime * 1.15) * 0.035;
         p.y += w1 + w2;
         vWave = (w1 + w2) * 10.0;
+        vWorld = (modelMatrix * vec4(p, 1.0)).xyz;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
       }
     `,
@@ -52,8 +55,10 @@ export function createWaterAndWaterfall(): WaterAndWaterfallBundle {
       uniform vec3 uShallow;
       uniform vec3 uDeep;
       uniform vec3 uFoam;
+      uniform vec3 uSky;
       varying vec2 vUv;
       varying float vWave;
+      varying vec3 vWorld;
       void main() {
         vec2 c = (vUv - 0.5) * 2.0;
         float radial = length(c);
@@ -63,8 +68,16 @@ export function createWaterAndWaterfall(): WaterAndWaterfallBundle {
         float ripple2 = sin((vUv.x * 13.0 - vUv.y * 18.0) + uTime * 1.8) * 0.5 + 0.5;
         float glint = smoothstep(0.84, 0.99, ripple * ripple2);
         col = mix(col, uFoam, glint * 0.55 + smoothstep(0.55, 0.85, radial) * 0.14);
+        // View-dependent sky reflection, without a second scene render.
+        vec3 viewDir = normalize(cameraPosition - vWorld);
+        vec3 normal = normalize(vec3(0.10 * cos(vWorld.x * 1.5 + uTime), 1.0,
+          0.10 * sin(vWorld.z * 1.9 - uTime)));
+        float fresnel = pow(1.0 - max(dot(viewDir, normal), 0.0), 3.0);
+        col = mix(col, uSky, 0.08 + fresnel * 0.52);
+        float shore = smoothstep(0.74, 0.92, radial) * (1.0 - smoothstep(0.94, 1.1, radial));
+        col = mix(col, uFoam, shore * smoothstep(0.42, 0.85, ripple) * 0.42);
         col += vec3(0.06, 0.1, 0.12) * max(vWave, 0.0);
-        gl_FragColor = vec4(col, 0.84);
+        gl_FragColor = vec4(col, 0.88 * (1.0 - smoothstep(0.96, 1.12, radial)));
       }
     `,
   });
@@ -169,6 +182,7 @@ export function createWaterAndWaterfall(): WaterAndWaterfallBundle {
     applyPalette: (palette) => {
       waterUniforms.uShallow.value.set(palette.waterShallow);
       waterUniforms.uDeep.value.set(palette.waterDeep);
+      waterUniforms.uSky.value.set(palette.skyHorizon);
     },
     update: (elapsed) => {
       waterUniforms.uTime.value = elapsed;

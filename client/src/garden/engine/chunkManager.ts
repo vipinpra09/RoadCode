@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { smoothstep } from '../core/characterMath';
 import { SeededRng } from '../core/random';
+import { createGroundDetailTexture } from './textures';
 import { groundHeightAt, groundNormalAt } from '../core/terrain';
 import {
   WATER_LEVEL,
@@ -22,6 +23,7 @@ interface LoadedChunk {
 export interface ChunkManagerBundle {
   group: THREE.Group;
   update: (playerX: number, playerZ: number) => void;
+  setViewRadius: (radius: number) => void;
   getLoadedChunkCount: () => number;
   dispose: () => void;
 }
@@ -33,11 +35,13 @@ export interface ChunkManagerBundle {
  * - Populates regional trees, savannah acacias, enchanted glowing mushrooms & palms
  * - Strictly disposes geometries of unloaded chunks for stable mobile memory
  */
-export function createChunkManager(seed: number): ChunkManagerBundle {
+export function createChunkManager(seed: number, initialRadius = 2): ChunkManagerBundle {
   const group = new THREE.Group();
   group.name = 'TerrainChunkManager';
 
+  const groundDetail = createGroundDetailTexture(seed);
   const terrainMat = new THREE.MeshStandardMaterial({
+    map: groundDetail,
     vertexColors: true,
     roughness: 0.92,
     metalness: 0.0,
@@ -52,6 +56,7 @@ export function createChunkManager(seed: number): ChunkManagerBundle {
   const treeCrownMat = new THREE.MeshStandardMaterial({ roughness: 0.85 });
 
   const chunks = new Map<string, LoadedChunk>();
+  let viewRadius = Math.max(1, Math.min(3, Math.round(initialRadius)));
   let lastCx = Number.NaN;
   let lastCz = Number.NaN;
 
@@ -79,12 +84,14 @@ export function createChunkManager(seed: number): ChunkManagerBundle {
 
     const pos = geo.getAttribute('position') as THREE.BufferAttribute;
     const colors = new Float32Array(pos.count * 3);
+    const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
 
     for (let i = 0; i < pos.count; i++) {
       const wx = centerX + pos.getX(i);
       const wz = centerZ + pos.getZ(i);
       const wy = groundHeightAt(wx, wz, seed);
       pos.setY(i, wy);
+      uv.setXY(i, wx / 5, wz / 5);
 
       const normal = groundNormalAt(wx, wz, seed);
       const slope = 1 - normal.y;
@@ -177,6 +184,7 @@ export function createChunkManager(seed: number): ChunkManagerBundle {
       crowns.instanceMatrix.needsUpdate = true;
       if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
       cGroup.add(trunks, crowns);
+      disposables.push(trunks, crowns);
     }
 
     group.add(cGroup);
@@ -190,7 +198,6 @@ export function createChunkManager(seed: number): ChunkManagerBundle {
     lastCx = curCx;
     lastCz = curCz;
 
-    const viewRadius = 3; // 7×7 = 448m × 448m active streamed window
     const needed = new Set<string>();
 
     for (let dz = -viewRadius; dz <= viewRadius; dz++) {
@@ -218,6 +225,13 @@ export function createChunkManager(seed: number): ChunkManagerBundle {
   return {
     group,
     update,
+    setViewRadius: (radius) => {
+      const next = Math.max(1, Math.min(3, Math.round(radius)));
+      if (next !== viewRadius) {
+        viewRadius = next;
+        lastCx = lastCz = Number.NaN;
+      }
+    },
     getLoadedChunkCount: () => chunks.size,
     dispose: () => {
       for (const ch of chunks.values()) {
@@ -226,6 +240,7 @@ export function createChunkManager(seed: number): ChunkManagerBundle {
       }
       chunks.clear();
       terrainMat.dispose();
+      groundDetail.dispose();
       treeTrunkGeo.dispose();
       treeTrunkMat.dispose();
       treeCrownGeo.dispose();
