@@ -113,20 +113,32 @@ function PlatformHeatmapCard({
 
   const isGithub = profile.platform === 'GITHUB';
   const palette = isGithub
-    ? ['bg-slate-100', 'bg-emerald-200', 'bg-emerald-400', 'bg-emerald-600', 'bg-emerald-800']
-    : ['bg-slate-100', 'bg-amber-200', 'bg-amber-400', 'bg-orange-500', 'bg-orange-700'];
+    ? [
+        'bg-[var(--rc-bg-secondary)] border border-[var(--rc-border)]',
+        'bg-[#cce4cf] dark:bg-[#234532]',
+        'bg-[#8dc498] dark:bg-[#2f6647]',
+        'bg-[#3d8b5e] dark:bg-[#5ba879]',
+        'bg-[#164532] dark:bg-[#bdeec6]',
+      ]
+    : [
+        'bg-[var(--rc-bg-secondary)] border border-[var(--rc-border)]',
+        'bg-amber-200 dark:bg-amber-900/60',
+        'bg-amber-400 dark:bg-amber-700/80',
+        'bg-orange-500 dark:bg-orange-500',
+        'bg-orange-700 dark:bg-amber-300',
+      ];
 
   return (
     <Card>
-      <CardHeader className="border-b border-slate-100">
+      <CardHeader className="border-b border-[var(--rc-border)]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div
               className={cn(
-                'flex h-10 w-10 items-center justify-center rounded-xl',
+                'flex h-10 w-10 items-center justify-center rounded-lg border',
                 isGithub
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-amber-50 text-amber-600 border border-amber-200',
+                  ? 'border-[var(--rc-forest-line)] bg-[var(--rc-forest)] text-[var(--rc-mint)]'
+                  : 'border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] text-[var(--rc-warning-text)]',
               )}
             >
               {isGithub ? <GitBranch className="h-5 w-5" /> : <Code2 className="h-5 w-5" />}
@@ -143,13 +155,13 @@ function PlatformHeatmapCard({
                       href={safeProfileUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--rc-primary)] hover:text-[var(--rc-primary-hover)] hover:underline"
                     >
                       @{profile.username}
                       <ExternalLink className="h-3 w-3" />
                     </a>
                   ) : (
-                    <span className="text-xs font-semibold text-slate-500">
+                    <span className="text-xs font-semibold text-[var(--rc-text-secondary)]">
                       @{profile.username}
                     </span>
                   );
@@ -178,7 +190,7 @@ function PlatformHeatmapCard({
               disabled={deleting}
               onClick={() => onDelete(profile.id)}
               aria-label={`Disconnect ${profile.platform}`}
-              className="text-red-600 hover:bg-red-50"
+              className="text-[var(--rc-error)] hover:bg-[var(--rc-danger-bg)] hover:text-[var(--rc-danger-text)]"
             >
               <Trash2 className="h-4 w-4" />
             </Button>
@@ -189,28 +201,28 @@ function PlatformHeatmapCard({
       <CardContent className="space-y-5 pt-5">
         {/* Summary Metrics */}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="rounded-xl bg-slate-50 px-3.5 py-2">
-            <span className="text-[11px] font-medium text-slate-500">
+          <div className="rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3.5 py-2">
+            <span className="text-[11px] font-medium text-[var(--rc-text-secondary)]">
               {isGithub ? 'Contributions (1y)' : 'Submissions (1y)'}
             </span>
-            <p className="font-display text-lg font-bold text-navy-900">
+            <p className="font-display text-lg font-bold text-[var(--rc-text)]">
               {profile.totalContributions.toLocaleString()}
             </p>
           </div>
-          <div className="rounded-xl bg-slate-50 px-3.5 py-2">
-            <span className="text-[11px] font-medium text-slate-500">Active Days</span>
-            <p className="font-display text-lg font-bold text-navy-900">{profile.activeDays}</p>
+          <div className="rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3.5 py-2">
+            <span className="text-[11px] font-medium text-[var(--rc-text-secondary)]">Active Days</span>
+            <p className="font-display text-lg font-bold text-[var(--rc-text)]">{profile.activeDays}</p>
           </div>
-          <div className="rounded-xl bg-slate-50 px-3.5 py-2">
-            <span className="text-[11px] font-medium text-slate-500">Current Streak</span>
-            <p className="flex items-center gap-1 font-display text-lg font-bold text-navy-900">
-              <Flame className="h-4 w-4 text-orange-500" />
+          <div className="rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3.5 py-2">
+            <span className="text-[11px] font-medium text-[var(--rc-text-secondary)]">Current Streak</span>
+            <p className="flex items-center gap-1 font-display text-lg font-bold text-[var(--rc-text)]">
+              <Flame className="h-4 w-4 text-[var(--rc-warning)]" />
               {profile.currentStreak}d
             </p>
           </div>
-          <div className="rounded-xl bg-slate-50 px-3.5 py-2">
-            <span className="text-[11px] font-medium text-slate-500">Longest Streak</span>
-            <p className="font-display text-lg font-bold text-navy-900">{profile.longestStreak}d</p>
+          <div className="rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3.5 py-2">
+            <span className="text-[11px] font-medium text-[var(--rc-text-secondary)]">Longest Streak</span>
+            <p className="font-display text-lg font-bold text-[var(--rc-text)]">{profile.longestStreak}d</p>
           </div>
 
           {!isGithub && profile.stats?.totalSolved !== undefined && (
@@ -227,7 +239,7 @@ function PlatformHeatmapCard({
         <div className="overflow-x-auto pb-1">
           <div className="inline-flex flex-col gap-1 min-w-max">
             {/* Month Labels */}
-            <div className="flex gap-[3px] pl-8 text-[10px] font-medium text-slate-400">
+            <div className="flex gap-[3px] pl-8 text-[10px] font-medium text-[var(--rc-text-secondary)]">
               {monthLabels.map((lbl, idx) => (
                 <div key={idx} className="w-[12px] overflow-visible whitespace-nowrap">
                   {lbl}
@@ -237,7 +249,7 @@ function PlatformHeatmapCard({
 
             <div className="flex gap-1.5">
               {/* Weekday Labels */}
-              <div className="flex flex-col justify-between py-1 text-[10px] font-medium text-slate-400 w-6">
+              <div className="flex flex-col justify-between py-1 text-[10px] font-medium text-[var(--rc-text-secondary)] w-6">
                 <span>Mon</span>
                 <span>Wed</span>
                 <span>Fri</span>
@@ -258,7 +270,7 @@ function PlatformHeatmapCard({
                             isGithub ? 'contributions' : 'submissions'
                           } on ${day.date}`}
                           className={cn(
-                            'h-[12px] w-[12px] rounded-[2.5px] transition-transform hover:scale-125 focus:outline-none focus:ring-1 focus:ring-navy-900',
+                            'h-[12px] w-[12px] rounded-[2.5px] transition-transform hover:scale-125 focus:outline-none focus:ring-1 focus:ring-[var(--rc-primary)]',
                             palette[day.level] || palette[0],
                           )}
                         />
@@ -274,7 +286,7 @@ function PlatformHeatmapCard({
         </div>
 
         {/* Legend & Hover Detail */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--rc-text-secondary)]">
           <span>
             {hoveredDay
               ? `${hoveredDay.date}: ${hoveredDay.count} ${
@@ -418,11 +430,11 @@ export function ExternalActivityTracker({
     <Card>
       <CardContent className="flex flex-col items-start justify-between gap-3 pt-5 sm:flex-row sm:items-center">
         <div>
-          <p className="flex items-center gap-2 text-sm font-semibold text-navy-900 dark:text-white">
-            <ShieldCheck className="h-4 w-4 text-blue-600" />
+          <p className="flex items-center gap-2 text-sm font-semibold text-[var(--rc-text)]">
+            <ShieldCheck className="h-4 w-4 text-[var(--rc-primary)]" />
             Consent required for external integrations
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-[var(--rc-text-secondary)]">
             RoadCode will request public profile data from GitHub or LeetCode to display your activity.
             You can withdraw this consent in Settings at any time.
           </p>
@@ -502,10 +514,10 @@ export function ExternalActivityTracker({
                 <div className="flex items-center gap-3">
                   <div
                     className={cn(
-                      'flex h-10 w-10 items-center justify-center rounded-xl',
+                      'flex h-10 w-10 items-center justify-center rounded-lg border',
                       cfg.platform === 'GITHUB'
-                        ? 'bg-slate-900 text-white'
-                        : 'bg-amber-50 text-amber-600 border border-amber-200',
+                        ? 'border-[var(--rc-forest-line)] bg-[var(--rc-forest)] text-[var(--rc-mint)]'
+                        : 'border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] text-[var(--rc-warning-text)]',
                     )}
                   >
                     {cfg.platform === 'GITHUB' ? (
@@ -534,7 +546,7 @@ export function ExternalActivityTracker({
                   className="flex flex-col gap-3 sm:flex-row"
                 >
                   <div className="relative flex-1">
-                    <Link2 className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                    <Link2 className="absolute left-3.5 top-3 h-4 w-4 text-[var(--rc-placeholder)]" />
                     <Input
                       value={cfg.value}
                       onChange={(e) => cfg.setValue(e.target.value)}
@@ -590,7 +602,7 @@ export function ExternalActivityTracker({
             className="flex flex-col gap-3 sm:flex-row"
           >
             <div className="relative flex-1">
-              <Link2 className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+              <Link2 className="absolute left-3.5 top-3 h-4 w-4 text-[var(--rc-placeholder)]" />
               <Input
                 value={urlInput}
                 onChange={(e) => setUrlInput(e.target.value)}

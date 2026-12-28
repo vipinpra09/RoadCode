@@ -15,10 +15,10 @@ export function BambooRunPage({ standalone = false }: { standalone?: boolean }) 
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--rc-text)]">
             Bamboo Run
           </h2>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
+          <p className="text-sm text-[var(--rc-text-secondary)]">
             Take a quick study break — outrun the panda through Roadcode&apos;s bamboo jungle.
           </p>
         </div>
@@ -35,25 +35,25 @@ export function BambooRunPage({ standalone = false }: { standalone?: boolean }) 
       <BambooRunGame />
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <Card className="border-slate-200/90 dark:border-slate-800/80">
+        <Card className="border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-[var(--rc-shadow)]">
           <CardContent className="p-4">
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-[#9AC6A4]">
+            <p className="text-xs font-bold uppercase tracking-wider text-[var(--rc-primary)]">
               Controls
             </p>
-            <p className="mt-1.5 text-sm text-slate-700 dark:text-slate-300">
-              <kbd className="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-800">
+            <p className="mt-1.5 text-sm text-[var(--rc-text-secondary)]">
+              <kbd className="rounded border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-1.5 py-0.5 font-mono text-xs text-[var(--rc-text)]">
                 ←/→
               </kbd>{' '}
               or{' '}
-              <kbd className="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-800">
+              <kbd className="rounded border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-1.5 py-0.5 font-mono text-xs text-[var(--rc-text)]">
                 A/D
               </kbd>{' '}
               switch lanes,{' '}
-              <kbd className="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-800">
+              <kbd className="rounded border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-1.5 py-0.5 font-mono text-xs text-[var(--rc-text)]">
                 ↑/Space
               </kbd>{' '}
               jump,{' '}
-              <kbd className="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-800">
+              <kbd className="rounded border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-1.5 py-0.5 font-mono text-xs text-[var(--rc-text)]">
                 ↓/S
               </kbd>{' '}
               slide. Swipe on mobile.
@@ -61,25 +61,25 @@ export function BambooRunPage({ standalone = false }: { standalone?: boolean }) 
           </CardContent>
         </Card>
 
-        <Card className="border-slate-200/90 dark:border-slate-800/80">
+        <Card className="border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-[var(--rc-shadow)]">
           <CardContent className="p-4">
-            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--rc-warning-text)]">
               <Sparkles className="size-3.5" aria-hidden="true" />
               Obstacles &amp; Bonus
             </p>
-            <p className="mt-1.5 text-sm text-slate-700 dark:text-slate-300">
+            <p className="mt-1.5 text-sm text-[var(--rc-text-secondary)]">
               Jump over fallen bamboo logs, slide under overhead amber gates, dodge mossy boulders, and grab golden scrolls for up to a 5x multiplier.
             </p>
           </CardContent>
         </Card>
 
-        <Card className="border-slate-200/90 dark:border-slate-800/80">
+        <Card className="border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-[var(--rc-shadow)]">
           <CardContent className="p-4">
-            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-[#9AC6A4]">
+            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--rc-primary)]">
               <Shield className="size-3.5" aria-hidden="true" />
               Panda Chase
             </p>
-            <p className="mt-1.5 text-sm text-slate-700 dark:text-slate-300">
+            <p className="mt-1.5 text-sm text-[var(--rc-text-secondary)]">
               Stumbling lets the panda close the gap! Run cleanly to regain your lead or grab a leaf shield to block one hit.
             </p>
           </CardContent>

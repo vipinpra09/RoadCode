@@ -57,45 +57,43 @@ function TypeBadgeAndIcon({ type }: { type: ResourceType }) {
   switch (type) {
     case 'DOCUMENTATION':
       return {
-        badge:
-          'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300',
-        icon: <FileText className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />,
+        badge: 'border-[var(--rc-border)] bg-[var(--rc-wash)] text-[var(--rc-primary)]',
+        icon: <FileText className="h-4 w-4 text-[var(--rc-primary)]" />,
       };
     case 'ARTICLE':
       return {
         badge:
-          'border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-500/30 dark:bg-teal-500/15 dark:text-teal-300',
-        icon: <Globe className="h-4 w-4 text-slate-600 dark:text-slate-300" />,
+          'border-teal-200 bg-teal-50 text-teal-800 dark:border-teal-500/30 dark:bg-teal-950/40 dark:text-teal-300',
+        icon: <Globe className="h-4 w-4 text-teal-700 dark:text-teal-300" />,
       };
     case 'YOUTUBE':
       return {
         badge:
-          'border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/15 dark:text-red-300',
-        icon: <PlaySquare className="h-4 w-4 text-red-600 dark:text-red-400" />,
+          'border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] text-[var(--rc-danger-text)]',
+        icon: <PlaySquare className="h-4 w-4 text-[var(--rc-error)]" />,
       };
     case 'BOOK':
       return {
         badge:
-          'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300',
-        icon: <BookOpen className="h-4 w-4 text-blue-600 dark:text-blue-400" />,
+          'border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] text-[var(--rc-success-text)]',
+        icon: <BookOpen className="h-4 w-4 text-[var(--rc-success)]" />,
       };
     case 'GITHUB':
       return {
-        badge:
-          'border-slate-300 bg-slate-100 text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200',
-        icon: <Code2 className="h-4 w-4 text-slate-800 dark:text-slate-200" />,
+        badge: 'border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] text-[var(--rc-text)]',
+        icon: <Code2 className="h-4 w-4 text-[var(--rc-text)]" />,
       };
     case 'COURSE':
       return {
         badge:
-          'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-300',
-        icon: <GraduationCap className="h-4 w-4 text-violet-600 dark:text-violet-400" />,
+          'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-700/40 dark:bg-emerald-950/40 dark:text-emerald-300',
+        icon: <GraduationCap className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />,
       };
     default:
       return {
         badge:
-          'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300',
-        icon: <BookMarked className="h-4 w-4 text-amber-600 dark:text-amber-400" />,
+          'border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] text-[var(--rc-warning-text)]',
+        icon: <BookMarked className="h-4 w-4 text-[var(--rc-warning)]" />,
       };
   }
 }
@@ -290,18 +288,18 @@ export function ResourcesPage() {
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-2xl font-bold text-[#09090B] dark:text-white">Resource Library</h2>
-            <div className="flex items-center gap-2.5 rounded-full border border-slate-200 bg-white px-3 py-1 shadow-2xs dark:border-slate-800 dark:bg-[#0F172A]">
-              <span className="text-xs font-semibold text-navy-900 dark:text-slate-100">
+            <h2 className="text-2xl font-bold text-[var(--rc-text)]">Resource Library</h2>
+            <div className="flex items-center gap-2.5 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] px-3 py-1 shadow-sm">
+              <span className="text-xs font-semibold text-[var(--rc-text)]">
                 {savedCount} of 5 slots used
               </span>
               <div className="w-16">
                 <Progress value={slotPct} />
               </div>
-              <span className="text-xs font-bold text-blue-600 dark:text-blue-400">{slotPct}%</span>
+              <span className="text-xs font-bold text-[var(--rc-primary)]">{slotPct}%</span>
             </div>
           </div>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[var(--rc-text-secondary)]">
             {scope === 'mine'
               ? 'Save up to 5 documentation links, courses, videos, repositories, and personal study notes.'
               : 'Browse community-shared learning resources, guides, and markdown docs. Excel (.xlsx) sheets are now in Study Material.'}
@@ -309,15 +307,15 @@ export function ResourcesPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-1 dark:border-slate-800 dark:bg-[#0F172A]">
+          <div className="inline-flex rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-1">
             <button
               type="button"
               onClick={() => setScope('mine')}
               className={cn(
                 'rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors',
                 scope === 'mine'
-                  ? 'bg-white text-[#09090B] shadow-xs dark:bg-slate-800 dark:text-white'
-                  : 'text-zinc-600 hover:text-[#09090B] dark:text-slate-400 dark:hover:text-white',
+                  ? 'bg-[var(--rc-surface)] text-[var(--rc-text)] shadow-sm'
+                  : 'text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]',
               )}
             >
               My Library ({savedCount})
@@ -328,8 +326,8 @@ export function ResourcesPage() {
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors',
                 scope === 'public'
-                  ? 'bg-white text-[#09090B] shadow-xs dark:bg-slate-800 dark:text-white'
-                  : 'text-zinc-600 hover:text-[#09090B] dark:text-slate-400 dark:hover:text-white',
+                  ? 'bg-[var(--rc-surface)] text-[var(--rc-text)] shadow-sm'
+                  : 'text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]',
               )}
             >
               <Globe className="h-3.5 w-3.5" />
@@ -338,7 +336,7 @@ export function ResourcesPage() {
           </div>
           <Link to="/ai?tab=resources">
             <Button variant="outline">
-              <Sparkles className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              <Sparkles className="h-4 w-4 text-[var(--rc-primary)]" />
               Find via TinyFish AI
             </Button>
           </Link>
@@ -350,10 +348,10 @@ export function ResourcesPage() {
       </div>
 
       {/* Search & Category Pill Filter Card */}
-      <div className="space-y-3 rounded-2xl border border-[#E4E4E7] bg-white p-4 shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+      <div className="space-y-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4 shadow-[var(--rc-shadow)]">
         <div className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-3 h-4 w-4 text-zinc-400" />
+            <Search className="absolute left-3.5 top-3 h-4 w-4 text-[var(--rc-placeholder)]" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -407,8 +405,8 @@ export function ResourcesPage() {
                 className={cn(
                   'rounded-full border px-3 py-1 text-xs font-semibold transition',
                   active
-                    ? 'border-blue-300 bg-blue-50 text-blue-700 dark:border-blue-500/40 dark:bg-blue-500/20 dark:text-blue-300'
-                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
+                    ? 'border-[var(--rc-primary)] bg-[var(--rc-wash)] text-[var(--rc-primary)]'
+                    : 'border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]',
                 )}
               >
                 {pill.label}
@@ -426,9 +424,9 @@ export function ResourcesPage() {
           ))}
         </div>
       ) : resourcesQuery.isError ? (
-        <div className="flex items-center justify-between gap-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-950/30 dark:text-red-200">
+        <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] p-4 text-sm text-[var(--rc-danger-text)]">
           <div className="flex items-center gap-2.5">
-            <AlertTriangle className="h-5 w-5 shrink-0 text-red-600 dark:text-red-400" />
+            <AlertTriangle className="h-5 w-5 shrink-0 text-[var(--rc-error)]" />
             <span>
               {resourcesQuery.error instanceof Error
                 ? resourcesQuery.error.message
@@ -487,7 +485,7 @@ export function ResourcesPage() {
             return (
               <Card
                 key={item.id}
-                className="flex flex-col border-[#E4E4E7] bg-white shadow-soft transition-all hover:border-blue-300 hover:shadow-elevated dark:border-slate-800 dark:bg-[#0F172A]"
+                className="flex flex-col border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-[var(--rc-shadow)] transition-colors hover:border-[var(--rc-primary)]"
               >
                 <CardContent className="flex flex-1 flex-col justify-between gap-4 p-5">
                   <div className="space-y-3">
@@ -515,24 +513,24 @@ export function ResourcesPage() {
                         {!item.verified && <Badge variant="amber">Unverified AI</Badge>}
                       </div>
 
-                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-50 dark:bg-slate-800">
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--rc-bg-secondary)]">
                         {typeVisual.icon}
                       </div>
                     </div>
 
                     <div>
-                      <h3 className="font-bold leading-snug text-[#09090B] dark:text-slate-100">
+                      <h3 className="font-bold leading-snug text-[var(--rc-text)]">
                         {item.title}
                       </h3>
                       {scope === 'public' && item.ownerUsername && (
-                        <p className="mt-0.5 text-xs text-zinc-500 dark:text-slate-400">
+                        <p className="mt-0.5 text-xs text-[var(--rc-text-secondary)]">
                           Shared by @{item.ownerUsername}
                         </p>
                       )}
                       {item.roadmap && (scope === 'mine' || item.isOwner) && (
                         <Link
                           to={`/roadmaps/${item.roadmap.id}`}
-                          className="mt-0.5 inline-block text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                          className="mt-0.5 inline-block text-xs font-medium text-[var(--rc-primary)] hover:text-[var(--rc-primary-hover)] hover:underline"
                         >
                           {item.roadmap.title}
                         </Link>
@@ -540,7 +538,7 @@ export function ResourcesPage() {
                     </div>
 
                     {item.description && (
-                      <p className="text-xs leading-relaxed text-zinc-600 dark:text-slate-300 line-clamp-3 whitespace-pre-wrap">
+                      <p className="text-xs leading-relaxed text-[var(--rc-text-secondary)] line-clamp-3 whitespace-pre-wrap">
                         {item.description}
                       </p>
                     )}
@@ -548,30 +546,30 @@ export function ResourcesPage() {
                     {item.notes && (
                       <div
                         className={cn(
-                          'flex items-start gap-2 rounded-xl border p-2.5 text-xs leading-relaxed',
+                          'flex items-start gap-2 rounded-lg border p-2.5 text-xs leading-relaxed',
                           isVerifiedNote
-                            ? 'border-emerald-200 bg-emerald-50/70 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200'
-                            : 'border-violet-200/70 bg-violet-50/50 text-slate-700 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-slate-200',
+                            ? 'border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] text-[var(--rc-success-text)]'
+                            : 'border-[var(--rc-border)] bg-[var(--rc-wash)] text-[var(--rc-text)]',
                         )}
                       >
                         {isVerifiedNote ? (
-                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--rc-success)]" />
                         ) : (
-                          <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-600 dark:text-violet-400" />
+                          <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--rc-primary)]" />
                         )}
                         <p className="line-clamp-3 whitespace-pre-wrap">{item.notes}</p>
                       </div>
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
+                  <div className="flex items-center justify-between border-t border-[var(--rc-border)] pt-3">
                     {safeUrl ? (
                       <a
                         href={safeUrl}
                         {...(isLocalFile
                           ? { download: safeUrl.split('/').pop() || true }
                           : { target: '_blank', rel: 'noopener noreferrer' })}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--rc-primary)] hover:text-[var(--rc-primary-hover)] hover:underline"
                       >
                         {isXlsx ? (
                           <>
@@ -596,7 +594,7 @@ export function ResourcesPage() {
                         )}
                       </a>
                     ) : (
-                      <span className="text-xs text-stone-400 dark:text-slate-500">
+                      <span className="text-xs text-[var(--rc-placeholder)]">
                         No URL attached
                       </span>
                     )}
@@ -618,7 +616,7 @@ export function ResourcesPage() {
                             size="icon"
                             onClick={() => setDeleteTarget(item)}
                             aria-label={`Delete ${item.title}`}
-                            className="h-8 w-8 rounded-lg text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+                            className="h-8 w-8 rounded-lg text-[var(--rc-error)] hover:border-[var(--rc-danger-border)] hover:bg-[var(--rc-danger-bg)] hover:text-[var(--rc-danger-text)]"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
@@ -654,16 +652,16 @@ export function ResourcesPage() {
             <button
               type="button"
               onClick={openCreate}
-              className="flex min-h-[210px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50 p-6 text-center transition hover:border-blue-400 hover:bg-blue-50/30 dark:border-slate-800 dark:bg-slate-900/30 dark:hover:border-blue-500/50"
+              className="flex min-h-[210px] flex-col items-center justify-center rounded-xl border-2 border-dashed border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-6 text-center transition hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)]"
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-blue-600 shadow-2xs dark:bg-slate-800 dark:text-blue-400">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--rc-surface)] text-[var(--rc-primary)] shadow-sm">
                 <Plus className="h-5 w-5" />
               </div>
-              <p className="mt-3 text-sm font-bold text-navy-900 dark:text-white">
+              <p className="mt-3 text-sm font-bold text-[var(--rc-text)]">
                 Add {ordinalSlot(savedCount + 1)} Resource ({slotsRemaining}{' '}
                 {slotsRemaining === 1 ? 'slot' : 'slots'} remaining)
               </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-xs text-[var(--rc-text-secondary)]">
                 Paste a URL, repository, or course link here
               </p>
             </button>

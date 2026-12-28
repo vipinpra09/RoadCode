@@ -36,10 +36,10 @@ const GraphNode = memo(function GraphNode({
       aria-pressed={selected}
       onClick={() => onSelect(topic.id)}
       className={cn(
-        "relative before:pointer-events-none before:absolute before:-top-3 before:left-1/2 before:h-3 before:border-l before:border-slate-300 before:content-[''] dark:before:border-slate-700 flex min-h-[76px] min-w-0 items-start gap-2.5 rounded-xl border px-3 py-3 text-left shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600",
+        "relative before:pointer-events-none before:absolute before:-top-3 before:left-1/2 before:h-3 before:border-l before:border-[#8a9b86] before:content-[''] dark:before:border-[#556e5f] flex min-h-[76px] min-w-0 items-start gap-2.5 rounded-xl border px-3 py-3 text-left shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rc-primary)]",
         selected
-          ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-500/20 dark:border-blue-400 dark:bg-blue-950'
-          : 'border-slate-200 bg-white hover:border-blue-400 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-blue-500',
+          ? 'border-[var(--rc-primary)] bg-[var(--rc-wash)] ring-1 ring-[var(--rc-primary)]'
+          : 'border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] hover:border-[var(--rc-primary)]',
       )}
     >
       <span className="mt-0.5">
@@ -47,7 +47,7 @@ const GraphNode = memo(function GraphNode({
       </span>
       <span className="min-w-0">
         <span className="block break-words text-sm font-semibold leading-snug">{topic.title}</span>
-        <span className="mt-1 block text-xs text-slate-600 dark:text-slate-300">
+        <span className="mt-1 block text-xs text-[var(--rc-text-secondary)]">
           {topicStateLabel(topic, current, locked)} · {formatMinutes(topic.estimatedMinutes)}
         </span>
       </span>
@@ -70,26 +70,26 @@ function Phase({
     <section data-workspace-phase={section.id} className="min-w-0">
       {index > 0 && (
         <div
-          className="flex h-7 items-center justify-center text-slate-400 dark:text-slate-500"
+          className="flex h-7 items-center justify-center text-[#8a9b86] dark:text-[#556e5f]"
           aria-hidden="true"
         >
           <ArrowDown size={19} />
         </div>
       )}
-      <div className="rounded-2xl border border-slate-200 bg-white/80 p-3 dark:border-slate-800 dark:bg-[#101828]/90">
+      <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-3">
         <div className="flex items-start gap-3 px-1 pb-3">
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-blue-100 text-xs font-bold text-blue-800 dark:bg-blue-950 dark:text-blue-200">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--rc-wash)] text-xs font-bold text-[var(--rc-primary)]">
             {String(index + 1).padStart(2, '0')}
           </span>
           <div className="min-w-0 flex-1">
             <h3 className="break-words font-display text-sm font-bold">{section.title}</h3>
-            <p className="mt-0.5 break-words text-xs text-slate-600 dark:text-slate-400">
+            <p className="mt-0.5 break-words text-xs text-[var(--rc-text-secondary)]">
               {section.phaseLabel || `Phase ${index + 1}`} · {done}/{section.topics.length} complete
             </p>
           </div>
         </div>
         {visible.length ? (
-          <div className="relative grid grid-cols-[repeat(auto-fit,minmax(min(100%,10.5rem),1fr))] gap-2.5 border-t border-slate-200 pt-3 dark:border-slate-700">
+          <div className="relative grid grid-cols-[repeat(auto-fit,minmax(min(100%,10.5rem),1fr))] gap-2.5 border-t border-[var(--rc-border)] pt-3">
             {visible.map((topic) => (
               <GraphNode
                 key={topic.id}
@@ -102,7 +102,7 @@ function Phase({
             ))}
           </div>
         ) : (
-          <p className="px-1 text-xs text-slate-600 dark:text-slate-400">
+          <p className="px-1 text-xs text-[var(--rc-text-secondary)]">
             {section.topics.length
               ? 'Completed topics are hidden.'
               : 'No topics in this phase yet.'}
@@ -202,11 +202,11 @@ export const WorkspaceGraph = memo(function WorkspaceGraph({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-b border-slate-200 px-2 py-1.5 dark:border-slate-800">
-        <label className="flex min-h-9 cursor-pointer items-center gap-2 px-1 text-xs font-medium">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-b border-[var(--rc-border)] bg-[var(--rc-surface)] px-2 py-1.5">
+        <label className="flex min-h-9 cursor-pointer items-center gap-2 px-1 text-xs font-medium text-[var(--rc-text)]">
           <input
             type="checkbox"
-            className="accent-blue-600"
+            className="accent-[var(--rc-primary)]"
             checked={showCompleted}
             onChange={(event) => setShowCompleted(event.target.checked)}
           />
@@ -287,7 +287,7 @@ export const WorkspaceGraph = memo(function WorkspaceGraph({
         onLostPointerCapture={endPan}
         onPointerUp={endPan}
         onPointerCancel={endPan}
-        className="roadcode-dot-canvas min-h-0 flex-1 cursor-grab overflow-auto overscroll-contain focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 data-[panning=true]:cursor-grabbing data-[panning=true]:select-none"
+        className="roadcode-dot-canvas min-h-0 flex-1 cursor-grab overflow-auto overscroll-contain focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--rc-primary)] data-[panning=true]:cursor-grabbing data-[panning=true]:select-none"
       >
         <div
           ref={content}

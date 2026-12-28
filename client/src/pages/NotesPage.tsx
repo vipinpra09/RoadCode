@@ -146,16 +146,16 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
       />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-navy-900 dark:text-white">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--rc-text)]">
             {subjectSeo ? subjectSeo.h1 : 'Study Material'}
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[var(--rc-text-secondary)]">
             {subjectSeo
               ? subjectSeo.description
               : 'Free public PDF study notes for DS, COA, OS, CN, DBMS, DAA, and software engineering — anyone can download them directly.'}
           </p>
           {subjectSeo?.topicsSummary && (
-            <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1.5 text-xs text-[var(--rc-text-secondary)]">
               {subjectSeo.topicsSummary}
             </p>
           )}
@@ -176,7 +176,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
       <div className="space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative max-w-md flex-1">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--rc-placeholder)]" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -197,7 +197,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
                   setSelectedCategory('ALL');
                 }
               }}
-              className="self-start text-xs text-slate-600 dark:text-slate-300 sm:self-auto"
+              className="self-start text-xs text-[var(--rc-text-secondary)] sm:self-auto"
             >
               Clear filters
             </Button>
@@ -216,8 +216,8 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
             className={cn(
               'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
               selectedCategory === 'ALL'
-                ? 'border-blue-600 bg-blue-600 text-white shadow-xs'
-                : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:text-blue-600 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-300 dark:hover:border-blue-500/60',
+                ? 'border-[var(--rc-button)] bg-[var(--rc-button)] text-[var(--rc-button-text)] shadow-sm'
+                : 'border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-primary)]',
             )}
           >
             <span>All</span>
@@ -225,8 +225,8 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
               className={cn(
                 'rounded-full px-1.5 py-0.5 text-[10px] leading-none',
                 selectedCategory === 'ALL'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400',
+                  ? 'bg-white/15 text-inherit dark:bg-black/10'
+                  : 'bg-[var(--rc-wash)] text-[var(--rc-text-secondary)]',
               )}
             >
               {totalNotes}
@@ -252,10 +252,10 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
                   active
-                    ? 'border-blue-600 bg-blue-600 text-white shadow-xs'
+                    ? 'border-[var(--rc-button)] bg-[var(--rc-button)] text-[var(--rc-button-text)] shadow-sm'
                     : count > 0
-                      ? 'border-slate-200 bg-white text-slate-800 hover:border-blue-300 hover:text-blue-600 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-200 dark:hover:border-blue-500/60'
-                      : 'border-slate-200/80 bg-slate-50 text-slate-500 hover:border-slate-300 hover:text-slate-700 dark:border-slate-800 dark:bg-[#0B1120] dark:text-slate-500 dark:hover:border-slate-700 dark:hover:text-slate-300',
+                      ? 'border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-primary)]'
+                      : 'border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] text-[var(--rc-text-secondary)] hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]',
                 )}
               >
                 <span>{cat}</span>
@@ -264,8 +264,8 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
                     className={cn(
                       'rounded-full px-1.5 py-0.5 text-[10px] leading-none',
                       active
-                        ? 'bg-white/20 text-white'
-                        : 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300',
+                        ? 'bg-white/15 text-inherit dark:bg-black/10'
+                        : 'bg-[var(--rc-wash)] text-[var(--rc-primary)]',
                     )}
                   >
                     {count}
@@ -280,7 +280,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
       {query.isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, idx) => (
-            <Card key={idx} className="border-slate-200 dark:border-slate-800">
+            <Card key={idx} className="border-[var(--rc-border)]">
               <CardContent className="space-y-3 p-5">
                 <Skeleton className="h-5 w-24" />
                 <Skeleton className="h-6 w-3/4" />
@@ -291,9 +291,9 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
           ))}
         </div>
       ) : query.isError ? (
-        <Card className="border-rose-200 bg-rose-50/60 dark:border-rose-900/50 dark:bg-rose-950/20">
+        <Card className="border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)]">
           <CardContent className="p-6 text-center">
-            <p className="text-sm font-medium text-rose-700 dark:text-rose-300">
+            <p className="text-sm font-medium text-[var(--rc-danger-text)]">
               Could not load public notes right now. Please try again.
             </p>
             <Button
@@ -358,7 +358,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
             return (
               <Card
                 key={note.id}
-                className="flex flex-col border-slate-200 bg-white shadow-soft transition-all hover:border-blue-300 hover:shadow-elevated dark:border-slate-800 dark:bg-[#0F172A]"
+                className="flex flex-col border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-[var(--rc-shadow)] transition-colors hover:border-[var(--rc-primary)]"
               >
                 <CardContent className="flex flex-1 flex-col justify-between gap-4 p-5">
                   <div className="space-y-3">
@@ -385,10 +385,10 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
                       </div>
                       <div
                         className={cn(
-                          'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+                          'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border',
                           isXlsx
-                            ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400'
-                            : 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400',
+                            ? 'border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] text-[var(--rc-success-text)]'
+                            : 'border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] text-[var(--rc-danger-text)]',
                         )}
                       >
                         {isXlsx ? (
@@ -400,16 +400,16 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
                     </div>
 
                     <div>
-                      <h2 className="font-bold leading-snug text-navy-900 dark:text-slate-100">
+                      <h2 className="font-bold leading-snug text-[var(--rc-text)]">
                         {note.title}
                       </h2>
-                      <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[var(--rc-text-secondary)]">
                         <span>
                           {note.ownerUsername ? `Published by @${note.ownerUsername}` : 'RoadCode'}
                           {dateLabel ? ` · ${dateLabel}` : ''}
                         </span>
                         {!note.fileUrl.startsWith('/resources/') && (
-                          <span className="inline-flex items-center gap-1 font-medium text-slate-600 dark:text-slate-300">
+                          <span className="inline-flex items-center gap-1 font-medium text-[var(--rc-text)]">
                             · <Download className="h-3 w-3" />
                             {formatDownloadCount(note.downloadCount)}
                           </span>
@@ -418,25 +418,20 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
                     </div>
 
                     {note.description && (
-                      <p className="line-clamp-3 whitespace-pre-wrap text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                      <p className="line-clamp-3 whitespace-pre-wrap text-xs leading-relaxed text-[var(--rc-text-secondary)]">
                         {note.description}
                       </p>
                     )}
                   </div>
 
                   {safeUrl && (
-                    <div className="flex items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                    <div className="flex items-center gap-2 border-t border-[var(--rc-border)] pt-3">
                       <a
                         href={safeUrl}
                         download={note.fileName}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={cn(
-                          'inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-white transition',
-                          isXlsx
-                            ? 'bg-emerald-600 hover:bg-emerald-700'
-                            : 'bg-blue-600 hover:bg-blue-700',
-                        )}
+                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--rc-button)] px-3 py-2 text-xs font-semibold text-[var(--rc-button-text)] transition hover:bg-[var(--rc-button-hover)]"
                       >
                         <Download className="h-3.5 w-3.5" />
                         {isXlsx ? 'Download .xlsx Sheet' : 'Download PDF'}
@@ -447,7 +442,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
                         rel="noopener noreferrer"
                         aria-label={`Open ${note.title} in new tab`}
                         title="Open in new tab"
-                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] transition hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                       </a>
@@ -474,8 +469,8 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F9FC] text-navy-900 dark:bg-[#060A14] dark:text-slate-100">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800 dark:bg-[#0B101D]/90">
+    <div className="min-h-screen bg-[var(--rc-bg)] text-[var(--rc-text)]">
+      <header className="sticky top-0 z-30 border-b border-[var(--rc-border)] bg-[var(--rc-bg)]">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
           <Link to="/" className="flex items-center">
             <RoadcodeLogo />
@@ -485,16 +480,16 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
               type="button"
               onClick={toggleTheme}
               aria-label={isDark ? 'Switch to Day Mode' : 'Switch to Night Mode'}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#11192C] dark:text-slate-300"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-wash)]"
             >
-              {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
-            <Link to="/explore">
+            <Link to="/explore" className="hidden sm:inline-flex">
               <Button variant="ghost" size="sm">
                 Explore
               </Button>
             </Link>
-            <Link to="/docs">
+            <Link to="/docs" className="hidden sm:inline-flex">
               <Button variant="ghost" size="sm">
                 Docs
               </Button>

@@ -430,14 +430,14 @@ export function RoadmapDetailPage() {
   if (query.isError) {
     return (
       <div className="text-center py-12 space-y-3">
-        <p className="text-slate-700 font-medium dark:text-slate-200">
+        <p className="font-medium text-[var(--rc-text)]">
           {query.error instanceof Error ? query.error.message : 'Unable to load roadmap.'}
         </p>
         <div className="flex items-center justify-center gap-3">
           <Button variant="outline" size="sm" onClick={() => query.refetch()}>
             Retry
           </Button>
-          <Link to="/roadmaps" className="text-sm text-blue-600 underline">
+          <Link to="/roadmaps" className="text-sm text-[var(--rc-primary)] hover:text-[var(--rc-primary-hover)] underline">
             Back to My Roadmaps
           </Link>
         </div>
@@ -449,8 +449,8 @@ export function RoadmapDetailPage() {
   if (!roadmap) {
     return (
       <div className="text-center py-12">
-        <p className="text-slate-600 dark:text-slate-300">Roadmap not found.</p>
-        <Link to="/roadmaps" className="mt-3 inline-block text-blue-600 underline">
+        <p className="text-[var(--rc-text-secondary)]">Roadmap not found.</p>
+        <Link to="/roadmaps" className="mt-3 inline-block text-[var(--rc-primary)] hover:text-[var(--rc-primary-hover)] underline">
           Back to My Roadmaps
         </Link>
       </div>
@@ -560,7 +560,7 @@ export function RoadmapDetailPage() {
               <div
                 role="group"
                 aria-label="Roadmap actions"
-                className="absolute right-0 z-30 mt-1.5 flex w-64 flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white p-2.5 shadow-elevated dark:border-slate-700 dark:bg-[#0F172A] [&_button]:min-h-11 lg:[&_button]:min-h-8"
+                className="absolute right-0 z-30 mt-1.5 flex w-64 flex-wrap gap-1.5 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-2.5 shadow-elevated [&_button]:min-h-11 lg:[&_button]:min-h-8"
               >
                 <div className="relative">
                   <Button
@@ -574,11 +574,11 @@ export function RoadmapDetailPage() {
                     <ChevronDown className="h-3.5 w-3.5 opacity-70" />
                   </Button>
                   {exportMenuOpen && (
-                    <div className="absolute left-0 z-30 mt-1.5 w-40 rounded-xl border border-slate-200 bg-white p-1 shadow-elevated dark:border-slate-700 dark:bg-[#0F172A]">
+                    <div className="absolute left-0 z-30 mt-1.5 w-40 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-1 shadow-elevated">
                       <button
                         type="button"
                         onClick={handleExportJson}
-                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-[var(--rc-text)] hover:bg-[var(--rc-wash)]"
                       >
                         <Download className="h-3.5 w-3.5" />
                         Export JSON
@@ -586,7 +586,7 @@ export function RoadmapDetailPage() {
                       <button
                         type="button"
                         onClick={handleExportMd}
-                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-[var(--rc-text)] hover:bg-[var(--rc-wash)]"
                       >
                         <FileText className="h-3.5 w-3.5" />
                         Export Markdown
@@ -604,7 +604,7 @@ export function RoadmapDetailPage() {
                             });
                           }
                         }}
-                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-[var(--rc-text)] hover:bg-[var(--rc-wash)]"
                       >
                         <Printer className="h-3.5 w-3.5" />
                         Export PDF
@@ -622,7 +622,7 @@ export function RoadmapDetailPage() {
                       setShareModalOpen(true);
                     }}
                   >
-                    <Share2 className="h-3.5 w-3.5 text-blue-600" />
+                    <Share2 className="h-3.5 w-3.5 text-[var(--rc-primary)]" />
                     Share
                   </Button>
                 )}
@@ -635,7 +635,7 @@ export function RoadmapDetailPage() {
                       onClick={() => likeMutation.mutate()}
                       className={
                         roadmap.community?.userLiked
-                          ? 'border-rose-300 bg-rose-50 text-rose-600 dark:border-rose-500/40 dark:bg-rose-950/30 dark:text-rose-300'
+                          ? 'border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] text-[var(--rc-danger-text)]'
                           : ''
                       }
                       aria-label="Like roadmap"
@@ -651,7 +651,7 @@ export function RoadmapDetailPage() {
                       onClick={() => bookmarkMutation.mutate()}
                       className={
                         roadmap.community?.userBookmarked
-                          ? 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-500/40 dark:bg-amber-950/30 dark:text-amber-300'
+                          ? 'border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] text-[var(--rc-warning-text)]'
                           : ''
                       }
                       aria-label="Bookmark roadmap"
@@ -683,7 +683,7 @@ export function RoadmapDetailPage() {
                       size="sm"
                       onClick={() => navigate(`/roadmaps/${roadmap.id}/builder`)}
                     >
-                      <GitFork className="h-3.5 w-3.5 text-blue-600" />
+                      <GitFork className="h-3.5 w-3.5 text-[var(--rc-primary)]" />
                       Graph builder
                     </Button>
                     <Button
@@ -691,7 +691,7 @@ export function RoadmapDetailPage() {
                       size="sm"
                       onClick={() => navigate(`/ai?tab=improve&roadmapId=${roadmap.id}`)}
                     >
-                      <Sparkles className="h-3.5 w-3.5 text-violet-600" />
+                      <Sparkles className="h-3.5 w-3.5 text-[var(--rc-primary)]" />
                       AI Improve
                     </Button>
                     <Button
@@ -721,12 +721,12 @@ export function RoadmapDetailPage() {
         notice={
           roadmap.isOwner &&
           roadmap.upstreamUpdate?.available && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50/80 px-4 py-3 text-sm dark:border-blue-500/40 dark:bg-blue-950/35">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-wash)] px-4 py-3 text-sm">
               <div className="min-w-0">
-                <p className="font-semibold text-blue-900 dark:text-blue-200">
+                <p className="font-semibold text-[var(--rc-text)]">
                   Update available from &ldquo;{roadmap.upstreamUpdate.sourceTitle}&rdquo;
                 </p>
-                <p className="text-xs text-blue-700/90 dark:text-blue-300/90">
+                <p className="text-xs text-[var(--rc-text-secondary)]">
                   {roadmap.upstreamUpdate.newTopicsCount} new topic
                   {roadmap.upstreamUpdate.newTopicsCount === 1 ? '' : 's'}
                   {roadmap.upstreamUpdate.addedSectionTitles.length > 0
@@ -750,7 +750,7 @@ export function RoadmapDetailPage() {
         emptyState={
           <Card className="m-3">
             <CardContent className="p-10 text-center">
-              <p className="text-sm text-slate-600 dark:text-slate-300">
+              <p className="text-sm text-[var(--rc-text-secondary)]">
                 This roadmap doesn&apos;t have any sections yet.
               </p>
               {roadmap.isOwner && (

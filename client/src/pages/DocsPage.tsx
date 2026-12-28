@@ -73,7 +73,7 @@ export function DocsPage() {
         canonicalPath="/docs"
       />
       {/* Top Docs Header */}
-      <header className="sticky top-0 z-40 border-b border-[var(--rc-border)] bg-[var(--rc-surface)]/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-[var(--rc-border)] bg-[var(--rc-surface)]">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <Link
@@ -92,11 +92,11 @@ export function DocsPage() {
               type="button"
               onClick={toggleTheme}
               aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[var(--rc-border)] bg-[var(--rc-surface)] px-2.5 text-xs font-semibold text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-bg-secondary)] hover:text-[var(--rc-text)]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-2.5 text-xs font-semibold text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
             >
               {isDark ? (
                 <>
-                  <Sun className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                  <Sun className="h-3.5 w-3.5 text-[var(--rc-warning)]" aria-hidden="true" />
                   <span className="hidden sm:inline">Light</span>
                 </>
               ) : (
@@ -108,7 +108,7 @@ export function DocsPage() {
             </button>
 
             <Link to={user ? '/dashboard' : '/register'}>
-              <Button variant="gradient" size="sm" className="h-9 rounded-[10px]">
+              <Button variant="gradient" size="sm" className="h-9 rounded-lg">
                 {user ? 'Open Workspace' : 'Get Started'}
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
@@ -123,7 +123,7 @@ export function DocsPage() {
           <div className="lg:sticky lg:top-24">
             <div className="relative">
               <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--rc-text-muted)]"
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--rc-placeholder)]"
                 aria-hidden="true"
               />
               <input
@@ -132,7 +132,7 @@ export function DocsPage() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Filter docs..."
                 aria-label="Filter documentation sections"
-                className="h-10 w-full rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] pl-9 pr-3 text-sm text-[var(--rc-text)] placeholder:text-[var(--rc-text-muted)] focus:border-[var(--rc-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--rc-primary)]/20"
+                className="h-10 w-full rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] pl-9 pr-3 text-sm text-[var(--rc-text)] placeholder:text-[var(--rc-placeholder)] focus:border-[var(--rc-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--rc-primary)]"
               />
             </div>
 
@@ -141,7 +141,7 @@ export function DocsPage() {
                 <a
                   key={sec.id}
                   href={`#${sec.id}`}
-                  className="block rounded-xl px-3 py-2 text-xs font-semibold text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-bg-secondary)] hover:text-[var(--rc-text)] sm:text-sm"
+                  className="block rounded-lg px-3 py-2 text-xs font-semibold text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)] sm:text-sm"
                 >
                   {sec.label}
                 </a>
@@ -153,8 +153,8 @@ export function DocsPage() {
         {/* Main Documentation Content */}
         <main className="space-y-10 lg:col-span-9">
           {/* Intro Banner */}
-          <div className="rounded-3xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 shadow-soft sm:p-8">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3 py-1 text-xs font-semibold text-[var(--rc-primary)]">
+          <div className="rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 shadow-soft sm:p-8">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--rc-border)] bg-[var(--rc-wash)] px-3 py-1 text-xs font-semibold text-[var(--rc-primary)]">
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
               <span>RoadCode User Guide</span>
             </div>
@@ -171,7 +171,7 @@ export function DocsPage() {
           {matches.quickStart && (
             <section
               id="quick-start"
-              className="scroll-mt-24 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 shadow-2xs sm:p-8"
+              className="scroll-mt-24 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 shadow-sm sm:p-8"
             >
               <h2 className="font-display text-xl font-bold text-[var(--rc-text)] sm:text-2xl">
                 1. Quick Start &amp; Account Setup
@@ -208,10 +208,10 @@ export function DocsPage() {
           {matches.createRoadmap && (
             <section
               id="create-roadmap"
-              className="scroll-mt-24 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 shadow-2xs sm:p-8"
+              className="scroll-mt-24 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 shadow-sm sm:p-8"
             >
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/10 text-[var(--rc-primary)]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--rc-wash)] text-[var(--rc-primary)]">
                   <Layers className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <h2 className="font-display text-xl font-bold text-[var(--rc-text)] sm:text-2xl">
@@ -300,7 +300,7 @@ export function DocsPage() {
           {matches.manageTopics && (
             <section
               id="manage-topics"
-              className="scroll-mt-24 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 shadow-2xs sm:p-8"
+              className="scroll-mt-24 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 shadow-sm sm:p-8"
             >
               <h2 className="font-display text-xl font-bold text-[var(--rc-text)] sm:text-2xl">
                 3. Organizing Phases, Topics &amp; Resources
@@ -331,17 +331,17 @@ export function DocsPage() {
           {matches.zunoAi && (
             <section
               id="zuno-ai"
-              className="scroll-mt-24 rounded-2xl border border-violet-500/30 bg-[#080D1A] p-6 text-slate-100 shadow-soft sm:p-8"
+              className="scroll-mt-24 rounded-xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest)] p-6 text-[#edf4ec] shadow-soft sm:p-8"
             >
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#8B5CF6]/20 text-violet-300">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest-deep)] text-[var(--rc-mint)]">
                   <Sparkles className="h-5 w-5" aria-hidden="true" />
                 </div>
-                <h2 className="font-display text-xl font-bold text-white sm:text-2xl">
+                <h2 className="font-display text-xl font-bold text-[#edf4ec] sm:text-2xl">
                   5. Using Zuno AI
                 </h2>
               </div>
-              <p className="mt-3 text-sm leading-relaxed text-slate-300">
+              <p className="mt-3 text-sm leading-relaxed text-[var(--rc-forest-muted)]">
                 Zuno AI runs server-side using Gemini with strict schema validation and never
                 overwrites your roadmaps without your confirmation.
               </p>
@@ -366,10 +366,10 @@ export function DocsPage() {
                 ].map((item) => (
                   <div
                     key={item.name}
-                    className="rounded-xl border border-[#263449] bg-[#111827] p-4 text-xs"
+                    className="rounded-xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest-deep)] p-4 text-xs"
                   >
-                    <div className="font-semibold text-violet-300">{item.name}</div>
-                    <p className="mt-1 leading-relaxed text-slate-400">{item.desc}</p>
+                    <div className="font-semibold text-[var(--rc-mint)]">{item.name}</div>
+                    <p className="mt-1 leading-relaxed text-[var(--rc-forest-muted)]">{item.desc}</p>
                   </div>
                 ))}
               </div>
@@ -380,10 +380,10 @@ export function DocsPage() {
           {matches.analytics && (
             <section
               id="analytics"
-              className="scroll-mt-24 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 shadow-2xs sm:p-8"
+              className="scroll-mt-24 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 shadow-sm sm:p-8"
             >
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--rc-success-bg)] text-[var(--rc-success-text)]">
                   <BarChart3 className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <h2 className="font-display text-xl font-bold text-[var(--rc-text)] sm:text-2xl">
@@ -406,10 +406,10 @@ export function DocsPage() {
           {matches.youtube && (
             <section
               id="youtube-learning"
-              className="scroll-mt-24 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 shadow-2xs sm:p-8"
+              className="scroll-mt-24 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 shadow-sm sm:p-8"
             >
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-500/10 text-red-600 dark:text-red-400">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--rc-danger-bg)] text-[var(--rc-danger-text)]">
                   <Youtube className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <h2 className="font-display text-xl font-bold text-[var(--rc-text)] sm:text-2xl">
@@ -449,10 +449,10 @@ export function DocsPage() {
           {matches.attachments && (
             <section
               id="attachments"
-              className="scroll-mt-24 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 shadow-2xs sm:p-8"
+              className="scroll-mt-24 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 shadow-sm sm:p-8"
             >
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--rc-warning-bg)] text-[var(--rc-warning-text)]">
                   <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <h2 className="font-display text-xl font-bold text-[var(--rc-text)] sm:text-2xl">
@@ -473,10 +473,10 @@ export function DocsPage() {
           {matches.privacyRecovery && (
             <section
               id="privacy-recovery"
-              className="scroll-mt-24 rounded-2xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 shadow-2xs sm:p-8"
+              className="scroll-mt-24 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 shadow-sm sm:p-8"
             >
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/10 text-[var(--rc-primary)]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--rc-wash)] text-[var(--rc-primary)]">
                   <ShieldCheck className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <h2 className="font-display text-xl font-bold text-[var(--rc-text)] sm:text-2xl">

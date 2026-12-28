@@ -86,7 +86,7 @@ function JobCard({ job }: { job: TechJob }) {
   const released = formatRelativeTime(job.publishedAt);
 
   return (
-    <Card className="group flex flex-col justify-between transition-all hover:border-blue-300/80 hover:shadow-md dark:hover:border-blue-500/40">
+    <Card className="group flex min-w-0 flex-col justify-between overflow-hidden transition-colors hover:border-[var(--rc-primary)]">
       <CardContent className="flex h-full flex-col justify-between gap-4 p-5">
         <div className="space-y-3">
           <div className="flex items-start justify-between gap-3">
@@ -96,19 +96,19 @@ function JobCard({ job }: { job: TechJob }) {
                   src={safeLogoUrl}
                   alt={job.company}
                   loading="lazy"
-                  className="h-10 w-10 shrink-0 rounded-xl border border-slate-200 bg-white object-contain p-1 dark:border-slate-700"
+                  className="h-10 w-10 shrink-0 rounded-xl border border-[var(--rc-border)] bg-white object-contain p-1"
                 />
               ) : (
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-xs font-bold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--rc-border)] bg-[var(--rc-wash)] text-xs font-bold text-[var(--rc-primary)]">
                   {companyInitials(job.company)}
                 </div>
               )}
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
-                  <Building2 className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--rc-text-secondary)]">
+                  <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--rc-placeholder)]" />
                   <span className="truncate">{job.company}</span>
                 </div>
-                <h2 className="mt-0.5 line-clamp-2 font-display text-base font-bold leading-snug text-navy-900 group-hover:text-blue-600 dark:text-white dark:group-hover:text-blue-400">
+                <h2 className="mt-0.5 line-clamp-2 font-display text-base font-bold leading-snug text-[var(--rc-text)] group-hover:text-[var(--rc-primary)]">
                   {job.title}
                 </h2>
               </div>
@@ -125,7 +125,7 @@ function JobCard({ job }: { job: TechJob }) {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[var(--rc-text-secondary)]">
             <span className="inline-flex items-center gap-1">
               <MapPin className="h-3.5 w-3.5 shrink-0" />
               <span className="max-w-[190px] truncate">{job.location}</span>
@@ -152,7 +152,7 @@ function JobCard({ job }: { job: TechJob }) {
               {job.tags.slice(0, 4).map((tag) => (
                 <span
                   key={tag}
-                  className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                  className="max-w-full break-words rounded-md border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-2 py-0.5 text-[11px] font-medium text-[var(--rc-text-secondary)]"
                 >
                   {tag}
                 </span>
@@ -161,18 +161,18 @@ function JobCard({ job }: { job: TechJob }) {
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3 dark:border-slate-800/80">
+        <div className="flex items-center justify-between gap-3 border-t border-[var(--rc-border)] pt-3">
           {safeSourceUrl ? (
             <a
               href={safeSourceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[11px] font-medium text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+              className="text-[11px] font-medium text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]"
             >
               Via {SOURCE_LABELS[job.source]}
             </a>
           ) : (
-            <span className="text-[11px] font-medium text-slate-400">
+            <span className="text-[11px] font-medium text-[var(--rc-text-secondary)]">
               Via {SOURCE_LABELS[job.source]}
             </span>
           )}
@@ -269,21 +269,21 @@ export function JobsPage({ standalone = false }: { standalone?: boolean }) {
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-blue-700 dark:border-blue-500/30 dark:bg-blue-950/50 dark:text-blue-300">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--rc-border)] bg-[var(--rc-wash)] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--rc-primary)]">
             <Briefcase className="h-3 w-3" />
             Live Tech Feed
           </div>
-          <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-navy-900 dark:text-white">
+          <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-[var(--rc-text)]">
             Recently Released Tech Jobs
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[var(--rc-text-secondary)]">
             Fresh software, AI, cloud, and engineering openings with direct links to apply.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           {query.data?.cachedAt && (
-            <span className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="text-xs text-[var(--rc-text-secondary)]">
               Updated {formatRelativeTime(query.data.cachedAt).label}
             </span>
           )}
@@ -301,10 +301,10 @@ export function JobsPage({ standalone = false }: { standalone?: boolean }) {
       </div>
 
       {/* Filters */}
-      <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#0F172A]">
+      <div className="space-y-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4 shadow-[var(--rc-shadow)]">
         <div className="flex flex-col gap-3 md:flex-row md:items-center">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--rc-placeholder)]" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -320,8 +320,8 @@ export function JobsPage({ standalone = false }: { standalone?: boolean }) {
               className={cn(
                 'inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors',
                 remoteOnly
-                  ? 'border-blue-600 bg-blue-600 text-white'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#11192C] dark:text-slate-300',
+                  ? 'border-[var(--rc-button)] bg-[var(--rc-button)] text-[var(--rc-button-text)]'
+                  : 'border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]',
               )}
             >
               <Globe className="h-3.5 w-3.5" />
@@ -332,7 +332,7 @@ export function JobsPage({ standalone = false }: { standalone?: boolean }) {
               aria-label="Filter by source"
               value={sourceFilter}
               onChange={(e) => setSourceFilter(e.target.value as JobSource | 'all')}
-              className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-[#11192C] dark:text-slate-200"
+              className="h-9 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-3 text-xs font-medium text-[var(--rc-text)] transition-colors focus:border-[var(--rc-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--rc-primary)]"
             >
               <option value="all">All Sources</option>
               <option value="himalayas">Himalayas</option>
@@ -351,17 +351,17 @@ export function JobsPage({ standalone = false }: { standalone?: boolean }) {
                 type="button"
                 onClick={() => setSearch(role.value)}
                 className={cn(
-                  'rounded-full px-3 py-1 text-xs font-medium transition-colors',
+                  'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                   active
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700',
+                    ? 'border-[var(--rc-button)] bg-[var(--rc-button)] text-[var(--rc-button-text)]'
+                    : 'border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]',
                 )}
               >
                 {role.label}
               </button>
             );
           })}
-          <span className="ml-auto text-xs text-slate-500 dark:text-slate-400">
+          <span className="ml-auto text-xs text-[var(--rc-text-secondary)]">
             Showing {filteredJobs.length} {filteredJobs.length === 1 ? 'job' : 'jobs'}
           </span>
         </div>
@@ -391,13 +391,13 @@ export function JobsPage({ standalone = false }: { standalone?: boolean }) {
           ))}
         </div>
       ) : query.isError ? (
-        <Card className="border-red-200 bg-red-50/70 dark:border-red-900/50 dark:bg-red-950/30">
+        <Card className="border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)]">
           <CardContent className="flex flex-col items-center justify-between gap-3 p-6 text-center sm:flex-row sm:text-left">
             <div>
-              <p className="font-semibold text-red-900 dark:text-red-200">
+              <p className="font-semibold text-[var(--rc-danger-text)]">
                 Could not load tech jobs
               </p>
-              <p className="text-sm text-red-700 dark:text-red-300">
+              <p className="text-sm text-[var(--rc-danger-text)] opacity-90">
                 {query.error instanceof Error
                   ? query.error.message
                   : 'Upstream job feeds are temporarily unavailable.'}
@@ -433,8 +433,8 @@ export function JobsPage({ standalone = false }: { standalone?: boolean }) {
   if (!standalone) return content;
 
   return (
-    <div className="min-h-screen bg-[#F7F9FC] dark:bg-[#060A14]">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-slate-800 dark:bg-[#0B1120]/85">
+    <div className="min-h-screen bg-[var(--rc-bg)]">
+      <header className="sticky top-0 z-30 border-b border-[var(--rc-border)] bg-[var(--rc-bg)]">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2">
             <RoadcodeLogo />
@@ -444,16 +444,16 @@ export function JobsPage({ standalone = false }: { standalone?: boolean }) {
               type="button"
               onClick={toggleTheme}
               aria-label="Toggle theme"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#11192C] dark:text-slate-300"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-wash)]"
             >
-              {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
-            <Link to="/explore">
+            <Link to="/explore" className="hidden sm:inline-flex">
               <Button variant="ghost" size="sm">
                 Explore
               </Button>
             </Link>
-            <Link to="/company-packs">
+            <Link to="/company-packs" className="hidden sm:inline-flex">
               <Button variant="ghost" size="sm">
                 Company Packs
               </Button>

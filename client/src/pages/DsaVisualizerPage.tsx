@@ -9,8 +9,9 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { LandingFooter } from '../components/landing/LandingFooter';
-import { LandingNavbar } from '../components/landing/LandingNavbar';
+import { LearningFooter } from '../components/landing/LearningClosing';
+import { LearningNavbar } from '../components/landing/LearningNavbar';
+import './landing.css';
 import { SeoHead } from '../components/seo/SeoHead';
 import { ALL_DSA_PATTERNS, getDsaPattern } from '../features/dsa-visualizer/engine/registry';
 import { StageRouter } from '../features/dsa-visualizer/components/StageRouter';
@@ -24,7 +25,7 @@ import { DsaPatternDefinition } from '../features/dsa-visualizer/types';
 import { cn } from '../lib/utils';
 
 const ACTION_BADGE: Record<string, string> = {
-  init: 'bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-100',
+  init: 'border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] text-[var(--rc-text)]',
   compare: 'bg-blue-100 text-blue-800 dark:bg-blue-500/25 dark:text-blue-200',
   update: 'bg-amber-100 text-amber-900 dark:bg-amber-500/25 dark:text-amber-200',
   push: 'bg-cyan-100 text-cyan-900 dark:bg-cyan-500/25 dark:text-cyan-200',
@@ -32,11 +33,11 @@ const ACTION_BADGE: Record<string, string> = {
   swap: 'bg-violet-100 text-violet-800 dark:bg-violet-500/25 dark:text-violet-200',
   visit: 'bg-sky-100 text-sky-900 dark:bg-sky-500/25 dark:text-sky-200',
   found: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-500/25 dark:text-emerald-200',
-  done: 'bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950',
+  done: 'bg-emerald-700 text-white dark:bg-emerald-400 dark:text-[#13291f]',
 };
 
 const ACTION_BORDER: Record<string, string> = {
-  init: 'border-l-slate-400',
+  init: 'border-l-[var(--rc-text-secondary)]',
   compare: 'border-l-blue-500',
   update: 'border-l-amber-500',
   push: 'border-l-cyan-500',
@@ -164,10 +165,10 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
       {/* Page Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-[#EDF1EE] sm:text-3xl">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--rc-text)] sm:text-3xl">
             DSA Pattern Visualizer
           </h1>
-          <p className="mt-1 max-w-2xl text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 max-w-2xl text-sm text-[var(--rc-text-secondary)]">
             Step through all {ALL_DSA_PATTERNS.length} coding interview patterns with live animations, synchronized pseudocode, and variable watch state.
           </p>
         </div>
@@ -175,7 +176,7 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
         <button
           type="button"
           onClick={() => setMobileMenuOpen(true)}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-[#141916] dark:text-[#EDF1EE] lg:hidden"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-4 text-sm font-semibold text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-wash)] lg:hidden"
         >
           <ListFilter className="size-4" />
           <span>Patterns ({ALL_DSA_PATTERNS.length})</span>
@@ -193,13 +194,12 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
 
         <div className="min-w-0 flex-1 space-y-4">
           {/* Active Pattern Header Card */}
-          <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white dark:border-slate-800 dark:bg-[#141916]">
-            <div className={cn('h-1.5 w-full', accent.topBar)} />
+          <div className="overflow-hidden rounded-xl border border-[var(--rc-border)] border-t-2 border-t-[var(--rc-primary)] bg-[var(--rc-surface)] shadow-[var(--rc-shadow)]">
             <div className="p-4 sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-display text-lg font-bold text-slate-900 dark:text-[#EDF1EE] sm:text-xl">
+                  <h2 className="font-display text-lg font-bold text-[var(--rc-text)] sm:text-xl">
                     {pattern.name}
                   </h2>
                   <span
@@ -219,23 +219,23 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
                     {pattern.difficulty}
                   </span>
                 </div>
-                <p className="max-w-2xl text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
+                <p className="max-w-2xl text-xs leading-relaxed text-[var(--rc-text-secondary)] sm:text-sm">
                   {pattern.summary}
                 </p>
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <div className="flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-1.5 text-xs dark:border-blue-500/30 dark:bg-blue-500/10">
-                  <Clock className="size-3.5 text-blue-600 dark:text-blue-400" />
-                  <span className="text-blue-700/80 dark:text-blue-300/80">Time</span>
-                  <code className="font-mono font-bold text-blue-950 dark:text-blue-100">
+                <div className="flex items-center gap-1.5 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-wash)] px-2.5 py-1.5 text-xs">
+                  <Clock className="size-3.5 text-[var(--rc-primary)]" />
+                  <span className="text-[var(--rc-text-secondary)]">Time</span>
+                  <code className="font-mono font-bold text-[var(--rc-text)]">
                     {pattern.timeComplexity}
                   </code>
                 </div>
-                <div className="flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-1.5 text-xs dark:border-amber-500/30 dark:bg-amber-500/10">
-                  <Cpu className="size-3.5 text-amber-600 dark:text-amber-400" />
-                  <span className="text-amber-700/80 dark:text-amber-300/80">Space</span>
-                  <code className="font-mono font-bold text-amber-950 dark:text-amber-100">
+                <div className="flex items-center gap-1.5 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-2.5 py-1.5 text-xs">
+                  <Cpu className="size-3.5 text-[var(--rc-primary)]" />
+                  <span className="text-[var(--rc-text-secondary)]">Space</span>
+                  <code className="font-mono font-bold text-[var(--rc-text)]">
                     {pattern.spaceComplexity}
                   </code>
                 </div>
@@ -244,7 +244,7 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
 
             {/* Optional mode switcher (e.g., Tree BFS/Pre/In/Post) */}
             {pattern.modes && pattern.modes.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-1.5 border-t border-slate-100 pt-3 dark:border-slate-800/80">
+              <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[var(--rc-border)] pt-3">
                 {pattern.modes.map((m) => (
                   <button
                     key={m.id}
@@ -257,8 +257,8 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
                     className={cn(
                       'rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors',
                       (mode || pattern.modes?.[0]?.id) === m.id
-                        ? 'bg-emerald-600 text-white shadow-sm dark:bg-emerald-500 dark:text-slate-950'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#0E110F] dark:text-slate-300 dark:hover:bg-[#1D2520]',
+                        ? 'bg-[var(--rc-button)] text-[var(--rc-button-text)] shadow-sm'
+                        : 'bg-[var(--rc-bg-secondary)] text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]',
                     )}
                   >
                     {m.label}
@@ -271,11 +271,11 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
             {pattern.inputConfig && (
               <form
                 onSubmit={applyCustomInput}
-                className="mt-3 flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center dark:border-slate-800/80"
+                className="mt-3 flex flex-col gap-2 border-t border-[var(--rc-border)] pt-3 sm:flex-row sm:items-center"
               >
                 <label
                   htmlFor="dsa-custom-input"
-                  className="shrink-0 text-xs font-semibold text-slate-600 dark:text-slate-300"
+                  className="shrink-0 text-xs font-semibold text-[var(--rc-text-secondary)]"
                 >
                   {pattern.inputConfig.label}:
                 </label>
@@ -289,24 +289,24 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
                     setInputDraftByPattern((prev) => ({ ...prev, [pattern.id]: e.target.value }))
                   }
                   placeholder={pattern.inputConfig.placeholder}
-                  className="h-9 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 font-mono text-xs text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-[#0E110F] dark:text-[#EDF1EE] dark:focus:border-emerald-400"
+                  className="h-9 flex-1 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3 font-mono text-xs text-[var(--rc-text)] placeholder:text-[var(--rc-placeholder)] focus:border-[var(--rc-primary)] focus:bg-[var(--rc-surface)] focus:outline-none focus:ring-1 focus:ring-[var(--rc-primary)]"
                 />
                 <button
                   type="submit"
-                  className="h-9 shrink-0 rounded-lg bg-slate-900 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                  className="h-9 shrink-0 rounded-lg bg-[var(--rc-button)] px-3.5 text-xs font-semibold text-[var(--rc-button-text)] transition-colors hover:bg-[var(--rc-button-hover)]"
                 >
                   Run Input
                 </button>
               </form>
             )}
-            {activeError && <p role="alert" id="dsa-input-error" className="mt-2 text-xs text-red-600 dark:text-red-300">{activeError}</p>}
+            {activeError && <p role="alert" id="dsa-input-error" className="mt-2 text-xs text-[var(--rc-error)]">{activeError}</p>}
             </div>
           </div>
 
           {/* Interactive Visualization Stage */}
-          <div tabIndex={0} role="region" aria-label="DSA visualization" aria-keyshortcuts="Space ArrowLeft ArrowRight R" onKeyDown={handleStageKeyDown} className="roadcode-dot-canvas overflow-hidden rounded-2xl border border-slate-200/90 p-4 sm:p-6 dark:border-slate-800">
+          <div tabIndex={0} role="region" aria-label="DSA visualization" aria-keyshortcuts="Space ArrowLeft ArrowRight R" onKeyDown={handleStageKeyDown} className="roadcode-dot-canvas overflow-hidden rounded-xl border border-[var(--rc-border)] p-4 sm:p-6">
             {/* Color legend */}
-            <div className="mb-4 flex flex-wrap items-center justify-end gap-3 text-[11px] font-medium text-slate-600 dark:text-slate-400">
+            <div className="mb-4 flex flex-wrap items-center justify-end gap-3 text-[11px] font-medium text-[var(--rc-text-secondary)]">
               <span className="inline-flex items-center gap-1.5">
                 <span className="size-2.5 rounded-sm bg-blue-500" /> Active
               </span>
@@ -317,7 +317,7 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
                 <span className="size-2.5 rounded-sm bg-emerald-500" /> Found / Locked
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="size-2.5 rounded-sm bg-rose-300 dark:bg-rose-800" /> Discarded
+                <span className="size-2.5 rounded-sm border border-rose-300 bg-rose-200 dark:border-rose-700 dark:bg-rose-900/60" /> Discarded
               </span>
             </div>
 
@@ -334,7 +334,7 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
                 exit={{ opacity: 0.65, y: -4 }}
                 transition={{ duration: 0.16 }}
                 className={cn(
-                  'mt-5 rounded-xl border border-l-4 border-slate-200/90 bg-white/95 p-3.5 shadow-sm dark:border-slate-700/80 dark:bg-[#141916]/95',
+                  'mt-5 rounded-xl border border-l-4 border-[var(--rc-border)] bg-[var(--rc-surface)] p-3.5 shadow-sm',
                   ACTION_BORDER[currentStep.action] ?? ACTION_BORDER.init,
                 )}
               >
@@ -347,11 +347,11 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
                   >
                     {currentStep.action}
                   </span>
-                  <p className="text-sm font-bold text-slate-900 dark:text-[#EDF1EE]">
+                  <p className="text-sm font-bold text-[var(--rc-text)]">
                     {currentStep.title}
                   </p>
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-sm">
+                <p className="mt-1 text-xs leading-relaxed text-[var(--rc-text-secondary)] sm:text-sm">
                   {currentStep.explanation}
                 </p>
               </motion.div>
@@ -374,11 +374,11 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
             onReset={handleReset}
           />
 
-          <p className="hidden text-right font-mono text-[11px] text-slate-500 dark:text-slate-400 sm:block">
-            Shortcuts: <kbd className="rounded border border-slate-300 px-1 dark:border-slate-700">Space</kbd> Play/Pause ·{' '}
-            <kbd className="rounded border border-slate-300 px-1 dark:border-slate-700">←</kbd>{' '}
-            <kbd className="rounded border border-slate-300 px-1 dark:border-slate-700">→</kbd> Step ·{' '}
-            <kbd className="rounded border border-slate-300 px-1 dark:border-slate-700">R</kbd> Reset
+          <p className="hidden text-right font-mono text-[11px] text-[var(--rc-text-secondary)] sm:block">
+            Shortcuts: <kbd className="rounded border border-[var(--rc-border)] bg-[var(--rc-surface)] px-1 text-[var(--rc-text)]">Space</kbd> Play/Pause ·{' '}
+            <kbd className="rounded border border-[var(--rc-border)] bg-[var(--rc-surface)] px-1 text-[var(--rc-text)]">←</kbd>{' '}
+            <kbd className="rounded border border-[var(--rc-border)] bg-[var(--rc-surface)] px-1 text-[var(--rc-text)]">→</kbd> Step ·{' '}
+            <kbd className="rounded border border-[var(--rc-border)] bg-[var(--rc-surface)] px-1 text-[var(--rc-text)]">R</kbd> Reset
           </p>
 
           {/* Bottom Inspector: Pseudocode + Watch / Insights */}
@@ -387,21 +387,21 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
 
             <div className="space-y-4">
               {/* Live Variables */}
-              <div className="rounded-xl border border-slate-200/90 bg-white p-4 dark:border-slate-800 dark:bg-[#141916]">
-                <div className="mb-2.5 flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-[#EDF1EE]">
-                  <Layers className="size-3.5 text-blue-600 dark:text-[#6FA37A]" />
+              <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4">
+                <div className="mb-2.5 flex items-center gap-1.5 text-xs font-bold text-[var(--rc-text)]">
+                  <Layers className="size-3.5 text-[var(--rc-primary)]" />
                   <span>Live State</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {Object.entries(currentStep.variables).map(([k, v]) => (
                     <div
                       key={k}
-                      className="rounded-lg border border-slate-200/80 bg-slate-50 px-2.5 py-1.5 dark:border-slate-800 dark:bg-[#0E110F]"
+                      className="rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-2.5 py-1.5"
                     >
-                      <p className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                      <p className="font-mono text-[10px] text-[var(--rc-text-secondary)]">
                         {k}
                       </p>
-                      <p className="truncate font-mono text-xs font-bold text-slate-900 dark:text-[#EDF1EE]">
+                      <p className="truncate font-mono text-xs font-bold text-[var(--rc-text)]">
                         {String(v)}
                       </p>
                     </div>
@@ -410,31 +410,31 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
               </div>
 
               {/* When to use & Practice Problems */}
-              <div className="rounded-xl border border-slate-200/90 bg-white p-4 dark:border-slate-800 dark:bg-[#141916]">
-                <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-[#EDF1EE]">
-                  <Sparkles className="size-3.5 text-amber-500 dark:text-[#D6A85E]" />
+              <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4">
+                <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[var(--rc-text)]">
+                  <Sparkles className="size-3.5 text-[var(--rc-warning-text)]" />
                   <span>When to recognize this pattern</span>
                 </div>
-                <ul className="space-y-1 text-xs text-slate-600 dark:text-slate-300">
+                <ul className="space-y-1 text-xs text-[var(--rc-text-secondary)]">
                   {pattern.whenToUse.map((tip) => (
                     <li key={tip} className="flex gap-2">
-                      <span className="text-blue-600 dark:text-[#6FA37A]">•</span>
+                      <span className="text-[var(--rc-primary)]">•</span>
                       <span>{tip}</span>
                     </li>
                   ))}
                 </ul>
 
-                <div className="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800">
-                  <p className="mb-2 text-xs font-bold text-slate-800 dark:text-[#EDF1EE]">
+                <div className="mt-3 border-t border-[var(--rc-border)] pt-3">
+                  <p className="mb-2 text-xs font-bold text-[var(--rc-text)]">
                     Practice problems
                   </p>
                   <div className="space-y-1.5">
                     {pattern.practiceProblems.map((prob) => (
                       <div
                         key={prob.title}
-                        className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs dark:bg-[#0E110F]"
+                        className="flex items-center justify-between gap-2 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-2.5 py-1.5 text-xs"
                       >
-                        <span className="truncate font-medium text-slate-800 dark:text-slate-200">
+                        <span className="truncate font-medium text-[var(--rc-text)]">
                           {prob.leetcode ? `#${prob.leetcode} ` : ''}
                           {prob.title}
                         </span>
@@ -461,12 +461,12 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
   if (!standalone) return content;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#F8FAFC] dark:bg-[#0E110F]">
-      <LandingNavbar />
+    <div className="flex min-h-dvh flex-col bg-[var(--rc-bg)]">
+      <div className="rc-home !min-h-0"><LearningNavbar signedIn={false} /></div>
       <main id="main-content" className="flex-1">
         {content}
       </main>
-      <LandingFooter />
+      <div className="rc-home !min-h-0"><LearningFooter /></div>
     </div>
   );
 }

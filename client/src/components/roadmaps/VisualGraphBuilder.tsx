@@ -305,7 +305,7 @@ export function VisualGraphBuilder({
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-3 shadow-sm">
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
@@ -313,7 +313,7 @@ export function VisualGraphBuilder({
             size="sm"
             onClick={() => addNode('PHASE')}
           >
-            <Layers className="h-3.5 w-3.5 text-navy-900" />
+            <Layers className="h-3.5 w-3.5 text-[var(--rc-text)]" />
             + Phase Node
           </Button>
           <Button
@@ -322,7 +322,7 @@ export function VisualGraphBuilder({
             size="sm"
             onClick={() => addNode('TOPIC')}
           >
-            <Plus className="h-3.5 w-3.5 text-blue-600" />
+            <Plus className="h-3.5 w-3.5 text-[var(--rc-primary)]" />
             + Topic Node
           </Button>
 
@@ -344,29 +344,29 @@ export function VisualGraphBuilder({
           </Button>
 
           <Button type="button" variant="ghost" size="sm" onClick={autoLayout}>
-            <Wand2 className="h-3.5 w-3.5 text-violet-600" />
+            <Wand2 className="h-3.5 w-3.5 text-[var(--rc-primary)]" />
             Auto-Arrange
           </Button>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-1.5 py-1">
+          <div className="flex items-center gap-1 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-1.5 py-1">
             <button
               type="button"
               onClick={() => setZoom((z) => Math.max(0.65, Number((z - 0.1).toFixed(2))))}
               aria-label="Zoom out"
-              className="rounded p-1 text-slate-600 hover:bg-white"
+              className="rounded p-1 text-[var(--rc-text-secondary)] hover:bg-[var(--rc-surface)] hover:text-[var(--rc-text)]"
             >
               <ZoomOut className="h-3.5 w-3.5" />
             </button>
-            <span className="w-10 text-center text-xs font-semibold text-navy-900">
+            <span className="w-10 text-center text-xs font-semibold text-[var(--rc-text)]">
               {Math.round(zoom * 100)}%
             </span>
             <button
               type="button"
               onClick={() => setZoom((z) => Math.min(1.3, Number((z + 0.1).toFixed(2))))}
               aria-label="Zoom in"
-              className="rounded p-1 text-slate-600 hover:bg-white"
+              className="rounded p-1 text-[var(--rc-text-secondary)] hover:bg-[var(--rc-surface)] hover:text-[var(--rc-text)]"
             >
               <ZoomIn className="h-3.5 w-3.5" />
             </button>
@@ -387,12 +387,12 @@ export function VisualGraphBuilder({
       </div>
 
       {/* Helper Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-2 text-xs text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-wash)] px-4 py-2 text-xs text-[var(--rc-text)]">
         <span className="flex items-center gap-2">
-          <MousePointerClick className="h-4 w-4 text-blue-600 shrink-0" />
+          <MousePointerClick className="h-4 w-4 text-[var(--rc-primary)] shrink-0" />
           <span>
             <strong>Tip:</strong> Drag any node to move it. Drag from a node&apos;s{' '}
-            <span className="inline-block rounded bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+            <span className="inline-block rounded bg-[var(--rc-button)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--rc-button-text)]">
               →
             </span>{' '}
             port (or toggle <strong>Connect with Arrow</strong>) onto another node to draw
@@ -407,7 +407,7 @@ export function VisualGraphBuilder({
       {/* Canvas + Inspector */}
       <div className="grid gap-5 lg:grid-cols-4">
         {/* 2D Graph Canvas */}
-        <div className="lg:col-span-3 overflow-auto rounded-3xl border border-slate-200 roadcode-dot-canvas shadow-inner max-h-[680px] dark:border-slate-800">
+        <div className="lg:col-span-3 overflow-auto rounded-xl border border-[var(--rc-border)] roadcode-dot-canvas shadow-inner max-h-[680px]">
           <div
             style={{
               width: `${CANVAS_W * zoom}px`,
@@ -447,7 +447,7 @@ export function VisualGraphBuilder({
                     refY="3.5"
                     orient="auto"
                   >
-                    <polygon points="0 0, 10 3.5, 0 7" fill="#2563EB" />
+                    <polygon points="0 0, 10 3.5, 0 7" fill="var(--rc-primary)" />
                   </marker>
                   <marker
                     id="roadcode-arrowhead-draft"
@@ -457,7 +457,7 @@ export function VisualGraphBuilder({
                     refY="3.5"
                     orient="auto"
                   >
-                    <polygon points="0 0, 10 3.5, 0 7" fill="#7C3AED" />
+                    <polygon points="0 0, 10 3.5, 0 7" fill="var(--rc-cyan)" />
                   </marker>
                 </defs>
 
@@ -477,7 +477,7 @@ export function VisualGraphBuilder({
                     <g key={edge.id}>
                       <path
                         d={path}
-                        stroke="#2563EB"
+                        stroke="var(--rc-primary)"
                         strokeWidth="2.5"
                         fill="none"
                         markerEnd="url(#roadcode-arrowhead)"
@@ -496,7 +496,7 @@ export function VisualGraphBuilder({
                     }, ${pointerPos.x - 70} ${pointerPos.y}, ${pointerPos.x} ${
                       pointerPos.y
                     }`}
-                    stroke="#7C3AED"
+                    stroke="var(--rc-cyan)"
                     strokeWidth="2.5"
                     strokeDasharray="6 4"
                     fill="none"
@@ -522,7 +522,7 @@ export function VisualGraphBuilder({
                     }}
                     title="Click to remove arrow"
                     style={{ left: `${midX - 10}px`, top: `${midY - 10}px` }}
-                    className="absolute z-10 flex h-5 w-5 items-center justify-center rounded-full border border-blue-200 bg-white text-[11px] font-bold text-slate-500 shadow-2xs transition hover:border-red-300 hover:bg-red-50 hover:text-red-600"
+                    className="absolute z-10 flex h-5 w-5 items-center justify-center rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[11px] font-bold text-[var(--rc-text-secondary)] shadow-sm transition hover:border-[var(--rc-danger-border)] hover:bg-[var(--rc-danger-bg)] hover:text-[var(--rc-danger-text)]"
                   >
                     ×
                   </button>
@@ -570,13 +570,13 @@ export function VisualGraphBuilder({
                       handleNodeClick(node.id);
                     }}
                     className={cn(
-                      'group absolute z-20 flex flex-col justify-between rounded-2xl border-2 p-3 transition-shadow',
+                      'group absolute z-20 flex flex-col justify-between rounded-xl border-2 p-3 transition-shadow',
                       connectMode ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing',
                       isPhase
-                        ? 'border-navy-900 bg-navy-900 text-white shadow-soft'
-                        : 'border-slate-300 bg-white text-navy-900 shadow-soft hover:border-blue-400',
-                      isSelected && 'ring-2 ring-blue-500 ring-offset-2',
-                      isSource && 'ring-2 ring-violet-500 ring-offset-2',
+                        ? 'border-[var(--rc-forest-line)] bg-[var(--rc-forest)] text-[#fffdf8] shadow-soft'
+                        : 'border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] shadow-soft hover:border-[var(--rc-primary)]',
+                      isSelected && 'ring-2 ring-[var(--rc-primary)] ring-offset-2 ring-offset-[var(--rc-bg-secondary)]',
+                      isSource && 'ring-2 ring-[var(--rc-cyan)] ring-offset-2 ring-offset-[var(--rc-bg-secondary)]',
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -584,8 +584,8 @@ export function VisualGraphBuilder({
                         className={cn(
                           'rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider',
                           isPhase
-                            ? 'bg-blue-600 text-white'
-                            : 'bg-blue-50 text-blue-700',
+                            ? 'bg-[var(--rc-mint)] text-[var(--rc-forest-deep)]'
+                            : 'bg-[var(--rc-wash)] text-[var(--rc-primary)]',
                         )}
                       >
                         {isPhase ? 'Phase' : 'Topic'}
@@ -597,8 +597,8 @@ export function VisualGraphBuilder({
                             className={cn(
                               'inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-[10px] font-semibold',
                               isPhase
-                                ? 'bg-white/15 text-blue-200'
-                                : 'bg-blue-50 text-blue-700',
+                                ? 'bg-white/15 text-[var(--rc-mint)]'
+                                : 'bg-[var(--rc-wash)] text-[var(--rc-primary)]',
                             )}
                           >
                             <Link2 className="h-2.5 w-2.5" aria-hidden="true" />
@@ -608,7 +608,7 @@ export function VisualGraphBuilder({
                         <span
                           className={cn(
                             'text-[10px] font-medium',
-                            isPhase ? 'text-slate-300' : 'text-slate-500',
+                            isPhase ? 'text-[var(--rc-forest-muted)]' : 'text-[var(--rc-text-secondary)]',
                           )}
                         >
                           {node.estimatedMinutes}m
@@ -619,7 +619,7 @@ export function VisualGraphBuilder({
                     <p
                       className={cn(
                         'truncate font-display text-sm font-bold',
-                        isPhase ? 'text-white' : 'text-navy-900',
+                        isPhase ? 'text-[#fffdf8]' : 'text-[var(--rc-text)]',
                       )}
                     >
                       {node.title}
@@ -635,7 +635,7 @@ export function VisualGraphBuilder({
                         setPortDragFromId(node.id);
                         setSelectedNodeId(node.id);
                       }}
-                      className="absolute -right-3 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-blue-600 text-white shadow-soft transition-transform hover:scale-110 cursor-crosshair"
+                      className="absolute -right-3 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[var(--rc-surface)] bg-[var(--rc-button)] text-[var(--rc-button-text)] shadow-soft transition-transform hover:scale-110 cursor-crosshair"
                     >
                       <ArrowRight className="h-3 w-3 pointer-events-none" />
                     </button>
@@ -648,7 +648,7 @@ export function VisualGraphBuilder({
 
         {/* Selected Node Inspector */}
         <Card className="h-fit">
-          <CardHeader className="border-b border-slate-100">
+          <CardHeader className="border-b border-[var(--rc-border)]">
             <div className="flex items-center justify-between">
               <CardTitle className="text-base">Node Properties</CardTitle>
               {selectedNode && (
@@ -656,7 +656,7 @@ export function VisualGraphBuilder({
                   type="button"
                   onClick={deleteSelectedNode}
                   aria-label="Delete selected node"
-                  className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"
+                  className="rounded-lg p-1.5 text-[var(--rc-danger-text)] hover:bg-[var(--rc-danger-bg)]"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -666,8 +666,8 @@ export function VisualGraphBuilder({
 
           <CardContent className="pt-4">
             {!selectedNode ? (
-              <div className="py-8 text-center text-xs text-slate-500 space-y-2">
-                <Sparkles className="mx-auto h-6 w-6 text-blue-500" />
+              <div className="py-8 text-center text-xs text-[var(--rc-text-secondary)] space-y-2">
+                <Sparkles className="mx-auto h-6 w-6 text-[var(--rc-primary)]" />
                 <p>Select any Phase or Topic node on the canvas to edit its details.</p>
               </div>
             ) : (

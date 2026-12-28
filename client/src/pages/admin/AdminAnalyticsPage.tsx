@@ -66,8 +66,8 @@ export function AdminAnalyticsPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-xl font-bold text-navy-900 dark:text-white">Platform Analytics</h2>
-          <p className="text-sm text-slate-500">
+          <h2 className="text-xl font-bold text-[var(--rc-text)]">Platform Analytics</h2>
+          <p className="text-sm text-[var(--rc-text-secondary)]">
             Platform-wide aggregations across learning, engagement, categories, and AI usage.
           </p>
         </div>
@@ -87,7 +87,7 @@ export function AdminAnalyticsPage() {
         <Skeleton className="h-64 w-full" />
       ) : !data ? (
         <Card>
-          <CardContent className="p-6 text-sm text-red-600">
+          <CardContent className="p-6 text-sm text-[var(--rc-danger-text)]">
             Failed to load platform analytics.
           </CardContent>
         </Card>
@@ -101,7 +101,7 @@ export function AdminAnalyticsPage() {
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <Card className="border-slate-200 dark:border-slate-800">
+            <Card className="border-[var(--rc-border)]">
               <CardHeader>
                 <CardTitle>Roadmap Completion Distribution</CardTitle>
                 <CardDescription>Percentage of topics completed per roadmap</CardDescription>
@@ -109,17 +109,25 @@ export function AdminAnalyticsPage() {
               <CardContent className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data.learningAnalytics.completionDistribution}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                    <XAxis dataKey="bucket" tick={{ fontSize: 11 }} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                    <Tooltip />
-                    <Bar dataKey="count" name="Roadmaps" fill="#2563EB" radius={[4, 4, 0, 0]} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--rc-border)" />
+                    <XAxis dataKey="bucket" tick={{ fontSize: 11, fill: 'var(--rc-text-secondary)' }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--rc-text-secondary)' }} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: 'var(--rc-surface)',
+                        borderColor: 'var(--rc-border)',
+                        color: 'var(--rc-text)',
+                        borderRadius: '0.5rem',
+                        fontSize: '12px',
+                      }}
+                    />
+                    <Bar dataKey="count" name="Roadmaps" fill="var(--rc-primary)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </CardContent>
             </Card>
 
-            <Card className="border-slate-200 dark:border-slate-800">
+            <Card className="border-[var(--rc-border)]">
               <CardHeader>
                 <CardTitle>Popular Categories</CardTitle>
                 <CardDescription>Top roadmap categories across the platform</CardDescription>
@@ -127,11 +135,19 @@ export function AdminAnalyticsPage() {
               <CardContent className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data.learningAnalytics.popularCategories}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                    <XAxis dataKey="category" tick={{ fontSize: 10 }} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                    <Tooltip />
-                    <Bar dataKey="count" name="Roadmaps" fill="#1E293B" radius={[4, 4, 0, 0]} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--rc-border)" />
+                    <XAxis dataKey="category" tick={{ fontSize: 10, fill: 'var(--rc-text-secondary)' }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--rc-text-secondary)' }} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: 'var(--rc-surface)',
+                        borderColor: 'var(--rc-border)',
+                        color: 'var(--rc-text)',
+                        borderRadius: '0.5rem',
+                        fontSize: '12px',
+                      }}
+                    />
+                    <Bar dataKey="count" name="Roadmaps" fill="var(--rc-forest-line)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </CardContent>
@@ -139,7 +155,7 @@ export function AdminAnalyticsPage() {
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <Card className="border-slate-200 dark:border-slate-800">
+            <Card className="border-[var(--rc-border)]">
               <CardHeader>
                 <CardTitle>Top Public Roadmaps by Clones</CardTitle>
               </CardHeader>
@@ -147,11 +163,11 @@ export function AdminAnalyticsPage() {
                 {data.learningAnalytics.topPublicRoadmaps.map((rm) => (
                   <div
                     key={rm.id}
-                    className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-800"
+                    className="flex items-center justify-between rounded-lg border border-[var(--rc-border)] px-3 py-2"
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-semibold">{rm.title}</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="truncate font-semibold text-[var(--rc-text)]">{rm.title}</p>
+                      <p className="text-xs text-[var(--rc-text-secondary)]">
                         {rm.category} · {rm.topicCount} topics
                       </p>
                     </div>
@@ -161,16 +177,16 @@ export function AdminAnalyticsPage() {
               </CardContent>
             </Card>
 
-            <Card className="border-slate-200 dark:border-slate-800">
+            <Card className="border-[var(--rc-border)]">
               <CardHeader>
                 <CardTitle>AI & Retention Notes</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3 text-sm">
-                <div className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-800">
+                <div className="flex items-center justify-between rounded-lg border border-[var(--rc-border)] px-3 py-2">
                   <span>AI Success Rate</span>
                   <Badge variant="green">{data.aiAnalytics.successRatePct}%</Badge>
                 </div>
-                <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-200">
+                <div className="rounded-lg border border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] p-3 text-xs text-[var(--rc-warning-text)]">
                   <strong>Retention Status: {data.userAnalytics.retentionStatus}</strong>
                   <p className="mt-1">{data.userAnalytics.retentionNote}</p>
                 </div>

@@ -52,7 +52,7 @@ function TopicNotes({
         )}
       </div>
       {draft === null ? (
-        <p className="whitespace-pre-wrap break-words rounded-lg bg-slate-50 p-3 text-sm text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+        <p className="whitespace-pre-wrap break-words rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3 text-sm text-[var(--rc-text)]">
           {topic.notes || 'No personal notes yet.'}
         </p>
       ) : (
@@ -78,7 +78,7 @@ function TopicNotes({
             maxLength={20000}
           />
           {saveError && (
-            <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+            <p role="alert" className="text-sm text-[var(--rc-danger-text)]">
               Could not save notes. Try again.
             </p>
           )}
@@ -165,12 +165,12 @@ export function WorkspaceTopicPanel({
     <div className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={statusBadgeVariant(topic.status)}>{STATUS_LABELS[topic.status]}</Badge>
-        <span className="text-xs text-slate-600 dark:text-slate-300">
+        <span className="text-xs text-[var(--rc-text-secondary)]">
           {DIFFICULTY_LABELS[topic.difficulty]} · {formatMinutes(topic.estimatedMinutes)} estimated
         </span>
       </div>
       {prerequisites?.length ? (
-        <p className="rounded-lg bg-amber-50 p-2.5 text-xs text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
+        <p className="rounded-lg border border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] p-2.5 text-xs text-[var(--rc-warning-text)]">
           Recommended first: {prerequisites.join(', ')}
         </p>
       ) : null}
@@ -209,7 +209,7 @@ export function WorkspaceTopicPanel({
         <div
           role="group"
           aria-label="Topic resources"
-          className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
+          className="flex flex-wrap gap-1 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-1"
         >
           {(['overview', 'notes', 'practice'] as const).map((item) => (
             <Button
@@ -250,7 +250,7 @@ export function WorkspaceTopicPanel({
       {tab === 'overview' && (
         <div className="space-y-4">
           {topic.description && (
-            <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+            <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-[var(--rc-text)]">
               {topic.description}
             </p>
           )}
@@ -261,9 +261,9 @@ export function WorkspaceTopicPanel({
             items?.length ? (
               <section key={label}>
                 <h3 className="mb-2 flex items-center gap-2 text-sm font-bold">
-                  <BookOpen size={15} className="text-blue-700 dark:text-blue-300" /> {label}
+                  <BookOpen size={15} className="text-[var(--rc-primary)]" /> {label}
                 </h3>
-                <ul className="list-disc space-y-1 break-words pl-5 text-sm text-slate-700 dark:text-slate-300">
+                <ul className="list-disc space-y-1 break-words pl-5 text-sm text-[var(--rc-text-secondary)]">
                   {items.map((item, index) => (
                     <li key={index}>{item}</li>
                   ))}
@@ -275,7 +275,7 @@ export function WorkspaceTopicPanel({
             <section className="space-y-2">
               <h3 className="text-sm font-bold">
                 Checklist{' '}
-                <span className="ml-1 text-xs font-medium text-slate-600 dark:text-slate-300">
+                <span className="ml-1 text-xs font-medium text-[var(--rc-text-secondary)]">
                   {topic.subtopics.filter((subtopic) => subtopic.completed).length}/
                   {topic.subtopics.length}
                 </span>
@@ -283,11 +283,11 @@ export function WorkspaceTopicPanel({
               {topic.subtopics.map((subtopic) => (
                 <label
                   key={subtopic.id}
-                  className="flex min-h-11 items-center gap-2 rounded-lg border border-slate-200 px-2.5 py-2 text-sm dark:border-slate-800"
+                  className="flex min-h-11 items-center gap-2 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-2.5 py-2 text-sm"
                 >
                   <input
                     type="checkbox"
-                    className="size-4 shrink-0 accent-blue-600"
+                    className="size-4 shrink-0 accent-[var(--rc-primary)]"
                     checked={subtopic.completed}
                     disabled={!roadmap.isOwner || actions.savingProgress}
                     onChange={() => actions.onToggleSubtopic(topic, subtopic.id)}
@@ -318,7 +318,7 @@ export function WorkspaceTopicPanel({
               />
             )}
             {resources.length === 0 && (
-              <p className="text-sm text-slate-600 dark:text-slate-400">
+              <p className="text-sm text-[var(--rc-text-secondary)]">
                 No resources have been added to this topic yet.
               </p>
             )}
@@ -328,18 +328,18 @@ export function WorkspaceTopicPanel({
               return (
                 <div
                   key={resource.id}
-                  className="flex min-w-0 items-start gap-2.5 rounded-xl border border-slate-200 px-2.5 py-2 dark:border-slate-800"
+                  className="flex min-w-0 items-start gap-2.5 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] px-2.5 py-2"
                 >
-                  <span className="mt-1.5 shrink-0 text-slate-600 dark:text-slate-300">
+                  <span className="mt-1.5 shrink-0 text-[var(--rc-text-secondary)]">
                     {playable ? <Play size={15} /> : <FileText size={15} />}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="break-words text-sm font-semibold">{resource.title}</p>
-                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                    <p className="text-xs text-[var(--rc-text-secondary)]">
                       {playable ? 'YouTube' : RESOURCE_TYPE_LABELS[resource.type] || resource.type}
                     </p>
                     {resource.description && (
-                      <p className="mt-1 break-words text-xs text-slate-600 dark:text-slate-300">
+                      <p className="mt-1 break-words text-xs text-[var(--rc-text-secondary)]">
                         {resource.description}
                       </p>
                     )}

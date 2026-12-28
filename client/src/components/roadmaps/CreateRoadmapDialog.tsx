@@ -80,7 +80,7 @@ export function CreateRoadmapDialog({
             {...register('title')}
           />
           {errors.title && (
-            <p className="mt-1 text-xs text-red-600">{errors.title.message}</p>
+            <p className="mt-1 text-xs text-[var(--rc-error)]">{errors.title.message}</p>
           )}
         </div>
 
@@ -102,7 +102,7 @@ export function CreateRoadmapDialog({
             {...register('url')}
           />
           {errors.url && (
-            <p className="mt-1 text-xs text-red-600">{errors.url.message}</p>
+            <p className="mt-1 text-xs text-[var(--rc-error)]">{errors.url.message}</p>
           )}
         </div>
 
@@ -115,7 +115,7 @@ export function CreateRoadmapDialog({
               {...register('category')}
             />
             {errors.category && (
-              <p className="mt-1 text-xs text-red-600">{errors.category.message}</p>
+              <p className="mt-1 text-xs text-[var(--rc-error)]">{errors.category.message}</p>
             )}
           </div>
 

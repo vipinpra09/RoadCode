@@ -580,9 +580,9 @@ export function AdminRoadmapsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#0F172A] sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-[var(--rc-placeholder)]" />
           <Input
             value={search}
             onChange={(e) => {
@@ -622,7 +622,7 @@ export function AdminRoadmapsPage() {
         </Select>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" onClick={() => setAiCreateOpen(true)}>
-            <Sparkles className="h-4 w-4 text-blue-600" />
+            <Sparkles className="h-4 w-4 text-[var(--rc-primary)]" />
             Add by AI
           </Button>
           <Button type="button" variant="gradient" onClick={() => setCreateOpen(true)}>
@@ -632,7 +632,7 @@ export function AdminRoadmapsPage() {
         </div>
       </div>
 
-      <Card className="overflow-hidden border-slate-200 dark:border-slate-800">
+      <Card className="overflow-hidden border-[var(--rc-border)]">
         <CardContent className="p-0">
           {query.isLoading ? (
             <div className="space-y-3 p-4">
@@ -641,11 +641,11 @@ export function AdminRoadmapsPage() {
               ))}
             </div>
           ) : items.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-500">No roadmaps found.</div>
+            <div className="p-8 text-center text-sm text-[var(--rc-text-secondary)]">No roadmaps found.</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-900/60">
+                <thead className="border-b border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] text-xs uppercase text-[var(--rc-text-secondary)]">
                   <tr>
                     <th className="px-4 py-3">Roadmap</th>
                     <th className="px-4 py-3">Creator</th>
@@ -656,15 +656,15 @@ export function AdminRoadmapsPage() {
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-[var(--rc-border)]">
                   {items.map((rm) => (
-                    <tr key={rm.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-900/40">
+                    <tr key={rm.id} className="hover:bg-[var(--rc-bg-secondary)]">
                       <td className="px-4 py-3">
-                        <div className="flex items-center gap-2 font-semibold text-navy-900 dark:text-white">
+                        <div className="flex items-center gap-2 font-semibold text-[var(--rc-text)]">
                           <span>{rm.title}</span>
                           {rm.isFeatured && <Badge variant="amber">Featured</Badge>}
                         </div>
-                        <div className="text-xs text-slate-500">{rm.category}</div>
+                        <div className="text-xs text-[var(--rc-text-secondary)]">{rm.category}</div>
                       </td>
                       <td className="px-4 py-3 font-mono text-xs">@{rm.creator.username}</td>
                       <td className="px-4 py-3">
@@ -672,7 +672,7 @@ export function AdminRoadmapsPage() {
                           {rm.visibility}
                         </Badge>
                       </td>
-                      <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">
+                      <td className="px-4 py-3 text-xs text-[var(--rc-text-secondary)]">
                         {rm.phaseCount} phases · {rm.topicCount} topics
                       </td>
                       <td className="px-4 py-3">{rm.cloneCount}</td>
@@ -706,7 +706,7 @@ export function AdminRoadmapsPage() {
                             onClick={() => setDetailId(rm.id)}
                             title="Manage playlists & resources"
                           >
-                            <ListVideo className="h-3.5 w-3.5 text-rose-600" />
+                            <ListVideo className="h-3.5 w-3.5 text-[var(--rc-danger-text)]" />
                           </Button>
                           <Button
                             size="sm"
@@ -714,7 +714,7 @@ export function AdminRoadmapsPage() {
                             onClick={() => void openManualEditor(rm)}
                             title="Edit roadmap manually"
                           >
-                            <Pencil className="h-3.5 w-3.5 text-slate-700 dark:text-slate-200" />
+                            <Pencil className="h-3.5 w-3.5 text-[var(--rc-text)]" />
                           </Button>
                           <Button
                             size="sm"
@@ -727,7 +727,7 @@ export function AdminRoadmapsPage() {
                             }}
                             title="Edit roadmap with AI"
                           >
-                            <Wand2 className="h-3.5 w-3.5 text-blue-600" />
+                            <Wand2 className="h-3.5 w-3.5 text-[var(--rc-primary)]" />
                           </Button>
                           <Button
                             size="sm"
@@ -756,7 +756,7 @@ export function AdminRoadmapsPage() {
                             title={rm.isFeatured ? 'Unfeature' : 'Feature'}
                           >
                             <Star
-                              className={`h-3.5 w-3.5 ${rm.isFeatured ? 'fill-amber-400 text-amber-500' : ''}`}
+                              className={`h-3.5 w-3.5 ${rm.isFeatured ? 'fill-[var(--rc-warning)] text-[var(--rc-warning)]' : ''}`}
                             />
                           </Button>
                           <Button
@@ -775,7 +775,7 @@ export function AdminRoadmapsPage() {
                             {rm.visibility === 'PUBLIC' ? (
                               <Lock className="h-3.5 w-3.5" />
                             ) : (
-                              <Globe className="h-3.5 w-3.5 text-blue-600" />
+                              <Globe className="h-3.5 w-3.5 text-[var(--rc-primary)]" />
                             )}
                           </Button>
                           <Button
@@ -793,7 +793,7 @@ export function AdminRoadmapsPage() {
                             }
                             title="Approve"
                           >
-                            <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
+                            <CheckCircle2 className="h-3.5 w-3.5 text-[var(--rc-success-text)]" />
                           </Button>
                           <Button
                             size="sm"
@@ -801,7 +801,7 @@ export function AdminRoadmapsPage() {
                             onClick={() => setRejectTarget(rm)}
                             title="Reject with reason"
                           >
-                            <XCircle className="h-3.5 w-3.5 text-red-600" />
+                            <XCircle className="h-3.5 w-3.5 text-[var(--rc-danger-text)]" />
                           </Button>
                         </div>
                       </td>
@@ -815,7 +815,7 @@ export function AdminRoadmapsPage() {
       </Card>
 
       {pagination && pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between text-xs text-slate-500">
+        <div className="flex items-center justify-between text-xs text-[var(--rc-text-secondary)]">
           <span>
             Page {pagination.page} of {pagination.totalPages} ({pagination.total} roadmaps)
           </span>
@@ -851,11 +851,11 @@ export function AdminRoadmapsPage() {
         ) : detailQuery.data ? (
           <div className="space-y-4 text-sm">
             <div>
-              <h3 className="text-lg font-bold">{detailQuery.data.title}</h3>
-              <p className="mt-1 text-slate-600 dark:text-slate-300">
+              <h3 className="text-lg font-bold text-[var(--rc-text)]">{detailQuery.data.title}</h3>
+              <p className="mt-1 text-[var(--rc-text-secondary)]">
                 {detailQuery.data.description}
               </p>
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-[var(--rc-text-secondary)]">
                 Creator: @{detailQuery.data.user.username} · Category: {detailQuery.data.category} ·
                 Clones: {detailQuery.data.cloneCount}
               </p>
@@ -864,13 +864,13 @@ export function AdminRoadmapsPage() {
               {detailQuery.data.sections.map((sec) => (
                 <div
                   key={sec.id}
-                  className="rounded-lg border border-slate-200 p-3 dark:border-slate-800"
+                  className="rounded-lg border border-[var(--rc-border)] p-3"
                 >
-                  <p className="font-semibold">
+                  <p className="font-semibold text-[var(--rc-text)]">
                     {sec.phaseLabel ? `${sec.phaseLabel}: ` : ''}
                     {sec.title}
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-[var(--rc-text-secondary)]">
                     {sec.topics.length} topics:{' '}
                     {sec.topics
                       .slice(0, 5)
@@ -882,19 +882,19 @@ export function AdminRoadmapsPage() {
               ))}
             </div>
 
-            <div className="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800">
+            <div className="space-y-3 border-t border-[var(--rc-border)] pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <ListVideo className="h-4 w-4 text-rose-600 dark:text-rose-400" />
-                  <h4 className="text-sm font-bold">Playlists &amp; Resources</h4>
+                  <ListVideo className="h-4 w-4 text-[var(--rc-danger-text)]" />
+                  <h4 className="text-sm font-bold text-[var(--rc-text)]">Playlists &amp; Resources</h4>
                 </div>
-                <span className="text-[11px] text-slate-500">
+                <span className="text-[11px] text-[var(--rc-text-secondary)]">
                   Inherits roadmap visibility ({detailQuery.data.visibility}) · Verified
                 </span>
               </div>
 
               <form
-                className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/50"
+                className="space-y-2.5 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3"
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (!resTitle.trim() || !resUrl.trim()) return;
@@ -1002,7 +1002,7 @@ export function AdminRoadmapsPage() {
               </form>
 
               {(detailQuery.data.resources ?? []).length === 0 ? (
-                <p className="py-2 text-center text-xs text-slate-500">
+                <p className="py-2 text-center text-xs text-[var(--rc-text-secondary)]">
                   No playlists or resources attached to this roadmap yet.
                 </p>
               ) : (
@@ -1014,11 +1014,11 @@ export function AdminRoadmapsPage() {
                     return (
                       <div
                         key={res.id}
-                        className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-2.5 dark:border-slate-800"
+                        className="flex items-center justify-between gap-3 rounded-lg border border-[var(--rc-border)] p-2.5"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <p className="truncate text-xs font-semibold">{res.title}</p>
+                            <p className="truncate text-xs font-semibold text-[var(--rc-text)]">{res.title}</p>
                             <Badge variant={res.type === 'YOUTUBE' ? 'red' : 'slate'}>
                               {res.type}
                             </Badge>
@@ -1026,7 +1026,7 @@ export function AdminRoadmapsPage() {
                               {res.visibility}
                             </Badge>
                           </div>
-                          <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                          <p className="mt-0.5 truncate text-[11px] text-[var(--rc-text-secondary)]">
                             {sec
                               ? `${sec.phaseLabel ? `${sec.phaseLabel}: ` : ''}${sec.title}`
                               : res.topicId
@@ -1042,7 +1042,7 @@ export function AdminRoadmapsPage() {
                               target="_blank"
                               rel="noopener noreferrer"
                               title="Open link"
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-navy-900 dark:hover:bg-slate-800 dark:hover:text-white"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
                             >
                               <ExternalLink className="h-3.5 w-3.5" />
                             </a>
@@ -1054,7 +1054,7 @@ export function AdminRoadmapsPage() {
                             disabled={deleteResourceMutation.isPending}
                             onClick={() => deleteResourceMutation.mutate(res.id)}
                           >
-                            <Trash2 className="h-3.5 w-3.5 text-red-600" />
+                            <Trash2 className="h-3.5 w-3.5 text-[var(--rc-danger-text)]" />
                           </Button>
                         </div>
                       </div>
@@ -1204,7 +1204,7 @@ export function AdminRoadmapsPage() {
               {newSections.map((sec, idx) => (
                 <div
                   key={idx}
-                  className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-800"
+                  className="space-y-2 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3"
                 >
                   <div className="flex items-center gap-2">
                     <Input
@@ -1226,7 +1226,7 @@ export function AdminRoadmapsPage() {
                         onClick={() => setNewSections((prev) => prev.filter((_, i) => i !== idx))}
                         title="Remove phase"
                       >
-                        <Trash2 className="h-3.5 w-3.5 text-red-600" />
+                        <Trash2 className="h-3.5 w-3.5 text-[var(--rc-danger-text)]" />
                       </Button>
                     )}
                   </div>
@@ -1246,12 +1246,12 @@ export function AdminRoadmapsPage() {
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+          <label className="flex items-center gap-2 text-sm text-[var(--rc-text)]">
             <input
               type="checkbox"
               checked={newFeatured}
               onChange={(e) => setNewFeatured(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+              className="h-4 w-4 rounded border-[var(--rc-border)] accent-[var(--rc-primary)] focus:ring-[var(--rc-primary)]"
             />
             <span>Feature this roadmap first for learners</span>
           </label>
@@ -1284,7 +1284,7 @@ export function AdminRoadmapsPage() {
             }}
             className="space-y-4"
           >
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[var(--rc-text-secondary)]">
               Paste your roadmap outline, markdown, syllabus, or topic list below. AI will structure
               it into phases and topics and publish it directly as a{' '}
               <strong>Public Approved</strong> roadmap.
@@ -1302,7 +1302,7 @@ export function AdminRoadmapsPage() {
                 aria-label="Upload roadmap file"
                 className="my-2"
               />
-              <p className="mb-1 text-xs text-slate-500">
+              <p className="mb-1 text-xs text-[var(--rc-text-secondary)]">
                 Optional upload: Markdown/text files are read locally; PDF and DOCX files are
                 extracted securely on the server (10 MB max).
               </p>
@@ -1315,7 +1315,7 @@ export function AdminRoadmapsPage() {
                 onChange={(e) => setAiPastedRoadmap(e.target.value)}
                 placeholder={`Paste your roadmap here (e.g.:\nPhase 1: Foundations\n- Big-O & Complexity\n- Arrays & Hashing\nPhase 2: Trees & Graphs\n- BFS/DFS, Dijkstra...)`}
               />
-              <p className="mt-1 text-right text-xs text-slate-500">
+              <p className="mt-1 text-right text-xs text-[var(--rc-text-secondary)]">
                 {aiPastedRoadmap.length.toLocaleString()} / 30,000 characters
               </p>
             </div>
@@ -1369,12 +1369,12 @@ export function AdminRoadmapsPage() {
                 </Select>
               </div>
             </div>
-            <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+            <label className="flex items-center gap-2 text-sm text-[var(--rc-text)]">
               <input
                 type="checkbox"
                 checked={aiCreateFeatured}
                 onChange={(e) => setAiCreateFeatured(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                className="h-4 w-4 rounded border-[var(--rc-border)] accent-[var(--rc-primary)] focus:ring-[var(--rc-primary)]"
               />
               <span>Feature this public roadmap first for learners</span>
             </label>
@@ -1430,7 +1430,7 @@ export function AdminRoadmapsPage() {
           </div>
         ) : manualEditDraft ? (
           <div className="max-h-[75vh] space-y-4 overflow-y-auto pr-1">
-            <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 sm:grid-cols-3 dark:border-slate-800 dark:bg-slate-900/40">
+            <div className="grid gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3.5 sm:grid-cols-3">
               <div>
                 <Label htmlFor="manual-edit-difficulty">Difficulty</Label>
                 <Select
@@ -1463,12 +1463,12 @@ export function AdminRoadmapsPage() {
                 </Select>
               </div>
               <div className="flex items-end pb-2">
-                <label className="flex items-center gap-2 text-xs font-semibold text-navy-900 dark:text-slate-100">
+                <label className="flex items-center gap-2 text-xs font-semibold text-[var(--rc-text)]">
                   <input
                     type="checkbox"
                     checked={manualEditFeatured}
                     onChange={(e) => setManualEditFeatured(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300"
+                    className="h-4 w-4 rounded border-[var(--rc-border)] accent-[var(--rc-primary)]"
                   />
                   Featured on public catalog
                 </label>
@@ -1506,7 +1506,7 @@ export function AdminRoadmapsPage() {
             }}
             className="space-y-4"
           >
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--rc-text-secondary)]">
               <Badge variant={aiEditTarget.visibility === 'PUBLIC' ? 'blue' : 'slate'}>
                 {aiEditTarget.visibility}
               </Badge>
@@ -1572,12 +1572,12 @@ export function AdminRoadmapsPage() {
           </form>
         ) : aiEditTarget && aiEditProposal ? (
           <div className="max-h-[75vh] space-y-4 overflow-y-auto pr-1">
-            <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 text-xs dark:border-blue-900/50 dark:bg-blue-950/30">
-              <p className="font-semibold text-navy-900 dark:text-white">
+            <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-wash)] p-3.5 text-xs">
+              <p className="font-semibold text-[var(--rc-text)]">
                 AI Summary: {aiEditProposal.summary}
               </p>
               {aiEditProposal.rationale.length > 0 && (
-                <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-slate-600 dark:text-slate-300">
+                <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-[var(--rc-text-secondary)]">
                   {aiEditProposal.rationale.map((item, idx) => (
                     <li key={idx}>{item}</li>
                   ))}

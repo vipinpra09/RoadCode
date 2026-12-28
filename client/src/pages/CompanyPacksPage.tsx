@@ -184,14 +184,14 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-blue-700 dark:border-blue-500/30 dark:bg-blue-950/50 dark:text-blue-300">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--rc-border)] bg-[var(--rc-wash)] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--rc-primary)]">
             <Briefcase className="h-3 w-3" />
             Company-Wise Interview PDFs
           </div>
-          <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-navy-900 dark:text-white">
+          <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-[var(--rc-text)]">
             {selectedCompanyName ? `${selectedCompanyName} Packs` : 'Company Packs'}
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[var(--rc-text-secondary)]">
             Download curated company-wise interview question PDFs sorted by popularity, role,
             and recency.
           </p>
@@ -211,7 +211,7 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
       <div className="space-y-3">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div className="relative flex-1 lg:max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--rc-placeholder)]" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -225,7 +225,7 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
               aria-label="Filter by role"
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
-              className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-200"
+              className="h-9 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-2.5 text-xs font-medium text-[var(--rc-text)] transition-colors focus:border-[var(--rc-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--rc-primary)]"
             >
               <option value="ALL">All Roles</option>
               {COMPANY_PACK_ROLES.map((r) => (
@@ -239,7 +239,7 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
               aria-label="Filter by timeframe"
               value={timeframeFilter}
               onChange={(e) => setTimeframeFilter(e.target.value)}
-              className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-200"
+              className="h-9 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-2.5 text-xs font-medium text-[var(--rc-text)] transition-colors focus:border-[var(--rc-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--rc-primary)]"
             >
               <option value="ALL">All Timeframes</option>
               {COMPANY_PACK_TIMEFRAMES.map((tf) => (
@@ -253,7 +253,7 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
               aria-label="Filter by difficulty"
               value={difficultyFilter}
               onChange={(e) => setDifficultyFilter(e.target.value)}
-              className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-200"
+              className="h-9 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-2.5 text-xs font-medium text-[var(--rc-text)] transition-colors focus:border-[var(--rc-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--rc-primary)]"
             >
               <option value="ALL">All Levels</option>
               <option value="BEGINNER">Beginner</option>
@@ -275,7 +275,7 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
                   setDifficultyFilter('ALL');
                   if (companyParam) navigate('/company-packs');
                 }}
-                className="text-xs text-slate-600 dark:text-slate-300"
+                className="text-xs text-[var(--rc-text-secondary)]"
               >
                 Clear filters
               </Button>
@@ -298,8 +298,8 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
             className={cn(
               'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors',
               companyCategory === 'ALL'
-                ? 'border-indigo-600 bg-indigo-600 text-white'
-                : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
+                ? 'border-[var(--rc-button)] bg-[var(--rc-button)] text-[var(--rc-button-text)]'
+                : 'border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]',
             )}
           >
             All Categories ({POPULAR_COMPANIES.length})
@@ -317,8 +317,8 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors',
                   active
-                    ? 'border-indigo-600 bg-indigo-600 text-white'
-                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
+                    ? 'border-[var(--rc-button)] bg-[var(--rc-button)] text-[var(--rc-button-text)]'
+                    : 'border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]',
                 )}
               >
                 {cat.name}
@@ -340,12 +340,19 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
             className={cn(
               'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
               selectedSlug === 'all'
-                ? 'border-blue-600 bg-blue-600 text-white'
-                : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:text-blue-600 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-300',
+                ? 'border-[var(--rc-button)] bg-[var(--rc-button)] text-[var(--rc-button-text)]'
+                : 'border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-primary)]',
             )}
           >
             All Companies
-            <span className="rounded-full bg-black/10 px-1.5 py-0.5 text-[10px] leading-none dark:bg-white/10">
+            <span
+              className={cn(
+                'rounded-full px-1.5 py-0.5 text-[10px] leading-none',
+                selectedSlug === 'all'
+                  ? 'bg-white/15 text-inherit dark:bg-black/10'
+                  : 'bg-[var(--rc-wash)] text-[var(--rc-text-secondary)]',
+              )}
+            >
               {totalPacks}
             </span>
           </Link>
@@ -362,15 +369,22 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
                   active
-                    ? 'border-blue-600 bg-blue-600 text-white'
+                    ? 'border-[var(--rc-button)] bg-[var(--rc-button)] text-[var(--rc-button-text)]'
                     : c.count > 0
-                      ? 'border-slate-200 bg-white text-slate-800 hover:border-blue-300 hover:text-blue-600 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-200'
-                      : 'border-slate-200/80 bg-slate-50/70 text-slate-500 hover:border-blue-300 hover:text-blue-600 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-400',
+                      ? 'border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-primary)]'
+                      : 'border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] text-[var(--rc-text-secondary)] hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-primary)]',
                 )}
               >
                 {c.name}
                 {c.count > 0 && (
-                  <span className="rounded-full bg-black/10 px-1.5 py-0.5 text-[10px] leading-none dark:bg-white/10">
+                  <span
+                    className={cn(
+                      'rounded-full px-1.5 py-0.5 text-[10px] leading-none',
+                      active
+                        ? 'bg-white/15 text-inherit dark:bg-black/10'
+                        : 'bg-[var(--rc-wash)] text-[var(--rc-primary)]',
+                    )}
+                  >
                     {c.count}
                   </span>
                 )}
@@ -381,7 +395,7 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
             <button
               type="button"
               onClick={() => setShowAllCompanies((v) => !v)}
-              className="inline-flex items-center rounded-full border border-dashed border-slate-300 px-3 py-1 text-xs font-semibold text-blue-600 hover:border-blue-400 hover:bg-blue-50 dark:border-slate-700 dark:text-blue-400 dark:hover:bg-blue-950/30"
+              className="inline-flex items-center rounded-full border border-dashed border-[var(--rc-border)] bg-[var(--rc-surface)] px-3 py-1 text-xs font-semibold text-[var(--rc-primary)] transition-colors hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)]"
             >
               {showAllCompanies
                 ? 'Show less'
@@ -395,12 +409,12 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
       {query.isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, idx) => (
-            <Skeleton key={idx} className="h-52 w-full rounded-2xl" />
+            <Skeleton key={idx} className="h-52 w-full rounded-xl" />
           ))}
         </div>
       ) : query.isError ? (
-        <Card>
-          <CardContent className="p-8 text-center text-sm text-rose-600 dark:text-rose-400">
+        <Card className="border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)]">
+          <CardContent className="p-8 text-center text-sm text-[var(--rc-danger-text)]">
             Could not load Company Packs right now. Please refresh and try again.
           </CardContent>
         </Card>
@@ -434,17 +448,17 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
             return (
               <Card
                 key={pack.id}
-                className="flex flex-col border-slate-200 bg-white shadow-soft transition-all hover:border-blue-300 hover:shadow-elevated dark:border-slate-800 dark:bg-[#0F172A]"
+                className="flex flex-col border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-[var(--rc-shadow)] transition-colors hover:border-[var(--rc-primary)]"
               >
                 <CardContent className="flex flex-1 flex-col justify-between gap-4 p-5">
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-xs font-extrabold text-white shadow-sm">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--rc-button)] text-xs font-extrabold text-[var(--rc-button-text)]">
                           {companyInitials(pack.company)}
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                          <p className="truncate text-xs font-bold uppercase tracking-wider text-[var(--rc-primary)]">
                             {pack.company}
                           </p>
                           <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
@@ -464,17 +478,17 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
                     </div>
 
                     <div>
-                      <h2 className="font-bold leading-snug text-navy-900 dark:text-slate-100">
+                      <h2 className="font-bold leading-snug text-[var(--rc-text)]">
                         {pack.title}
                       </h2>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--rc-text-secondary)]">
                         <span className="inline-flex items-center gap-1">
                           <Clock className="h-3 w-3" />
                           {pack.timeframe}
                         </span>
                         {pack.questionCount && <span>· {pack.questionCount} questions</span>}
                         {sizeLabel && <span>· {sizeLabel}</span>}
-                        <span className="inline-flex items-center gap-1 font-medium text-slate-600 dark:text-slate-300">
+                        <span className="inline-flex items-center gap-1 font-medium text-[var(--rc-text)]">
                           · <Download className="h-3 w-3" />
                           {formatDownloadCount(pack.downloadCount)}
                         </span>
@@ -482,20 +496,20 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
                     </div>
 
                     {pack.description && (
-                      <p className="line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                      <p className="line-clamp-2 text-xs leading-relaxed text-[var(--rc-text-secondary)]">
                         {pack.description}
                       </p>
                     )}
                   </div>
 
                   {safeUrl && (
-                    <div className="flex items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                    <div className="flex items-center gap-2 border-t border-[var(--rc-border)] pt-3">
                       <a
                         href={safeUrl}
                         download={pack.fileName}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
+                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--rc-button)] px-3 py-2 text-xs font-semibold text-[var(--rc-button-text)] transition hover:bg-[var(--rc-button-hover)]"
                       >
                         <Download className="h-3.5 w-3.5" />
                         Download PDF Pack
@@ -506,7 +520,7 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
                         rel="noopener noreferrer"
                         aria-label={`Open ${pack.title} in new tab`}
                         title="Open in new tab"
-                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] transition hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                       </a>
@@ -531,8 +545,8 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
   if (!standalone) return content;
 
   return (
-    <div className="min-h-screen bg-[#F7F9FC] dark:bg-[#060A14]">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-slate-800 dark:bg-[#0B1120]/85">
+    <div className="min-h-screen bg-[var(--rc-bg)]">
+      <header className="sticky top-0 z-30 border-b border-[var(--rc-border)] bg-[var(--rc-bg)]">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2">
             <RoadcodeLogo />
@@ -542,16 +556,16 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
               type="button"
               onClick={toggleTheme}
               aria-label="Toggle theme"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#11192C] dark:text-slate-300"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-wash)]"
             >
-              {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
-            <Link to="/explore">
+            <Link to="/explore" className="hidden sm:inline-flex">
               <Button variant="ghost" size="sm">
                 Explore
               </Button>
             </Link>
-            <Link to="/study-material">
+            <Link to="/study-material" className="hidden sm:inline-flex">
               <Button variant="ghost" size="sm">
                 Study Material
               </Button>

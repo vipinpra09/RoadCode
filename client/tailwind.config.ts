@@ -20,8 +20,8 @@ const config: Config = {
         },
       },
       boxShadow: {
-        soft: '0 2px 12px -2px rgba(11, 21, 48, 0.06), 0 1px 4px -1px rgba(11, 21, 48, 0.04)',
-        elevated: '0 12px 32px -8px rgba(11, 21, 48, 0.10), 0 4px 12px -4px rgba(37, 99, 235, 0.08)',
+        soft: '0 10px 28px -22px rgba(10, 38, 24, 0.22), 0 1px 3px rgba(10, 38, 24, 0.05)',
+        elevated: '0 18px 40px -24px rgba(10, 38, 24, 0.30), 0 4px 12px -6px rgba(10, 38, 24, 0.12)',
       },
     },
   },

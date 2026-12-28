@@ -45,8 +45,8 @@ import { getWorkspaceTopics } from './visualizer/workspaceTopics';
 type WorkspaceView = 'graph' | 'timeline' | 'classic';
 type Panel = 'topic' | 'youtube' | 'attachment';
 const desktopQuery = '(min-width: 1024px)';
-const borders = 'border-slate-200 dark:border-slate-800';
-const surface = 'bg-white dark:bg-[#0B1220]';
+const borders = 'border-[var(--rc-border)]';
+const surface = 'bg-[var(--rc-surface)]';
 
 function subscribeToDesktop(callback: () => void) {
   const media = window.matchMedia(desktopQuery);
@@ -260,7 +260,7 @@ export function RoadmapWorkspace({
         }}
       />
     ) : (
-      <div className="flex flex-col items-center gap-2 py-8 text-center text-sm text-slate-600 dark:text-slate-300">
+      <div className="flex flex-col items-center gap-2 py-8 text-center text-sm text-[var(--rc-text-secondary)]">
         <BookOpen size={22} aria-hidden="true" />
         Select a topic to see its study materials.
       </div>
@@ -271,7 +271,7 @@ export function RoadmapWorkspace({
       <Search
         size={15}
         aria-hidden="true"
-        className="pointer-events-none absolute left-3 top-3.5 text-slate-500 dark:text-slate-400"
+        className="pointer-events-none absolute left-3 top-3.5 text-[var(--rc-text-secondary)]"
       />
       <Input
         id={id}
@@ -304,7 +304,7 @@ export function RoadmapWorkspace({
   return (
     <div
       className={cn(
-        'min-w-0 text-slate-900 dark:text-slate-100',
+        'min-w-0 text-[var(--rc-text)]',
         view !== 'classic' && 'lg:flex lg:h-[max(42rem,calc(100dvh-4rem))] lg:flex-col',
       )}
     >
@@ -328,7 +328,7 @@ export function RoadmapWorkspace({
               <ArrowLeft size={17} />
             </Link>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--rc-text-secondary)]">
                 <span className="break-words [overflow-wrap:anywhere]">{roadmap.category}</span>
                 {cloned && <Badge variant="slate">Cloned</Badge>}
               </div>
@@ -344,14 +344,14 @@ export function RoadmapWorkspace({
         </div>
 
         <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--rc-text-secondary)]">
             <div className="flex items-center gap-1.5">
               <Progress
                 value={roadmap.progress.percentage}
                 label="Roadmap completion"
                 className="h-1.5 w-12 sm:w-16"
               />
-              <span className="font-bold tabular-nums text-slate-900 dark:text-white">
+              <span className="font-bold tabular-nums text-[var(--rc-text)]">
                 {roadmap.progress.percentage}%
               </span>
               <span className="tabular-nums">
@@ -372,7 +372,7 @@ export function RoadmapWorkspace({
               <div
                 role="group"
                 aria-label="Roadmap view"
-                className="flex flex-wrap items-center rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800"
+                className="flex flex-wrap items-center rounded-lg bg-[var(--rc-bg-secondary)] p-0.5"
               >
                 <Button
                   size="sm"
@@ -410,7 +410,7 @@ export function RoadmapWorkspace({
 
       {notice && <div className="shrink-0 px-3 pt-3 sm:px-5">{notice}</div>}
 
-      <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-slate-200 bg-slate-50 px-3 py-1.5 dark:border-slate-800 dark:bg-[#0B101B] sm:px-5">
+      <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3 py-1.5 sm:px-5">
         <Button
           size="sm"
           variant="ghost"
@@ -488,7 +488,7 @@ export function RoadmapWorkspace({
                   <div className="p-2.5">{search('outline-search')}</div>
                   <div className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain p-2">
                     {visibleSections.length === 0 && (
-                      <p role="status" className="px-1 text-sm text-slate-600 dark:text-slate-300">
+                      <p role="status" className="px-1 text-sm text-[var(--rc-text-secondary)]">
                         No matching phases or topics.
                       </p>
                     )}
@@ -513,7 +513,7 @@ export function RoadmapWorkspace({
                               }));
                               if (!open && view === 'graph') setReveal({ phaseId: section.id });
                             }}
-                            className="flex w-full items-start gap-1.5 rounded-lg px-1 py-2 text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 dark:hover:bg-slate-800"
+                            className="flex w-full items-start gap-1.5 rounded-lg px-1 py-2 text-left hover:bg-[var(--rc-wash)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--rc-primary)]"
                           >
                             <ChevronRight
                               size={14}
@@ -527,7 +527,7 @@ export function RoadmapWorkspace({
                               <span className="block break-words text-xs font-bold leading-snug">
                                 {section.title}
                               </span>
-                              <span className="my-1 block text-[11px] text-slate-600 dark:text-slate-400">
+                              <span className="my-1 block text-[11px] text-[var(--rc-text-secondary)]">
                                 {done}/{full.topics.length} complete
                               </span>
                               <Progress
@@ -551,10 +551,10 @@ export function RoadmapWorkspace({
                                   aria-label={`${topic.title}, ${topicStateLabel(topic, model.currentId === topic.id, model.blocked.has(topic.id))}`}
                                   onClick={() => jumpToTopic(topic.id)}
                                   className={cn(
-                                    'flex min-h-9 w-full items-start gap-2 rounded-lg px-2 py-2 text-left text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600',
+                                    'flex min-h-9 w-full items-start gap-2 rounded-lg px-2 py-2 text-left text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--rc-primary)]',
                                     topic.id === active?.id
-                                      ? 'bg-blue-50 font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-100'
-                                      : 'hover:bg-slate-100 dark:hover:bg-slate-800',
+                                      ? 'bg-[var(--rc-wash)] font-semibold text-[var(--rc-primary)]'
+                                      : 'hover:bg-[var(--rc-wash)]',
                                   )}
                                 >
                                   <WorkspaceStatus
@@ -599,24 +599,24 @@ export function RoadmapWorkspace({
               >
                 {!desktop && search('timeline-search')}
                 {visibleSections.length === 0 && (
-                  <p role="status" className="text-sm text-slate-600 dark:text-slate-300">
+                  <p role="status" className="text-sm text-[var(--rc-text-secondary)]">
                     No matching phases or topics.
                   </p>
                 )}
                 {visibleSections.map((section) => (
                   <section
                     key={section.id}
-                    className="min-w-0 border-l-2 border-blue-200 pl-3 dark:border-blue-800"
+                    className="min-w-0 border-l-2 border-[var(--rc-border)] pl-3"
                   >
                     <h2 className="break-words text-base font-bold">{section.title}</h2>
                     {section.phaseLabel && (
-                      <p className="break-words text-xs text-slate-600 dark:text-slate-400">
+                      <p className="break-words text-xs text-[var(--rc-text-secondary)]">
                         {section.phaseLabel}
                       </p>
                     )}
                     <div className="mt-2 space-y-2">
                       {section.topics.length === 0 && (
-                        <p className="text-sm text-slate-600 dark:text-slate-400">
+                        <p className="text-sm text-[var(--rc-text-secondary)]">
                           No topics in this phase yet.
                         </p>
                       )}
@@ -633,9 +633,9 @@ export function RoadmapWorkspace({
                             className={cn(
                               'rounded-xl border',
                               expanded
-                                ? 'border-blue-400 bg-blue-50/70 dark:border-blue-700 dark:bg-blue-950/30'
+                                ? 'border-[var(--rc-primary)] bg-[var(--rc-wash)]'
                                 : topic.id === active?.id
-                                  ? 'border-blue-300 dark:border-blue-800'
+                                  ? 'border-[var(--rc-primary)]'
                                   : borders,
                             )}
                           >
@@ -646,7 +646,7 @@ export function RoadmapWorkspace({
                               aria-current={topic.id === active?.id ? 'true' : undefined}
                               aria-controls={`timeline-${topic.id}`}
                               onClick={() => setExpandedId(expanded ? undefined : topic.id)}
-                              className="flex min-h-14 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600"
+                              className="flex min-h-14 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--rc-primary)]"
                             >
                               <WorkspaceStatus
                                 topic={topic}
@@ -657,14 +657,14 @@ export function RoadmapWorkspace({
                                 <span className="block break-words text-sm font-semibold">
                                   {topic.title}
                                 </span>
-                                <span className="block text-xs text-slate-600 dark:text-slate-300">
+                                <span className="block text-xs text-[var(--rc-text-secondary)]">
                                   {status} · {formatMinutes(topic.estimatedMinutes)}
                                 </span>
                               </span>
                               <ChevronDown
                                 size={16}
                                 className={cn(
-                                  'shrink-0 text-slate-500 transition-transform',
+                                  'shrink-0 text-[var(--rc-text-secondary)] transition-transform',
                                   expanded && 'rotate-180',
                                 )}
                                 aria-hidden="true"
@@ -676,7 +676,7 @@ export function RoadmapWorkspace({
                               className="space-y-2 px-3 pb-3"
                             >
                               {topic.description && (
-                                <p className="break-words text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+                                <p className="break-words text-sm leading-relaxed text-[var(--rc-text-secondary)]">
                                   {topic.description}
                                 </p>
                               )}
@@ -728,7 +728,7 @@ export function RoadmapWorkspace({
                 >
                   <div className={cn('space-y-1 border-b px-3 py-3', borders)}>
                     {panel === 'topic' && activeSection && (
-                      <p className="break-words text-xs font-medium text-blue-700 dark:text-blue-300">
+                      <p className="break-words text-xs font-medium text-[var(--rc-primary)]">
                         {activeSection.title}
                       </p>
                     )}

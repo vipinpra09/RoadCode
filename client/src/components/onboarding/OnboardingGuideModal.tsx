@@ -87,25 +87,25 @@ const STEPS: OnboardingStep[] = [
     description:
       'Your all-in-one workspace to plan CS & tech learning paths, study with videos and notes, and stay consistent every day.',
     icon: Rocket,
-    accentClass: 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400',
+    accentClass: 'bg-[var(--rc-wash)] text-[var(--rc-primary)]',
     highlights: [
       {
         icon: MapIcon,
         title: 'Structured Roadmaps',
         description: 'Organize every subject into phases, topics, and subtopic checklists.',
-        tone: 'text-blue-600 dark:text-blue-400',
+        tone: 'text-[var(--rc-primary)]',
       },
       {
         icon: ListVideo,
         title: 'Built-in Video & Notes',
         description: 'Watch YouTube playlists and read study PDFs right inside your roadmap.',
-        tone: 'text-rose-600 dark:text-rose-400',
+        tone: 'text-[var(--rc-danger-text)]',
       },
       {
         icon: Sparkles,
         title: 'Zuno AI Tutor',
         description: 'Generate custom roadmaps, quiz yourself, and get unstuck anytime.',
-        tone: 'text-violet-600 dark:text-violet-400',
+        tone: 'text-[var(--rc-primary)]',
       },
     ],
     tip: 'This quick tour takes under a minute. You can replay it anytime from the Guide button in the top bar.',
@@ -116,25 +116,25 @@ const STEPS: OnboardingStep[] = [
     description:
       'Start fast by cloning a ready-made roadmap, building one from scratch, or importing an existing plan.',
     icon: Compass,
-    accentClass: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
+    accentClass: 'bg-[var(--rc-success-bg)] text-[var(--rc-success-text)]',
     highlights: [
       {
         icon: Compass,
         title: 'Explore & Clone',
         description: 'Browse public CS, DSA, and web roadmaps and clone them into your workspace.',
-        tone: 'text-emerald-600 dark:text-emerald-400',
+        tone: 'text-[var(--rc-success-text)]',
       },
       {
         icon: GitFork,
         title: 'Visual Graph Builder',
         description: 'Design connected learning paths visually with drag-and-drop nodes.',
-        tone: 'text-blue-600 dark:text-blue-400',
+        tone: 'text-[var(--rc-primary)]',
       },
       {
         icon: Upload,
         title: 'Import Existing Plans',
         description: 'Bring in JSON roadmaps or click + New Roadmap from the top bar.',
-        tone: 'text-amber-600 dark:text-amber-400',
+        tone: 'text-[var(--rc-warning-text)]',
       },
     ],
     action: {
@@ -148,20 +148,20 @@ const STEPS: OnboardingStep[] = [
     description:
       'Open any roadmap to switch between the interactive graph and topic list, check off progress, and study without leaving the page.',
     icon: Play,
-    accentClass: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400',
+    accentClass: 'bg-[var(--rc-danger-bg)] text-[var(--rc-danger-text)]',
     highlights: [
       {
         icon: MapIcon,
         title: 'Update Topic Status',
         description: 'Mark topics as In Progress or Completed and jot down personal notes.',
-        tone: 'text-blue-600 dark:text-blue-400',
+        tone: 'text-[var(--rc-primary)]',
       },
       {
         icon: ListVideo,
         title: 'Playlist Player & Time Tracking',
         description:
           'Paste or open attached YouTube playlists in the player dock to auto-log study time.',
-        tone: 'text-rose-600 dark:text-rose-400',
+        tone: 'text-[var(--rc-danger-text)]',
       },
     ],
     tip: 'When you clone a roadmap, any attached playlists and resources are copied into your private workspace.',
@@ -176,19 +176,19 @@ const STEPS: OnboardingStep[] = [
     description:
       'Use the Zuno AI button in the top bar for a quick chat anywhere, or open the full AI Workspace for deeper study tools.',
     icon: Sparkles,
-    accentClass: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400',
+    accentClass: 'bg-[var(--rc-wash)] text-[var(--rc-primary)]',
     highlights: [
       {
         icon: Sparkles,
         title: 'Generate & Improve Roadmaps',
         description: 'Describe your goal and timeline to get a structured curriculum.',
-        tone: 'text-violet-600 dark:text-violet-400',
+        tone: 'text-[var(--rc-primary)]',
       },
       {
         icon: BookOpen,
         title: 'Topic Quizzes & Explanations',
         description: 'Test what you learned on any topic directly from its inspector panel.',
-        tone: 'text-indigo-600 dark:text-indigo-400',
+        tone: 'text-[var(--rc-primary)]',
       },
     ],
     action: {
@@ -202,25 +202,25 @@ const STEPS: OnboardingStep[] = [
     description:
       'Everything you need to stay organized and measure consistency lives right in the left sidebar.',
     icon: BarChart3,
-    accentClass: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400',
+    accentClass: 'bg-[var(--rc-warning-bg)] text-[var(--rc-warning-text)]',
     highlights: [
       {
         icon: FileText,
         title: 'Free Notes & Resources',
         description: 'Access curated CS, DSA, and COA PDFs and save your own links.',
-        tone: 'text-sky-600 dark:text-sky-400',
+        tone: 'text-[var(--rc-primary)]',
       },
       {
         icon: BarChart3,
         title: 'Analytics & Streaks',
         description: 'Monitor study hours, heatmaps, and weekly momentum.',
-        tone: 'text-amber-600 dark:text-amber-400',
+        tone: 'text-[var(--rc-warning-text)]',
       },
       {
         icon: Trophy,
         title: 'Leaderboard',
         description: 'See how your consistency stacks up with fellow learners.',
-        tone: 'text-emerald-600 dark:text-emerald-400',
+        tone: 'text-[var(--rc-success-text)]',
       },
     ],
     action: {
@@ -234,20 +234,20 @@ const STEPS: OnboardingStep[] = [
     description:
       'A couple of quick shortcuts before you dive in—then pick your first roadmap and start your streak.',
     icon: ShieldCheck,
-    accentClass: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400',
+    accentClass: 'bg-[var(--rc-wash)] text-[var(--rc-primary)]',
     highlights: [
       {
         icon: Keyboard,
         title: 'Quick Search (Ctrl + K)',
         description: 'Jump to roadmaps or topics from anywhere using the header search bar.',
-        tone: 'text-indigo-600 dark:text-indigo-400',
+        tone: 'text-[var(--rc-primary)]',
       },
       {
         icon: ShieldCheck,
         title: 'Keep Your Recovery Code Safe',
         description:
           'RoadCode collects no email or phone number, so store your recovery code securely.',
-        tone: 'text-emerald-600 dark:text-emerald-400',
+        tone: 'text-[var(--rc-success-text)]',
       },
     ],
     tip: 'Want more details? Click Guide in the header to replay this tour, or visit Docs in the sidebar.',
@@ -335,15 +335,15 @@ export function OnboardingGuideModal({ userId, userName }: OnboardingGuideModalP
       <div className="space-y-5">
         {/* Progress bar */}
         <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between text-xs text-[var(--rc-text-secondary)]">
             <span>
               Step {stepIndex + 1} of {STEPS.length}
             </span>
             <span className="tabular-nums font-medium">{progressPct}%</span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--rc-bg-secondary)]">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 transition-all duration-300"
+              className="h-full rounded-full bg-[var(--rc-primary)] transition-all duration-300"
               style={{ width: `${progressPct}%` }}
             />
           </div>
@@ -353,13 +353,13 @@ export function OnboardingGuideModal({ userId, userName }: OnboardingGuideModalP
         <div className="flex items-start gap-4">
           <div
             className={cn(
-              'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl',
+              'flex h-12 w-12 shrink-0 items-center justify-center rounded-xl',
               step.accentClass,
             )}
           >
             <StepIcon className="h-6 w-6" aria-hidden="true" />
           </div>
-          <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+          <p className="text-sm leading-relaxed text-[var(--rc-text-secondary)]">
             {step.description}
           </p>
         </div>
@@ -373,17 +373,17 @@ export function OnboardingGuideModal({ userId, userName }: OnboardingGuideModalP
               <div
                 key={item.title}
                 className={cn(
-                  'rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-900/60',
+                  'rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3.5',
                   spanFull && 'sm:col-span-2',
                 )}
               >
                 <div className="flex items-center gap-2">
                   <HighlightIcon className={cn('h-4 w-4 shrink-0', item.tone)} aria-hidden="true" />
-                  <h3 className="text-sm font-semibold text-navy-900 dark:text-slate-100">
+                  <h3 className="text-sm font-semibold text-[var(--rc-text)]">
                     {item.title}
                   </h3>
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                <p className="mt-1 text-xs leading-relaxed text-[var(--rc-text-secondary)]">
                   {item.description}
                 </p>
               </div>
@@ -393,7 +393,7 @@ export function OnboardingGuideModal({ userId, userName }: OnboardingGuideModalP
 
         {/* Optional contextual tip */}
         {step.tip && (
-          <div className="rounded-xl border border-blue-100 bg-blue-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-blue-900 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-200">
+          <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-wash)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--rc-text)]">
             {step.tip}
           </div>
         )}
@@ -409,17 +409,17 @@ export function OnboardingGuideModal({ userId, userName }: OnboardingGuideModalP
               aria-label={`Go to ${s.title}`}
               onClick={() => setStepIndex(idx)}
               className={cn(
-                'h-2 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
+                'h-2 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]',
                 idx === stepIndex
-                  ? 'w-6 bg-blue-600 dark:bg-blue-400'
-                  : 'w-2 bg-slate-300 hover:bg-slate-400 dark:bg-slate-700 dark:hover:bg-slate-600',
+                  ? 'w-6 bg-[var(--rc-primary)]'
+                  : 'w-2 bg-[var(--rc-border)] hover:bg-[var(--rc-text-secondary)]',
               )}
             />
           ))}
         </div>
 
         {/* Footer controls */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--rc-border)] pt-4">
           <div className="flex items-center gap-2">
             {isLast ? (
               <Button

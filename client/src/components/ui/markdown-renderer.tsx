@@ -24,15 +24,15 @@ function CodeBlock({ language, code }: { language?: string; code: string }) {
   };
 
   return (
-    <div className="my-2.5 overflow-hidden rounded-xl border border-slate-200 bg-slate-900 text-slate-100 dark:border-slate-700">
-      <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950/60 px-3 py-1.5 text-[11px] text-slate-400">
+    <div className="my-2.5 overflow-hidden rounded-xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest)] text-[#edf4ec]">
+      <div className="flex items-center justify-between border-b border-[var(--rc-forest-line)] bg-[var(--rc-forest-deep)] px-3 py-1.5 text-[11px] text-[#c4d5ca]">
         <span className="font-mono uppercase tracking-wider">{language || 'code'}</span>
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-slate-300 transition hover:bg-slate-800 hover:text-white"
+          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[#edf4ec] transition hover:bg-[#1a382b] hover:text-white"
         >
-          {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+          {copied ? <Check className="h-3 w-3 text-[#bdeec6]" /> : <Copy className="h-3 w-3" />}
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
@@ -59,14 +59,14 @@ function renderInline(text: string): React.ReactNode[] {
       tokens.push(
         <code
           key={key++}
-          className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-[12px] text-slate-900 dark:bg-slate-700/80 dark:text-slate-100"
+          className="rounded bg-[var(--rc-wash)] px-1.5 py-0.5 font-mono text-[12px] text-[var(--rc-text)]"
         >
           {token.slice(1, -1)}
         </code>,
       );
     } else if (token.startsWith('**') && token.endsWith('**')) {
       tokens.push(
-        <strong key={key++} className="font-semibold text-navy-900 dark:text-white">
+        <strong key={key++} className="font-semibold text-[var(--rc-text)]">
           {token.slice(2, -2)}
         </strong>,
       );
@@ -106,10 +106,10 @@ function renderTextBlocks(block: string, baseKey: number): React.ReactNode[] {
       const content = renderInline(headingMatch[2]);
       const cls =
         level === 1
-          ? 'mt-3 mb-1.5 text-base font-bold text-navy-900 dark:text-white'
+          ? 'mt-3 mb-1.5 font-display text-base font-bold text-[var(--rc-text)]'
           : level === 2
-            ? 'mt-2.5 mb-1 text-sm font-bold text-navy-900 dark:text-white'
-            : 'mt-2 mb-1 text-sm font-semibold text-navy-900 dark:text-slate-100';
+            ? 'mt-2.5 mb-1 font-display text-sm font-bold text-[var(--rc-text)]'
+            : 'mt-2 mb-1 text-sm font-semibold text-[var(--rc-text)]';
       nodes.push(
         <p key={`${baseKey}-h-${i}`} className={cls}>
           {content}
@@ -123,7 +123,7 @@ function renderTextBlocks(block: string, baseKey: number): React.ReactNode[] {
       nodes.push(
         <blockquote
           key={`${baseKey}-q-${i}`}
-          className="my-1.5 border-l-2 border-blue-500 pl-3 text-xs italic text-slate-600 dark:text-slate-300"
+          className="my-1.5 border-l-2 border-[var(--rc-primary)] pl-3 text-xs italic text-[var(--rc-text-secondary)]"
         >
           {renderInline(trimmed.slice(2))}
         </blockquote>,

@@ -66,19 +66,19 @@ export function GardenExpansionPanels({
   if (activePanel === 'wildlife') {
     const speciesList: WildlifeSpeciesId[] = ['deer', 'cow', 'lion'];
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm">
-        <div className="max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-white/20 bg-slate-900/95 p-6 text-white shadow-2xl">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a1914]/70 p-4 backdrop-blur-sm">
+        <div className="max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest)] p-6 text-[#edf4ec] shadow-2xl">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="font-display text-xl font-bold">Wildlife Journal</h2>
-              <p className="text-xs text-slate-400">
+              <h2 className="font-display text-xl font-bold !text-[#edf4ec]">Wildlife Journal</h2>
+              <p className="text-xs text-[var(--rc-forest-muted)]">
                 Discovered {discoveredSpecies.length}/3 · Photographed {photographedSpecies.length}/3
               </p>
             </div>
             <button
               type="button"
               onClick={close}
-              className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
+              className="rounded-lg p-1 text-[var(--rc-forest-muted)] hover:bg-[#1a3a2f] hover:text-[#edf4ec]"
             >
               <X className="size-5" />
             </button>
@@ -91,10 +91,10 @@ export function GardenExpansionPanels({
               return (
                 <div
                   key={id}
-                  className={`rounded-2xl border p-4 ${
+                  className={`rounded-xl border p-4 ${
                     found
-                      ? 'border-emerald-400/35 bg-emerald-500/10'
-                      : 'border-white/10 bg-white/5 opacity-75'
+                      ? 'border-[#385946] bg-[#1b2f24]'
+                      : 'border-[var(--rc-forest-line)] bg-[#10251e] opacity-75'
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -104,24 +104,24 @@ export function GardenExpansionPanels({
                         <p className="font-display text-sm font-bold">
                           {found ? info.name : 'Undiscovered Species'}
                         </p>
-                        <p className="text-[11px] text-emerald-200/90">{info.habitat}</p>
+                        <p className="text-[11px] text-[var(--rc-mint)]">{info.habitat}</p>
                       </div>
                     </div>
                     <span
                       className={`rounded-lg px-2 py-0.5 text-[10px] font-bold ${
                         snapped
-                          ? 'bg-amber-400/25 text-amber-200'
-                          : 'bg-slate-800 text-slate-400'
+                          ? 'bg-[#2d2415] text-[#efd092] border border-[#5e4b2a]'
+                          : 'bg-[#1a3a2f] text-[var(--rc-forest-muted)]'
                       }`}
                     >
                       {snapped ? '📸 Photographed' : 'Press P nearby'}
                     </span>
                   </div>
-                  <p className="mt-2 text-xs text-slate-300">
+                  <p className="mt-2 text-xs text-[var(--rc-forest-muted)]">
                     {found ? info.behaviorFact : `Explore ${info.habitat} to discover this species.`}
                   </p>
                   {found && (
-                    <p className="mt-1 text-[10px] font-semibold text-slate-400">
+                    <p className="mt-1 text-[10px] font-semibold text-[#8fa396]">
                       Temperament: {info.temperament}
                     </p>
                   )}
@@ -136,17 +136,17 @@ export function GardenExpansionPanels({
 
   if (activePanel === 'customize') {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm">
-        <div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/20 bg-slate-900/95 p-6 text-white shadow-2xl">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a1914]/70 p-4 backdrop-blur-sm">
+        <div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest)] p-6 text-[#edf4ec] shadow-2xl">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Sparkles className="size-5 text-emerald-300" />
-              <h2 className="font-display text-xl font-bold">Customize Zuno &amp; Home</h2>
+              <Sparkles className="size-5 text-[var(--rc-mint)]" />
+              <h2 className="font-display text-xl font-bold !text-[#edf4ec]">Customize Zuno &amp; Home</h2>
             </div>
             <button
               type="button"
               onClick={close}
-              className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
+              className="rounded-lg p-1 text-[var(--rc-forest-muted)] hover:bg-[#1a3a2f] hover:text-[#edf4ec]"
             >
               <X className="size-5" />
             </button>
@@ -156,18 +156,18 @@ export function GardenExpansionPanels({
             {/* Live 3D Preview + Friendship Bar */}
             <div className="space-y-3">
               <ZunoPreviewCanvas customization={customization} />
-              <div className="rounded-2xl border border-white/10 bg-white/5 p-3">
+              <div className="rounded-xl border border-[var(--rc-forest-line)] bg-[#10251e] p-3">
                 <div className="flex items-center justify-between text-xs font-bold">
-                  <span className="text-emerald-300">{friendship.tier}</span>
-                  <span className="text-slate-300">Lv.{friendship.level}</span>
+                  <span className="text-[var(--rc-mint)]">{friendship.tier}</span>
+                  <span className="text-[var(--rc-forest-muted)]">Lv.{friendship.level}</span>
                 </div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-800">
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#1a3a2f]">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-amber-300 transition-all"
+                    className="h-full rounded-full bg-[#bdeec6] transition-all"
                     style={{ width: `${Math.round(friendship.progress01 * 100)}%` }}
                   />
                 </div>
-                <p className="mt-1.5 text-[11px] text-slate-400">
+                <p className="mt-1.5 text-[11px] text-[var(--rc-forest-muted)]">
                   {friendship.nextTier
                     ? `Bond ${Math.round(zunoProgress.bond)}/${friendship.maxBond} → ${friendship.nextTier}`
                     : 'Maximum bond reached! Adventure Partners forever.'}
@@ -178,7 +178,7 @@ export function GardenExpansionPanels({
             {/* Cosmetic Selectors */}
             <div className="space-y-4 text-xs">
               <div>
-                <p className="mb-1.5 font-bold uppercase tracking-wider text-slate-400">Scarves</p>
+                <p className="mb-1.5 font-bold uppercase tracking-wider text-[var(--rc-forest-muted)]">Scarves</p>
                 <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                   {SCARF_OPTIONS.map((opt) => {
                     const isUnlocked = unlocked.scarves.has(opt.id);
@@ -190,12 +190,12 @@ export function GardenExpansionPanels({
                         disabled={!isUnlocked}
                         title={isUnlocked ? opt.label : opt.unlockHint}
                         onClick={() => onSetCustomization({ scarf: opt.id })}
-                        className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-left transition ${
+                        className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-left transition ${
                           active
-                            ? 'border-emerald-300 bg-emerald-400/20 text-white'
+                            ? 'border-[var(--rc-mint)] bg-[#263d2f] text-[#edf4ec]'
                             : isUnlocked
-                              ? 'border-white/10 bg-white/5 hover:bg-white/10'
-                              : 'cursor-not-allowed border-white/5 bg-slate-950/40 opacity-50'
+                              ? 'border-[var(--rc-forest-line)] bg-[#10251e] hover:bg-[#1a3a2f]'
+                              : 'cursor-not-allowed border-[var(--rc-forest-line)] bg-[#10251e]/50 opacity-50'
                         }`}
                       >
                         <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: opt.color }} />
@@ -208,7 +208,7 @@ export function GardenExpansionPanels({
               </div>
 
               <div>
-                <p className="mb-1.5 font-bold uppercase tracking-wider text-slate-400">Hats</p>
+                <p className="mb-1.5 font-bold uppercase tracking-wider text-[var(--rc-forest-muted)]">Hats</p>
                 <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                   {HAT_OPTIONS.map((opt) => {
                     const isUnlocked = unlocked.hats.has(opt.id);
@@ -220,12 +220,12 @@ export function GardenExpansionPanels({
                         disabled={!isUnlocked}
                         title={isUnlocked ? opt.label : opt.unlockHint}
                         onClick={() => onSetCustomization({ hat: opt.id })}
-                        className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-left transition ${
+                        className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-left transition ${
                           active
-                            ? 'border-amber-300 bg-amber-400/20 text-white'
+                            ? 'border-[#e5cca0] bg-[#2d2415] text-[#efd092]'
                             : isUnlocked
-                              ? 'border-white/10 bg-white/5 hover:bg-white/10'
-                              : 'cursor-not-allowed border-white/5 bg-slate-950/40 opacity-50'
+                              ? 'border-[var(--rc-forest-line)] bg-[#10251e] hover:bg-[#1a3a2f]'
+                              : 'cursor-not-allowed border-[var(--rc-forest-line)] bg-[#10251e]/50 opacity-50'
                         }`}
                       >
                         <span className="truncate font-semibold">{opt.label}</span>
@@ -237,7 +237,7 @@ export function GardenExpansionPanels({
               </div>
 
               <div>
-                <p className="mb-1.5 font-bold uppercase tracking-wider text-slate-400">Backpacks</p>
+                <p className="mb-1.5 font-bold uppercase tracking-wider text-[var(--rc-forest-muted)]">Backpacks</p>
                 <div className="grid grid-cols-2 gap-1.5">
                   {BACKPACK_OPTIONS.map((opt) => {
                     const isUnlocked = unlocked.backpacks.has(opt.id);
@@ -249,12 +249,12 @@ export function GardenExpansionPanels({
                         disabled={!isUnlocked}
                         title={isUnlocked ? opt.label : opt.unlockHint}
                         onClick={() => onSetCustomization({ backpack: opt.id })}
-                        className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-left transition ${
+                        className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-left transition ${
                           active
-                            ? 'border-sky-300 bg-sky-400/20 text-white'
+                            ? 'border-[#7bb0a4] bg-[#1b3530] text-[#edf4ec]'
                             : isUnlocked
-                              ? 'border-white/10 bg-white/5 hover:bg-white/10'
-                              : 'cursor-not-allowed border-white/5 bg-slate-950/40 opacity-50'
+                              ? 'border-[var(--rc-forest-line)] bg-[#10251e] hover:bg-[#1a3a2f]'
+                              : 'cursor-not-allowed border-[var(--rc-forest-line)] bg-[#10251e]/50 opacity-50'
                         }`}
                       >
                         <span className="truncate font-semibold">{opt.label}</span>
@@ -266,7 +266,7 @@ export function GardenExpansionPanels({
               </div>
 
               <div>
-                <p className="mb-1.5 font-bold uppercase tracking-wider text-slate-400">Auras</p>
+                <p className="mb-1.5 font-bold uppercase tracking-wider text-[var(--rc-forest-muted)]">Auras</p>
                 <div className="grid grid-cols-3 gap-1.5">
                   {AURA_OPTIONS.map((opt) => {
                     const isUnlocked = unlocked.auras.has(opt.id);
@@ -278,12 +278,12 @@ export function GardenExpansionPanels({
                         disabled={!isUnlocked}
                         title={isUnlocked ? opt.label : opt.unlockHint}
                         onClick={() => onSetCustomization({ aura: opt.id })}
-                        className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-left transition ${
+                        className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-left transition ${
                           active
-                            ? 'border-purple-300 bg-purple-400/20 text-white'
+                            ? 'border-[var(--rc-mint)] bg-[#263d2f] text-[var(--rc-mint)]'
                             : isUnlocked
-                              ? 'border-white/10 bg-white/5 hover:bg-white/10'
-                              : 'cursor-not-allowed border-white/5 bg-slate-950/40 opacity-50'
+                              ? 'border-[var(--rc-forest-line)] bg-[#10251e] hover:bg-[#1a3a2f]'
+                              : 'cursor-not-allowed border-[var(--rc-forest-line)] bg-[#10251e]/50 opacity-50'
                         }`}
                       >
                         <span className="truncate font-semibold">{opt.label}</span>
@@ -295,7 +295,7 @@ export function GardenExpansionPanels({
               </div>
 
               <div>
-                <p className="mb-1.5 flex items-center gap-1.5 font-bold uppercase tracking-wider text-slate-400">
+                <p className="mb-1.5 flex items-center gap-1.5 font-bold uppercase tracking-wider text-[var(--rc-forest-muted)]">
                   <Home className="size-3.5" />
                   Panda Home Decor (Treehouse Village)
                 </p>
@@ -310,16 +310,16 @@ export function GardenExpansionPanels({
                         disabled={!isUnlocked}
                         title={isUnlocked ? opt.label : opt.unlockHint}
                         onClick={() => onToggleHomeDecor(opt.id)}
-                        className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-left transition ${
+                        className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-left transition ${
                           active
-                            ? 'border-emerald-300 bg-emerald-500/20 text-white'
+                            ? 'border-[var(--rc-mint)] bg-[#263d2f] text-[#edf4ec]'
                             : isUnlocked
-                              ? 'border-white/10 bg-white/5 hover:bg-white/10'
-                              : 'cursor-not-allowed border-white/5 bg-slate-950/40 opacity-50'
+                              ? 'border-[var(--rc-forest-line)] bg-[#10251e] hover:bg-[#1a3a2f]'
+                              : 'cursor-not-allowed border-[var(--rc-forest-line)] bg-[#10251e]/50 opacity-50'
                         }`}
                       >
                         {active ? (
-                          <Check className="size-3.5 shrink-0 text-emerald-300" />
+                          <Check className="size-3.5 shrink-0 text-[var(--rc-mint)]" />
                         ) : !isUnlocked ? (
                           <Lock className="size-3 shrink-0" />
                         ) : null}
@@ -343,13 +343,13 @@ export function GardenExpansionPanels({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-2xl rounded-3xl border border-white/20 bg-slate-900/95 p-6 text-white shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a1914]/70 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-2xl rounded-2xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest)] p-6 text-[#edf4ec] shadow-2xl">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <MapIcon className="size-5 text-emerald-300" />
-            <h2 className="font-display text-xl font-bold">Open-World Map</h2>
-            <span className="rounded-lg bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+            <MapIcon className="size-5 text-[var(--rc-mint)]" />
+            <h2 className="font-display text-xl font-bold !text-[#edf4ec]">Open-World Map</h2>
+            <span className="rounded-lg border border-[#385946] bg-[#1b2f24] px-2 py-0.5 text-[10px] font-bold text-[var(--rc-mint)]">
               {discoveredAreas.length}/{GARDEN_AREAS.length} Regions
             </span>
           </div>
@@ -357,7 +357,7 @@ export function GardenExpansionPanels({
             <button
               type="button"
               onClick={() => setMapZoom((z) => Math.max(0.85, Math.round((z - 0.25) * 100) / 100))}
-              className="rounded-lg border border-white/15 bg-white/5 p-1.5 text-slate-200 hover:bg-white/15"
+              className="rounded-lg border border-[var(--rc-forest-line)] bg-[#10251e] p-1.5 text-[#edf4ec] hover:bg-[#1a3a2f]"
               title="Zoom Out"
             >
               <Minus className="size-3.5" />
@@ -365,7 +365,7 @@ export function GardenExpansionPanels({
             <button
               type="button"
               onClick={() => setMapZoom((z) => Math.min(2.25, Math.round((z + 0.25) * 100) / 100))}
-              className="rounded-lg border border-white/15 bg-white/5 p-1.5 text-slate-200 hover:bg-white/15"
+              className="rounded-lg border border-[var(--rc-forest-line)] bg-[#10251e] p-1.5 text-[#edf4ec] hover:bg-[#1a3a2f]"
               title="Zoom In"
             >
               <Plus className="size-3.5" />
@@ -373,7 +373,7 @@ export function GardenExpansionPanels({
             <button
               type="button"
               onClick={() => setMapZoom(1)}
-              className="rounded-lg border border-white/15 bg-white/5 p-1.5 text-slate-200 hover:bg-white/15"
+              className="rounded-lg border border-[var(--rc-forest-line)] bg-[#10251e] p-1.5 text-[#edf4ec] hover:bg-[#1a3a2f]"
               title="Reset Zoom"
             >
               <RotateCcw className="size-3.5" />
@@ -381,14 +381,14 @@ export function GardenExpansionPanels({
             <button
               type="button"
               onClick={close}
-              className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
+              className="rounded-lg p-1 text-[var(--rc-forest-muted)] hover:bg-[#1a3a2f] hover:text-[#edf4ec]"
             >
               <X className="size-5" />
             </button>
           </div>
         </div>
 
-        <div className="relative mt-4 aspect-[4/3] w-full overflow-auto rounded-2xl border border-white/15 bg-[radial-gradient(circle_at_center,#1e3a2f_0%,#0f1f26_65%,#091119_100%)]">
+        <div className="relative mt-4 aspect-[4/3] w-full overflow-auto rounded-xl border border-[var(--rc-forest-line)] bg-[radial-gradient(circle_at_center,#1b3b2d_0%,#10251e_65%,#0a1914_100%)]">
           <div
             className="relative h-full w-full origin-center transition-transform duration-150"
             style={{ transform: `scale(${mapZoom})` }}
@@ -410,7 +410,7 @@ export function GardenExpansionPanels({
                   className={`mx-auto size-12 rounded-full border transition ${found ? 'opacity-55 group-hover:scale-110 group-hover:opacity-85' : 'opacity-20'}`}
                   style={{ borderColor: a.accentColor, backgroundColor: `${a.accentColor}22` }}
                 />
-                <p className="mt-0.5 whitespace-nowrap text-[9px] font-bold drop-shadow" style={{ color: found ? a.accentColor : '#64748b' }}>
+                <p className="mt-0.5 whitespace-nowrap text-[9px] font-bold drop-shadow" style={{ color: found ? a.accentColor : '#8fa396' }}>
                   {found ? a.name : '???'}
                 </p>
               </button>
@@ -476,12 +476,12 @@ export function GardenExpansionPanels({
           <div
             style={toPct(mapCoords.px, mapCoords.pz)}
             title="You"
-            className="absolute -translate-x-1/2 -translate-y-1/2 size-3.5 rounded-full border-2 border-white bg-sky-400 shadow-lg"
+            className="absolute -translate-x-1/2 -translate-y-1/2 size-3.5 rounded-full border-2 border-[#fbf9f2] bg-cyan-400 shadow-lg"
           />
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-3 text-[11px] text-slate-300">
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-3 text-[11px] text-[var(--rc-forest-muted)]">
           <span>🔵 You</span>
           <span>🐼 Zuno</span>
           <span>🏠 Home</span>

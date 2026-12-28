@@ -177,17 +177,17 @@ export function VisualRoadmapBuilderPage() {
         <div>
           <Link
             to={isEditingExisting ? `/roadmaps/${id}` : '/roadmaps'}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-navy-900"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             {isEditingExisting ? 'Back to Roadmap' : 'Back to My Roadmaps'}
           </Link>
-          <h2 className="mt-1 font-display text-2xl font-extrabold text-navy-900">
+          <h2 className="mt-1 font-display text-2xl font-extrabold text-[var(--rc-text)]">
             {isEditingExisting
               ? `Visual Graph Builder — ${title}`
               : 'Create Roadmap with Interactive Arrow Graph'}
           </h2>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-[var(--rc-text-secondary)]">
             Place Phase &amp; Topic nodes, drag them anywhere, and connect them with
             arrows to define dependencies and learning order.
           </p>

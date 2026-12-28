@@ -34,7 +34,7 @@ export function DiscoveryRoadmapCard({
   const { community, progress } = roadmap;
   const phases = roadmap.sectionCount ?? roadmap.sectionPreviews?.length ?? 0;
   return (
-    <Card className="flex min-w-0 flex-col border-slate-200 bg-white shadow-sm transition-colors hover:border-blue-300 dark:border-slate-800 dark:bg-[#0F172A] dark:hover:border-blue-500">
+    <Card className="flex min-w-0 flex-col transition-colors hover:border-[var(--rc-primary)]">
       <CardContent
         className={cn('flex flex-1 flex-col gap-3 p-4', row && 'xl:flex-row xl:items-center')}
       >
@@ -45,24 +45,24 @@ export function DiscoveryRoadmapCard({
             className="size-14 rounded-xl"
           />
           <div className="min-w-0 flex-1">
-            <p className="break-words text-xs font-semibold text-blue-700 dark:text-blue-300">
+            <p className="break-words text-xs font-semibold text-[var(--rc-primary)]">
               {roadmap.category}
             </p>
             <Link
               to={publicRoadmapPath(roadmap.id)}
-              className="mt-1 block rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600"
+              className="mt-1 block rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--rc-primary)]"
             >
-              <h3 className="break-words font-display text-base font-bold leading-snug [overflow-wrap:anywhere] hover:text-blue-700 dark:hover:text-blue-300">
+              <h3 className="break-words font-display text-base font-bold leading-snug [overflow-wrap:anywhere] hover:text-[var(--rc-primary)]">
                 {roadmap.title}
               </h3>
             </Link>
-            <p className="mt-1.5 line-clamp-2 break-words text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            <p className="mt-1.5 line-clamp-2 break-words text-sm leading-relaxed text-[var(--rc-text-secondary)]">
               {roadmap.description}
             </p>
           </div>
         </div>
         <div className="space-y-2.5">
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--rc-text-secondary)]">
             <span className="font-medium">
               {DIFFICULTY_LABELS[roadmap.difficulty] ?? roadmap.difficulty}
             </span>
@@ -76,7 +76,7 @@ export function DiscoveryRoadmapCard({
               </span>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-x-2 border-t border-slate-100 pt-1 text-xs tabular-nums text-slate-600 dark:border-slate-800 dark:text-slate-300">
+          <div className="flex flex-wrap items-center gap-x-2 border-t border-[var(--rc-border)] pt-1 text-xs tabular-nums text-[var(--rc-text-secondary)]">
             {community && (
               <>
                 <span
@@ -110,7 +110,7 @@ export function DiscoveryRoadmapCard({
                   size={15}
                   aria-hidden="true"
                   className={cn(
-                    community?.userBookmarked && 'fill-current text-blue-700 dark:text-blue-300',
+                    community?.userBookmarked && 'fill-current text-[var(--rc-primary)]',
                   )}
                 />
                 {community?.bookmarkCount ?? 0}

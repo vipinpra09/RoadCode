@@ -223,30 +223,29 @@ export function SettingsPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-8">
       {/* Top Header & Profile Summary Banner */}
-      <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-6 shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-gradient-to-br from-blue-500/10 via-violet-500/10 to-transparent blur-2xl" />
+      <div className="relative overflow-hidden rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 shadow-[var(--rc-shadow)]">
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-violet-600 text-lg font-extrabold text-white shadow-md shadow-blue-600/20">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[var(--rc-button)] text-lg font-extrabold text-[var(--rc-button-text)]">
               {initials}
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-2xl font-bold tracking-tight text-navy-900 dark:text-slate-100">
+                <h2 className="text-2xl font-bold tracking-tight text-[var(--rc-text)]">
                   Account &amp; Preferences
                 </h2>
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--rc-success-text)]">
                   <ShieldCheck className="h-3 w-3" />
                   Zero-PII Account
                 </span>
               </div>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-sm text-[var(--rc-text-secondary)]">
                 Signed in as{' '}
-                <span className="font-semibold text-navy-900 dark:text-slate-200">
+                <span className="font-semibold text-[var(--rc-text)]">
                   {displayName}
                 </span>
                 {user?.username ? (
-                  <span className="ml-1.5 text-slate-400 dark:text-slate-500">
+                  <span className="ml-1.5 text-[var(--rc-placeholder)]">
                     @{user.username}
                   </span>
                 ) : null}
@@ -255,27 +254,27 @@ export function SettingsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200">
+            <div className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3 py-1.5 text-xs font-semibold text-[var(--rc-text)]">
               {theme === 'dark' ? (
-                <Moon className="h-3.5 w-3.5 text-violet-400" />
+                <Moon className="h-3.5 w-3.5 text-[var(--rc-primary)]" />
               ) : (
-                <Sun className="h-3.5 w-3.5 text-amber-500" />
+                <Sun className="h-3.5 w-3.5 text-[var(--rc-warning)]" />
               )}
               <span>{theme === 'dark' ? 'Night Mode' : 'Day Mode'}</span>
             </div>
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200/80 bg-blue-50/70 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-300">
+            <div className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-wash)] px-3 py-1.5 text-xs font-semibold text-[var(--rc-primary)]">
               <Clock className="h-3.5 w-3.5" />
               <span>Goal: {dailyGoalMinutes}m / day</span>
             </div>
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-violet-200/80 bg-violet-50/70 px-3 py-1.5 text-xs font-semibold text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300">
-              <Sparkles className="h-3.5 w-3.5" />
+            <div className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3 py-1.5 text-xs font-semibold text-[var(--rc-text)]">
+              <Sparkles className="h-3.5 w-3.5 text-[var(--rc-primary)]" />
               <span className="capitalize">{preferredDifficulty.toLowerCase()}</span>
             </div>
           </div>
         </div>
 
         {/* Category Filter Tabs */}
-        <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+        <div className="mt-5 flex flex-wrap gap-2 border-t border-[var(--rc-border)] pt-4">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -284,10 +283,10 @@ export function SettingsPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
                   isActive
-                    ? 'bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow-sm shadow-blue-600/20'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700/80 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-800'
+                    ? 'bg-[var(--rc-button)] text-[var(--rc-button-text)]'
+                    : 'border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -302,10 +301,10 @@ export function SettingsPage() {
       {showProfile && (
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Profile Card */}
-          <Card className="border-slate-200/90 shadow-soft dark:border-slate-800">
+          <Card className="border-[var(--rc-border)] shadow-soft">
             <CardHeader>
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--rc-wash)] text-[var(--rc-primary)]">
                   <User className="h-5 w-5" />
                 </div>
                 <div>
@@ -341,7 +340,7 @@ export function SettingsPage() {
                   </div>
                 </div>
                 <div className="flex items-center justify-between pt-1">
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                  <span className="text-xs text-[var(--rc-text-secondary)]">
                     Displayed across your dashboard &amp; profile card.
                   </span>
                   <Button
@@ -359,14 +358,14 @@ export function SettingsPage() {
           </Card>
 
           {/* Appearance (Day & Night Mode) */}
-          <Card className="border-slate-200/90 shadow-soft dark:border-slate-800">
+          <Card className="border-[var(--rc-border)] shadow-soft">
             <CardHeader>
               <div className="flex items-center gap-3">
                 <div
-                  className={`flex h-10 w-10 items-center justify-center rounded-xl ${
+                  className={`flex h-10 w-10 items-center justify-center rounded-lg ${
                     theme === 'dark'
-                      ? 'bg-violet-500/15 text-violet-400'
-                      : 'bg-amber-50 text-amber-600'
+                      ? 'bg-[var(--rc-wash)] text-[var(--rc-primary)]'
+                      : 'bg-[var(--rc-warning-bg)] text-[var(--rc-warning-text)]'
                   }`}
                 >
                   {theme === 'dark' ? (
@@ -378,7 +377,7 @@ export function SettingsPage() {
                 <div>
                   <CardTitle>Appearance Theme</CardTitle>
                   <CardDescription>
-                    Switch between crisp Day Mode and slate Night Mode.
+                    Switch between warm Day Mode and calm forest Night Mode.
                   </CardDescription>
                 </div>
               </div>
@@ -388,35 +387,35 @@ export function SettingsPage() {
                 <button
                   type="button"
                   onClick={() => setTheme('light')}
-                  className={`group relative flex flex-col gap-3 rounded-2xl border-2 p-4 text-left transition ${
+                  className={`group relative flex flex-col gap-3 rounded-xl border-2 p-4 text-left transition ${
                     theme === 'light'
-                      ? 'border-blue-600 bg-blue-50/70 text-navy-900 shadow-sm dark:bg-blue-500/15 dark:text-white'
-                      : 'border-slate-200 hover:border-slate-300 dark:border-slate-700/80 dark:hover:border-slate-600'
+                      ? 'border-[var(--rc-primary)] bg-[var(--rc-wash)] text-[var(--rc-text)]'
+                      : 'border-[var(--rc-border)] text-[var(--rc-text)] hover:border-[var(--rc-primary)]'
                   }`}
                 >
                   <div className="flex w-full items-center justify-between">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--rc-warning-bg)] text-[var(--rc-warning-text)]">
                       <Sun className="h-4.5 w-4.5" />
                     </div>
                     {theme === 'light' && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--rc-button)] px-2 py-0.5 text-[10px] font-bold text-[var(--rc-button-text)]">
                         <CheckCircle2 className="h-3 w-3" />
                         Active
                       </span>
                     )}
                   </div>
                   {/* Mini UI preview bar */}
-                  <div className="space-y-1.5 rounded-lg border border-slate-200 bg-white p-2">
+                  <div className="space-y-1.5 rounded-lg border border-[#d5dbcf] bg-[#fbf9f2] p-2">
                     <div className="flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-blue-500" />
-                      <span className="h-1.5 w-14 rounded-full bg-slate-200" />
+                      <span className="h-2 w-2 rounded-full bg-[#205a41]" />
+                      <span className="h-1.5 w-14 rounded-full bg-[#d5dbcf]" />
                     </div>
-                    <div className="h-1.5 w-full rounded-full bg-slate-100" />
+                    <div className="h-1.5 w-full rounded-full bg-[#e1eddf]" />
                   </div>
                   <div>
                     <p className="text-sm font-bold">Day Mode</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Crisp white workspace
+                    <p className="text-xs text-[var(--rc-text-secondary)]">
+                      Warm paper workspace
                     </p>
                   </div>
                 </button>
@@ -424,35 +423,35 @@ export function SettingsPage() {
                 <button
                   type="button"
                   onClick={() => setTheme('dark')}
-                  className={`group relative flex flex-col gap-3 rounded-2xl border-2 p-4 text-left transition ${
+                  className={`group relative flex flex-col gap-3 rounded-xl border-2 p-4 text-left transition ${
                     theme === 'dark'
-                      ? 'border-violet-500 bg-violet-50/70 text-navy-900 shadow-sm dark:bg-violet-500/15 dark:text-white'
-                      : 'border-slate-200 hover:border-slate-300 dark:border-slate-700/80 dark:hover:border-slate-600'
+                      ? 'border-[var(--rc-primary)] bg-[var(--rc-wash)] text-[var(--rc-text)]'
+                      : 'border-[var(--rc-border)] text-[var(--rc-text)] hover:border-[var(--rc-primary)]'
                   }`}
                 >
                   <div className="flex w-full items-center justify-between">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800 text-violet-300">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--rc-forest)] text-[var(--rc-mint)]">
                       <Moon className="h-4.5 w-4.5" />
                     </div>
                     {theme === 'dark' && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-violet-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--rc-button)] px-2 py-0.5 text-[10px] font-bold text-[var(--rc-button-text)]">
                         <CheckCircle2 className="h-3 w-3" />
                         Active
                       </span>
                     )}
                   </div>
                   {/* Mini dark UI preview bar */}
-                  <div className="space-y-1.5 rounded-lg border border-slate-700 bg-[#0B1120] p-2">
+                  <div className="space-y-1.5 rounded-lg border border-[#344339] bg-[#101613] p-2">
                     <div className="flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-violet-400" />
-                      <span className="h-1.5 w-14 rounded-full bg-slate-700" />
+                      <span className="h-2 w-2 rounded-full bg-[#a5d9b0]" />
+                      <span className="h-1.5 w-14 rounded-full bg-[#344339]" />
                     </div>
-                    <div className="h-1.5 w-full rounded-full bg-slate-800" />
+                    <div className="h-1.5 w-full rounded-full bg-[#263d2f]" />
                   </div>
                   <div>
                     <p className="text-sm font-bold">Night Mode</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Deep slate dark theme
+                    <p className="text-xs text-[var(--rc-text-secondary)]">
+                      Calm forest dark theme
                     </p>
                   </div>
                 </button>
@@ -467,10 +466,10 @@ export function SettingsPage() {
 
       {/* Learning Preferences */}
       {showLearning && (
-        <Card className="border-slate-200/90 shadow-soft dark:border-slate-800">
+        <Card className="border-[var(--rc-border)] shadow-soft">
           <CardHeader>
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--rc-wash)] text-[var(--rc-primary)]">
                 <Sliders className="h-5 w-5" />
               </div>
               <div>
@@ -508,8 +507,8 @@ export function SettingsPage() {
                         onClick={() => setDailyGoalMinutes(mins)}
                         className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                           dailyGoalMinutes === mins
-                            ? 'bg-blue-600 text-white shadow-xs'
-                            : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300'
+                            ? 'bg-[var(--rc-button)] text-[var(--rc-button-text)] shadow-sm'
+                            : 'border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] text-[var(--rc-text-secondary)] hover:border-[var(--rc-primary)] hover:text-[var(--rc-text)]'
                         }`}
                       >
                         {mins}m
@@ -530,7 +529,7 @@ export function SettingsPage() {
                     <option value="ADVANCED">Advanced</option>
                     <option value="EXPERT">Expert</option>
                   </Select>
-                  <p className="pt-1 text-xs text-slate-500 dark:text-slate-400">
+                  <p className="pt-1 text-xs text-[var(--rc-text-secondary)]">
                     Sets default depth for AI-generated modules &amp; quizzes.
                   </p>
                 </div>
@@ -552,8 +551,8 @@ export function SettingsPage() {
                       onClick={() => setLearningStyle(preset)}
                       className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                         learningStyle === preset
-                          ? 'bg-violet-600 text-white'
-                          : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300'
+                          ? 'bg-[var(--rc-button)] text-[var(--rc-button-text)]'
+                          : 'border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] text-[var(--rc-text-secondary)] hover:border-[var(--rc-primary)] hover:text-[var(--rc-text)]'
                       }`}
                     >
                       {preset}
@@ -562,7 +561,7 @@ export function SettingsPage() {
                 </div>
               </div>
 
-              <div className="flex justify-end border-t border-slate-100 pt-4 dark:border-slate-800">
+              <div className="flex justify-end border-t border-[var(--rc-border)] pt-4">
                 <Button type="submit" variant="gradient" loading={prefsMutation.isPending}>
                   <Save className="h-4 w-4" />
                   Save Preferences
@@ -577,10 +576,10 @@ export function SettingsPage() {
       {showSecurity && (
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Change Username */}
-          <Card className="border-slate-200/90 shadow-soft dark:border-slate-800">
+          <Card className="border-[var(--rc-border)] shadow-soft">
             <CardHeader>
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--rc-wash)] text-[var(--rc-primary)]">
                   <User className="h-5 w-5" />
                 </div>
                 <div>
@@ -628,10 +627,10 @@ export function SettingsPage() {
           </Card>
 
           {/* Change Password */}
-          <Card className="border-slate-200/90 shadow-soft dark:border-slate-800">
+          <Card className="border-[var(--rc-border)] shadow-soft">
             <CardHeader>
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--rc-wash)] text-[var(--rc-primary)]">
                   <KeyRound className="h-5 w-5" />
                 </div>
                 <div>
@@ -683,8 +682,8 @@ export function SettingsPage() {
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <span className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                    <Shield className="h-3.5 w-3.5 text-emerald-500" />
+                  <span className="flex items-center gap-1.5 text-xs text-[var(--rc-text-secondary)]">
+                    <Shield className="h-3.5 w-3.5 text-[var(--rc-success)]" />
                     No email or phone linked.
                   </span>
                   <Button type="submit" variant="primary" loading={passwordMutation.isPending}>
@@ -701,17 +700,17 @@ export function SettingsPage() {
       {showPrivacy && <DpdpRightsCenter />}
 
       {/* Account Session / Logout */}
-      <Card className="border-slate-200/90 shadow-soft dark:border-slate-800">
+      <Card className="border-[var(--rc-border)] shadow-soft">
         <CardContent className="flex flex-col gap-4 py-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--rc-danger-bg)] text-[var(--rc-error)]">
               <LogOut className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-navy-900 dark:text-slate-100">
+              <h3 className="text-sm font-bold text-[var(--rc-text)]">
                 Account Session
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[var(--rc-text-secondary)]">
                 Sign out of your current session on this device.
               </p>
             </div>
@@ -721,7 +720,7 @@ export function SettingsPage() {
             variant="outline"
             loading={loggingOut}
             onClick={handleLogout}
-            className="border-red-200 text-red-600 hover:border-red-300 hover:bg-red-50 dark:border-red-500/30 dark:text-red-400 dark:hover:border-red-500/50 dark:hover:bg-red-500/10"
+            className="border-[var(--rc-danger-border)] text-[var(--rc-danger-text)] hover:border-[var(--rc-error)] hover:bg-[var(--rc-danger-bg)]"
           >
             <LogOut className="h-4 w-4" />
             Log Out
@@ -731,11 +730,11 @@ export function SettingsPage() {
 
       {/* Support & Issues */}
       <Card>
-        <CardContent className="flex flex-wrap items-center justify-between gap-2 py-4 text-xs text-slate-600 dark:text-slate-300">
+        <CardContent className="flex flex-wrap items-center justify-between gap-2 py-4 text-xs text-[var(--rc-text-secondary)]">
           <span>For any support or issues, reach out to our team:</span>
           <a
             href="mailto:roadcode.support@gmail.com"
-            className="font-semibold text-blue-600 hover:underline dark:text-blue-400"
+            className="font-semibold text-[var(--rc-primary)] hover:text-[var(--rc-primary-hover)] hover:underline"
           >
             roadcode.support@gmail.com
           </a>

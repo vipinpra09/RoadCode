@@ -68,11 +68,11 @@ export function AdminLayout() {
   };
 
   const SidebarBody = ({ isMobile = false }: { isMobile?: boolean }) => (
-    <div className="flex h-full flex-col justify-between bg-white dark:bg-[#0B101D]">
+    <div className="flex h-full flex-col justify-between bg-[var(--rc-bg-secondary)]">
       <div>
         <div
           className={cn(
-            'flex h-16 items-center border-b border-slate-200/80 px-4 dark:border-slate-800',
+            'flex h-16 items-center border-b border-[var(--rc-border)] px-4',
             collapsed && !isMobile ? 'justify-center' : 'justify-between',
           )}
         >
@@ -92,7 +92,7 @@ export function AdminLayout() {
             <button
               type="button"
               onClick={() => setCollapsed((c) => !c)}
-              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-navy-900 dark:hover:bg-slate-800"
+              className="rounded-lg p-1.5 text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
               aria-label="Toggle admin sidebar"
             >
               {collapsed ? (
@@ -105,7 +105,7 @@ export function AdminLayout() {
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
-              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+              className="rounded-lg p-1.5 text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
               aria-label="Close navigation"
             >
               <X className="h-5 w-5" />
@@ -126,8 +126,8 @@ export function AdminLayout() {
                   cn(
                     'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                     isActive
-                      ? 'bg-navy-900 text-white dark:bg-blue-600'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900 dark:text-slate-300 dark:hover:bg-slate-800/70',
+                      ? 'bg-[var(--rc-wash)] text-[var(--rc-primary)]'
+                      : 'text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]',
                     collapsed && !isMobile && 'justify-center px-2',
                   )
                 }
@@ -141,11 +141,11 @@ export function AdminLayout() {
         </nav>
       </div>
 
-      <div className="space-y-2 border-t border-slate-200/80 p-3 dark:border-slate-800">
+      <div className="space-y-2 border-t border-[var(--rc-border)] p-3">
         <Link
           to="/dashboard"
           className={cn(
-            'flex items-center gap-2.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800',
+            'flex items-center gap-2.5 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-3 py-2 text-xs font-semibold text-[var(--rc-text)] transition hover:bg-[var(--rc-wash)]',
             collapsed && !isMobile && 'justify-center px-2',
           )}
           title="Return to Learner App"
@@ -157,7 +157,7 @@ export function AdminLayout() {
           type="button"
           onClick={handleLogout}
           className={cn(
-            'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30',
+            'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-[var(--rc-danger-text)] transition hover:bg-[var(--rc-danger-bg)]',
             collapsed && !isMobile && 'justify-center px-2',
           )}
         >
@@ -169,11 +169,11 @@ export function AdminLayout() {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC] text-navy-900 dark:bg-[#060A14] dark:text-slate-100">
+    <div className="flex min-h-screen bg-[var(--rc-bg)] text-[var(--rc-text)]">
       {/* Desktop Sidebar */}
       <aside
         className={cn(
-          'hidden shrink-0 border-r border-slate-200/90 transition-all duration-200 dark:border-slate-800 lg:block',
+          'hidden shrink-0 border-r border-[var(--rc-border)] transition-all duration-200 lg:block',
           collapsed ? 'w-[72px]' : 'w-64',
         )}
       >
@@ -186,10 +186,10 @@ export function AdminLayout() {
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
+            className="fixed inset-0 bg-[var(--rc-overlay)] backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 w-68 max-w-[85vw] border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0B101D]">
+          <aside className="relative z-10 w-68 max-w-[85vw] border-r border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] shadow-elevated">
             <SidebarBody isMobile />
           </aside>
         </div>
@@ -197,21 +197,21 @@ export function AdminLayout() {
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200/90 bg-white/95 px-4 backdrop-blur-sm dark:border-slate-800 dark:bg-[#0B101D]/95 sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[var(--rc-border)] bg-[var(--rc-surface)] px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden dark:text-slate-300 dark:hover:bg-slate-800"
+              className="rounded-lg p-2 text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)] lg:hidden"
               aria-label="Open admin menu"
             >
               <Menu className="h-5 w-5" />
             </button>
             <div>
-              <h1 className="font-display text-base font-bold text-navy-900 dark:text-white sm:text-lg">
+              <h1 className="font-display text-base font-bold text-[var(--rc-text)] sm:text-lg">
                 {activeNav.label}
               </h1>
-              <p className="hidden text-xs text-slate-500 dark:text-slate-400 sm:block">
+              <p className="hidden text-xs text-[var(--rc-text-secondary)] sm:block">
                 RoadCode Platform Administration Console
               </p>
             </div>
@@ -222,14 +222,14 @@ export function AdminLayout() {
               type="button"
               onClick={toggleTheme}
               aria-label={isDark ? 'Switch to Day Mode' : 'Switch to Night Mode'}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#11192C] dark:text-slate-300"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] transition hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
             >
-              {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+              {isDark ? <Sun className="h-4 w-4 text-[var(--rc-warning)]" /> : <Moon className="h-4 w-4" />}
             </button>
 
-            <div className="hidden items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 dark:border-slate-800 dark:bg-slate-900 sm:flex">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              <span className="text-xs font-semibold text-navy-900 dark:text-slate-100">
+            <div className="hidden items-center gap-2 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3 py-1.5 sm:flex">
+              <span className="h-2 w-2 rounded-full bg-[var(--rc-success)]" />
+              <span className="text-xs font-semibold text-[var(--rc-text)]">
                 {user?.username}
               </span>
               <Badge variant="blue" className="text-[10px]">

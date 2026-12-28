@@ -235,9 +235,9 @@ export function AdminNotesPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#0F172A] sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-[var(--rc-placeholder)]" />
           <Input
             value={search}
             onChange={(e) => {
@@ -282,7 +282,7 @@ export function AdminNotesPage() {
         </Button>
       </div>
 
-      <Card className="overflow-hidden border-slate-200 dark:border-slate-800">
+      <Card className="overflow-hidden border-[var(--rc-border)]">
         <CardContent className="p-0">
           {notesQuery.isLoading ? (
             <div className="space-y-3 p-4">
@@ -291,14 +291,14 @@ export function AdminNotesPage() {
               ))}
             </div>
           ) : items.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-500">
+            <div className="p-8 text-center text-sm text-[var(--rc-text-secondary)]">
               No PDF notes uploaded yet. Click <strong>Upload PDF Note</strong> to publish notes to
               the Notes tab.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-900/60">
+                <thead className="border-b border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] text-xs uppercase text-[var(--rc-text-secondary)]">
                   <tr>
                     <th className="px-4 py-3">Note</th>
                     <th className="px-4 py-3">Subject</th>
@@ -310,13 +310,13 @@ export function AdminNotesPage() {
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-[var(--rc-border)]">
                   {items.map((note) => {
                     const safeUrl = getSafeUrl(note.fileUrl, true);
                     return (
-                      <tr key={note.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-900/40">
+                      <tr key={note.id} className="hover:bg-[var(--rc-bg-secondary)]">
                         <td className="px-4 py-3">
-                          <div className="flex items-center gap-2 font-semibold text-navy-900 dark:text-white">
+                          <div className="flex items-center gap-2 font-semibold text-[var(--rc-text)]">
                             <span>{note.title}</span>
                             <Badge variant="red" className="px-1.5 py-0 text-[10px] uppercase">
                               PDF
@@ -328,7 +328,7 @@ export function AdminNotesPage() {
                               download={note.fileName}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline"
+                              className="inline-flex items-center gap-1 text-xs text-[var(--rc-primary)] hover:underline"
                             >
                               <Download className="h-3 w-3 shrink-0" />
                               <span className="max-w-xs truncate">{note.fileName}</span>
@@ -343,12 +343,12 @@ export function AdminNotesPage() {
                             {note.category || 'General'}
                           </Badge>
                         </td>
-                        <td className="px-4 py-3 text-xs text-slate-500">
+                        <td className="px-4 py-3 text-xs text-[var(--rc-text-secondary)]">
                           {formatFileSize(note.sizeBytes)}
                         </td>
                         <td className="px-4 py-3">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                            <Download className="h-3 w-3 text-blue-600 dark:text-blue-400" />
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--rc-text)]">
+                            <Download className="h-3 w-3 text-[var(--rc-primary)]" />
                             {(note.downloadCount ?? 0).toLocaleString()}
                           </span>
                         </td>
@@ -360,7 +360,7 @@ export function AdminNotesPage() {
                             {note.visibility}
                           </Badge>
                         </td>
-                        <td className="px-4 py-3 text-xs text-slate-500">
+                        <td className="px-4 py-3 text-xs text-[var(--rc-text-secondary)]">
                           {formatDate(note.createdAt)}
                         </td>
                         <td className="px-4 py-3">
@@ -381,7 +381,7 @@ export function AdminNotesPage() {
                               {note.visibility === 'PUBLIC' ? (
                                 <Lock className="h-3.5 w-3.5" />
                               ) : (
-                                <Globe className="h-3.5 w-3.5 text-blue-600" />
+                                <Globe className="h-3.5 w-3.5 text-[var(--rc-primary)]" />
                               )}
                             </Button>
                             <Button
@@ -404,7 +404,7 @@ export function AdminNotesPage() {
                               onClick={() => setDeleteTarget(note)}
                               title="Delete note"
                             >
-                              <Trash2 className="h-3.5 w-3.5 text-red-600" />
+                              <Trash2 className="h-3.5 w-3.5 text-[var(--rc-danger-text)]" />
                             </Button>
                           </div>
                         </td>
@@ -419,7 +419,7 @@ export function AdminNotesPage() {
       </Card>
 
       {pagination && pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between text-xs text-slate-500">
+        <div className="flex items-center justify-between text-xs text-[var(--rc-text-secondary)]">
           <span>
             Page {pagination.page} of {pagination.totalPages} ({pagination.total} notes)
           </span>
@@ -467,11 +467,11 @@ export function AdminNotesPage() {
           }}
         >
           {statusQuery.data && !statusQuery.data.configured && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200">
+            <div className="flex items-start gap-2.5 rounded-xl border border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] p-3 text-xs text-[var(--rc-warning-text)]">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <p>
                 <strong>UploadThing is not configured yet.</strong> Set{' '}
-                <code className="rounded bg-amber-100 px-1 py-0.5 font-mono dark:bg-amber-900/50">
+                <code className="rounded bg-[var(--rc-surface)] px-1 py-0.5 font-mono">
                   UPLOADTHING_TOKEN
                 </code>{' '}
                 in your environment or Cloudflare Worker secrets.
@@ -492,10 +492,10 @@ export function AdminNotesPage() {
               handleSelectPdf(e.dataTransfer.files?.[0]);
             }}
             className={cn(
-              'rounded-2xl border-2 border-dashed p-5 text-center transition-colors',
+              'rounded-xl border-2 border-dashed p-5 text-center transition-colors',
               isDragging
-                ? 'border-blue-500 bg-blue-50/70 dark:border-blue-400 dark:bg-blue-950/30'
-                : 'border-slate-200 bg-slate-50/70 dark:border-slate-700 dark:bg-[#11192C]',
+                ? 'border-[var(--rc-primary)] bg-[var(--rc-wash)]'
+                : 'border-[var(--rc-border)] bg-[var(--rc-bg-secondary)]',
             )}
           >
             <input
@@ -507,25 +507,25 @@ export function AdminNotesPage() {
               onChange={(e) => handleSelectPdf(e.target.files?.[0])}
             />
 
-            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400">
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] text-[var(--rc-danger-text)]">
               <FileText className="h-5 w-5" />
             </div>
 
             {pdfFile ? (
               <div className="mt-2.5">
-                <p className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100">
+                <p className="truncate text-sm font-semibold text-[var(--rc-text)]">
                   {pdfFile.name}
                 </p>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-0.5 text-xs text-[var(--rc-text-secondary)]">
                   {formatFileSize(pdfFile.size)} · Ready to upload
                 </p>
               </div>
             ) : (
               <>
-                <p className="mt-2.5 text-sm font-semibold text-navy-900 dark:text-slate-100">
+                <p className="mt-2.5 text-sm font-semibold text-[var(--rc-text)]">
                   Drag &amp; drop a PDF or click to browse
                 </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs text-[var(--rc-text-secondary)]">
                   PDF only · Max {Math.round(NOTE_PDF_MAX_FILE_SIZE_BYTES / (1024 * 1024))} MB ·
                   Served as a direct download
                 </p>
@@ -547,20 +547,20 @@ export function AdminNotesPage() {
 
             {uploadProgress !== null && (
               <div className="mx-auto mt-3 max-w-xs">
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--rc-border)]">
                   <div
-                    className="h-full rounded-full bg-blue-600 transition-all duration-150"
+                    className="h-full rounded-full bg-[var(--rc-primary)] transition-all duration-150"
                     style={{ width: `${uploadProgress}%` }}
                   />
                 </div>
-                <p className="mt-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-[11px] font-medium text-[var(--rc-text-secondary)]">
                   Uploading... {uploadProgress}%
                 </p>
               </div>
             )}
 
             {uploadError && (
-              <p className="mt-2.5 text-xs font-medium text-rose-600 dark:text-rose-400">
+              <p className="mt-2.5 text-xs font-medium text-[var(--rc-danger-text)]">
                 {uploadError}
               </p>
             )}

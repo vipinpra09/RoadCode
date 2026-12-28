@@ -29,35 +29,19 @@ export function AuthLayout({
   const prefersReducedMotion = useReducedMotion();
 
   return (
-    <main className="relative flex min-h-dvh w-full flex-col overflow-x-clip bg-[#F6F8F6] text-slate-900 dark:bg-[#050806] dark:text-slate-100">
-      {/* Subtle botanical/bamboo ambient background gradients */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -left-32 -top-24 h-[460px] w-[460px] rounded-full bg-emerald-200/35 blur-3xl dark:bg-emerald-900/20" />
-        <div className="absolute -right-24 top-1/3 h-[420px] w-[420px] rounded-full bg-teal-100/45 blur-3xl dark:bg-emerald-950/30" />
-        <div className="absolute bottom-0 left-1/3 h-[340px] w-[340px] rounded-full bg-lime-100/40 blur-3xl dark:bg-teal-950/20" />
-
-        {/* Subtle minimalist dot pattern */}
-        <div
-          className="absolute inset-0 opacity-[0.42] dark:opacity-[0.18]"
-          style={{
-            backgroundImage: 'radial-gradient(rgba(16, 85, 52, 0.14) 1px, transparent 1px)',
-            backgroundSize: '24px 24px',
-          }}
-        />
-      </div>
-
+    <main className="relative flex min-h-dvh w-full flex-col overflow-x-clip bg-[var(--rc-bg)] text-[var(--rc-text)]">
       {/* Top navigation bar with RoadCode branding */}
       <header className="relative z-20 mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
         <Link
           to="/"
-          className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+          className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--rc-bg)]"
         >
           <RoadcodeLogo />
         </Link>
 
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/70 bg-white/80 px-3.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm backdrop-blur-sm transition-colors hover:border-emerald-300 hover:bg-white hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-emerald-900/50 dark:bg-[#0B120D]/80 dark:text-slate-300 dark:hover:bg-[#101A13] dark:hover:text-white"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--rc-text-secondary)] shadow-sm transition-colors hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Back to home
@@ -80,7 +64,7 @@ export function AuthLayout({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             aria-label="Interactive panda illustration"
-            className="relative flex flex-col items-center justify-center overflow-hidden rounded-3xl border border-emerald-200/70 bg-gradient-to-br from-[#ECF5EE] via-[#F5FAF5] to-[#E7F2E8] px-6 py-5 shadow-[0_18px_48px_-24px_rgba(16,85,52,0.18)] lg:min-h-[540px] lg:px-10 lg:py-10 dark:border-emerald-900/45 dark:from-[#0A140D] dark:via-[#0D1A11] dark:to-[#08120B] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)]"
+            className="relative flex flex-col items-center justify-center overflow-hidden rounded-xl border border-[var(--rc-border)] bg-[var(--rc-wash)] px-6 py-5 lg:min-h-[540px] lg:px-10 lg:py-10"
           >
             {/* Delicate corner bamboo silhouette art */}
             <svg
@@ -114,7 +98,7 @@ export function AuthLayout({
             {/* Decorative soft circle behind the panda */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute left-1/2 top-1/2 h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/65 blur-xl sm:h-64 sm:w-64 lg:h-80 lg:w-80 dark:bg-emerald-500/10"
+              className="pointer-events-none absolute left-1/2 top-1/2 h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--rc-surface)] opacity-65 blur-xl sm:h-64 sm:w-64 lg:h-80 lg:w-80 dark:bg-[var(--rc-surface-elevated)] dark:opacity-50"
             />
 
             {/* Interactive Panda SVG Component */}
@@ -128,10 +112,10 @@ export function AuthLayout({
 
             {/* Subtle editorial copy visible on tablet & desktop */}
             <div className="relative z-10 mt-4 hidden max-w-sm text-center sm:block lg:mt-6">
-              <p className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white lg:text-xl">
+              <p className="font-display text-lg font-bold tracking-tight text-[var(--rc-text)] lg:text-xl">
                 {showcaseTitle}
               </p>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              <p className="mt-1.5 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
                 {showcaseSubtitle}
               </p>
             </div>
@@ -144,7 +128,7 @@ export function AuthLayout({
             transition={{ duration: 0.45, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
             className="mx-auto w-full max-w-md lg:max-w-none"
           >
-            <div className="rounded-3xl border border-slate-200/80 bg-white/95 p-6 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.14)] backdrop-blur-sm sm:p-8 dark:border-slate-800/80 dark:bg-[#0B0F0D]/95 dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)]">
+            <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 shadow-[var(--rc-shadow)] sm:p-8">
               {children}
             </div>
           </motion.section>

@@ -23,15 +23,15 @@ export function PrivacyPolicyPage() {
   const [lang, setLang] = useState<NoticeLang>('en');
 
   return (
-    <div className="min-h-screen bg-[#F7F9FC] text-navy-900 dark:bg-[#060A14] dark:text-slate-100">
+    <div className="min-h-screen bg-[var(--rc-bg)] text-[var(--rc-text)]">
       <SeoHead
         title="Privacy Notice (DPDP) | RoadCode"
         description="Read the RoadCode Privacy Notice and DPDP data protection policy."
         canonicalPath="/privacy"
       />
-      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur-md dark:border-slate-800/80 dark:bg-[#0B101D]/90">
+      <header className="sticky top-0 z-40 border-b border-[var(--rc-border)] bg-[var(--rc-surface)]">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
-          <Link to="/" className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+          <Link to="/" className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]">
             <RoadcodeLogo />
           </Link>
 
@@ -39,15 +39,15 @@ export function PrivacyPolicyPage() {
             <div
               role="group"
               aria-label="Notice language"
-              className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-900"
+              className="inline-flex rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-1"
             >
               <button
                 type="button"
                 onClick={() => setLang('en')}
-                className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                className={`rounded-md px-3 py-1 text-xs font-semibold transition ${
                   lang === 'en'
-                    ? 'bg-white text-navy-900 shadow-2xs dark:bg-slate-800 dark:text-white'
-                    : 'text-slate-600 hover:text-navy-900 dark:text-slate-400'
+                    ? 'bg-[var(--rc-surface)] text-[var(--rc-text)] shadow-sm'
+                    : 'text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]'
                 }`}
               >
                 English
@@ -55,10 +55,10 @@ export function PrivacyPolicyPage() {
               <button
                 type="button"
                 onClick={() => setLang('hi')}
-                className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                className={`rounded-md px-3 py-1 text-xs font-semibold transition ${
                   lang === 'hi'
-                    ? 'bg-white text-navy-900 shadow-2xs dark:bg-slate-800 dark:text-white'
-                    : 'text-slate-600 hover:text-navy-900 dark:text-slate-400'
+                    ? 'bg-[var(--rc-surface)] text-[var(--rc-text)] shadow-sm'
+                    : 'text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]'
                 }`}
               >
                 हिन्दी
@@ -76,23 +76,23 @@ export function PrivacyPolicyPage() {
       </header>
 
       <main className="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6">
-        <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-6 dark:border-blue-500/30 dark:bg-blue-500/10">
+        <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-wash)] p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800 dark:bg-blue-500/20 dark:text-blue-200">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--rc-success-border)] bg-[var(--rc-surface)] px-3 py-1 text-xs font-semibold text-[var(--rc-primary)]">
               <ShieldCheck className="h-3.5 w-3.5" />
               DPDPA 2023 &amp; DPDP Rules 2025 — Section 5 Notice
             </span>
-            <span className="font-mono text-xs text-slate-600 dark:text-slate-300">
+            <span className="font-mono text-xs text-[var(--rc-text-secondary)]">
               Notice Version: {DPDP_NOTICE_VERSION} • Updated: Dec 2026
             </span>
           </div>
 
-          <h1 className="mt-3 text-2xl font-bold sm:text-3xl">
+          <h1 className="mt-3 text-2xl font-bold text-[var(--rc-text)] sm:text-3xl">
             {lang === 'en'
               ? 'RoadCode Privacy Notice & Data Protection Disclosures'
               : 'RoadCode गोपनीयता सूचना और डेटा सुरक्षा प्रकटीकरण'}
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+          <p className="mt-2 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
             {lang === 'en'
               ? 'This notice is issued under Section 5 of India’s Digital Personal Data Protection Act, 2023 (DPDPA) and Rule 3 of the DPDP Rules, 2025. RoadCode is designed with data minimization: we never ask for your email address, phone number, or date of birth.'
               : 'यह सूचना भारत के डिजिटल व्यक्तिगत डेटा संरक्षण अधिनियम, 2023 (DPDPA) की धारा 5 और DPDP नियम, 2025 के नियम 3 के तहत जारी की गई है। RoadCode को डेटा न्यूनतमकरण के सिद्धांत पर बनाया गया है: हम आपसे कभी भी आपका ईमेल पता, फ़ोन नंबर या जन्मतिथि नहीं मांगते।'}
@@ -103,29 +103,29 @@ export function PrivacyPolicyPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <UserCheck className="h-5 w-5 text-blue-600" />
+              <UserCheck className="h-5 w-5 text-[var(--rc-primary)]" />
               {lang === 'en'
                 ? '1. Data Fiduciary & Grievance Officer (Rule 9)'
                 : '1. डेटा न्यासी और शिकायत अधिकारी (नियम 9)'}
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2 text-sm text-slate-700 dark:text-slate-300">
+          <CardContent className="space-y-2 text-sm text-[var(--rc-text-secondary)]">
             <p>
-              <strong>{lang === 'en' ? 'Data Fiduciary:' : 'डेटा न्यासी:'}</strong> RoadCode — Your True Study Companion
+              <strong className="text-[var(--rc-text)]">{lang === 'en' ? 'Data Fiduciary:' : 'डेटा न्यासी:'}</strong> RoadCode — Your True Study Companion
             </p>
             <p>
-              <strong>{lang === 'en' ? 'Support & Grievance Officer:' : 'सहायता और शिकायत अधिकारी:'}</strong> Vipin —{' '}
+              <strong className="text-[var(--rc-text)]">{lang === 'en' ? 'Support & Grievance Officer:' : 'सहायता और शिकायत अधिकारी:'}</strong> Vipin —{' '}
               <a
                 href="mailto:roadcode.support@gmail.com"
-                className="font-semibold text-blue-600 hover:underline"
+                className="font-semibold text-[var(--rc-primary)] hover:underline"
               >
                 roadcode.support@gmail.com
               </a>
             </p>
             <p>
-              <strong>{lang === 'en' ? 'Address:' : 'पता:'}</strong> Bengaluru, Karnataka, India
+              <strong className="text-[var(--rc-text)]">{lang === 'en' ? 'Address:' : 'पता:'}</strong> Bengaluru, Karnataka, India
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[var(--rc-text-secondary)]">
               {lang === 'en'
                 ? 'Acknowledgement within 24 hours; resolution target within 7 days via the in-app Grievance Portal or email.'
                 : '24 घंटे के भीतर पावती और 7 दिनों के भीतर समाधान का लक्ष्य।'}
@@ -137,7 +137,7 @@ export function PrivacyPolicyPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <FileText className="h-5 w-5 text-blue-600" />
+              <FileText className="h-5 w-5 text-[var(--rc-primary)]" />
               {lang === 'en'
                 ? '2. Personal Data Collected & Specific Purposes (Section 5(a))'
                 : '2. एकत्र किया गया व्यक्तिगत डेटा और विशिष्ट उद्देश्य (धारा 5(a))'}
@@ -147,7 +147,7 @@ export function PrivacyPolicyPage() {
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-700">
+                  <tr className="border-b border-[var(--rc-border)] text-[var(--rc-text)]">
                     <th className="py-2 pr-4 font-semibold">
                       {lang === 'en' ? 'Data Category' : 'डेटा श्रेणी'}
                     </th>
@@ -159,7 +159,7 @@ export function PrivacyPolicyPage() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                <tbody className="divide-y divide-[var(--rc-border)] text-[var(--rc-text-secondary)]">
                   <tr>
                     <td className="py-3 pr-4 font-medium">
                       {lang === 'en' ? 'Username & Argon2id Password Hash' : 'यूज़रनेम और Argon2id पासवर्ड हैश'}
@@ -235,13 +235,13 @@ export function PrivacyPolicyPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+              <CheckCircle2 className="h-5 w-5 text-[var(--rc-success-text)]" />
               {lang === 'en'
                 ? '3. Your Rights as a Data Principal (Sections 6(4), 11–14)'
                 : '3. डेटा प्रिंसिपल के रूप में आपके अधिकार (धारा 6(4), 11–14)'}
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3 text-sm text-slate-700 dark:text-slate-300">
+          <CardContent className="space-y-3 text-sm text-[var(--rc-text-secondary)]">
             <ul className="list-disc space-y-2 pl-5">
               <li>
                 <strong>{lang === 'en' ? 'Right to Withdraw Consent (Sec 6(4)):' : 'सहमति वापस लेने का अधिकार (धारा 6(4)):'}</strong>{' '}
@@ -298,11 +298,11 @@ export function PrivacyPolicyPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
-                <Lock className="h-4 w-4 text-violet-600" />
+                <Lock className="h-4 w-4 text-[var(--rc-primary)]" />
                 {lang === 'en' ? '4. Children’s Data (Sec 9 & Rule 10)' : '4. बच्चों का डेटा (धारा 9 और नियम 10)'}
               </CardTitle>
             </CardHeader>
-            <CardContent className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+            <CardContent className="text-sm leading-relaxed text-[var(--rc-text-secondary)]">
               {lang === 'en'
                 ? 'Under DPDPA, individuals under 18 require verifiable parental consent. RoadCode performs zero behavioural tracking, zero cross-site profiling, and zero targeted advertising for any user.'
                 : 'DPDPA के तहत, 18 वर्ष से कम आयु के व्यक्तियों के लिए सत्यापन योग्य माता-पिता की सहमति आवश्यक है। RoadCode किसी भी उपयोगकर्ता के लिए कोई व्यवहारिक ट्रैकिंग या लक्षित विज्ञापन नहीं करता है।'}
@@ -312,11 +312,11 @@ export function PrivacyPolicyPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
-                <Globe className="h-4 w-4 text-blue-600" />
+                <Globe className="h-4 w-4 text-[var(--rc-primary)]" />
                 {lang === 'en' ? '5. Cross-Border & Retention (Sec 16, Rule 8)' : '5. सीमा-पार स्थानांतरण और प्रतिधारण'}
               </CardTitle>
             </CardHeader>
-            <CardContent className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+            <CardContent className="text-sm leading-relaxed text-[var(--rc-text-secondary)]">
               {lang === 'en'
                 ? 'Optional Zuno AI prompts are processed by Google Gemini API (subject to Central Government notifications under Sec 16). All account data is retained only while active and permanently erased upon account deletion. Security safeguards (Rule 6) include TLS, Argon2id hashing, HttpOnly cookies, and breach intimation readiness (Rule 7).'
                 : 'वैकल्पिक Zuno AI प्रॉम्प्ट Google Gemini API द्वारा संसाधित होते हैं। खाता हटाने पर सभी डेटा तुरंत और स्थायी रूप से मिटा दिया जाता है। सुरक्षा उपायों में TLS, Argon2id हैशिंग और डेटा उल्लंघन सूचना तत्परता शामिल है।'}
@@ -326,7 +326,7 @@ export function PrivacyPolicyPage() {
 
         {/* 5. Duties of Data Principal */}
         <Card>
-          <CardContent className="py-4 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+          <CardContent className="py-4 text-xs leading-relaxed text-[var(--rc-text-secondary)]">
             <strong>{lang === 'en' ? 'Duties of Data Principal (Section 15):' : 'डेटा प्रिंसिपल के कर्तव्य (धारा 15):'}</strong>{' '}
             {lang === 'en'
               ? 'Please do not impersonate another person, suppress material information, or register false/frivolous grievances. Avoid entering sensitive third-party personal data (such as Aadhaar, PAN, or bank details) into roadmap notes or AI prompts.'

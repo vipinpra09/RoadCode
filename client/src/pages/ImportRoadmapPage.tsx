@@ -213,15 +213,15 @@ export function ImportRoadmapPage() {
         <div>
           <Link
             to="/roadmaps"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-navy-900 dark:text-slate-400 dark:hover:text-white"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to My Roadmaps
           </Link>
-          <h1 className="mt-1 font-display text-2xl font-bold text-navy-900 dark:text-white sm:text-3xl">
+          <h1 className="mt-1 font-display text-2xl font-bold text-[var(--rc-text)] sm:text-3xl">
             Import Your Existing Roadmap
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+          <p className="mt-1 text-sm text-[var(--rc-text-secondary)]">
             Upload your learning roadmap in PDF or DOCX format and let Zuno turn it into an
             interactive learning experience.
           </p>
@@ -230,11 +230,11 @@ export function ImportRoadmapPage() {
 
       {/* Upload & Processing View */}
       {!draft && (
-        <Card className="border-indigo-500/35 dark:border-indigo-500/35">
+        <Card className="border-[var(--rc-border)]">
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2">
-                <FileUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                <FileUp className="h-5 w-5 text-[var(--rc-primary)]" />
                 Upload PDF or Word Document
               </CardTitle>
               {importStatusQuery.data && (
@@ -276,10 +276,10 @@ export function ImportRoadmapPage() {
                 }
               }}
               className={cn(
-                'flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-12 text-center transition-colors',
+                'flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-12 text-center transition-colors',
                 dragActive
-                  ? 'border-blue-500 bg-blue-50/70 dark:border-blue-400 dark:bg-blue-950/30'
-                  : 'border-slate-300 bg-slate-50/60 hover:border-indigo-400 hover:bg-indigo-50/30 dark:border-slate-700 dark:bg-slate-900/40 dark:hover:border-indigo-500/50',
+                  ? 'border-[var(--rc-primary)] bg-[var(--rc-wash)]'
+                  : 'border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)]',
               )}
             >
               <input
@@ -289,13 +289,13 @@ export function ImportRoadmapPage() {
                 className="hidden"
                 onChange={(e) => validateAndSelectFile(e.target.files?.[0])}
               />
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--rc-wash)] text-[var(--rc-primary)]">
                 <FolderUp className="h-6 w-6" />
               </div>
-              <p className="mt-4 text-sm font-semibold text-navy-900 dark:text-white">
+              <p className="mt-4 text-sm font-semibold text-[var(--rc-text)]">
                 Drag and drop your roadmap file here, or click to browse
               </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-xs text-[var(--rc-text-secondary)]">
                 Preserves original phases, topics, nested subtopics, descriptions, and learning order
               </p>
               <Button
@@ -314,14 +314,14 @@ export function ImportRoadmapPage() {
 
             {/* Selected File Pill */}
             {selectedFile && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-[#0F172A]">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] px-4 py-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <FileText className="h-5 w-5 shrink-0 text-blue-600 dark:text-blue-400" />
+                  <FileText className="h-5 w-5 shrink-0 text-[var(--rc-primary)]" />
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-navy-900 dark:text-white">
+                    <p className="truncate text-sm font-semibold text-[var(--rc-text)]">
                       {selectedFile.name}
                     </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-[var(--rc-text-secondary)]">
                       {(selectedFile.size / 1024).toFixed(1)} KB
                     </p>
                   </div>
@@ -378,8 +378,8 @@ export function ImportRoadmapPage() {
 
             {/* Processing Stages */}
             {extractMutation.isPending && stageIndex >= 0 && (
-              <div className="space-y-3 rounded-xl border border-indigo-200/70 bg-indigo-50/40 p-4 dark:border-indigo-500/30 dark:bg-indigo-950/20">
-                <div className="flex items-center justify-between text-xs font-semibold text-navy-900 dark:text-slate-100">
+              <div className="space-y-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-wash)] p-4">
+                <div className="flex items-center justify-between text-xs font-semibold text-[var(--rc-text)]">
                   <span>{PROCESSING_STAGES[stageIndex]}</span>
                   <span>{stageIndex === 0 ? `${uploadPercent}%` : `Step ${stageIndex + 1} / 5`}</span>
                 </div>
@@ -400,10 +400,10 @@ export function ImportRoadmapPage() {
                         className={cn(
                           'flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium',
                           done
-                            ? 'text-emerald-700 dark:text-emerald-300'
+                            ? 'text-[var(--rc-success-text)]'
                             : active
-                              ? 'bg-white text-blue-700 shadow-2xs dark:bg-slate-900 dark:text-blue-300'
-                              : 'text-slate-400 dark:text-slate-500',
+                              ? 'bg-[var(--rc-surface)] text-[var(--rc-primary)] shadow-sm'
+                              : 'text-[var(--rc-text-secondary)] opacity-70',
                         )}
                       >
                         {done ? (
@@ -424,9 +424,9 @@ export function ImportRoadmapPage() {
             {monthlyLimitReached && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200"
+                className="flex items-start gap-2.5 rounded-xl border border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] p-3.5 text-sm text-[var(--rc-warning-text)]"
               >
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <div>
                   <p className="font-semibold">Monthly import limit reached</p>
                   <p className="mt-0.5 text-xs leading-relaxed">
@@ -441,9 +441,9 @@ export function ImportRoadmapPage() {
             {errorMessage && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-950/30 dark:text-red-200"
+                className="flex items-start gap-2.5 rounded-xl border border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] p-3.5 text-sm text-[var(--rc-danger-text)]"
               >
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <div>
                   <p className="font-semibold">Import could not be completed</p>
                   <p className="mt-0.5 text-xs leading-relaxed">{errorMessage}</p>
@@ -458,7 +458,7 @@ export function ImportRoadmapPage() {
       {draft && (
         <div className="space-y-5">
           {/* Top Action & Metadata Bar */}
-          <Card className="border-indigo-500/45 dark:border-indigo-500/45">
+          <Card className="border-[var(--rc-border)]">
             <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -474,7 +474,7 @@ export function ImportRoadmapPage() {
                     {draft.sections.reduce((acc, s) => acc + s.topics.length, 0)} topics
                   </Badge>
                 </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-[var(--rc-text-secondary)]">
                   Review and edit any extracted details below. Nothing is saved until you click{' '}
                   <strong>Confirm &amp; Create Roadmap</strong>.
                 </p>
@@ -510,9 +510,9 @@ export function ImportRoadmapPage() {
 
           {/* Extraction Warnings */}
           {warnings.length > 0 && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/25 dark:text-amber-200">
+            <div className="rounded-xl border border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] p-4 text-sm text-[var(--rc-warning-text)]">
               <div className="flex items-center gap-2 font-semibold">
-                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <AlertTriangle className="h-4 w-4 shrink-0" />
                 <span>Extraction Notes for Review</span>
               </div>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">
@@ -607,7 +607,7 @@ export function ImportRoadmapPage() {
           {/* Phases & Topics Editor */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-navy-900 dark:text-white">
+              <h2 className="font-display text-lg font-bold text-[var(--rc-text)]">
                 Extracted Phases &amp; Topics
               </h2>
               <Button
@@ -647,7 +647,7 @@ export function ImportRoadmapPage() {
             </div>
 
             {draft.sections.map((section, sIdx) => (
-              <Card key={sIdx} className="border-slate-200 dark:border-slate-800">
+              <Card key={sIdx} className="border-[var(--rc-border)]">
                 <CardHeader className="pb-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-1 items-center gap-2 min-w-[220px]">
@@ -710,7 +710,7 @@ export function ImportRoadmapPage() {
                           }
                           title="Remove phase"
                         >
-                          <Trash2 className="h-3.5 w-3.5 text-red-600" />
+                          <Trash2 className="h-3.5 w-3.5 text-[var(--rc-danger-text)]" />
                         </Button>
                       )}
                     </div>
@@ -721,10 +721,10 @@ export function ImportRoadmapPage() {
                   {section.topics.map((topic, tIdx) => (
                     <div
                       key={tIdx}
-                      className="space-y-2.5 rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 dark:border-slate-800 dark:bg-slate-900/40"
+                      className="space-y-2.5 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3.5"
                     >
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-slate-400">
+                        <span className="font-mono text-xs font-bold text-[var(--rc-text-secondary)]">
                           {tIdx + 1}.
                         </span>
                         <Input
@@ -737,7 +737,7 @@ export function ImportRoadmapPage() {
                             nextSections[sIdx] = { ...section, topics: nextTopics };
                             setDraft({ ...draft, sections: nextSections });
                           }}
-                          className="flex-1 bg-white dark:bg-[#0F172A]"
+                          className="flex-1 bg-[var(--rc-surface)]"
                         />
                         <div className="flex items-center gap-1">
                           <Button
@@ -789,7 +789,7 @@ export function ImportRoadmapPage() {
                               }}
                               title="Remove topic"
                             >
-                              <Trash2 className="h-3.5 w-3.5 text-red-600" />
+                              <Trash2 className="h-3.5 w-3.5 text-[var(--rc-danger-text)]" />
                             </Button>
                           )}
                         </div>
@@ -799,7 +799,7 @@ export function ImportRoadmapPage() {
                       <div className="space-y-1.5 pl-5">
                         {topic.subtopics.map((sub, stIdx) => (
                           <div key={stIdx} className="flex items-center gap-2">
-                            <span className="h-1.5 w-1.5 rounded-full bg-indigo-400" />
+                            <span className="h-1.5 w-1.5 rounded-full bg-[var(--rc-primary)]" />
                             <Input
                               value={sub}
                               aria-label={`Subtopic ${stIdx + 1}`}
@@ -812,7 +812,7 @@ export function ImportRoadmapPage() {
                                 nextSections[sIdx] = { ...section, topics: nextTopics };
                                 setDraft({ ...draft, sections: nextSections });
                               }}
-                              className="h-8 bg-white text-xs dark:bg-[#0F172A]"
+                              className="h-8 bg-[var(--rc-surface)] text-xs"
                             />
                             <Button
                               type="button"
@@ -830,7 +830,7 @@ export function ImportRoadmapPage() {
                               }}
                               title="Remove subtopic"
                             >
-                              <X className="h-3 w-3 text-slate-400" />
+                              <X className="h-3 w-3 text-[var(--rc-text-secondary)]" />
                             </Button>
                           </div>
                         ))}
@@ -846,7 +846,7 @@ export function ImportRoadmapPage() {
                             nextSections[sIdx] = { ...section, topics: nextTopics };
                             setDraft({ ...draft, sections: nextSections });
                           }}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-[var(--rc-primary)] hover:text-[var(--rc-primary-hover)] hover:underline"
                         >
                           <Plus className="h-3 w-3" />
                           Add subtopic

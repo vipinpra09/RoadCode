@@ -36,7 +36,7 @@ const popularity = (item: RoadmapListItem) => {
 };
 const pageSize = 18;
 const cardGrid = 'grid min-w-0 gap-3 sm:grid-cols-2 2xl:grid-cols-3';
-const borders = 'border-slate-200 dark:border-slate-800';
+const borders = 'border-[var(--rc-border)]';
 const description =
   'Browse free structured roadmaps for Data Structures & Algorithms (DSA), Computer Organization & Architecture (COA), OS, DBMS, AI/ML, and System Design on RoadCode.';
 const exploreJsonLd = {
@@ -77,6 +77,8 @@ export function ExploreRoadmapsPage({ standalone = false }: { standalone?: boole
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const search = params.get('q') ?? '';
+  const [searchInput, setSearchInput] = useState(search);
+  useEffect(() => setSearchInput(search), [search]);
   const term = search.trim().toLowerCase();
   const category = params.get('category') ?? '';
   const difficulty = params.get('difficulty') ?? '';
@@ -311,38 +313,42 @@ export function ExploreRoadmapsPage({ standalone = false }: { standalone?: boole
         : `${resultTotal} ${hasFilters ? 'matching ' : 'public '}${resultTotal === 1 ? 'roadmap' : 'roadmaps'}`;
 
   const content = (
-    <div className="min-w-0 space-y-5 text-slate-900 dark:text-slate-100">
+    <div className="min-w-0 space-y-5 text-[var(--rc-text)]">
       <SeoHead
         title="Explore CS, DSA, COA & Tech Roadmaps | RoadCode"
         description={description}
         canonicalPath="/explore"
         jsonLd={exploreJsonLd}
       />
-      <section className="rounded-2xl border border-blue-100 bg-gradient-to-br from-white to-blue-50 p-4 dark:border-slate-800 dark:from-[#101827] dark:to-[#111e36] sm:p-6">
+      <section className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-4 sm:p-6">
         <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
           Explore Roadmaps
         </h1>
-        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
+        <p className="mt-1.5 text-sm text-[var(--rc-text-secondary)]">
           Find a learning path, preview the syllabus, and start at your own pace.
         </p>
         <div className="relative mt-4 max-w-2xl">
           <Search
             size={18}
-            className="pointer-events-none absolute left-3.5 top-3.5 text-slate-500"
+            className="pointer-events-none absolute left-3.5 top-3.5 text-[var(--rc-placeholder)]"
             aria-hidden="true"
           />
           <Input
             type="search"
             aria-label="Search roadmaps"
-            value={search}
-            onChange={(event) => updateParams({ q: event.target.value }, true)}
+            value={searchInput}
+            onChange={(event) => {
+              const value = event.target.value;
+              setSearchInput(value);
+              updateParams({ q: value }, true);
+            }}
             placeholder="Search roadmaps, domains, or topics"
             className="h-12 pl-10 text-base"
           />
         </div>
         <p
           role="status"
-          className="mt-2 text-sm font-medium tabular-nums text-slate-600 dark:text-slate-300"
+          className="mt-2 text-sm font-medium tabular-nums text-[var(--rc-text-secondary)]"
         >
           {resultCount}
         </p>
@@ -372,7 +378,7 @@ export function ExploreRoadmapsPage({ standalone = false }: { standalone?: boole
         <aside
           aria-label="Roadmap filters"
           className={cn(
-            'hidden self-start rounded-2xl border bg-white p-4 dark:bg-[#0F172A] lg:block',
+            'hidden self-start rounded-xl border bg-[var(--rc-surface)] p-4 lg:block',
             borders,
           )}
         >
@@ -441,7 +447,7 @@ export function ExploreRoadmapsPage({ standalone = false }: { standalone?: boole
             !hasNextPage && (
               <div
                 className={cn(
-                  'space-y-3 rounded-2xl border bg-white p-6 text-center dark:bg-[#0F172A]',
+                  'space-y-3 rounded-xl border bg-[var(--rc-surface)] p-6 text-center',
                   borders,
                 )}
               >
@@ -459,7 +465,7 @@ export function ExploreRoadmapsPage({ standalone = false }: { standalone?: boole
           {catalog.isError && (
             <div
               role="alert"
-              className="space-y-2 rounded-xl border border-red-200 p-4 dark:border-red-900"
+              className="space-y-2 rounded-xl border border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] p-4 text-[var(--rc-danger-text)]"
             >
               <p className="text-sm font-semibold">
                 {catalog.data
@@ -476,7 +482,7 @@ export function ExploreRoadmapsPage({ standalone = false }: { standalone?: boole
             </div>
           )}
           {hasNextPage && !isError && (
-            <p className="py-1 text-sm text-slate-600 dark:text-slate-300">
+            <p className="py-1 text-sm text-[var(--rc-text-secondary)]">
               Checking more roadmaps…
             </p>
           )}
@@ -547,8 +553,8 @@ export function ExploreRoadmapsPage({ standalone = false }: { standalone?: boole
   if (!standalone) return content;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#060A14]">
-      <header className={cn('sticky top-0 z-30 border-b bg-white/95 dark:bg-[#0B101D]', borders)}>
+    <div className="min-h-screen bg-[var(--rc-bg)]">
+      <header className={cn('sticky top-0 z-30 border-b bg-[var(--rc-bg)]', borders)}>
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6">
           <Link to="/" aria-label="RoadCode home">
             <RoadcodeLogo />

@@ -18,15 +18,14 @@ export function Progress({
       aria-valuemin={0}
       aria-valuemax={100}
       className={cn(
-        'h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800',
+        'h-2 w-full overflow-hidden rounded-full bg-[var(--rc-bg-secondary)]',
         className,
-        label,
       )}
     >
       <div
         className={cn(
           'h-full rounded-full transition-[width] duration-200 ease-out',
-          clamped >= 100 ? 'bg-emerald-500' : 'bg-blue-600 dark:bg-blue-500',
+          'bg-[var(--rc-primary)]',
         )}
         style={{ width: `${clamped}%` }}
       />

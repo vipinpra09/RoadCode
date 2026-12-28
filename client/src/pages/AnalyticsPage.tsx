@@ -257,11 +257,11 @@ export function AnalyticsPage() {
   const ringDashOffset = ringCircumference * (1 - overallPct / 100);
 
   const heatmapColors = [
-    'bg-slate-100 dark:bg-slate-800',
-    'bg-blue-200 dark:bg-blue-900/70',
-    'bg-blue-400 dark:bg-blue-700',
-    'bg-blue-600 dark:bg-blue-500',
-    'bg-violet-600 dark:bg-violet-500',
+    'bg-[var(--rc-bg-secondary)] border border-[var(--rc-border)]',
+    'bg-[#cce4cf] dark:bg-[#234532]',
+    'bg-[#8dc498] dark:bg-[#2f6647]',
+    'bg-[#3d8b5e] dark:bg-[#5ba879]',
+    'bg-[#164532] dark:bg-[#bdeec6]',
   ];
 
   const handleExportSummary = () => {
@@ -291,9 +291,9 @@ export function AnalyticsPage() {
   return (
     <div className="space-y-6">
       {hasAnalyticsError && (
-        <Card className="border-red-200 bg-red-50/70 dark:border-red-900/50 dark:bg-red-950/30">
+        <Card className="border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)]">
           <CardContent className="flex flex-col items-center justify-between gap-3 p-4 sm:flex-row">
-            <p className="text-sm font-medium text-red-800 dark:text-red-200">
+            <p className="text-sm font-medium text-[var(--rc-danger-text)]">
               Some analytics data failed to load.
             </p>
             <Button
@@ -314,17 +314,17 @@ export function AnalyticsPage() {
       {/* Header Bar */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-navy-900 dark:text-white">
+          <h2 className="text-2xl font-bold tracking-tight text-[var(--rc-text)]">
             Progress Analytics &amp; Insights
           </h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-[var(--rc-text-secondary)]">
             Track your learning journey, streak consistency, and topic mastery across all roadmaps
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300">
-            <Flame className="h-3.5 w-3.5 text-orange-500" />
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--rc-warning-text)]">
+            <Flame className="h-3.5 w-3.5 text-[var(--rc-warning)]" />
             <span>{overview?.currentStreakDays ?? 0}-Day Streak</span>
           </div>
 
@@ -332,7 +332,7 @@ export function AnalyticsPage() {
             value={range}
             onChange={(e) => setRange(e.target.value as AnalyticsRange)}
             aria-label="Analytics date range"
-            className="h-9 w-40 rounded-xl text-xs font-semibold"
+            className="h-9 w-40 rounded-lg text-xs font-semibold"
           >
             <option value="7d">Last 7 Days</option>
             <option value="30d">Last 30 Days</option>
@@ -340,7 +340,7 @@ export function AnalyticsPage() {
             <option value="all">All Time</option>
           </Select>
 
-          <Button variant="outline" size="sm" onClick={handleExportSummary} className="rounded-xl">
+          <Button variant="outline" size="sm" onClick={handleExportSummary} className="rounded-lg">
             <Download className="h-3.5 w-3.5" />
             Export
           </Button>
@@ -350,47 +350,47 @@ export function AnalyticsPage() {
       {/* Top 4 KPI Summary Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Card 1: Active Days + Sparkline */}
-        <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+        <Card className="border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-[var(--rc-shadow)]">
           <CardContent className="p-5">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between text-xs font-semibold text-[var(--rc-text-secondary)]">
               <span>Active Days</span>
-              <Calendar className="h-4 w-4 text-indigo-500" />
+              <Calendar className="h-4 w-4 text-[var(--rc-primary)]" />
             </div>
             <div className="mt-2 flex items-end justify-between gap-2">
               <div>
-                <p className="font-display text-2xl font-extrabold text-navy-900 dark:text-white">
+                <p className="font-display text-2xl font-extrabold text-[var(--rc-text)]">
                   {activity?.activeDays ?? 0}
                 </p>
-                <p className="mt-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                <p className="mt-1 text-xs font-medium text-[var(--rc-success-text)]">
                   {activity?.consistencyPercentage ?? 0}% consistency
                 </p>
               </div>
               <svg viewBox="0 0 80 32" className="h-8 w-20 shrink-0" fill="none" aria-hidden="true">
                 <path
                   d="M2 26 C 14 24, 18 14, 30 18 C 42 22, 48 8, 60 12 C 68 15, 72 6, 78 5"
-                  stroke="#4F46E5"
+                  stroke="var(--rc-primary)"
                   strokeWidth="2.5"
                   strokeLinecap="round"
                 />
-                <circle cx="78" cy="5" r="3" fill="#2563EB" />
+                <circle cx="78" cy="5" r="3" fill="var(--rc-primary)" />
               </svg>
             </div>
           </CardContent>
         </Card>
 
         {/* Card 2: Topics Completed + Ring */}
-        <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+        <Card className="border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-[var(--rc-shadow)]">
           <CardContent className="p-5">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between text-xs font-semibold text-[var(--rc-text-secondary)]">
               <span>Topics Completed</span>
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+              <CheckCircle2 className="h-4 w-4 text-[var(--rc-success)]" />
             </div>
             <div className="mt-2 flex items-end justify-between gap-2">
               <div>
-                <p className="font-display text-2xl font-extrabold text-navy-900 dark:text-white">
+                <p className="font-display text-2xl font-extrabold text-[var(--rc-text)]">
                   {overview?.completedTopics ?? 0} / {overview?.totalTopics ?? 0}
                 </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs text-[var(--rc-text-secondary)]">
                   {overallPct}% total progress
                 </p>
               </div>
@@ -399,16 +399,15 @@ export function AnalyticsPage() {
                   cx="20"
                   cy="20"
                   r="16"
-                  stroke="currentColor"
+                  stroke="var(--rc-border)"
                   strokeWidth="4"
                   fill="none"
-                  className="text-slate-200 dark:text-slate-700"
                 />
                 <circle
                   cx="20"
                   cy="20"
                   r="16"
-                  stroke="#4F46E5"
+                  stroke="var(--rc-primary)"
                   strokeWidth="4"
                   strokeLinecap="round"
                   fill="none"
@@ -421,18 +420,18 @@ export function AnalyticsPage() {
         </Card>
 
         {/* Card 3: Study Streak + Mini Grid */}
-        <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+        <Card className="border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-[var(--rc-shadow)]">
           <CardContent className="p-5">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between text-xs font-semibold text-[var(--rc-text-secondary)]">
               <span>Study Streak</span>
-              <Flame className="h-4 w-4 text-orange-500" />
+              <Flame className="h-4 w-4 text-[var(--rc-warning)]" />
             </div>
             <div className="mt-2 flex items-end justify-between gap-2">
               <div>
-                <p className="font-display text-2xl font-extrabold text-navy-900 dark:text-white">
+                <p className="font-display text-2xl font-extrabold text-[var(--rc-text)]">
                   {overview?.currentStreakDays ?? 0} Days
                 </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs text-[var(--rc-text-secondary)]">
                   Best: {overview?.longestStreakDays ?? 0} days ·{' '}
                   {activity?.consistencyPercentage ?? 0}%
                 </p>
@@ -454,26 +453,26 @@ export function AnalyticsPage() {
         </Card>
 
         {/* Card 4: Quiz Average Score */}
-        <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+        <Card className="border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-[var(--rc-shadow)]">
           <CardContent className="p-5">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between text-xs font-semibold text-[var(--rc-text-secondary)]">
               <span>Quiz Average Score</span>
-              <HelpCircle className="h-4 w-4 text-amber-500" />
+              <HelpCircle className="h-4 w-4 text-[var(--rc-warning)]" />
             </div>
             <div className="mt-2 flex items-end justify-between gap-2">
               <div>
-                <p className="font-display text-2xl font-extrabold text-navy-900 dark:text-white">
+                <p className="font-display text-2xl font-extrabold text-[var(--rc-text)]">
                   {overview?.quizAveragePercentage !== null &&
                   overview?.quizAveragePercentage !== undefined
                     ? `${overview.quizAveragePercentage}%`
                     : '—'}
                 </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs text-[var(--rc-text-secondary)]">
                   {overview?.totalSessions ?? 0} study sessions logged
                 </p>
               </div>
               <Link to="/ai?tab=quiz">
-                <span className="inline-flex items-center rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300">
+                <span className="inline-flex items-center rounded-lg border border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--rc-warning-text)] hover:opacity-90">
                   Practice Quiz
                 </span>
               </Link>
@@ -484,7 +483,7 @@ export function AnalyticsPage() {
 
       {/* Main Charts Row: Daily Study Hours (2/3) + Skill Mastery Radar Chart (1/3) */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2 border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+        <Card className="lg:col-span-2 border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-[var(--rc-shadow)]">
           <CardHeader>
             <CardTitle>Learning Time &amp; Consistency (Daily Study Hours)</CardTitle>
             <CardDescription>
@@ -497,15 +496,35 @@ export function AnalyticsPage() {
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={dailyChartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#64748B' }} />
-                  <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
-                  <Tooltip />
-                  <Bar dataKey="hours" name="Study Hours" fill="#2563EB" radius={[6, 6, 0, 0]} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--rc-border)" vertical={false} />
+                  <XAxis
+                    dataKey="label"
+                    tick={{ fontSize: 11, fill: 'var(--rc-text-secondary)' }}
+                    axisLine={{ stroke: 'var(--rc-border)' }}
+                    tickLine={{ stroke: 'var(--rc-border)' }}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 11, fill: 'var(--rc-text-secondary)' }}
+                    axisLine={{ stroke: 'var(--rc-border)' }}
+                    tickLine={{ stroke: 'var(--rc-border)' }}
+                  />
+                  <Tooltip
+                    cursor={{ fill: 'var(--rc-wash)', opacity: 0.55 }}
+                    contentStyle={{
+                      borderRadius: 10,
+                      border: '1px solid var(--rc-border)',
+                      backgroundColor: 'var(--rc-surface)',
+                      color: 'var(--rc-text)',
+                      fontSize: 12,
+                    }}
+                    labelStyle={{ color: 'var(--rc-text)', fontWeight: 600 }}
+                    itemStyle={{ color: 'var(--rc-text-secondary)' }}
+                  />
+                  <Bar dataKey="hours" name="Study Hours" fill="var(--rc-primary)" radius={[6, 6, 0, 0]} />
                   <Bar
                     dataKey="topics"
                     name="Topics Completed"
-                    fill="#7C3AED"
+                    fill="#c27803"
                     radius={[6, 6, 0, 0]}
                   />
                 </BarChart>
@@ -514,7 +533,7 @@ export function AnalyticsPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+        <Card className="border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-[var(--rc-shadow)]">
           <CardHeader className="pb-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -526,14 +545,14 @@ export function AnalyticsPage() {
                 </CardDescription>
               </div>
               {canShowCategories && (
-                <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-semibold dark:border-slate-700 dark:bg-slate-900">
+                <div className="inline-flex rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-0.5 text-[11px] font-semibold">
                   <button
                     type="button"
                     onClick={() => setRadarMode('categories')}
                     className={`rounded-md px-2 py-1 transition ${
                       activeRadarView === 'categories'
-                        ? 'bg-white text-navy-900 shadow-2xs dark:bg-slate-800 dark:text-white'
-                        : 'text-slate-500 dark:text-slate-400'
+                        ? 'bg-[var(--rc-surface)] text-[var(--rc-text)] shadow-sm'
+                        : 'text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]'
                     }`}
                   >
                     Domains
@@ -543,8 +562,8 @@ export function AnalyticsPage() {
                     onClick={() => setRadarMode('dimensions')}
                     className={`rounded-md px-2 py-1 transition ${
                       activeRadarView === 'dimensions'
-                        ? 'bg-white text-navy-900 shadow-2xs dark:bg-slate-800 dark:text-white'
-                        : 'text-slate-500 dark:text-slate-400'
+                        ? 'bg-[var(--rc-surface)] text-[var(--rc-text)] shadow-sm'
+                        : 'text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]'
                     }`}
                   >
                     Skills
@@ -565,7 +584,7 @@ export function AnalyticsPage() {
                   margin={{ top: 20, right: 38, bottom: 20, left: 38 }}
                   data={activeRadarData}
                 >
-                  <PolarGrid stroke="#CBD5E1" />
+                  <PolarGrid stroke="var(--rc-border)" />
                   <PolarAngleAxis
                     dataKey="subject"
                     tick={(props: {
@@ -584,7 +603,7 @@ export function AnalyticsPage() {
                             x={0}
                             y={-3}
                             textAnchor={props.textAnchor || 'middle'}
-                            fill="#475569"
+                            fill="var(--rc-text-secondary)"
                             fontSize={11}
                             fontWeight={600}
                           >
@@ -595,7 +614,7 @@ export function AnalyticsPage() {
                               x={0}
                               y={11}
                               textAnchor={props.textAnchor || 'middle'}
-                              fill="#2563EB"
+                              fill="var(--rc-primary)"
                               fontSize={11}
                               fontWeight={700}
                             >
@@ -610,11 +629,11 @@ export function AnalyticsPage() {
                   <Radar
                     name="Mastery"
                     dataKey="mastery"
-                    stroke="#2563EB"
-                    fill="#3B82F6"
-                    fillOpacity={0.28}
+                    stroke="var(--rc-primary)"
+                    fill="var(--rc-primary)"
+                    fillOpacity={0.22}
                     strokeWidth={2}
-                    dot={{ r: 3.5, fill: '#2563EB', strokeWidth: 0 }}
+                    dot={{ r: 3.5, fill: 'var(--rc-primary)', strokeWidth: 0 }}
                   />
                   <Tooltip
                     content={({ active, payload }) => {
@@ -625,11 +644,11 @@ export function AnalyticsPage() {
                         detail: string;
                       };
                       return (
-                        <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs shadow-elevated dark:border-slate-700 dark:bg-slate-900">
-                          <p className="font-bold text-navy-900 dark:text-white">
+                        <div className="rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-3 py-2 text-xs shadow-elevated">
+                          <p className="font-bold text-[var(--rc-text)]">
                             {item.fullLabel}: {item.mastery}%
                           </p>
-                          <p className="mt-0.5 text-slate-500 dark:text-slate-400">{item.detail}</p>
+                          <p className="mt-0.5 text-[var(--rc-text-secondary)]">{item.detail}</p>
                         </div>
                       );
                     }}
@@ -643,7 +662,7 @@ export function AnalyticsPage() {
 
       {/* Bottom Insights Row: Roadmap Milestones Tracker + AI Performance Insights */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+        <Card className="border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-[var(--rc-shadow)]">
           <CardHeader>
             <CardTitle>Roadmap Milestones Tracker</CardTitle>
             <CardDescription>Progress and logged study time across your roadmaps</CardDescription>
@@ -657,7 +676,7 @@ export function AnalyticsPage() {
                 description="Create or clone a roadmap to track your milestones."
                 action={
                   <Link to="/explore">
-                    <Button size="sm" variant="outline" className="rounded-xl">
+                    <Button size="sm" variant="outline" className="rounded-lg">
                       Explore Roadmaps
                     </Button>
                   </Link>
@@ -667,20 +686,20 @@ export function AnalyticsPage() {
               roadmaps.map((rm) => (
                 <div key={rm.id} className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2 text-sm">
-                    <span className="truncate font-semibold text-navy-900 dark:text-white">
+                    <span className="truncate font-semibold text-[var(--rc-text)]">
                       {rm.title}
                     </span>
-                    <span className="shrink-0 font-bold tabular-nums text-slate-700 dark:text-slate-200">
+                    <span className="shrink-0 font-bold tabular-nums text-[var(--rc-text)]">
                       {rm.progress.percentage}%
                     </span>
                   </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--rc-bg-secondary)]">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-blue-600 via-indigo-500 to-violet-600 transition-all duration-300"
+                      className="h-full rounded-full bg-[var(--rc-primary)] transition-all duration-300"
                       style={{ width: `${Math.min(100, Math.max(0, rm.progress.percentage))}%` }}
                     />
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                  <div className="flex items-center justify-between text-[11px] text-[var(--rc-text-secondary)]">
                     <span>{rm.category}</span>
                     <span>
                       {rm.progress.completedTopics}/{rm.progress.totalTopics} topics
@@ -692,43 +711,43 @@ export function AnalyticsPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+        <Card className="border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-[var(--rc-shadow)]">
           <CardHeader className="flex flex-row items-center justify-between gap-2">
             <div>
               <CardTitle>AI Performance Insights</CardTitle>
               <CardDescription>Real-time pace &amp; focus recommendations</CardDescription>
             </div>
             <Link to="/ai?tab=analysis">
-              <Button variant="outline" size="sm" className="rounded-xl">
-                <Sparkles className="h-3.5 w-3.5 text-blue-600" />
+              <Button variant="outline" size="sm" className="rounded-lg">
+                <Sparkles className="h-3.5 w-3.5 text-[var(--rc-primary)]" />
                 Deep Analysis
               </Button>
             </Link>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="flex items-start gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-sm dark:border-slate-800 dark:bg-slate-900/60">
-              <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
-              <p className="text-slate-700 dark:text-slate-200">
+            <div className="flex items-start gap-3 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3.5 text-sm">
+              <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-[var(--rc-warning)]" />
+              <p className="text-[var(--rc-text)]">
                 {overview?.completedTopics === overview?.totalTopics && (overview?.totalTopics ?? 0) > 0
                   ? 'All active roadmap topics are completed! Consider exploring a new track or generating an advanced quiz.'
                   : `You have completed ${overview?.completedTopics ?? 0} of ${overview?.totalTopics ?? 0} roadmap topics (${overview?.overallPercentage ?? 0}%).`}
               </p>
             </div>
 
-            <div className="flex items-start gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-sm dark:border-slate-800 dark:bg-slate-900/60">
-              <Rocket className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
-              <p className="text-slate-700 dark:text-slate-200">
+            <div className="flex items-start gap-3 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3.5 text-sm">
+              <Rocket className="mt-0.5 h-4 w-4 shrink-0 text-[var(--rc-primary)]" />
+              <p className="text-[var(--rc-text)]">
                 {topTopic
                   ? `Top focus area: "${topTopic.title}" across your active roadmaps.`
                   : 'Mark topics as In Progress or Completed on your roadmaps to track subject-level momentum.'}
               </p>
             </div>
 
-            <div className="flex items-start gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-sm dark:border-slate-800 dark:bg-slate-900/60">
-              <Target className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-              <p className="text-slate-700 dark:text-slate-200">
+            <div className="flex items-start gap-3 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3.5 text-sm">
+              <Target className="mt-0.5 h-4 w-4 shrink-0 text-[var(--rc-success)]" />
+              <p className="text-[var(--rc-text)]">
                 Consistency score is{' '}
-                <strong className="font-semibold text-navy-900 dark:text-white">
+                <strong className="font-semibold text-[var(--rc-text)]">
                   {activity?.consistencyPercentage ?? 0}%
                 </strong>{' '}
                 ({activity?.activeDays ?? 0} active days in window).{' '}
@@ -743,7 +762,7 @@ export function AnalyticsPage() {
       </div>
 
       {/* Full Activity Heatmap */}
-      <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+      <Card className="border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-[var(--rc-shadow)]">
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -752,7 +771,7 @@ export function AnalyticsPage() {
                 Daily intensity combining study session minutes and topic completions ({timeZone})
               </CardDescription>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-slate-500">
+            <div className="flex items-center gap-1.5 text-xs text-[var(--rc-text-secondary)]">
               <span>Less</span>
               {heatmapColors.map((c, idx) => (
                 <span key={idx} className={`h-3.5 w-3.5 rounded-sm ${c}`} />
@@ -770,7 +789,7 @@ export function AnalyticsPage() {
               description="Complete a topic or log a study session to light up your heatmap."
               action={
                 <Link to="/roadmaps">
-                  <Button size="sm" variant="outline" className="rounded-xl">
+                  <Button size="sm" variant="outline" className="rounded-lg">
                     Continue Learning
                   </Button>
                 </Link>

@@ -79,7 +79,7 @@ export function RoadmapSubjectIllustration({
   return (
     <div
       className={cn(
-        'relative flex h-20 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border !border-slate-200/80 !bg-white p-1 shadow-2xs',
+        'relative flex h-20 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--rc-border)] bg-white p-1',
         className,
       )}
       aria-hidden="true"

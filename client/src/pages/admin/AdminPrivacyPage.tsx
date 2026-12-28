@@ -85,9 +85,9 @@ export function AdminPrivacyPage() {
         </div>
       )}
 
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#0F172A] sm:flex-row">
+      <div className="flex flex-col gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4 sm:flex-row">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-[var(--rc-placeholder)]" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -108,7 +108,7 @@ export function AdminPrivacyPage() {
         </Select>
       </div>
 
-      <Card className="overflow-hidden border-slate-200 dark:border-slate-800">
+      <Card className="overflow-hidden border-[var(--rc-border)]">
         <CardContent className="p-0">
           {query.isLoading ? (
             <div className="space-y-3 p-4">
@@ -117,13 +117,13 @@ export function AdminPrivacyPage() {
               ))}
             </div>
           ) : !data || data.items.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-500">
+            <div className="p-8 text-center text-sm text-[var(--rc-text-secondary)]">
               No privacy or grievance tickets found.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-900/60">
+                <thead className="border-b border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] text-xs uppercase text-[var(--rc-text-secondary)]">
                   <tr>
                     <th className="px-4 py-3">Ref Code</th>
                     <th className="px-4 py-3">Subject & Category</th>
@@ -133,15 +133,15 @@ export function AdminPrivacyPage() {
                     <th className="px-4 py-3 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-[var(--rc-border)]">
                   {data.items.map((ticket) => (
                     <tr key={ticket.id}>
                       <td className="px-4 py-3 font-mono text-xs font-semibold">
                         {ticket.referenceCode}
                       </td>
                       <td className="px-4 py-3">
-                        <div className="font-semibold">{ticket.subject}</div>
-                        <div className="text-xs text-slate-500">{ticket.category}</div>
+                        <div className="font-semibold text-[var(--rc-text)]">{ticket.subject}</div>
+                        <div className="text-xs text-[var(--rc-text-secondary)]">{ticket.category}</div>
                       </td>
                       <td className="px-4 py-3 font-mono text-xs">@{ticket.user.username}</td>
                       <td className="px-4 py-3">
@@ -155,7 +155,7 @@ export function AdminPrivacyPage() {
                           {ticket.status}
                         </Badge>
                       </td>
-                      <td className="px-4 py-3 text-xs text-slate-500">
+                      <td className="px-4 py-3 text-xs text-[var(--rc-text-secondary)]">
                         {new Date(ticket.resolutionDueAt).toLocaleDateString()}
                       </td>
                       <td className="px-4 py-3 text-right">
@@ -188,9 +188,9 @@ export function AdminPrivacyPage() {
       >
         {editing && (
           <div className="space-y-4 text-sm">
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900/50">
-              <p className="font-semibold">{editing.subject}</p>
-              <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+            <div className="rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3">
+              <p className="font-semibold text-[var(--rc-text)]">{editing.subject}</p>
+              <p className="mt-1 text-xs text-[var(--rc-text-secondary)]">
                 {editing.description}
               </p>
             </div>

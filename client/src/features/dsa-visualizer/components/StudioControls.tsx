@@ -23,10 +23,10 @@ export function PseudocodePanel({
   activeLine: number;
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-[#0F172A] text-slate-100 dark:border-slate-800 dark:bg-[#0B0E0C]">
-      <div className="flex items-center justify-between border-b border-slate-800 px-3.5 py-2">
-        <span className="text-xs font-semibold text-slate-300">Pseudocode</span>
-        <span className="font-mono text-[11px] text-slate-400">
+    <div className="overflow-hidden rounded-xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest-deep)] text-[#edf4ec]">
+      <div className="flex items-center justify-between border-b border-[var(--rc-forest-line)] px-3.5 py-2">
+        <span className="text-xs font-semibold text-[var(--rc-forest-muted)]">Pseudocode</span>
+        <span className="font-mono text-[11px] text-[var(--rc-forest-muted)]">
           Line {Math.min(lines.length, activeLine + 1)}
         </span>
       </div>
@@ -39,11 +39,11 @@ export function PseudocodePanel({
               className={cn(
                 'flex gap-3 rounded-md px-2 transition-colors',
                 active
-                  ? 'bg-blue-500/25 text-white ring-1 ring-blue-400/40 dark:bg-[#6FA37A]/25 dark:ring-[#6FA37A]/40'
-                  : 'text-slate-300/90',
+                  ? 'bg-[var(--rc-forest)] text-[var(--rc-mint)] ring-1 ring-[#bdeec6]/50'
+                  : 'text-[#edf4ec]/90',
               )}
             >
-              <span className="w-5 shrink-0 select-none text-right text-slate-500">
+              <span className="w-5 shrink-0 select-none text-right text-[#c4d5ca]/75">
                 {idx + 1}
               </span>
               <pre className="whitespace-pre font-mono">{line}</pre>
@@ -86,7 +86,7 @@ export function PlaybackControls({
   const maxIdx = Math.max(0, totalSteps - 1);
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-slate-200/90 bg-white p-3 dark:border-slate-800 dark:bg-[#141916] sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-3 sm:flex-row sm:items-center sm:justify-between">
       {/* Transport buttons */}
       <div className="flex items-center justify-center gap-1.5 sm:justify-start">
         <button
@@ -94,7 +94,7 @@ export function PlaybackControls({
           onClick={() => onJump(0)}
           disabled={stepIndex <= 0}
           aria-label="Jump to start"
-          className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-[#1D2520]"
+          className="inline-flex size-9 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-wash)] disabled:opacity-40"
         >
           <SkipBack className="size-4" />
         </button>
@@ -103,7 +103,7 @@ export function PlaybackControls({
           onClick={() => onStep(-1)}
           disabled={stepIndex <= 0}
           aria-label="Previous step"
-          className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-[#1D2520]"
+          className="inline-flex size-9 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-wash)] disabled:opacity-40"
         >
           <ChevronLeft className="size-4" />
         </button>
@@ -111,7 +111,7 @@ export function PlaybackControls({
           type="button"
           onClick={onTogglePlay}
           aria-label={isPlaying ? 'Pause animation' : 'Play animation'}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-4 text-xs font-semibold text-white shadow-sm shadow-blue-500/25 transition-all hover:from-blue-700 hover:to-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:from-emerald-600 dark:to-teal-600 dark:hover:from-emerald-500 dark:hover:to-teal-500"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--rc-button)] px-4 text-xs font-semibold text-[var(--rc-button-text)] shadow-sm transition-colors hover:bg-[var(--rc-button-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
         >
           {isPlaying ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
           <span>{isPlaying ? 'Pause' : stepIndex >= maxIdx ? 'Replay' : 'Play'}</span>
@@ -121,7 +121,7 @@ export function PlaybackControls({
           onClick={() => onStep(1)}
           disabled={stepIndex >= maxIdx}
           aria-label="Next step"
-          className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-[#1D2520]"
+          className="inline-flex size-9 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-wash)] disabled:opacity-40"
         >
           <ChevronRight className="size-4" />
         </button>
@@ -130,7 +130,7 @@ export function PlaybackControls({
           onClick={() => onJump(maxIdx)}
           disabled={stepIndex >= maxIdx}
           aria-label="Jump to end"
-          className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-[#1D2520]"
+          className="inline-flex size-9 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-wash)] disabled:opacity-40"
         >
           <SkipForward className="size-4" />
         </button>
@@ -139,7 +139,7 @@ export function PlaybackControls({
           onClick={onReset}
           aria-label="Reset visualization"
           title="Reset (R)"
-          className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-[#1D2520]"
+          className="inline-flex size-9 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-wash)]"
         >
           <RotateCcw className="size-3.5" />
         </button>
@@ -154,15 +154,15 @@ export function PlaybackControls({
           value={stepIndex}
           onChange={(e) => onJump(Number(e.target.value))}
           aria-label="Timeline step scrubber"
-          className="h-1.5 flex-1 cursor-pointer accent-blue-600 dark:accent-[#6FA37A]"
+          className="h-1.5 flex-1 cursor-pointer accent-[var(--rc-primary)]"
         />
-        <span className="shrink-0 font-mono text-xs font-semibold text-slate-600 dark:text-slate-300">
+        <span className="shrink-0 font-mono text-xs font-semibold text-[var(--rc-text-secondary)]">
           {stepIndex + 1}/{totalSteps}
         </span>
       </div>
 
       {/* Speed control */}
-      <div className="flex items-center justify-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-[#0E110F]">
+      <div className="flex items-center justify-center gap-1 rounded-lg bg-[var(--rc-bg-secondary)] p-1">
         {SPEEDS.map((s) => (
           <button
             key={s.ms}
@@ -171,8 +171,8 @@ export function PlaybackControls({
             className={cn(
               'rounded-md px-2 py-1 font-mono text-[11px] font-semibold transition-colors',
               speedMs === s.ms
-                ? 'bg-white text-slate-900 shadow-sm dark:bg-[#1D2520] dark:text-[#EDF1EE]'
-                : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white',
+                ? 'border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] shadow-sm'
+                : 'border border-transparent text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]',
             )}
           >
             {s.label}
@@ -211,13 +211,13 @@ export function PatternSidebar({
   }, [query]);
 
   const list = (
-    <div className="flex h-full flex-col bg-white dark:bg-[#141916]">
-      <div className="flex items-center justify-between border-b border-slate-200/80 px-3.5 py-3 dark:border-slate-800">
+    <div className="flex h-full flex-col bg-[var(--rc-surface)]">
+      <div className="flex items-center justify-between border-b border-[var(--rc-border)] px-3.5 py-3">
         <div>
-          <p className="text-sm font-bold text-slate-900 dark:text-[#EDF1EE]">
+          <p className="text-sm font-bold text-[var(--rc-text)]">
             {ALL_DSA_PATTERNS.length} DSA Patterns
           </p>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="text-[11px] text-[var(--rc-text-secondary)]">
             Scroll to explore all categories
           </p>
         </div>
@@ -225,22 +225,22 @@ export function PatternSidebar({
           type="button"
           onClick={onCloseMobile}
           aria-label="Close pattern list"
-          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-[#1D2520] lg:hidden"
+          className="rounded-lg p-1.5 text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] lg:hidden"
         >
           <X className="size-4" />
         </button>
       </div>
 
-      <div className="border-b border-slate-200/80 p-2.5 dark:border-slate-800">
+      <div className="border-b border-[var(--rc-border)] p-2.5">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-2.5 top-2.5 size-3.5 text-slate-400" />
+          <Search className="pointer-events-none absolute left-2.5 top-2.5 size-3.5 text-[var(--rc-placeholder)]" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Filter patterns…"
             aria-label="Filter DSA patterns"
-            className="h-8 w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-[#0E110F] dark:text-[#EDF1EE] dark:focus:border-[#6FA37A]"
+            className="h-8 w-full rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] pl-8 pr-2.5 text-xs text-[var(--rc-text)] placeholder:text-[var(--rc-placeholder)] focus:border-[var(--rc-primary)] focus:bg-[var(--rc-surface)] focus:outline-none focus:ring-1 focus:ring-[var(--rc-primary)]"
           />
         </div>
       </div>
@@ -250,7 +250,7 @@ export function PatternSidebar({
           const accent = CATEGORY_ACCENT[group.category];
           return (
             <div key={group.category} className="space-y-1">
-              <p className="flex items-center gap-1.5 px-2 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+              <p className="flex items-center gap-1.5 px-2 text-[11px] font-bold text-[var(--rc-text-secondary)]">
                 <span className={cn('size-2 rounded-full', accent.dot)} />
                 <span>{group.category}</span>
               </p>
@@ -265,10 +265,10 @@ export function PatternSidebar({
                       onCloseMobile();
                     }}
                     className={cn(
-                      'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
+                      'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]',
                       active
                         ? cn('font-semibold', accent.activeRow)
-                        : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[#1D2520]',
+                        : 'border border-transparent text-[var(--rc-text)] hover:bg-[var(--rc-bg-secondary)]',
                     )}
                   >
                     <span className="flex min-w-0 items-center gap-1.5">
@@ -295,7 +295,7 @@ export function PatternSidebar({
 
   return (
     <>
-      <aside className="hidden overflow-hidden rounded-2xl border border-slate-200/90 lg:sticky lg:top-20 lg:flex lg:h-[calc(100vh-6rem)] lg:w-64 lg:shrink-0 lg:flex-col dark:border-slate-800">
+      <aside className="hidden overflow-hidden rounded-xl border border-[var(--rc-border)] lg:sticky lg:top-20 lg:flex lg:h-[calc(100vh-6rem)] lg:w-64 lg:shrink-0 lg:flex-col">
         {list}
       </aside>
 
@@ -306,8 +306,8 @@ export function PatternSidebar({
           aria-modal="true"
           aria-label="Select DSA Pattern"
         >
-          <div className="fixed inset-0 bg-slate-950/50" onClick={onCloseMobile} />
-          <aside className="relative z-10 h-dvh w-72 max-w-[85vw] border-r border-slate-200 shadow-elevated dark:border-slate-800">
+          <div className="fixed inset-0 bg-[var(--rc-overlay)]" onClick={onCloseMobile} />
+          <aside className="relative z-10 h-dvh w-72 max-w-[85vw] border-r border-[var(--rc-border)] shadow-elevated">
             {list}
           </aside>
         </div>

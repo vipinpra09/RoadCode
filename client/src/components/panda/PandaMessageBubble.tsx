@@ -30,14 +30,14 @@ export function PandaMessageBubble({
           className={cn(
             'relative mb-2 max-w-[240px] rounded-xl border p-3 pr-8 text-xs font-medium leading-relaxed shadow-elevated',
             message.tone === 'celebration'
-              ? 'border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-500/40 dark:bg-[#142018] dark:text-emerald-100'
+              ? 'border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] text-[var(--rc-success-text)]'
               : message.tone === 'encouraging'
-                ? 'border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-500/35 dark:bg-[#1C1A14] dark:text-amber-100'
-                : 'border-slate-200/90 bg-white text-slate-800 dark:border-slate-700/80 dark:bg-[#141916] dark:text-[#EDF1EE]',
+                ? 'border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] text-[var(--rc-warning-text)]'
+                : 'border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)]',
           )}
         >
           {message.badge && (
-            <div className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-emerald-600/15 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200">
+            <div className="mb-1.5 inline-flex items-center gap-1 rounded-full border border-[var(--rc-success-border)] bg-[var(--rc-wash)] px-2 py-0.5 text-[10px] font-bold text-[var(--rc-success-text)]">
               <Award className="size-3" aria-hidden="true" />
               <span>{message.badge}</span>
             </div>
@@ -47,7 +47,7 @@ export function PandaMessageBubble({
             type="button"
             onClick={onDismiss}
             aria-label="Dismiss panda message"
-            className="absolute right-1.5 top-1.5 inline-flex size-6 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-200/60 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-slate-200"
+            className="absolute right-1.5 top-1.5 inline-flex size-6 items-center justify-center rounded-md text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
           >
             <X className="size-3.5" aria-hidden="true" />
           </button>

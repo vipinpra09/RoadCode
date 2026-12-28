@@ -74,7 +74,7 @@ function SortableTopicCard({
     <div
       ref={setNodeRef}
       style={style}
-      className="rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-700 dark:bg-slate-900/60"
+      className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-3.5"
     >
       <div className="flex items-start gap-2">
         <button
@@ -83,7 +83,7 @@ function SortableTopicCard({
           {...listeners}
           aria-label={`Drag to reorder topic ${topic.title}`}
           title="Drag to reorder node"
-          className="mt-1.5 cursor-grab rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-navy-900 active:cursor-grabbing dark:hover:bg-slate-800 dark:hover:text-white"
+          className="mt-1.5 cursor-grab rounded-lg p-1 text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)] active:cursor-grabbing"
         >
           <GripVertical className="h-4 w-4" />
         </button>
@@ -112,10 +112,10 @@ function SortableTopicCard({
             value={topic.description}
             onChange={(e) => onUpdate({ description: e.target.value })}
             placeholder="Topic description"
-            className="text-xs text-slate-600"
+            className="text-xs text-[var(--rc-text-secondary)]"
           />
           {sections.length > 1 && (
-            <div className="flex items-center gap-2 text-xs text-slate-500">
+            <div className="flex items-center gap-2 text-xs text-[var(--rc-text-secondary)]">
               <span>Phase:</span>
               <select
                 value={sIdx}
@@ -127,7 +127,7 @@ function SortableTopicCard({
                     ? 'A phase must keep at least one topic'
                     : 'Move node to another phase'
                 }
-                className="h-7 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                className="h-7 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-2 text-xs text-[var(--rc-text)] disabled:opacity-50"
               >
                 {sections.map((sec, idx) => (
                   <option key={idx} value={idx}>
@@ -155,7 +155,7 @@ function SortableTopicCard({
             disabled={tIdx === 0}
             aria-label="Move node up"
             title="Move node up"
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-navy-900 disabled:opacity-30 dark:hover:bg-slate-800 dark:hover:text-white"
+            className="rounded-lg p-1 text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)] disabled:opacity-30"
           >
             <ArrowUp className="h-3.5 w-3.5" />
           </button>
@@ -165,7 +165,7 @@ function SortableTopicCard({
             disabled={tIdx >= totalTopics - 1}
             aria-label="Move node down"
             title="Move node down"
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-navy-900 disabled:opacity-30 dark:hover:bg-slate-800 dark:hover:text-white"
+            className="rounded-lg p-1 text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)] disabled:opacity-30"
           >
             <ArrowDown className="h-3.5 w-3.5" />
           </button>
@@ -175,7 +175,7 @@ function SortableTopicCard({
             disabled={totalTopics <= 1}
             aria-label="Remove topic"
             title="Remove node"
-            className="rounded-lg p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+            className="rounded-lg p-1 text-[var(--rc-text-secondary)] hover:bg-[var(--rc-danger-bg)] hover:text-[var(--rc-danger-text)] disabled:opacity-40"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -248,7 +248,7 @@ function SortablePhaseCard({
     <div
       ref={setNodeRef}
       style={style}
-      className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/40"
+      className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-4"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-1 items-center gap-2">
@@ -258,7 +258,7 @@ function SortablePhaseCard({
             {...listeners}
             aria-label={`Drag to reorder phase ${section.title}`}
             title="Drag to reorder phase"
-            className="cursor-grab rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/70 hover:text-navy-900 active:cursor-grabbing dark:hover:bg-slate-800 dark:hover:text-white"
+            className="cursor-grab rounded-lg p-1.5 text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)] active:cursor-grabbing"
           >
             <GripVertical className="h-4 w-4" />
           </button>
@@ -267,12 +267,12 @@ function SortablePhaseCard({
               value={section.phaseLabel || ''}
               onChange={(e) => onUpdatePhaseLabel(e.target.value)}
               placeholder="Phase label"
-              className="bg-white sm:w-44"
+              className="bg-[var(--rc-surface)] sm:w-44"
             />
             <Input
               value={section.title}
               onChange={(e) => onUpdatePhaseTitle(e.target.value)}
-              className="bg-white font-semibold"
+              className="bg-[var(--rc-surface)] font-semibold"
             />
           </div>
         </div>
@@ -311,7 +311,7 @@ function SortablePhaseCard({
             disabled={totalSections <= 1}
             title="Remove phase"
           >
-            <Trash2 className="h-3.5 w-3.5 text-red-500" />
+            <Trash2 className="h-3.5 w-3.5 text-[var(--rc-danger-text)]" />
           </Button>
         </div>
       </div>
@@ -521,8 +521,8 @@ export function RoadmapPreviewEditor({
   };
 
   return (
-    <Card className="border-blue-200 shadow-elevated">
-      <CardHeader className="border-b border-slate-100">
+    <Card className="border-[var(--rc-border)] shadow-elevated">
+      <CardHeader className="border-b border-[var(--rc-border)]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <Badge variant="violet" className="mb-2">
@@ -557,7 +557,7 @@ export function RoadmapPreviewEditor({
       <CardContent className="space-y-6 pt-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">
+            <label className="mb-1 block text-xs font-semibold text-[var(--rc-text-secondary)]">
               Roadmap Title
             </label>
             <Input
@@ -566,7 +566,7 @@ export function RoadmapPreviewEditor({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">
+            <label className="mb-1 block text-xs font-semibold text-[var(--rc-text-secondary)]">
               Category
             </label>
             <Input
@@ -577,7 +577,7 @@ export function RoadmapPreviewEditor({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-600">
+          <label className="mb-1 block text-xs font-semibold text-[var(--rc-text-secondary)]">
             Description
           </label>
           <Textarea

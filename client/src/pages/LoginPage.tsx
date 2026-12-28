@@ -22,7 +22,7 @@ import { useToast } from '../hooks/useToast';
 import { apiRequest, setCsrfToken } from '../lib/api';
 
 const authInputClass =
-  'h-11 rounded-xl border-slate-200/90 bg-white/95 shadow-sm transition-[border-color,box-shadow,background-color] duration-150 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-slate-700/80 dark:bg-[#0B0F14] dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20';
+  'h-11';
 
 export function LoginPage() {
   const { setUser } = useAuth();
@@ -158,14 +158,14 @@ export function LoginPage() {
       />
 
       <div className="mb-6">
-        <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/90 px-3 py-1 text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+        <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] px-3 py-1 text-xs font-medium text-[var(--rc-success-text)]">
           <UserCheck className="size-3.5" aria-hidden="true" />
           Username &amp; password only — no email required
         </div>
-        <h1 className="font-display text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:text-[1.75rem] dark:text-white">
+        <h1 className="font-display text-2xl font-bold leading-tight tracking-tight text-[var(--rc-text)] sm:text-[1.75rem]">
           Welcome back
         </h1>
-        <p className="mt-1.5 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+        <p className="mt-1.5 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
           Sign in with your RoadCode username and password to continue your learning roadmaps.
         </p>
       </div>
@@ -174,7 +174,7 @@ export function LoginPage() {
         {serverError && (
           <div
             role="alert"
-            className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700 dark:border-red-500/35 dark:bg-red-500/15 dark:text-red-300"
+            className="rounded-xl border border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] px-3.5 py-2.5 text-sm text-[var(--rc-danger-text)]"
           >
             {serverError}
           </div>
@@ -199,7 +199,7 @@ export function LoginPage() {
             }}
           />
           {errors.username && (
-            <p role="alert" className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
+            <p role="alert" className="mt-1.5 text-xs font-medium text-[var(--rc-danger-text)]">
               {errors.username.message}
             </p>
           )}
@@ -211,7 +211,7 @@ export function LoginPage() {
             <button
               type="button"
               onClick={() => setRecoverOpen(true)}
-              className="mb-1.5 text-xs font-medium text-emerald-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1 rounded dark:text-emerald-400"
+              className="mb-1.5 rounded text-xs font-medium text-[var(--rc-primary)] hover:text-[var(--rc-primary-hover)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--rc-surface)]"
             >
               Use recovery code
             </button>
@@ -236,7 +236,7 @@ export function LoginPage() {
             }}
           />
           {errors.password && (
-            <p role="alert" className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
+            <p role="alert" className="mt-1.5 text-xs font-medium text-[var(--rc-danger-text)]">
               {errors.password.message}
             </p>
           )}
@@ -246,25 +246,25 @@ export function LoginPage() {
           type="submit"
           disabled={statusOverride === 'success'}
           loading={isSubmitting}
-          className="h-11 w-full rounded-xl bg-emerald-700 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-emerald-800 hover:shadow-md focus-visible:ring-emerald-600 active:scale-[0.985] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+          className="h-11 w-full font-semibold"
         >
           <Lock className="size-4" aria-hidden="true" />
           {statusOverride === 'success' ? 'Signing you in…' : 'Sign In'}
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-slate-500 dark:text-slate-400">
+      <p className="mt-6 text-center text-sm text-[var(--rc-text-secondary)]">
         New to RoadCode?{' '}
         <Link
           to="/register"
-          className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+          className="font-semibold text-[var(--rc-primary)] hover:text-[var(--rc-primary-hover)] hover:underline"
         >
           Create an account
         </Link>
         {' · '}
         <Link
           to="/privacy"
-          className="font-semibold text-slate-600 hover:underline dark:text-slate-300"
+          className="font-semibold text-[var(--rc-text)] hover:underline"
         >
           Privacy Notice
         </Link>
@@ -280,7 +280,7 @@ export function LoginPage() {
           {recoverError && (
             <div
               role="alert"
-              className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/35 dark:bg-red-500/15 dark:text-red-300"
+              className="rounded-xl border border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] px-3 py-2 text-sm text-[var(--rc-danger-text)]"
             >
               {recoverError}
             </div>
@@ -289,7 +289,7 @@ export function LoginPage() {
             <Label htmlFor="rec-username">Username</Label>
             <Input id="rec-username" {...recoverForm.register('username')} />
             {recoverForm.formState.errors.username && (
-              <p className="mt-1 text-xs text-red-600">
+              <p className="mt-1 text-xs text-[var(--rc-danger-text)]">
                 {recoverForm.formState.errors.username.message}
               </p>
             )}
@@ -310,7 +310,7 @@ export function LoginPage() {
               {...recoverForm.register('newPassword')}
             />
             {recoverForm.formState.errors.newPassword && (
-              <p className="mt-1 text-xs text-red-600">
+              <p className="mt-1 text-xs text-[var(--rc-danger-text)]">
                 {recoverForm.formState.errors.newPassword.message}
               </p>
             )}
@@ -323,7 +323,7 @@ export function LoginPage() {
               {...recoverForm.register('confirmNewPassword')}
             />
             {recoverForm.formState.errors.confirmNewPassword && (
-              <p className="mt-1 text-xs text-red-600">
+              <p className="mt-1 text-xs text-[var(--rc-danger-text)]">
                 {recoverForm.formState.errors.confirmNewPassword.message}
               </p>
             )}
@@ -353,11 +353,11 @@ export function LoginPage() {
         title="Save Your New Recovery Code"
       >
         <div className="space-y-4">
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-[var(--rc-text-secondary)]">
             Your password has been reset. Save this one-time recovery code in a secure place — it
             won&apos;t be shown again.
           </p>
-          <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 font-mono text-base font-bold tracking-wider text-navy-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          <div className="flex items-center justify-between rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-4 py-3 font-mono text-base font-bold tracking-wider text-[var(--rc-text)]">
             <span>{newRecoveryCode}</span>
             <Button
               type="button"
@@ -371,7 +371,7 @@ export function LoginPage() {
               }}
             >
               {copiedRecoveryCode ? (
-                <Check className="h-4 w-4 text-emerald-600" />
+                <Check className="h-4 w-4 text-[var(--rc-success-text)]" />
               ) : (
                 <Copy className="h-4 w-4" />
               )}

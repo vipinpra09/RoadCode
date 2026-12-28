@@ -58,42 +58,38 @@ function getCategoryVisual(category: string, title: string) {
   if (text.includes('machine learning') || text.includes('deep learning') || text.includes('ai')) {
     return {
       icon: BrainCircuit,
-      boxClass:
-        'bg-cyan-50 text-cyan-600 ring-cyan-100 dark:bg-cyan-500/15 dark:text-cyan-300 dark:ring-cyan-500/25',
+      boxClass: 'bg-[var(--rc-wash)] text-[var(--rc-cyan)] ring-[var(--rc-border)]',
     };
   }
   if (text.includes('frontend') || text.includes('react') || text.includes('web')) {
     return {
       icon: Layers,
       boxClass:
-        'bg-emerald-50 text-emerald-600 ring-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25',
+        'bg-[var(--rc-success-bg)] text-[var(--rc-success-text)] ring-[var(--rc-success-border)]',
     };
   }
   if (text.includes('backend') || text.includes('api') || text.includes('node')) {
     return {
       icon: Server,
-      boxClass:
-        'bg-indigo-50 text-indigo-600 ring-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/25',
+      boxClass: 'bg-[var(--rc-wash)] text-[var(--rc-primary)] ring-[var(--rc-border)]',
     };
   }
   if (text.includes('data') || text.includes('sql') || text.includes('database')) {
     return {
       icon: Database,
       boxClass:
-        'bg-amber-50 text-amber-600 ring-amber-100 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25',
+        'bg-[var(--rc-warning-bg)] text-[var(--rc-warning-text)] ring-[var(--rc-warning-border)]',
     };
   }
   if (text.includes('dsa') || text.includes('algorithm') || text.includes('computer science')) {
     return {
       icon: Network,
-      boxClass:
-        'bg-blue-50 text-blue-600 ring-blue-100 dark:bg-blue-500/15 dark:text-blue-300 dark:ring-blue-500/25',
+      boxClass: 'bg-[var(--rc-bg-secondary)] text-[var(--rc-primary)] ring-[var(--rc-border)]',
     };
   }
   return {
     icon: Code2,
-    boxClass:
-      'bg-violet-50 text-violet-600 ring-violet-100 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/25',
+    boxClass: 'bg-[var(--rc-wash)] text-[var(--rc-primary)] ring-[var(--rc-border)]',
   };
 }
 
@@ -150,10 +146,10 @@ function RoadmapOverflowMenu({
           setOpen((v) => !v);
         }}
         className={cn(
-          'inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
+          'inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]',
           dark
-            ? 'text-slate-300 hover:bg-white/10 hover:text-white'
-            : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200',
+            ? 'text-[var(--rc-forest-muted)] hover:bg-white/10 hover:text-[#fffdf8]'
+            : 'text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]',
         )}
       >
         <MoreHorizontal className="h-4 w-4" />
@@ -162,7 +158,7 @@ function RoadmapOverflowMenu({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-9 z-30 w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-elevated dark:border-slate-700 dark:bg-[#0F172A]"
+          className="absolute right-0 top-9 z-30 w-44 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-1.5 shadow-elevated"
         >
           <button
             type="button"
@@ -171,9 +167,9 @@ function RoadmapOverflowMenu({
               setOpen(false);
               onOpenBuilder();
             }}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[var(--rc-text)] hover:bg-[var(--rc-wash)]"
           >
-            <GitFork className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+            <GitFork className="h-3.5 w-3.5 text-[var(--rc-primary)]" />
             Graph Builder
           </button>
           <button
@@ -183,12 +179,12 @@ function RoadmapOverflowMenu({
               setOpen(false);
               onEdit();
             }}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[var(--rc-text)] hover:bg-[var(--rc-wash)]"
           >
-            <Settings2 className="h-3.5 w-3.5 text-slate-500" />
+            <Settings2 className="h-3.5 w-3.5 text-[var(--rc-text-secondary)]" />
             Edit Roadmap
           </button>
-          <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+          <div className="my-1 border-t border-[var(--rc-border)]" />
           <button
             type="button"
             role="menuitem"
@@ -196,7 +192,7 @@ function RoadmapOverflowMenu({
               setOpen(false);
               onDelete();
             }}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[var(--rc-danger-text)] hover:bg-[var(--rc-danger-bg)]"
           >
             <Trash2 className="h-3.5 w-3.5" />
             Delete
@@ -349,36 +345,36 @@ export function RoadmapsPage() {
     <div className="space-y-7">
       {/* Active search filter chip (since global Ctrl+K bar lives in AppShell) */}
       {search.trim() && (
-        <div className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+        <div className="flex items-center gap-2 text-sm text-[var(--rc-text-secondary)]">
           <span>Showing results for</span>
           <button
             type="button"
             onClick={clearSearch}
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-navy-900 shadow-2xs transition hover:border-blue-300 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] px-3 py-1 text-xs font-semibold text-[var(--rc-text)] shadow-sm transition hover:border-[var(--rc-primary)]"
           >
             <span>&ldquo;{search.trim()}&rdquo;</span>
-            <X className="h-3.5 w-3.5 text-slate-400" />
+            <X className="h-3.5 w-3.5 text-[var(--rc-text-secondary)]" />
           </button>
         </div>
       )}
 
       {query.isLoading ? (
         <div className="space-y-6">
-          <Skeleton className="h-52 w-full rounded-2xl" />
+          <Skeleton className="h-52 w-full rounded-xl" />
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton key={i} className="h-48 w-full rounded-2xl" />
+              <Skeleton key={i} className="h-48 w-full rounded-xl" />
             ))}
           </div>
         </div>
       ) : query.isError ? (
-        <Card className="border-red-200 bg-red-50/70 dark:border-red-900/50 dark:bg-red-950/30">
+        <Card className="border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)]">
           <CardContent className="flex flex-col items-center justify-between gap-3 p-6 text-center sm:flex-row sm:text-left">
             <div>
-              <p className="font-semibold text-red-900 dark:text-red-200">
+              <p className="font-semibold text-[var(--rc-danger-text)]">
                 Could not load your roadmaps
               </p>
-              <p className="text-sm text-red-700 dark:text-red-300">
+              <p className="text-sm text-[var(--rc-danger-text)] opacity-90">
                 {query.error instanceof Error ? query.error.message : 'Please try again.'}
               </p>
             </div>
@@ -411,7 +407,7 @@ export function RoadmapsPage() {
                   Create Manually
                 </Button>
                 <Button variant="outline" onClick={() => navigate('/roadmaps/import')}>
-                  <FileUp className="h-4 w-4 text-indigo-600" />
+                  <FileUp className="h-4 w-4 text-[var(--rc-primary)]" />
                   Import Roadmap
                 </Button>
                 <Button variant="gradient" onClick={() => navigate('/ai?tab=generate')}>
@@ -424,33 +420,28 @@ export function RoadmapsPage() {
         )
       ) : (
         <>
-          {/* Dark Midnight Hero Spotlight Card */}
+          {/* Forest Spotlight Hero Card */}
           {heroRoadmap && (
             <section
               aria-label="Continue learning spotlight"
-              className="relative overflow-hidden rounded-2xl border border-slate-800/80 bg-[#0B1222] p-6 text-white shadow-[0_20px_50px_-24px_rgba(15,23,42,0.65)] sm:p-7"
+              className="relative overflow-hidden rounded-xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest)] p-6 text-[#fffdf8] shadow-[var(--rc-shadow)] sm:p-7"
             >
-              {/* Subtle ambient radial glow */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-indigo-600/25 blur-3xl"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-blue-600/15 blur-3xl"
+                className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#bdeec6]/10 blur-3xl"
               />
 
               <div className="relative z-10 space-y-6">
                 {/* Top row: status badge + last active + overflow menu */}
                 <div className="flex items-center justify-between gap-3">
-                  <span className="inline-flex items-center rounded-full bg-blue-100/95 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-900 shadow-[0_0_20px_-4px_rgba(147,197,253,0.65)]">
+                  <span className="inline-flex items-center rounded-full bg-[var(--rc-mint)] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[var(--rc-forest-deep)]">
                     {heroRoadmap.progress.percentage === 100
                       ? 'Completed'
                       : heroHasStarted
                         ? 'Continue Learning'
                         : 'Up Next'}
                   </span>
-                  <div className="flex items-center gap-2 text-xs text-slate-400">
+                  <div className="flex items-center gap-2 text-xs text-[var(--rc-forest-muted)]">
                     <span>Last active {formatRelativeTime(heroRoadmap.lastActivityAt)}</span>
                     <RoadmapOverflowMenu
                       roadmap={heroRoadmap}
@@ -465,17 +456,17 @@ export function RoadmapsPage() {
                 {/* Middle row: icon + title + metadata + actions */}
                 <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
                   <div className="flex items-center gap-4 min-w-0">
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-indigo-300 shadow-inner backdrop-blur-sm">
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest-deep)] text-[var(--rc-mint)]">
                       <HeroIcon className="h-8 w-8 stroke-[1.6]" />
                     </div>
                     <div className="min-w-0">
                       <Link
                         to={`/roadmaps/${heroRoadmap.id}`}
-                        className="block truncate font-display text-2xl font-bold tracking-tight text-white transition hover:text-blue-200 sm:text-[26px]"
+                        className="block truncate font-display text-2xl font-bold tracking-tight text-[#fffdf8] transition hover:text-[var(--rc-mint)] sm:text-[26px]"
                       >
                         {heroRoadmap.title}
                       </Link>
-                      <p className="mt-1 truncate text-sm text-slate-300/90">
+                      <p className="mt-1 truncate text-sm text-[var(--rc-forest-muted)]">
                         {heroRoadmap.category} ·{' '}
                         {DIFFICULTY_LABELS[heroRoadmap.difficulty] || heroRoadmap.difficulty}
                         {heroNextTopic ? ` · Next up: ${heroNextTopic}` : ''}
@@ -487,7 +478,7 @@ export function RoadmapsPage() {
                     <Link to={`/roadmaps/${heroRoadmap.id}`}>
                       <button
                         type="button"
-                        className="inline-flex h-10 items-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-slate-900 shadow-sm transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                        className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#fffdf8] px-5 text-sm font-semibold text-[var(--rc-forest-deep)] shadow-sm transition hover:bg-[var(--rc-wash)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-mint)]"
                       >
                         {heroHasStarted ? 'Resume Learning' : 'Start Learning'}
                         <ArrowRight className="h-4 w-4" />
@@ -496,7 +487,7 @@ export function RoadmapsPage() {
                     <Link to={`/roadmaps/${heroRoadmap.id}/builder`}>
                       <button
                         type="button"
-                        className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                        className="inline-flex h-10 items-center gap-2 rounded-lg border border-[var(--rc-forest-line)] bg-[var(--rc-forest-deep)] px-4 text-sm font-semibold text-[#fffdf8] transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-mint)]"
                       >
                         Graph Builder
                       </button>
@@ -504,15 +495,15 @@ export function RoadmapsPage() {
                   </div>
                 </div>
 
-                {/* Bottom row: glowing progress bar */}
+                {/* Bottom row: progress bar */}
                 <div className="space-y-2 pt-1">
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-blue-500 via-indigo-500 to-violet-500 shadow-[0_0_14px_rgba(99,102,241,0.75)] transition-all duration-500"
+                      className="h-full rounded-full bg-[var(--rc-mint)] transition-all duration-500"
                       style={{ width: `${Math.min(100, Math.max(0, heroRoadmap.progress.percentage))}%` }}
                     />
                   </div>
-                  <div className="flex items-center justify-end text-xs font-medium text-slate-300 tabular-nums">
+                  <div className="flex items-center justify-end text-xs font-medium text-[var(--rc-forest-muted)] tabular-nums">
                     {heroRoadmap.progress.completedTopics} / {heroRoadmap.progress.totalTopics} topics
                     {' · '}
                     {heroRoadmap.progress.percentage}%
@@ -527,11 +518,11 @@ export function RoadmapsPage() {
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
               <div className="space-y-2.5">
                 <div className="flex items-center gap-2.5">
-                  <h2 className="font-display text-lg font-bold text-navy-900 dark:text-white">
+                  <h2 className="font-display text-lg font-bold text-[var(--rc-text)]">
                     Your Library
                   </h2>
                   {!search.trim() && statusFilter === 'ALL' && (
-                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 tabular-nums dark:bg-slate-800 dark:text-slate-300">
+                    <span className="rounded-full border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-2.5 py-0.5 text-xs font-semibold text-[var(--rc-text-secondary)] tabular-nums">
                       {rawRoadmaps.length} / 5
                     </span>
                   )}
@@ -550,10 +541,10 @@ export function RoadmapsPage() {
                       type="button"
                       onClick={() => setStatusFilter(tab.key)}
                       className={cn(
-                        'rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
+                        'rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]',
                         statusFilter === tab.key
-                          ? 'bg-slate-900 text-white shadow-2xs dark:bg-white dark:text-slate-900'
-                          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white',
+                          ? 'bg-[var(--rc-button)] text-[var(--rc-button-text)]'
+                          : 'text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]',
                       )}
                     >
                       {tab.label}
@@ -562,7 +553,7 @@ export function RoadmapsPage() {
                   <button
                     type="button"
                     onClick={() => navigate('/roadmaps/import')}
-                    className="ml-1 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                    className="ml-1 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-[var(--rc-text-secondary)] transition hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
                   >
                     <FileUp className="h-3.5 w-3.5" />
                     Import PDF/DOCX
@@ -574,7 +565,7 @@ export function RoadmapsPage() {
                 <Select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortMode)}
-                  className="h-9 w-44 rounded-xl text-xs"
+                  className="h-9 w-44 rounded-lg text-xs"
                   aria-label="Sort roadmaps"
                 >
                   <option value="lastActive">Sort: Last Active</option>
@@ -585,7 +576,7 @@ export function RoadmapsPage() {
                 <div
                   role="group"
                   aria-label="View layout"
-                  className="inline-flex h-9 items-center rounded-xl border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-[#0F172A]"
+                  className="inline-flex h-9 items-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] p-0.5"
                 >
                   <button
                     type="button"
@@ -593,10 +584,10 @@ export function RoadmapsPage() {
                     aria-label="List view"
                     aria-pressed={viewMode === 'list'}
                     className={cn(
-                      'inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors',
+                      'inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors',
                       viewMode === 'list'
-                        ? 'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-white'
-                        : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200',
+                        ? 'bg-[var(--rc-wash)] text-[var(--rc-primary)]'
+                        : 'text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]',
                     )}
                   >
                     <List className="h-4 w-4" />
@@ -607,10 +598,10 @@ export function RoadmapsPage() {
                     aria-label="Grid view"
                     aria-pressed={viewMode === 'grid'}
                     className={cn(
-                      'inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors',
+                      'inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors',
                       viewMode === 'grid'
-                        ? 'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-white'
-                        : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200',
+                        ? 'bg-[var(--rc-wash)] text-[var(--rc-primary)]'
+                        : 'text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]',
                     )}
                   >
                     <LayoutGrid className="h-4 w-4" />
@@ -620,8 +611,8 @@ export function RoadmapsPage() {
             </div>
 
             {libraryRoadmaps.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-8 text-center dark:border-slate-800 dark:bg-slate-900/40">
-                <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+              <div className="rounded-xl border border-dashed border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-8 text-center">
+                <p className="text-sm font-medium text-[var(--rc-text-secondary)]">
                   No additional roadmaps in your library yet.
                 </p>
                 <div className="mt-3 flex justify-center gap-2">
@@ -644,13 +635,13 @@ export function RoadmapsPage() {
                   return (
                     <article
                       key={rm.id}
-                      className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all hover:border-slate-300 hover:shadow-[0_10px_28px_-14px_rgba(15,23,42,0.12)] dark:border-slate-800 dark:bg-[#0F172A] dark:hover:border-slate-700"
+                      className="group flex flex-col justify-between rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-5 shadow-[var(--rc-shadow)] transition-colors hover:border-[var(--rc-primary)]"
                     >
                       <div>
                         <div className="flex items-start justify-between gap-2">
                           <div
                             className={cn(
-                              'flex h-12 w-12 items-center justify-center rounded-xl ring-1',
+                              'flex h-12 w-12 items-center justify-center rounded-lg ring-1',
                               visual.boxClass,
                             )}
                           >
@@ -666,22 +657,22 @@ export function RoadmapsPage() {
 
                         <Link
                           to={`/roadmaps/${rm.id}`}
-                          className="mt-4 block font-display text-[17px] font-bold leading-snug text-navy-900 transition-colors hover:text-blue-600 line-clamp-2 dark:text-white dark:hover:text-blue-400"
+                          className="mt-4 block font-display text-[17px] font-bold leading-snug text-[var(--rc-text)] transition-colors hover:text-[var(--rc-primary)] line-clamp-2"
                         >
                           {rm.title}
                         </Link>
-                        <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+                        <p className="mt-1 text-xs font-medium text-[var(--rc-text-secondary)]">
                           {rm.category} · {DIFFICULTY_LABELS[rm.difficulty] || rm.difficulty}
                         </p>
 
                         <div className="mt-4 space-y-2">
-                          <p className="text-xs font-medium text-slate-500 tabular-nums dark:text-slate-400">
+                          <p className="text-xs font-medium text-[var(--rc-text-secondary)] tabular-nums">
                             {rm.progress.completedTopics} / {rm.progress.totalTopics} topics ·{' '}
                             {rm.progress.percentage}%
                           </p>
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--rc-bg-secondary)]">
                             <div
-                              className="h-full rounded-full bg-gradient-to-r from-blue-600 to-violet-500 transition-all duration-300"
+                              className="h-full rounded-full bg-[var(--rc-primary)] transition-all duration-300"
                               style={{ width: `${Math.min(100, Math.max(0, rm.progress.percentage))}%` }}
                             />
                           </div>
@@ -691,7 +682,7 @@ export function RoadmapsPage() {
                       <div className="mt-5 pt-1">
                         <Link
                           to={`/roadmaps/${rm.id}`}
-                          className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-700 transition-colors hover:text-blue-600 dark:text-teal-400 dark:hover:text-blue-400"
+                          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--rc-primary)] transition-colors hover:text-[var(--rc-primary-hover)]"
                         >
                           <span>{hasStarted ? 'Resume Learning' : 'Start Learning'}</span>
                           <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -711,12 +702,12 @@ export function RoadmapsPage() {
                   return (
                     <article
                       key={rm.id}
-                      className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition hover:border-slate-300 hover:shadow-sm dark:border-slate-800 dark:bg-[#0F172A] dark:hover:border-slate-700 sm:flex-row sm:items-center sm:px-5"
+                      className="flex flex-col justify-between gap-4 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4 shadow-[var(--rc-shadow)] transition-colors hover:border-[var(--rc-primary)] sm:flex-row sm:items-center sm:px-5"
                     >
                       <div className="flex min-w-0 flex-1 items-center gap-4">
                         <div
                           className={cn(
-                            'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1',
+                            'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ring-1',
                             visual.boxClass,
                           )}
                         >
@@ -725,11 +716,11 @@ export function RoadmapsPage() {
                         <div className="min-w-0 flex-1">
                           <Link
                             to={`/roadmaps/${rm.id}`}
-                            className="block truncate font-display text-base font-bold text-navy-900 hover:text-blue-600 dark:text-white dark:hover:text-blue-400"
+                            className="block truncate font-display text-base font-bold text-[var(--rc-text)] hover:text-[var(--rc-primary)]"
                           >
                             {rm.title}
                           </Link>
-                          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--rc-text-secondary)]">
                             <span>
                               {rm.category} · {DIFFICULTY_LABELS[rm.difficulty] || rm.difficulty}
                             </span>
@@ -739,9 +730,9 @@ export function RoadmapsPage() {
                               {rm.progress.percentage}%)
                             </span>
                           </div>
-                          <div className="mt-2 h-1.5 max-w-sm overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                          <div className="mt-2 h-1.5 max-w-sm overflow-hidden rounded-full bg-[var(--rc-bg-secondary)]">
                             <div
-                              className="h-full rounded-full bg-gradient-to-r from-blue-600 to-violet-500"
+                              className="h-full rounded-full bg-[var(--rc-primary)]"
                               style={{ width: `${Math.min(100, Math.max(0, rm.progress.percentage))}%` }}
                             />
                           </div>
@@ -750,7 +741,7 @@ export function RoadmapsPage() {
 
                       <div className="flex shrink-0 items-center gap-2">
                         <Link to={`/roadmaps/${rm.id}`}>
-                          <Button variant={hasStarted ? 'primary' : 'outline'} size="sm" className="rounded-xl">
+                          <Button variant={hasStarted ? 'primary' : 'outline'} size="sm" className="rounded-lg">
                             {hasStarted ? 'Resume Learning' : 'Start Learning'}
                             <ArrowRight className="h-3.5 w-3.5" />
                           </Button>

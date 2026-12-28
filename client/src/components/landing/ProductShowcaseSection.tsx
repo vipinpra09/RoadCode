@@ -16,28 +16,28 @@ export function ProductShowcaseSection() {
   return (
     <section
       aria-labelledby="showcase-heading"
-      className="border-b border-slate-200/80 bg-[#F8FAFC] py-16 sm:py-24 dark:border-slate-800/80 dark:bg-black"
+      className="border-b border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] py-16 sm:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <h2
             id="showcase-heading"
-            className="font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white"
+            className="font-display text-3xl font-extrabold tracking-tight text-[var(--rc-text)] sm:text-4xl"
           >
             One workspace from curriculum to mastery
           </h2>
-          <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-400">
+          <p className="mt-3 text-base leading-relaxed text-[var(--rc-text-secondary)]">
             Switch between structured roadmaps, real-data analytics, and Zuno AI assistance without
             leaving your study flow.
           </p>
         </div>
 
         {/* Interactive Workspace Tab Preview */}
-        <div className="mt-10 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-[#0B0D12]">
+        <div className="mt-10 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4 shadow-sm sm:p-6">
           <div
             role="tablist"
             aria-label="Product workspace views"
-            className="inline-flex flex-wrap gap-1 rounded-lg border border-slate-200/80 bg-slate-50 p-1 dark:border-slate-800 dark:bg-black"
+            className="inline-flex flex-wrap gap-1 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-1"
           >
             {SHOWCASE_TABS.map((tab) => {
               const Icon = tab.icon;
@@ -50,10 +50,10 @@ export function ProductShowcaseSection() {
                   aria-selected={selected}
                   onClick={() => setActiveTab(tab.id)}
                   className={cn(
-                    'inline-flex min-h-[38px] items-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
+                    'inline-flex min-h-[38px] items-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]',
                     selected
-                      ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
-                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100',
+                      ? 'bg-[var(--rc-surface)] text-[var(--rc-text)] shadow-sm'
+                      : 'text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]',
                   )}
                 >
                   <Icon className="size-4" aria-hidden="true" />
@@ -63,7 +63,7 @@ export function ProductShowcaseSection() {
             })}
           </div>
 
-          <div className="mt-5 rounded-xl border border-slate-200/80 bg-[#F8FAFC] p-4 sm:p-6 dark:border-slate-800 dark:bg-black">
+          <div className="mt-5 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg)] p-4 sm:p-6">
             {activeTab === 'roadmap' && (
               <div className="grid gap-4 md:grid-cols-3">
                 {[
@@ -117,13 +117,13 @@ export function ProductShowcaseSection() {
                             className={cn(
                               'shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold',
                               item.state === 'Completed' &&
-                                'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300',
+                                'bg-[var(--rc-success-bg)] text-[var(--rc-success-text)]',
                               item.state === 'In Progress' &&
-                                'bg-blue-500/15 text-blue-600 dark:text-blue-300',
+                                'bg-[var(--rc-wash)] text-[var(--rc-primary)]',
                               item.state === 'On Hold' &&
-                                'bg-amber-500/15 text-amber-600 dark:text-amber-300',
+                                'bg-[var(--rc-warning-bg)] text-[var(--rc-warning-text)]',
                               item.state === 'Not Started' &&
-                                'bg-slate-500/15 text-[var(--rc-text-muted)]',
+                                'bg-[var(--rc-bg-secondary)] text-[var(--rc-text-secondary)]',
                             )}
                           >
                             {item.state}
@@ -146,7 +146,7 @@ export function ProductShowcaseSection() {
                     68%
                   </div>
                   <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[var(--rc-bg-secondary)]">
-                    <div className="h-full w-[68%] rounded-full roadcode-gradient-bg" />
+                    <div className="h-full w-[68%] rounded-full bg-[var(--rc-primary)]" />
                   </div>
                   <p className="mt-2 font-mono text-[11px] text-[var(--rc-text-muted)]">
                     Completed Topics / Total Topics × 100
@@ -164,8 +164,8 @@ export function ProductShowcaseSection() {
                     {[42, 65, 50, 88, 72, 95, 60].map((pct, idx) => (
                       <div
                         key={idx}
-                        style={{ height: `${pct}%` }}
-                        className="flex-1 rounded-t bg-blue-500/75 dark:bg-blue-400/80"
+                        style={{ height: `${pct}%`, opacity: 0.45 + (pct / 100) * 0.55 }}
+                        className="flex-1 rounded-t bg-[var(--rc-primary)]"
                       />
                     ))}
                   </div>
@@ -179,13 +179,10 @@ export function ProductShowcaseSection() {
                     {[1, 2, 0, 3, 2, 4, 3, 2, 3, 4, 1, 2, 3, 4].map((lvl, idx) => (
                       <div
                         key={idx}
+                        style={{ opacity: lvl === 0 ? 1 : [0, 0.25, 0.5, 0.75, 1][lvl] }}
                         className={cn(
                           'h-5 rounded',
-                          lvl === 0 && 'bg-[var(--rc-bg-secondary)]',
-                          lvl === 1 && 'bg-blue-500/20',
-                          lvl === 2 && 'bg-blue-500/40',
-                          lvl === 3 && 'bg-blue-500/70',
-                          lvl === 4 && 'bg-blue-600',
+                          lvl === 0 ? 'bg-[var(--rc-bg-secondary)]' : 'bg-[var(--rc-primary)]',
                         )}
                       />
                     ))}
@@ -199,21 +196,21 @@ export function ProductShowcaseSection() {
 
             {activeTab === 'ai' && (
               <div className="grid gap-4 md:grid-cols-2">
-                <div className="rounded-xl border border-violet-500/30 bg-[#0D1424] p-4 text-slate-100">
+                <div className="rounded-xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest)] p-4 text-[#edf4ec]">
                   <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-300">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--rc-mint)]">
                       <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                       Zuno AI · Editable Preview
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400">Zod-validated JSON</span>
+                    <span className="font-mono text-[10px] text-[var(--rc-forest-muted)]">Zod-validated JSON</span>
                   </div>
                   <div className="mt-3 space-y-2 text-xs">
-                    <div className="rounded-lg border border-slate-700/80 bg-[#111827] px-3 py-2">
-                      <span className="font-mono text-violet-400">Phase 1:</span> Foundations &amp;
+                    <div className="rounded-lg border border-[var(--rc-forest-line)] bg-[var(--rc-forest-deep)] px-3 py-2">
+                      <span className="font-mono text-[var(--rc-mint)]">Phase 1:</span> Foundations &amp;
                       Linear Algebra
                     </div>
-                    <div className="rounded-lg border border-slate-700/80 bg-[#111827] px-3 py-2">
-                      <span className="font-mono text-violet-400">Phase 2:</span> Supervised
+                    <div className="rounded-lg border border-[var(--rc-forest-line)] bg-[var(--rc-forest-deep)] px-3 py-2">
+                      <span className="font-mono text-[var(--rc-mint)]">Phase 2:</span> Supervised
                       Learning &amp; Evaluation
                     </div>
                   </div>
@@ -227,7 +224,7 @@ export function ProductShowcaseSection() {
                     Which condition guarantees Dijkstra&apos;s algorithm returns optimal shortest
                     paths?
                   </p>
-                  <div className="mt-3 flex items-center gap-2 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  <div className="mt-3 flex items-center gap-2 text-xs font-medium text-[var(--rc-success-text)]">
                     <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>All edge weights are non-negative</span>
                   </div>

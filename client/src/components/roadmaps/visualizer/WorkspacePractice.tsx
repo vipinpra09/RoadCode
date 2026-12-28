@@ -72,14 +72,14 @@ export function WorkspacePractice({
     <div className="space-y-3">
       <h3 className="text-sm font-bold">Practice questions</h3>
       {!quiz && (
-        <p className="text-sm text-slate-600 dark:text-slate-300">
+        <p className="text-sm text-[var(--rc-text-secondary)]">
           Generate five questions to check your understanding of this topic.
         </p>
       )}
       {error && (
         <p
           role="alert"
-          className="rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200"
+          className="rounded-lg border border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] p-3 text-sm text-[var(--rc-danger-text)]"
         >
           {error.message}
         </p>
@@ -96,7 +96,7 @@ export function WorkspacePractice({
           {grade.data && (
             <p
               role="status"
-              className="rounded-lg bg-blue-50 p-3 text-sm font-semibold dark:bg-blue-950"
+              className="rounded-lg border border-[var(--rc-border)] bg-[var(--rc-wash)] p-3 text-sm font-semibold text-[var(--rc-primary)]"
             >
               Score {grade.data.attempt.score}/{grade.data.attempt.totalQuestions}
             </p>
@@ -116,7 +116,7 @@ export function WorkspacePractice({
                   question.options.map((option) => (
                     <label
                       key={option}
-                      className="flex min-h-11 items-center gap-2 rounded-lg border border-slate-200 px-2 py-1.5 text-sm dark:border-slate-700"
+                      className="flex min-h-11 items-center gap-2 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-2 py-1.5 text-sm text-[var(--rc-text)]"
                     >
                       <input
                         type="radio"
@@ -124,7 +124,7 @@ export function WorkspacePractice({
                         value={option}
                         checked={answers[question.id] === option}
                         onChange={() => setAnswers({ ...answers, [question.id]: option })}
-                        className="shrink-0 accent-blue-600"
+                        className="shrink-0 accent-[var(--rc-primary)]"
                       />
                       <span className="min-w-0 break-words">{option}</span>
                     </label>
@@ -139,12 +139,12 @@ export function WorkspacePractice({
                   />
                 )}
                 {result && (
-                  <div className="rounded-lg bg-slate-100 p-2 text-xs dark:bg-slate-800">
+                  <div className="rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-2 text-xs text-[var(--rc-text)]">
                     <p className="flex items-center gap-1 font-semibold">
                       {result.isCorrect ? (
-                        <CheckCircle2 size={14} className="text-emerald-600" />
+                        <CheckCircle2 size={14} className="text-[var(--rc-success)]" />
                       ) : (
-                        <XCircle size={14} className="text-red-600" />
+                        <XCircle size={14} className="text-[var(--rc-error)]" />
                       )}
                       {result.isCorrect ? 'Correct' : 'Review this answer'}
                     </p>

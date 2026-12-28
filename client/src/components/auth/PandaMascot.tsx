@@ -23,27 +23,27 @@ const EYE_OFFSET_X = 7;
 const PANDA_STATE_META: Record<PandaState, { label: string; tone: string }> = {
   idle: {
     label: 'Munching fresh bamboo',
-    tone: 'bg-emerald-50/90 text-emerald-800 border-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/25',
+    tone: 'bg-[var(--rc-success-bg)] text-[var(--rc-success-text)] border-[var(--rc-success-border)]',
   },
   typing: {
     label: 'Following along closely',
-    tone: 'bg-emerald-50/90 text-emerald-800 border-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/25',
+    tone: 'bg-[var(--rc-success-bg)] text-[var(--rc-success-text)] border-[var(--rc-success-border)]',
   },
   password: {
     label: 'No peeking — eyes covered',
-    tone: 'bg-slate-100/90 text-slate-700 border-slate-200/90 dark:bg-slate-800/80 dark:text-slate-200 dark:border-slate-700/80',
+    tone: 'bg-[var(--rc-surface)] text-[var(--rc-text)] border-[var(--rc-border)]',
   },
   'password-visible': {
     label: 'Oh, now I can see!',
-    tone: 'bg-amber-50/90 text-amber-800 border-amber-200/80 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/25',
+    tone: 'bg-[var(--rc-warning-bg)] text-[var(--rc-warning-text)] border-[var(--rc-warning-border)]',
   },
   success: {
     label: 'Yay! Welcome to RoadCode',
-    tone: 'bg-emerald-100/90 text-emerald-900 border-emerald-300/80 dark:bg-emerald-500/20 dark:text-emerald-200 dark:border-emerald-400/35',
+    tone: 'bg-[var(--rc-success-bg)] text-[var(--rc-success-text)] border-[var(--rc-success-border)]',
   },
   error: {
     label: 'Hmm, something went wrong',
-    tone: 'bg-red-50/90 text-red-700 border-red-200/80 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/30',
+    tone: 'bg-[var(--rc-danger-bg)] text-[var(--rc-danger-text)] border-[var(--rc-danger-border)]',
   },
 };
 
@@ -948,12 +948,12 @@ export const PandaMascot = memo(function PandaMascot({
               className={cn(
                 'h-1.5 w-1.5 rounded-full',
                 isError
-                  ? 'bg-red-500'
+                  ? 'bg-[var(--rc-error)]'
                   : isPasswordHidden
-                    ? 'bg-slate-500'
+                    ? 'bg-[var(--rc-text-secondary)]'
                     : isPasswordVisible
-                      ? 'bg-amber-500'
-                      : 'bg-emerald-500',
+                      ? 'bg-[var(--rc-warning)]'
+                      : 'bg-[var(--rc-primary)]',
               )}
             />
             {meta.label}

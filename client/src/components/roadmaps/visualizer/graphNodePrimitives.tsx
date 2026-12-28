@@ -23,26 +23,26 @@ import type { TopicDetail } from '../../../pages/RoadmapDetailPage';
 export function StatusIcon({ status }: { status: TopicStatus }) {
   switch (status) {
     case 'COMPLETED':
-      return <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-emerald-600" />;
+      return <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-[var(--rc-success)]" />;
     case 'IN_PROGRESS':
-      return <Sparkles className="h-4.5 w-4.5 shrink-0 text-blue-600" />;
+      return <Sparkles className="h-4.5 w-4.5 shrink-0 text-[var(--rc-primary)]" />;
     case 'ON_HOLD':
-      return <PauseCircle className="h-4.5 w-4.5 shrink-0 text-amber-600" />;
+      return <PauseCircle className="h-4.5 w-4.5 shrink-0 text-[var(--rc-warning)]" />;
     default:
-      return <Circle className="h-4.5 w-4.5 shrink-0 text-slate-300" />;
+      return <Circle className="h-4.5 w-4.5 shrink-0 text-[#8a9b86] dark:text-[#556e5f]" />;
   }
 }
 
 export function topicCardBorder(status: TopicStatus) {
   switch (status) {
     case 'COMPLETED':
-      return 'border-emerald-400/90 bg-white hover:border-emerald-500 shadow-[0_8px_24px_-8px_rgba(16,185,129,0.22)] dark:border-emerald-500/70 dark:bg-[#0D1A24] dark:shadow-[0_0_26px_-10px_rgba(16,185,129,0.45)]';
+      return 'border-[var(--rc-success-border)] bg-[var(--rc-surface)] hover:border-[var(--rc-success)] shadow-[var(--rc-shadow-soft)]';
     case 'IN_PROGRESS':
-      return 'border-amber-400 bg-white hover:border-blue-500 shadow-[0_10px_28px_-8px_rgba(245,158,11,0.25)] dark:border-amber-400/80 dark:bg-[#141726] dark:shadow-[0_0_28px_-10px_rgba(245,158,11,0.4)]';
+      return 'border-amber-500 bg-[var(--rc-surface)] hover:border-[var(--rc-primary)] shadow-[var(--rc-shadow-soft)] dark:border-amber-400/80';
     case 'ON_HOLD':
-      return 'border-dashed border-amber-400/80 bg-amber-50/30 hover:border-amber-500 shadow-soft dark:border-amber-500/50 dark:bg-[#161925]';
+      return 'border-dashed border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] hover:border-[var(--rc-warning)] shadow-soft';
     default:
-      return 'border-slate-200/90 bg-slate-50/90 hover:border-blue-400 shadow-2xs dark:border-slate-700/75 dark:bg-[#121A2B]/90 dark:hover:border-blue-500/60';
+      return 'border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] hover:border-[var(--rc-primary)] shadow-sm';
   }
 }
 
@@ -78,14 +78,14 @@ export function CircularRing({ pct }: { pct: number }) {
         fill="none"
         stroke="currentColor"
         strokeWidth="4.5"
-        className="text-slate-200 dark:text-slate-700/80"
+        className="text-[var(--rc-border)]"
       />
       <circle
         cx="23"
         cy="23"
         r={r}
         fill="none"
-        stroke="#F59E0B"
+        stroke="var(--rc-warning)"
         strokeWidth="4.5"
         strokeDasharray={circ}
         strokeDashoffset={offset}
@@ -154,7 +154,7 @@ export function PhasePlaylistTags({
         onKeyDown={(e) => e.stopPropagation()}
         title={`${label} attached — click to play`}
         aria-label={`${label} attached — click to play`}
-        className="inline-flex items-center gap-1 rounded-md border border-red-300 bg-red-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white shadow-2xs transition hover:bg-red-700 dark:border-red-400/50 dark:bg-red-600/90 dark:hover:bg-red-500"
+        className="inline-flex items-center gap-1 rounded-md border border-red-700/30 bg-red-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white shadow-sm transition hover:bg-red-700 dark:border-red-400/50 dark:bg-red-600/90 dark:hover:bg-red-500"
       >
         <Youtube className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
         <span className="tabular-nums">{count}</span>
@@ -185,7 +185,7 @@ export function NodeUrlTag({
         onKeyDown={(e) => e.stopPropagation()}
         title={`Play in built-in YouTube player: ${safeUrl}`}
         className={cn(
-          'inline-flex max-w-[140px] shrink-0 items-center gap-1 rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700 transition-colors hover:border-red-400 hover:bg-red-100 dark:border-red-500/40 dark:bg-red-500/15 dark:text-red-300 dark:hover:bg-red-500/25',
+          'inline-flex max-w-[140px] shrink-0 items-center gap-1 rounded-md border border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--rc-danger-text)] transition-colors hover:border-red-500',
           className,
         )}
       >
@@ -203,7 +203,7 @@ export function NodeUrlTag({
       onKeyDown={(e) => e.stopPropagation()}
       title={safeUrl}
       className={cn(
-        'inline-flex max-w-[140px] shrink-0 items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 transition-colors hover:border-blue-400 hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-500/25',
+        'inline-flex max-w-[140px] shrink-0 items-center gap-1 rounded-md border border-[var(--rc-border)] bg-[var(--rc-wash)] px-2 py-0.5 text-[10px] font-semibold text-[var(--rc-primary)] transition-colors hover:border-[var(--rc-primary)]',
         className,
       )}
     >
@@ -269,10 +269,10 @@ export function GraphTopicNodeCard({
   const rawDifficulty = (topic?.difficulty || nodeDifficulty || 'BEGINNER').toUpperCase();
   const difficultyBadgeCls =
     rawDifficulty === 'ADVANCED' || rawDifficulty === 'HARD'
-      ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/30'
+      ? 'bg-[var(--rc-danger-bg)] text-[var(--rc-danger-text)] border-[var(--rc-danger-border)]'
       : rawDifficulty === 'INTERMEDIATE' || rawDifficulty === 'MEDIUM'
-        ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30'
-        : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30';
+        ? 'bg-[var(--rc-warning-bg)] text-[var(--rc-warning-text)] border-[var(--rc-warning-border)]'
+        : 'bg-[var(--rc-success-bg)] text-[var(--rc-success-text)] border-[var(--rc-success-border)]';
 
   return (
     <div
@@ -303,14 +303,14 @@ export function GraphTopicNodeCard({
           : undefined
       }
       className={cn(
-        'flex flex-col justify-between rounded-2xl border-2 p-4 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#060A14]',
+        'flex flex-col justify-between rounded-xl border-2 p-4 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--rc-bg)]',
         isPositioned ? 'absolute overflow-hidden' : 'h-full',
         topic ? 'cursor-pointer hover:-translate-y-0.5' : '',
         dimmed && 'opacity-45',
-        highlighted && 'ring-2 ring-blue-500/75 shadow-[0_0_30px_-6px_rgba(37,99,235,0.45)]',
+        highlighted && 'ring-2 ring-[var(--rc-primary)] shadow-[var(--rc-shadow-elevated)]',
         selected &&
           !highlighted &&
-          'ring-2 ring-violet-500/70 ring-offset-2 dark:ring-offset-[#0D1424]',
+          'ring-2 ring-[var(--rc-primary)] ring-offset-2 ring-offset-[var(--rc-bg)]',
         topicCardBorder(status),
       )}
     >
@@ -322,26 +322,26 @@ export function GraphTopicNodeCard({
                 className={cn(
                   'text-[10px] font-bold uppercase tracking-wider',
                   topic?.priority === 'CRITICAL'
-                    ? 'text-emerald-600 dark:text-emerald-400'
+                    ? 'text-[var(--rc-success)]'
                     : isInProgress
-                      ? 'text-amber-600 dark:text-amber-400'
-                      : 'text-slate-400 dark:text-slate-400',
+                      ? 'text-[var(--rc-warning-text)]'
+                      : 'text-[var(--rc-text-secondary)]',
                 )}
               >
                 {labelPrefix ? `${labelPrefix} · ` : ''}
                 {topic?.priority || nodePriority || DIFFICULTY_LABELS[nodeDifficulty || 'BEGINNER']}
               </p>
               {isLeetCodeNode && (
-                <span className="inline-flex items-center rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wide text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+                <span className="inline-flex items-center rounded border border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wide text-[var(--rc-warning-text)]">
                   LeetCode
                 </span>
               )}
             </div>
-            <h5 className="mt-0.5 font-display text-sm font-bold leading-snug text-navy-900 dark:text-white line-clamp-1">
+            <h5 className="mt-0.5 font-display text-sm font-bold leading-snug text-[var(--rc-text)] line-clamp-1">
               {topic?.title || nodeTitle}
             </h5>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-medium tabular-nums text-slate-500 dark:text-slate-400">
+              <span className="text-[11px] font-medium tabular-nums text-[var(--rc-text-secondary)]">
                 {formatMinutes(estMins)}
               </span>
               <span
@@ -356,20 +356,20 @@ export function GraphTopicNodeCard({
           </div>
 
           {status === 'COMPLETED' ? (
-            <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
+            <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-[var(--rc-success-text)]">
               <span>Completed</span>
               <Check className="h-3.5 w-3.5 stroke-[3]" />
             </span>
           ) : isInProgress ? (
-            <span className="inline-flex shrink-0 items-center text-[10px] font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">
+            <span className="inline-flex shrink-0 items-center text-[10px] font-bold uppercase tracking-wide text-[var(--rc-warning-text)]">
               {pct > 0 ? `In Progress (${pct}%)` : 'In Progress'}
             </span>
           ) : status === 'ON_HOLD' ? (
-            <span className="inline-flex shrink-0 items-center text-[10px] font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">
+            <span className="inline-flex shrink-0 items-center text-[10px] font-bold uppercase tracking-wide text-[var(--rc-warning-text)]">
               On Hold
             </span>
           ) : (
-            <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
+            <span className="text-[10px] font-semibold text-[var(--rc-text-secondary)]">
               {DIFFICULTY_LABELS[topic?.difficulty || nodeDifficulty || 'BEGINNER']}
             </span>
           )}
@@ -387,19 +387,19 @@ export function GraphTopicNodeCard({
                       e.stopPropagation();
                       if (topic && onToggleSubtopic) onToggleSubtopic(topic, st.id);
                     }}
-                    className="flex w-full items-center gap-2 text-left text-xs text-slate-700 hover:text-navy-900 dark:text-slate-300 dark:hover:text-white"
+                    className="flex w-full items-center gap-2 text-left text-xs text-[var(--rc-text)] hover:text-[var(--rc-primary)]"
                   >
                     {st.completed ? (
-                      <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[4px] bg-emerald-500 text-white">
+                      <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[4px] bg-[var(--rc-success)] text-[var(--rc-button-text)]">
                         <Check className="h-2.5 w-2.5 stroke-[3]" />
                       </span>
                     ) : (
-                      <span className="h-3.5 w-3.5 shrink-0 rounded-[4px] border border-slate-300 dark:border-slate-600" />
+                      <span className="h-3.5 w-3.5 shrink-0 rounded-[4px] border border-[var(--rc-border)]" />
                     )}
                     <span
                       className={cn(
                         'truncate',
-                        st.completed && 'text-slate-500 dark:text-slate-400',
+                        st.completed && 'text-[var(--rc-text-secondary)]',
                       )}
                     >
                       {st.title}
@@ -407,7 +407,7 @@ export function GraphTopicNodeCard({
                   </button>
                 ))
               ) : (
-                <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
+                <p className="text-xs text-[var(--rc-text-secondary)] line-clamp-2">
                   {topic?.description || nodeDescription || 'Currently active milestone'}
                 </p>
               )}
@@ -427,8 +427,8 @@ export function GraphTopicNodeCard({
                 className={cn(
                   'inline-flex max-w-[138px] items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-medium transition-colors',
                   st.completed
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300'
-                    : 'border-slate-200 bg-white text-slate-600 hover:border-blue-400 dark:border-slate-700 dark:bg-[#192238] dark:text-slate-300 dark:hover:border-blue-500/60',
+                    ? 'border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] text-[var(--rc-success-text)]'
+                    : 'border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] hover:border-[var(--rc-primary)] hover:text-[var(--rc-text)]',
                 )}
                 title={st.title}
               >
@@ -436,14 +436,14 @@ export function GraphTopicNodeCard({
               </button>
             ))}
             {subtopics.length > 3 && (
-              <span className="text-[10px] font-semibold text-slate-400">
+              <span className="text-[10px] font-semibold text-[var(--rc-text-secondary)]">
                 +{subtopics.length - 3}
               </span>
             )}
           </div>
         ) : (
           <div className="mt-3 flex items-center justify-between gap-2">
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
+            <p className="text-[11px] text-[var(--rc-text-secondary)] line-clamp-1">
               {topic?.description || nodeDescription || 'Open node for notes & quiz'}
             </p>
             <div className="flex shrink-0 gap-0.5" aria-hidden="true">
@@ -452,7 +452,7 @@ export function GraphTopicNodeCard({
                   key={idx}
                   className={cn(
                     'h-2.5 w-2 rounded-[2px]',
-                    status === 'COMPLETED' ? 'bg-emerald-400' : 'bg-slate-200 dark:bg-slate-700',
+                    status === 'COMPLETED' ? 'bg-[var(--rc-success)]' : 'bg-[var(--rc-border)]',
                   )}
                 />
               ))}
@@ -461,9 +461,9 @@ export function GraphTopicNodeCard({
         )}
       </div>
 
-      <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800/80">
+      <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-[var(--rc-border)] pt-2.5">
         <div className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          <span className="truncate text-[11px] font-medium text-[var(--rc-text-secondary)]">
             {status === 'COMPLETED'
               ? completedDate
                 ? `Finished ${completedDate}`
@@ -486,10 +486,10 @@ export function GraphTopicNodeCard({
             className={cn(
               'inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all',
               status === 'COMPLETED'
-                ? 'border border-slate-200 bg-white text-navy-900 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#162033] dark:text-slate-100 dark:hover:bg-slate-800'
+                ? 'border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] hover:bg-[var(--rc-wash)]'
                 : isInProgress
-                  ? 'roadcode-gradient-bg text-white shadow-2xs hover:opacity-95'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:border-blue-400 dark:border-slate-700 dark:bg-[#192238] dark:text-slate-200 dark:hover:border-blue-500',
+                  ? 'bg-[var(--rc-button)] text-[var(--rc-button-text)] shadow-sm hover:bg-[var(--rc-button-hover)]'
+                  : 'border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)]',
             )}
           >
             <span>

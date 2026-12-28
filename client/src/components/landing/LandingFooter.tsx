@@ -3,24 +3,24 @@ import { RoadcodeLogo } from '../layout/RoadcodeLogo';
 
 export function LandingFooter() {
   return (
-    <footer className="border-t border-slate-200/80 bg-[#F8FAFC] py-12 dark:border-slate-800/80 dark:bg-black">
+    <footer className="border-t border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] py-12">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-8 md:grid-cols-12">
           <div className="md:col-span-5">
             <Link
               to="/"
-              className="inline-block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="inline-block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
             >
               <RoadcodeLogo />
             </Link>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-[var(--rc-text-secondary)]">
               Your journey. Your progress. Learn smarter. Build faster.
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 md:col-span-7">
             <div>
-              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-[var(--rc-text)]">
                 Platform
               </h3>
               <ul className="mt-3 space-y-2.5 text-xs text-[var(--rc-text-secondary)]">

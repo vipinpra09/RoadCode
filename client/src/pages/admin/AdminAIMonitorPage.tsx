@@ -64,7 +64,7 @@ export function AdminAIMonitorPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#0F172A]">
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4">
         <Select
           value={range}
           onChange={(e) => setRange(e.target.value as AdminDateRange)}
@@ -96,7 +96,7 @@ export function AdminAIMonitorPage() {
         </div>
       ) : !data ? (
         <Card>
-          <CardContent className="p-6 text-sm text-red-600">Failed to load AI telemetry.</CardContent>
+          <CardContent className="p-6 text-sm text-[var(--rc-danger-text)]">Failed to load AI telemetry.</CardContent>
         </Card>
       ) : (
         <>
@@ -126,24 +126,24 @@ export function AdminAIMonitorPage() {
             />
           </div>
 
-          <p className="text-xs text-slate-500">{data.summary.costNote}</p>
+          <p className="text-xs text-[var(--rc-text-secondary)]">{data.summary.costNote}</p>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <Card className="border-slate-200 dark:border-slate-800">
+            <Card className="border-[var(--rc-border)]">
               <CardHeader>
                 <CardTitle>Usage by Feature</CardTitle>
                 <CardDescription>Breakdown across instrumented AI endpoints</CardDescription>
               </CardHeader>
               <CardContent className="space-y-2 text-sm">
                 {data.byFeature.length === 0 ? (
-                  <p className="text-slate-500">No AI requests recorded in this range.</p>
+                  <p className="text-[var(--rc-text-secondary)]">No AI requests recorded in this range.</p>
                 ) : (
                   data.byFeature.map((f) => (
                     <div
                       key={f.feature}
-                      className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-800"
+                      className="flex items-center justify-between rounded-lg border border-[var(--rc-border)] px-3 py-2"
                     >
-                      <span className="font-mono text-xs font-semibold">{f.feature}</span>
+                      <span className="font-mono text-xs font-semibold text-[var(--rc-text)]">{f.feature}</span>
                       <div className="flex gap-2">
                         <Badge variant="green">{f.success} ok</Badge>
                         {f.failed > 0 && <Badge variant="red">{f.failed} err</Badge>}
@@ -154,29 +154,29 @@ export function AdminAIMonitorPage() {
               </CardContent>
             </Card>
 
-            <Card className="border-slate-200 dark:border-slate-800">
+            <Card className="border-[var(--rc-border)]">
               <CardHeader>
                 <CardTitle>Recent Error Diagnostics</CardTitle>
                 <CardDescription>Safe error codes without secrets or raw prompts</CardDescription>
               </CardHeader>
               <CardContent className="space-y-2 text-sm">
                 {data.recentErrors.length === 0 ? (
-                  <p className="text-slate-500">No AI errors recorded in this range.</p>
+                  <p className="text-[var(--rc-text-secondary)]">No AI errors recorded in this range.</p>
                 ) : (
                   data.recentErrors.slice(0, 6).map((err) => (
                     <div
                       key={err.id}
-                      className="rounded-lg border border-red-200 bg-red-50/50 px-3 py-2 dark:border-red-900/50 dark:bg-red-950/20"
+                      className="rounded-lg border border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] px-3 py-2"
                     >
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-mono font-semibold text-red-700 dark:text-red-300">
+                        <span className="font-mono font-semibold text-[var(--rc-danger-text)]">
                           {err.errorCode || 'AI_ERROR'} · {err.model}
                         </span>
-                        <span className="text-slate-500">
+                        <span className="text-[var(--rc-text-secondary)]">
                           {new Date(err.createdAt).toLocaleString()}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                      <p className="mt-1 text-xs text-[var(--rc-text-secondary)]">
                         {err.errorMessage || 'Provider error'}
                       </p>
                     </div>
@@ -186,17 +186,17 @@ export function AdminAIMonitorPage() {
             </Card>
           </div>
 
-          <Card className="overflow-hidden border-slate-200 dark:border-slate-800">
+          <Card className="overflow-hidden border-[var(--rc-border)]">
             <CardHeader>
               <CardTitle>Recent AI Requests</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               {data.items.length === 0 ? (
-                <div className="p-6 text-center text-sm text-slate-500">No requests logged yet.</div>
+                <div className="p-6 text-center text-sm text-[var(--rc-text-secondary)]">No requests logged yet.</div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
-                    <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-900/60">
+                    <thead className="border-b border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] text-xs uppercase text-[var(--rc-text-secondary)]">
                       <tr>
                         <th className="px-4 py-3">Timestamp</th>
                         <th className="px-4 py-3">Feature</th>
@@ -207,10 +207,10 @@ export function AdminAIMonitorPage() {
                         <th className="px-4 py-3">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    <tbody className="divide-y divide-[var(--rc-border)]">
                       {data.items.map((item) => (
                         <tr key={item.id}>
-                          <td className="px-4 py-2.5 text-xs text-slate-500">
+                          <td className="px-4 py-2.5 text-xs text-[var(--rc-text-secondary)]">
                             {new Date(item.createdAt).toLocaleString()}
                           </td>
                           <td className="px-4 py-2.5 font-mono text-xs">{item.feature}</td>

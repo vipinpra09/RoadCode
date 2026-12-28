@@ -27,29 +27,29 @@ export class GardenErrorBoundary extends React.Component<
 
 export function WebGLFallback({ message }: { message?: string }) {
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-gradient-to-b from-slate-950 via-emerald-950 to-slate-950 p-6 text-center text-white">
-      <div className="max-w-md rounded-3xl border border-emerald-400/20 bg-slate-900/80 p-8 shadow-2xl backdrop-blur-xl">
-        <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-300">
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-[var(--rc-forest-deep)] p-6 text-center text-[#edf4ec]">
+      <div className="max-w-md rounded-2xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest)] p-8 shadow-2xl">
+        <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-xl border border-[#5e4b2a] bg-[#2d2415] text-[#efd092]">
           <AlertTriangle className="size-7" />
         </div>
-        <h1 className="font-display text-2xl font-bold tracking-tight">
+        <h1 className="font-display text-2xl font-bold tracking-tight !text-[#edf4ec]">
           3D View Unavailable
         </h1>
-        <p className="mt-2 text-sm text-slate-300">
+        <p className="mt-2 text-sm text-[var(--rc-forest-muted)]">
           {message || 'Your browser or device could not start WebGL for Roadcode Garden.'}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#bdeec6] px-4 py-2.5 text-sm font-semibold text-[#13291f] transition hover:bg-[#a4dcae]"
           >
             <RotateCcw className="size-4" />
             Retry
           </button>
           <Link
             to="/dashboard"
-            className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
+            className="inline-flex items-center gap-2 rounded-lg border border-[var(--rc-forest-line)] bg-[#10251e] px-4 py-2.5 text-sm font-semibold text-[#edf4ec] transition hover:bg-[#1a3a2f]"
           >
             <ArrowLeft className="size-4" />
             Back to Roadcode

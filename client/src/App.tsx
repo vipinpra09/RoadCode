@@ -130,11 +130,11 @@ const VisualRoadmapBuilderPage = lazy(() =>
 
 function FullScreenLoader() {
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-[#F8FAFC] dark:bg-black">
+    <main className="flex min-h-dvh items-center justify-center bg-[var(--rc-bg)]">
       <div
         role="status"
         aria-label="Loading page"
-        className="h-8 w-8 animate-spin rounded-full border-2 border-blue-600 border-t-transparent"
+        className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--rc-primary)] border-t-transparent"
       />
     </main>
   );
@@ -226,12 +226,12 @@ class AppErrorBoundary extends React.Component<
   render() {
     if (this.state.error) {
       return (
-        <main className="flex min-h-dvh flex-col items-center justify-center bg-[#F8FAFC] p-6 text-center dark:bg-black">
-          <div className="max-w-md rounded-2xl border border-red-200 bg-white p-6 shadow-elevated dark:border-red-500/30 dark:bg-[#0F172A]">
-            <h1 className="font-display text-lg font-bold text-navy-900 dark:text-white">
+        <main className="flex min-h-dvh flex-col items-center justify-center bg-[var(--rc-bg)] p-6 text-center">
+          <div className="max-w-md rounded-xl border border-[var(--rc-danger-border)] bg-[var(--rc-surface)] p-6 shadow-elevated">
+            <h1 className="font-display text-lg font-bold text-[var(--rc-text)]">
               Something went wrong rendering this page
             </h1>
-            <p className="mt-2 rounded-lg bg-red-50 p-3 text-xs text-red-700 dark:bg-red-950/50 dark:text-red-300">
+            <p className="mt-2 rounded-lg border border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] p-3 text-xs text-[var(--rc-danger-text)]">
               Please reload the page. If the problem continues, contact support.
             </p>
             <button
@@ -240,7 +240,7 @@ class AppErrorBoundary extends React.Component<
                 this.setState({ error: null });
                 window.location.reload();
               }}
-              className="mt-4 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+              className="mt-4 rounded-lg bg-[var(--rc-button)] px-4 py-2 text-sm font-semibold text-[var(--rc-button-text)] transition-colors hover:bg-[var(--rc-button-hover)]"
             >
               Reload Page
             </button>

@@ -42,10 +42,8 @@ export function LandingNavbar() {
   return (
     <header
       className={cn(
-        'sticky top-0 z-40 border-b transition-colors duration-200',
-        scrolled
-          ? 'border-slate-200/90 bg-white/95 backdrop-blur-md dark:border-slate-800/80 dark:bg-black/90'
-          : 'border-slate-200/60 bg-white dark:border-slate-800/60 dark:bg-black',
+        'sticky top-0 z-40 border-b border-[var(--rc-border)] bg-[var(--rc-surface)] transition-colors duration-200',
+        scrolled && 'shadow-sm',
       )}
     >
       {showHeaderBamboo && (
@@ -57,51 +55,51 @@ export function LandingNavbar() {
       <div className="relative z-10 mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           to="/"
-          className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
         >
           <RoadcodeLogo />
         </Link>
 
         <nav
           aria-label="Primary"
-          className="hidden items-center gap-6 text-sm font-medium text-slate-600 lg:flex dark:text-slate-300"
+          className="hidden items-center gap-6 text-sm font-medium text-[var(--rc-text-secondary)] lg:flex"
         >
           {NAV_LINKS.map((item) => (
             <Link
               key={item.href}
               to={`/${item.href}`}
-              className="rounded-md px-1 py-1 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-white"
+              className="rounded-md px-1 py-1 transition-colors hover:text-[var(--rc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
             >
               {item.label}
             </Link>
           ))}
           <Link
             to="/explore"
-            className="rounded-md px-1 py-1 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-white"
+            className="rounded-md px-1 py-1 transition-colors hover:text-[var(--rc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
           >
             Explore
           </Link>
           <Link
             to="/dsa-visualizer"
-            className="rounded-md px-1 py-1 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-white"
+            className="rounded-md px-1 py-1 transition-colors hover:text-[var(--rc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
           >
             Visualizer
           </Link>
           <Link
             to="/study-material"
-            className="rounded-md px-1 py-1 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-white"
+            className="rounded-md px-1 py-1 transition-colors hover:text-[var(--rc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
           >
             Study Material
           </Link>
           <Link
             to="/company-packs"
-            className="rounded-md px-1 py-1 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-white"
+            className="rounded-md px-1 py-1 transition-colors hover:text-[var(--rc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
           >
             Company Packs
           </Link>
           <Link
             to="/jobs"
-            className="rounded-md px-1 py-1 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:text-white"
+            className="rounded-md px-1 py-1 transition-colors hover:text-[var(--rc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
           >
             Jobs
           </Link>
@@ -113,12 +111,12 @@ export function LandingNavbar() {
             onClick={toggleTheme}
             aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
             title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-800 dark:bg-[#0B0D12] dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+            className="inline-flex size-9 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
           >
             {isDark ? (
-              <Sun className="size-4 text-amber-400" aria-hidden="true" />
+              <Sun className="size-4 text-[var(--rc-warning)]" aria-hidden="true" />
             ) : (
-              <Moon className="size-4 text-slate-700" aria-hidden="true" />
+              <Moon className="size-4 text-[var(--rc-text)]" aria-hidden="true" />
             )}
           </button>
 
@@ -145,7 +143,7 @@ Get Started
             aria-controls="landing-mobile-menu"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-900 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-800 dark:bg-[#0B0D12] dark:text-slate-100 lg:hidden"
+            className="inline-flex size-9 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-wash)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)] lg:hidden"
           >
             {mobileOpen ? (
               <X className="size-4" aria-hidden="true" />
@@ -160,7 +158,7 @@ Get Started
       {mobileOpen && (
         <div
           id="landing-mobile-menu"
-          className="border-t border-slate-200 bg-white px-4 pb-5 pt-3 shadow-elevated dark:border-slate-800 dark:bg-black lg:hidden"
+          className="border-t border-[var(--rc-border)] bg-[var(--rc-surface)] px-4 pb-5 pt-3 shadow-elevated lg:hidden"
         >
           <nav aria-label="Mobile Navigation" className="flex flex-col space-y-1">
             {NAV_LINKS.map((item) => (
@@ -168,7 +166,7 @@ Get Started
                 key={item.href}
                 to={`/${item.href}`}
                 onClick={() => setMobileOpen(false)}
-                className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
+                className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
               >
                 {item.label}
               </Link>
@@ -176,49 +174,49 @@ Get Started
             <Link
               to="/explore"
               onClick={() => setMobileOpen(false)}
-              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
+              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
             >
               Explore Roadmaps
             </Link>
             <Link
               to="/dsa-visualizer"
               onClick={() => setMobileOpen(false)}
-              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
+              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
             >
               DSA Pattern Visualizer
             </Link>
             <Link
               to="/study-material"
               onClick={() => setMobileOpen(false)}
-              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
+              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
             >
               Study Material
             </Link>
             <Link
               to="/company-packs"
               onClick={() => setMobileOpen(false)}
-              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
+              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
             >
               Company Packs
             </Link>
             <Link
               to="/jobs"
               onClick={() => setMobileOpen(false)}
-              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
+              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
             >
               Latest Tech Jobs
             </Link>
             <Link
               to="/garden"
               onClick={() => setMobileOpen(false)}
-              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
+              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
             >
               Roadcode Garden 2.0
             </Link>
             <Link
               to="/bamboo-run"
               onClick={() => setMobileOpen(false)}
-              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
+              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
             >
               Bamboo Run 3D
             </Link>
@@ -227,14 +225,14 @@ Get Started
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setMobileOpen(false)}
-              className="flex min-h-[44px] items-center justify-between rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
+              className="flex min-h-[44px] items-center justify-between rounded-lg px-3 text-sm font-medium text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
             >
               <span>Docs</span>
               <ExternalLink className="size-3.5 opacity-70" aria-hidden="true" />
             </a>
           </nav>
 
-          <div className="mt-4 flex flex-col gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
+          <div className="mt-4 flex flex-col gap-2 border-t border-[var(--rc-border)] pt-4">
             {user ? (
               <Link to="/dashboard" onClick={() => setMobileOpen(false)} className={cn(buttonVariants({ variant: 'primary' }), 'w-full')}>
 Go to Dashboard

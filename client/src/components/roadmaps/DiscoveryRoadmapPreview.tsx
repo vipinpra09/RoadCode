@@ -84,7 +84,7 @@ export function DiscoveryRoadmapPreview({
       onClose={onClose}
     >
       <div className="space-y-5">
-        <div className="sticky -top-4 z-10 flex flex-wrap gap-2 border-b border-slate-200 bg-white py-2 dark:border-slate-800 dark:bg-[#0F172A] sm:-top-6">
+        <div className="sticky -top-4 z-10 flex flex-wrap gap-2 border-b border-[var(--rc-border)] bg-[var(--rc-surface)] py-2 sm:-top-6">
           <Button className="min-h-11" loading={cloning} onClick={onStart}>
             Start Learning
           </Button>
@@ -103,7 +103,7 @@ export function DiscoveryRoadmapPreview({
         ) : preview.isError ? (
           <div
             role="alert"
-            className="space-y-2 rounded-xl border border-red-200 p-4 dark:border-red-900"
+            className="space-y-2 rounded-xl border border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] p-4 text-[var(--rc-danger-text)]"
           >
             <p className="text-sm font-semibold">Could not load roadmap preview</p>
             <p className="text-sm">{preview.error.message}</p>
@@ -115,14 +115,14 @@ export function DiscoveryRoadmapPreview({
           roadmap && (
             <>
               <section className="space-y-2">
-                <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-blue-700 dark:text-blue-300">
+                <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-[var(--rc-primary)]">
                   <span>{roadmap.category}</span>
                   <span>{DIFFICULTY_LABELS[roadmap.difficulty] ?? roadmap.difficulty}</span>
                   <span>
                     {roadmap.sections.length} phases · {roadmap.progress.totalTopics} topics
                   </span>
                 </div>
-                <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-[var(--rc-text-secondary)]">
                   {roadmap.description}
                 </p>
                 {roadmap.progress.totalEstimatedMinutes > 0 && (
@@ -149,16 +149,16 @@ export function DiscoveryRoadmapPreview({
                   {roadmap.sections.map((phase) => (
                     <details
                       key={phase.id}
-                      className="rounded-xl border border-slate-200 dark:border-slate-700"
+                      className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)]"
                     >
-                      <summary className="min-h-11 cursor-pointer break-words rounded-xl px-3 py-2.5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600">
+                      <summary className="min-h-11 cursor-pointer break-words rounded-xl px-3 py-2.5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--rc-primary)]">
                         {phase.title}{' '}
-                        <span className="text-xs font-normal text-slate-600 dark:text-slate-400">
+                        <span className="text-xs font-normal text-[var(--rc-text-secondary)]">
                           · {phase.topics.length} topics
                         </span>
                       </summary>
                       {phase.description && (
-                        <p className="break-words px-3 text-sm text-slate-600 dark:text-slate-300">
+                        <p className="break-words px-3 text-sm text-[var(--rc-text-secondary)]">
                           {phase.description}
                         </p>
                       )}
@@ -194,11 +194,11 @@ export function DiscoveryRoadmapPreview({
                   </Suspense>
                 ) : null}
                 {resources.length === 0 && !roadmap.attachments?.length && (
-                  <p className="text-sm text-slate-600 dark:text-slate-400">
+                  <p className="text-sm text-[var(--rc-text-secondary)]">
                     No learning resources have been published yet.
                   </p>
                 )}
-                <ul className="divide-y divide-slate-200 dark:divide-slate-800">
+                <ul className="divide-y divide-[var(--rc-border)]">
                   {resources.map((resource) => {
                     const href = getSafeUrl(resource.url);
                     return (
@@ -209,7 +209,7 @@ export function DiscoveryRoadmapPreview({
                         <div className="min-w-0 flex-1 break-words">
                           <p className="font-medium">{resource.title}</p>
                           {resource.description && (
-                            <p className="text-xs text-slate-600 dark:text-slate-400">
+                            <p className="text-xs text-[var(--rc-text-secondary)]">
                               {resource.description}
                             </p>
                           )}

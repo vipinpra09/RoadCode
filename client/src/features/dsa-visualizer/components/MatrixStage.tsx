@@ -27,13 +27,13 @@ export function MatrixStage({ data }: { data: MatrixVisualData }) {
           {data.colHeaders && (
             <thead>
               <tr>
-                <th className="px-2 py-1 font-mono text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                <th className="px-2 py-1 font-mono text-[11px] font-medium text-[var(--rc-text-secondary)]">
                   {data.cornerHeader ?? ''}
                 </th>
                 {data.colHeaders.map((h) => (
                   <th
                     key={h}
-                    className="px-2 py-1 font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400"
+                    className="px-2 py-1 font-mono text-[11px] font-semibold text-[var(--rc-text-secondary)]"
                   >
                     {h}
                   </th>
@@ -45,7 +45,7 @@ export function MatrixStage({ data }: { data: MatrixVisualData }) {
             {data.cells.map((row, rIdx) => (
               <tr key={rIdx}>
                 {data.rowHeaders && (
-                  <th className="whitespace-nowrap pr-2 text-right font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <th className="whitespace-nowrap pr-2 text-right font-mono text-[11px] font-semibold text-[var(--rc-text-secondary)]">
                     {data.rowHeaders[rIdx]}
                   </th>
                 )}

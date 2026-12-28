@@ -16,7 +16,7 @@ export function PandaMessage({
     <div className={cn('flex flex-col items-center text-center', className)}>
       <h3
         className={cn(
-          'font-display font-bold tracking-tight text-slate-900 dark:text-slate-100',
+          'font-display font-bold tracking-tight text-[var(--rc-text)]',
           compact ? 'text-sm' : 'text-base sm:text-lg',
         )}
       >
@@ -24,7 +24,7 @@ export function PandaMessage({
       </h3>
       <p
         className={cn(
-          'mt-1.5 leading-relaxed text-slate-500 dark:text-slate-400',
+          'mt-1.5 leading-relaxed text-[var(--rc-text-secondary)]',
           compact ? 'max-w-xs text-xs' : 'max-w-md text-sm',
         )}
       >

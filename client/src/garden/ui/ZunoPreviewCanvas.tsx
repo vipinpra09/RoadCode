@@ -69,7 +69,7 @@ export function ZunoPreviewCanvas({ customization }: { customization: ZunoCustom
   return (
     <div
       ref={mountRef}
-      className="h-52 w-full overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-b from-emerald-950/60 via-slate-900/70 to-slate-950/80"
+      className="h-52 w-full overflow-hidden rounded-xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest-deep)]"
     />
   );
 }

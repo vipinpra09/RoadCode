@@ -136,9 +136,9 @@ export function AdminResourcesPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#0F172A] sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-[var(--rc-placeholder)]" />
           <Input
             value={search}
             onChange={(e) => {
@@ -182,7 +182,7 @@ export function AdminResourcesPage() {
           <Button
             type="button"
             variant="outline"
-            className="border-red-200 text-red-600 hover:bg-red-50 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-950/30"
+            className="border-[var(--rc-danger-border)] text-[var(--rc-danger-text)] hover:bg-[var(--rc-danger-bg)]"
             onClick={() => setBulkDeleteOpen(true)}
           >
             <Trash2 className="h-4 w-4" />
@@ -195,7 +195,7 @@ export function AdminResourcesPage() {
         </Button>
       </div>
 
-      <Card className="overflow-hidden border-slate-200 dark:border-slate-800">
+      <Card className="overflow-hidden border-[var(--rc-border)]">
         <CardContent className="p-0">
           {query.isLoading ? (
             <div className="space-y-3 p-4">
@@ -204,11 +204,11 @@ export function AdminResourcesPage() {
               ))}
             </div>
           ) : items.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-500">No resources found.</div>
+            <div className="p-8 text-center text-sm text-[var(--rc-text-secondary)]">No resources found.</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-900/60">
+                <thead className="border-b border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] text-xs uppercase text-[var(--rc-text-secondary)]">
                   <tr>
                     <th className="w-10 px-4 py-3">
                       <input
@@ -218,7 +218,7 @@ export function AdminResourcesPage() {
                         onChange={(e) =>
                           setSelectedIds(e.target.checked ? items.map((r) => r.id) : [])
                         }
-                        className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                        className="h-4 w-4 rounded border-[var(--rc-border)] accent-[var(--rc-primary)] focus:ring-[var(--rc-primary)]"
                       />
                     </th>
                     <th className="px-4 py-3">Resource</th>
@@ -229,9 +229,9 @@ export function AdminResourcesPage() {
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-[var(--rc-border)]">
                   {items.map((res) => (
-                    <tr key={res.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-900/40">
+                    <tr key={res.id} className="hover:bg-[var(--rc-bg-secondary)]">
                       <td className="w-10 px-4 py-3">
                         <input
                           type="checkbox"
@@ -244,11 +244,11 @@ export function AdminResourcesPage() {
                                 : prev.filter((id) => id !== res.id),
                             )
                           }
-                          className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                          className="h-4 w-4 rounded border-[var(--rc-border)] accent-[var(--rc-primary)] focus:ring-[var(--rc-primary)]"
                         />
                       </td>
                       <td className="px-4 py-3">
-                        <div className="font-semibold text-navy-900 dark:text-white">
+                        <div className="font-semibold text-[var(--rc-text)]">
                           {res.title}
                         </div>
                         {(() => {
@@ -258,7 +258,7 @@ export function AdminResourcesPage() {
                               href={safeUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline"
+                              className="inline-flex items-center gap-1 text-xs text-[var(--rc-primary)] hover:underline"
                             >
                               <span className="max-w-xs truncate">{safeUrl}</span>
                               <ExternalLink className="h-3 w-3 shrink-0" />
@@ -306,7 +306,7 @@ export function AdminResourcesPage() {
                             {res.visibility === 'PUBLIC' ? (
                               <Lock className="h-3.5 w-3.5" />
                             ) : (
-                              <Globe className="h-3.5 w-3.5 text-blue-600" />
+                              <Globe className="h-3.5 w-3.5 text-[var(--rc-primary)]" />
                             )}
                           </Button>
                           <Button
@@ -324,7 +324,7 @@ export function AdminResourcesPage() {
                             }
                             title="Approve"
                           >
-                            <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
+                            <CheckCircle2 className="h-3.5 w-3.5 text-[var(--rc-success-text)]" />
                           </Button>
                           <Button
                             size="sm"
@@ -341,7 +341,7 @@ export function AdminResourcesPage() {
                             }
                             title="Reject"
                           >
-                            <XCircle className="h-3.5 w-3.5 text-amber-600" />
+                            <XCircle className="h-3.5 w-3.5 text-[var(--rc-warning-text)]" />
                           </Button>
                           <Button
                             size="sm"
@@ -349,7 +349,7 @@ export function AdminResourcesPage() {
                             onClick={() => setDeleteTarget(res)}
                             title="Delete resource"
                           >
-                            <Trash2 className="h-3.5 w-3.5 text-red-600" />
+                            <Trash2 className="h-3.5 w-3.5 text-[var(--rc-danger-text)]" />
                           </Button>
                         </div>
                       </td>
@@ -363,7 +363,7 @@ export function AdminResourcesPage() {
       </Card>
 
       {pagination && pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between text-xs text-slate-500">
+        <div className="flex items-center justify-between text-xs text-[var(--rc-text-secondary)]">
           <span>
             Page {pagination.page} of {pagination.totalPages} ({pagination.total} resources)
           </span>
@@ -491,12 +491,12 @@ export function AdminResourcesPage() {
             />
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+          <label className="flex items-center gap-2 text-sm text-[var(--rc-text)]">
             <input
               type="checkbox"
               checked={newVerified}
               onChange={(e) => setNewVerified(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+              className="h-4 w-4 rounded border-[var(--rc-border)] accent-[var(--rc-primary)] focus:ring-[var(--rc-primary)]"
             />
             <span>Mark as verified resource</span>
           </label>

@@ -34,13 +34,13 @@ export function AdminConfirmDialog({
   return (
     <Dialog open={open} onClose={onClose} title={title} maxWidth="max-w-md">
       <div className="space-y-4">
-        <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900/50">
+        <div className="flex items-start gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3">
           <AlertTriangle
             className={`mt-0.5 h-5 w-5 shrink-0 ${
-              variant === 'danger' ? 'text-red-600' : 'text-amber-600'
+              variant === 'danger' ? 'text-[var(--rc-error)]' : 'text-[var(--rc-warning)]'
             }`}
           />
-          <p className="text-sm text-slate-700 dark:text-slate-300">{description}</p>
+          <p className="text-sm text-[var(--rc-text-secondary)]">{description}</p>
         </div>
 
         {requireReason && (

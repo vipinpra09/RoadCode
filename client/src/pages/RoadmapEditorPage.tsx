@@ -70,7 +70,7 @@ function SortableTopicRow({
     <div
       ref={setNodeRef}
       style={style}
-      className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-2xs"
+      className="flex items-center justify-between gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] px-3.5 py-2.5 shadow-sm"
     >
       <div className="flex min-w-0 items-center gap-2.5">
         <button
@@ -78,13 +78,13 @@ function SortableTopicRow({
           {...attributes}
           {...listeners}
           aria-label={`Reorder topic ${topic.title}`}
-          className="cursor-grab rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-navy-900"
+          className="cursor-grab rounded-lg p-1 text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
         >
           <GripVertical className="h-4 w-4" />
         </button>
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-navy-900">{topic.title}</p>
-          <p className="text-xs text-slate-500">
+          <p className="truncate text-sm font-semibold text-[var(--rc-text)]">{topic.title}</p>
+          <p className="text-xs text-[var(--rc-text-secondary)]">
             {topic.estimatedMinutes}m · {topic.priority} ·{' '}
             {topic.subtopics?.length || 0} subtopics
           </p>
@@ -108,7 +108,7 @@ function SortableTopicRow({
           size="icon"
           onClick={() => onDelete(topic)}
           aria-label={`Delete topic ${topic.title}`}
-          className="text-red-600 hover:bg-red-50"
+          className="text-[var(--rc-danger-text)] hover:bg-[var(--rc-danger-bg)] hover:text-[var(--rc-danger-text)]"
         >
           <Trash2 className="h-4 w-4" />
         </Button>
@@ -150,7 +150,7 @@ function SortableSectionCard({
 
   return (
     <Card ref={setNodeRef} style={style}>
-      <CardHeader className="border-b border-slate-100">
+      <CardHeader className="border-b border-[var(--rc-border)]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <button
@@ -158,19 +158,19 @@ function SortableSectionCard({
               {...attributes}
               {...listeners}
               aria-label={`Reorder section ${section.title}`}
-              className="cursor-grab rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-navy-900"
+              className="cursor-grab rounded-lg p-1.5 text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
             >
               <GripVertical className="h-5 w-5" />
             </button>
             <div>
               {section.phaseLabel && (
-                <span className="text-xs font-semibold uppercase tracking-wider text-blue-600">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--rc-primary)]">
                   {section.phaseLabel}
                 </span>
               )}
               <CardTitle className="text-lg">{section.title}</CardTitle>
               {section.description && (
-                <p className="text-xs text-slate-500 mt-0.5">{section.description}</p>
+                <p className="text-xs text-[var(--rc-text-secondary)] mt-0.5">{section.description}</p>
               )}
             </div>
           </div>
@@ -193,7 +193,7 @@ function SortableSectionCard({
               size="icon"
               onClick={() => onDeleteSection(section)}
               aria-label="Delete section"
-              className="text-red-600 hover:bg-red-50"
+              className="text-[var(--rc-danger-text)] hover:bg-[var(--rc-danger-bg)] hover:text-[var(--rc-danger-text)]"
             >
               <Trash2 className="h-4 w-4" />
             </Button>
@@ -201,9 +201,9 @@ function SortableSectionCard({
         </div>
       </CardHeader>
 
-      <CardContent className="bg-slate-50/50 p-4">
+      <CardContent className="bg-[var(--rc-bg-secondary)] p-4">
         {section.topics.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+          <div className="rounded-xl border border-dashed border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 text-center text-sm text-[var(--rc-text-secondary)]">
             No topics yet. Add a topic to start structuring this section.
           </div>
         ) : (
@@ -583,15 +583,15 @@ export function RoadmapEditorPage() {
             <div className="space-y-1">
               <Link
                 to={`/roadmaps/${roadmap.id}`}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-navy-900"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Back to Roadmap View
               </Link>
-              <h2 className="font-display text-2xl font-extrabold text-navy-900">
+              <h2 className="font-display text-2xl font-extrabold text-[var(--rc-text)]">
                 Editing: {roadmap.title}
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[var(--rc-text-secondary)]">
                 Drag handles to reorder sections or topics. Progress ({roadmap.progress.percentage}
                 %) updates dynamically from topic statuses.
               </p>
@@ -621,7 +621,7 @@ export function RoadmapEditorPage() {
       {roadmap.sections.length === 0 ? (
         <Card>
           <CardContent className="p-10 text-center">
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-[var(--rc-text-secondary)]">
               Start structuring your roadmap by adding your first learning section or phase.
             </p>
             <Button variant="gradient" className="mt-4" onClick={openNewSection}>

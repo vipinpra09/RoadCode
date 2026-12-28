@@ -402,40 +402,40 @@ export function RoadmapVisualizer({
   const mindMapGraph = useMemo(() => {
     const MINDMAP_PALETTES = [
       {
-        line: '#FACC15',
+        line: '#D97706',
         phaseCls:
-          'bg-[#FDE047] text-[#1E293B] border-[#EAB308] dark:bg-amber-400 dark:text-[#0F172A] dark:border-amber-300',
+          'bg-[#FDE68A] text-[#17231d] border-[#D97706] dark:bg-amber-400/25 dark:text-amber-100 dark:border-amber-300/60',
         topicCls:
-          'bg-[#FEF08A] text-[#1E293B] border-[#FACC15] dark:bg-amber-400/90 dark:text-[#0F172A] dark:border-amber-300',
+          'bg-[#FEF3C7] text-[#17231d] border-[#F59E0B] dark:bg-amber-400/20 dark:text-amber-100 dark:border-amber-300/50',
         subCls:
-          'bg-[#FEF9C3] text-[#1E293B] border-[#FDE047] dark:bg-amber-300/25 dark:text-amber-200 dark:border-amber-400/50',
+          'bg-[#FFFBEB] text-[#17231d] border-[#FCD34D] dark:bg-amber-400/15 dark:text-amber-200 dark:border-amber-300/40',
       },
       {
-        line: '#2DD4BF',
+        line: '#0D9488',
         phaseCls:
-          'bg-[#5EEAD4] text-[#0F172A] border-[#14B8A6] dark:bg-teal-400 dark:text-[#0F172A] dark:border-teal-300',
+          'bg-[#5EEAD4] text-[#17231d] border-[#0D9488] dark:bg-teal-400/25 dark:text-teal-100 dark:border-teal-300/60',
         topicCls:
-          'bg-[#99F6E4] text-[#0F172A] border-[#2DD4BF] dark:bg-teal-400/90 dark:text-[#0F172A] dark:border-teal-300',
+          'bg-[#99F6E4] text-[#17231d] border-[#14B8A6] dark:bg-teal-400/20 dark:text-teal-100 dark:border-teal-300/50',
         subCls:
-          'bg-[#CCFBF1] text-[#0F172A] border-[#5EEAD4] dark:bg-teal-400/20 dark:text-teal-200 dark:border-teal-400/50',
+          'bg-[#CCFBF1] text-[#17231d] border-[#5EEAD4] dark:bg-teal-400/15 dark:text-teal-200 dark:border-teal-300/40',
       },
       {
-        line: '#F97316',
+        line: '#EA580C',
         phaseCls:
-          'bg-[#F97316] text-white border-[#EA580C] dark:bg-orange-500 dark:text-white dark:border-orange-400',
+          'bg-[#EA580C] text-white border-[#C2410C] dark:bg-orange-500/30 dark:text-orange-100 dark:border-orange-300/60',
         topicCls:
-          'bg-[#FB923C] text-white border-[#F97316] dark:bg-orange-500/90 dark:text-white dark:border-orange-400',
+          'bg-[#FED7AA] text-[#17231d] border-[#F97316] dark:bg-orange-500/20 dark:text-orange-100 dark:border-orange-300/50',
         subCls:
-          'bg-[#FFEDD5] text-[#9A3412] border-[#FB923C] dark:bg-orange-500/25 dark:text-orange-200 dark:border-orange-400/50',
+          'bg-[#FFEDD5] text-[#7C2D12] border-[#FB923C] dark:bg-orange-500/15 dark:text-orange-200 dark:border-orange-300/40',
       },
       {
-        line: '#7C3AED',
+        line: '#205A41',
         phaseCls:
-          'bg-[#7C3AED] text-white border-[#6D28D9] dark:bg-violet-600 dark:text-white dark:border-violet-400',
+          'bg-[#164532] text-[#fffdf8] border-[#112c23] dark:bg-[#263d2f] dark:text-[#bdeec6] dark:border-[#426353]',
         topicCls:
-          'bg-[#8B5CF6] text-white border-[#7C3AED] dark:bg-violet-500 dark:text-white dark:border-violet-400',
+          'bg-[#e1eddf] text-[#17231d] border-[#8a9b86] dark:bg-[#1f3327] dark:text-[#edf4ec] dark:border-[#556e5f]',
         subCls:
-          'bg-[#EDE9FE] text-[#4C1D95] border-[#A78BFA] dark:bg-violet-500/25 dark:text-violet-200 dark:border-violet-400/50',
+          'bg-[#f3f3e9] text-[#17231d] border-[#b8c2b3] dark:bg-[#17251d] dark:text-[#b7c5bb] dark:border-[#426353]',
       },
     ];
 
@@ -740,7 +740,7 @@ export function RoadmapVisualizer({
         sourceId: src.id,
         targetId: tgt.id,
         d: `M ${sx} ${sy} Q ${qx} ${qy}, ${tx} ${ty}`,
-        color: '#64748B',
+        color: '#8a9b86',
         dotted: true,
         label,
         midX,
@@ -1432,7 +1432,7 @@ export function RoadmapVisualizer({
       {!compactPreview && (
         <div
           ref={toolbarRef}
-          className="scroll-mt-24 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs transition-all dark:border-slate-800 dark:bg-[#0F172A]"
+          className="scroll-mt-24 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-3 shadow-sm transition-all"
         >
         <div className="flex flex-wrap items-center gap-1.5">
           {viewTabs.map((tab) => {
@@ -1450,10 +1450,10 @@ export function RoadmapVisualizer({
                   setViewMode(tab.id);
                 }}
                 className={cn(
-                  'inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all',
+                  'inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all',
                   active
-                    ? 'roadcode-gradient-bg text-white shadow-soft'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white',
+                    ? 'bg-[var(--rc-button)] text-[var(--rc-button-text)] shadow-sm'
+                    : 'text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]',
                 )}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -1469,12 +1469,12 @@ export function RoadmapVisualizer({
             aria-haspopup="dialog"
             aria-expanded={attachmentsOpen}
             onClick={() => setAttachmentsOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition-all hover:border-blue-300 hover:bg-blue-50/70 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-blue-500/50 dark:hover:bg-blue-950/40 dark:hover:text-blue-300"
+            className="inline-flex items-center gap-2 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3.5 py-2 text-xs font-semibold text-[var(--rc-text)] transition-all hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-primary)]"
           >
             <Paperclip className="h-3.5 w-3.5 shrink-0" />
             <span>Attachment</span>
             {attachmentCount > 0 && (
-              <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+              <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-[var(--rc-button)] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[var(--rc-button-text)]">
                 {attachmentCount}
               </span>
             )}
@@ -1487,10 +1487,10 @@ export function RoadmapVisualizer({
                 aria-pressed={mainMode === 'youtube'}
                 onClick={handleVideosClick}
                 className={cn(
-                  'inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all',
+                  'inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-all',
                   mainMode === 'youtube'
-                    ? 'border-red-600 bg-red-600 text-white shadow-2xs ring-2 ring-red-500/30'
-                    : 'border-red-200 bg-red-50/70 text-red-700 hover:border-red-300 hover:bg-red-100/80 dark:border-red-500/30 dark:bg-red-950/30 dark:text-red-300',
+                    ? 'border-red-600 bg-red-600 text-white shadow-sm ring-2 ring-red-500/30'
+                    : 'border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] text-[var(--rc-danger-text)] hover:border-red-400',
                 )}
               >
                 {mainMode === 'youtube' ? (
@@ -1513,10 +1513,10 @@ export function RoadmapVisualizer({
                   setDockTab((prev) => (prev === 'playlist' ? null : 'playlist'));
                 }}
                 className={cn(
-                  'inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all',
+                  'inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-all',
                   dockTab === 'playlist'
-                    ? 'border-red-600 bg-red-600 text-white shadow-2xs'
-                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-red-300 hover:bg-red-50/70 hover:text-red-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-red-500/50 dark:hover:bg-red-950/40 dark:hover:text-red-300',
+                    ? 'border-red-600 bg-red-600 text-white shadow-sm'
+                    : 'border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] text-[var(--rc-text)] hover:border-red-400 hover:bg-[var(--rc-danger-bg)] hover:text-[var(--rc-danger-text)]',
                 )}
               >
                 <ListVideo className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -1530,10 +1530,10 @@ export function RoadmapVisualizer({
                   setDockTab((prev) => (prev === 'ai' ? null : 'ai'));
                 }}
                 className={cn(
-                  'inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all',
+                  'inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-all',
                   dockTab === 'ai'
-                    ? 'border-violet-600 bg-violet-600 text-white shadow-2xs'
-                    : 'border-violet-200 bg-violet-50/70 text-violet-700 hover:border-violet-300 hover:bg-violet-100/80 dark:border-violet-500/30 dark:bg-violet-950/40 dark:text-violet-300 dark:hover:border-violet-400/50',
+                    ? 'border-[var(--rc-button)] bg-[var(--rc-button)] text-[var(--rc-button-text)] shadow-sm'
+                    : 'border-[var(--rc-border)] bg-[var(--rc-wash)] text-[var(--rc-primary)] hover:border-[var(--rc-primary)]',
                 )}
               >
                 <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -1544,7 +1544,7 @@ export function RoadmapVisualizer({
             <button
               type="button"
               onClick={handleVideosClick}
-              className="inline-flex items-center gap-2 rounded-xl border border-red-600 bg-red-600 px-3.5 py-2 text-xs font-semibold text-white shadow-2xs transition-all hover:border-red-700 hover:bg-red-700 active:scale-[0.98] dark:border-red-500 dark:bg-red-600 dark:hover:border-red-400 dark:hover:bg-red-500"
+              className="inline-flex items-center gap-2 rounded-lg border border-red-600 bg-red-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:border-red-700 hover:bg-red-700 active:scale-[0.98]"
             >
               <Youtube className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Videos</span>
@@ -1552,19 +1552,19 @@ export function RoadmapVisualizer({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 px-1">
+        <div className="flex flex-wrap items-center gap-3 px-1 text-xs text-[var(--rc-text-secondary)]">
           {mainMode === 'roadmap' && viewMode === 'graph' && (
             <>
-              <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800">
+              <div className="inline-flex items-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-0.5">
                 <button
                   type="button"
                   aria-pressed={flowchartStyle === 'roadcode-flow'}
                   onClick={() => setFlowchartStyle('roadcode-flow')}
                   className={cn(
-                    'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
+                    'rounded-md px-2.5 py-1 text-xs font-semibold transition',
                     flowchartStyle === 'roadcode-flow'
-                      ? 'bg-white text-navy-900 shadow-2xs dark:bg-[#0F172A] dark:text-white'
-                      : 'text-slate-500 hover:text-navy-900 dark:text-slate-400 dark:hover:text-white',
+                      ? 'bg-[var(--rc-surface)] text-[var(--rc-text)] shadow-sm'
+                      : 'text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]',
                   )}
                 >
                   Roadcode Flow
@@ -1574,10 +1574,10 @@ export function RoadmapVisualizer({
                   aria-pressed={flowchartStyle === 'tree'}
                   onClick={() => setFlowchartStyle('tree')}
                   className={cn(
-                    'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
+                    'rounded-md px-2.5 py-1 text-xs font-semibold transition',
                     flowchartStyle === 'tree'
-                      ? 'bg-white text-navy-900 shadow-2xs dark:bg-[#0F172A] dark:text-white'
-                      : 'text-slate-500 hover:text-navy-900 dark:text-slate-400 dark:hover:text-white',
+                      ? 'bg-[var(--rc-surface)] text-[var(--rc-text)] shadow-sm'
+                      : 'text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]',
                   )}
                 >
                   Roadmap Tree
@@ -1587,10 +1587,10 @@ export function RoadmapVisualizer({
                   aria-pressed={flowchartStyle === 'mindmap'}
                   onClick={() => setFlowchartStyle('mindmap')}
                   className={cn(
-                    'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
+                    'rounded-md px-2.5 py-1 text-xs font-semibold transition',
                     flowchartStyle === 'mindmap'
-                      ? 'bg-white text-navy-900 shadow-2xs dark:bg-[#0F172A] dark:text-white'
-                      : 'text-slate-500 hover:text-navy-900 dark:text-slate-400 dark:hover:text-white',
+                      ? 'bg-[var(--rc-surface)] text-[var(--rc-text)] shadow-sm'
+                      : 'text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]',
                   )}
                 >
                   Mind Map
@@ -1600,10 +1600,10 @@ export function RoadmapVisualizer({
                   aria-pressed={flowchartStyle === 'flow'}
                   onClick={() => setFlowchartStyle('flow')}
                   className={cn(
-                    'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
+                    'rounded-md px-2.5 py-1 text-xs font-semibold transition',
                     flowchartStyle === 'flow'
-                      ? 'bg-white text-navy-900 shadow-2xs dark:bg-[#0F172A] dark:text-white'
-                      : 'text-slate-500 hover:text-navy-900 dark:text-slate-400 dark:hover:text-white',
+                      ? 'bg-[var(--rc-surface)] text-[var(--rc-text)] shadow-sm'
+                      : 'text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]',
                   )}
                 >
                   Flow Graph
@@ -1614,10 +1614,10 @@ export function RoadmapVisualizer({
                     aria-pressed={flowchartStyle === 'custom'}
                     onClick={() => setFlowchartStyle('custom')}
                     className={cn(
-                      'rounded-lg px-2.5 py-1 text-xs font-semibold transition',
+                      'rounded-md px-2.5 py-1 text-xs font-semibold transition',
                       flowchartStyle === 'custom'
-                        ? 'bg-white text-navy-900 shadow-2xs dark:bg-[#0F172A] dark:text-white'
-                        : 'text-slate-500 hover:text-navy-900 dark:text-slate-400 dark:hover:text-white',
+                        ? 'bg-[var(--rc-surface)] text-[var(--rc-text)] shadow-sm'
+                        : 'text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]',
                     )}
                   >
                     Arrow Graph
@@ -1626,12 +1626,12 @@ export function RoadmapVisualizer({
               </div>
 
               {nextMilestone && (
-                <div className="hidden lg:flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/90 px-3 py-1.5 text-slate-600 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
-                  <Flag className="h-3.5 w-3.5 text-blue-600" />
-                  <span className="font-medium text-slate-500 dark:text-slate-400">
+                <div className="hidden lg:flex items-center gap-1.5 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3 py-1.5 text-[var(--rc-text-secondary)]">
+                  <Flag className="h-3.5 w-3.5 text-[var(--rc-primary)]" />
+                  <span className="font-medium text-[var(--rc-text-secondary)]">
                     Next Milestone:
                   </span>
-                  <span className="max-w-[180px] truncate font-semibold text-navy-900 dark:text-white">
+                  <span className="max-w-[180px] truncate font-semibold text-[var(--rc-text)]">
                     {nextMilestone.title}
                   </span>
                 </div>
@@ -1642,18 +1642,20 @@ export function RoadmapVisualizer({
                 role="switch"
                 aria-checked={showCompleted}
                 onClick={() => setShowCompleted((v) => !v)}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="inline-flex items-center gap-2 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--rc-text)] transition hover:bg-[var(--rc-wash)]"
               >
                 <span
                   className={cn(
                     'flex h-4 w-7 items-center rounded-full p-0.5 transition-colors',
-                    showCompleted ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-600',
+                    showCompleted ? 'bg-[var(--rc-button)]' : 'bg-[var(--rc-border)]',
                   )}
                 >
                   <span
                     className={cn(
-                      'h-3 w-3 rounded-full bg-white shadow-2xs transition-transform',
-                      showCompleted ? 'translate-x-3' : 'translate-x-0',
+                      'h-3 w-3 rounded-full shadow-sm transition-transform',
+                      showCompleted
+                        ? 'translate-x-3 bg-[var(--rc-button-text)]'
+                        : 'translate-x-0 bg-[#fffdf8]',
                     )}
                   />
                 </span>
@@ -1669,7 +1671,7 @@ export function RoadmapVisualizer({
         ref={splitContainerRef}
         className={cn(
           isDockOpen
-            ? 'flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A] lg:flex-row lg:items-stretch'
+            ? 'flex flex-col overflow-hidden rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-soft lg:flex-row lg:items-stretch'
             : 'block',
         )}
       >
@@ -1727,15 +1729,15 @@ export function RoadmapVisualizer({
               setIsPanning(false);
             }}
             className={cn(
-              'w-full border border-slate-200/90 p-4 sm:p-5 dark:border-slate-800/80 md:select-none fullscreen:h-screen fullscreen:min-h-0 fullscreen:overflow-auto fullscreen:rounded-none',
+              'w-full border border-[var(--rc-border)] p-4 sm:p-5 md:select-none fullscreen:h-screen fullscreen:min-h-0 fullscreen:overflow-auto fullscreen:rounded-none',
               compactPreview
                 ? 'h-[460px] overflow-auto rounded-xl'
-                : 'rounded-3xl md:h-[72vh] md:min-h-[620px] md:overflow-auto',
+                : 'rounded-xl md:h-[72vh] md:min-h-[620px] md:overflow-auto',
               flowchartStyle === 'flow'
-                ? 'bg-slate-50/90 dark:bg-[#161412]'
+                ? 'bg-[var(--rc-bg-secondary)]'
                 : flowchartStyle === 'tree' || flowchartStyle === 'roadcode-flow'
                   ? 'roadcode-dot-canvas'
-                  : 'bg-white dark:bg-[#090E1B]',
+                  : 'bg-[var(--rc-surface)]',
               isPanning ? 'cursor-grabbing' : 'md:cursor-grab',
             )}
           >
@@ -1764,12 +1766,12 @@ export function RoadmapVisualizer({
                           top: '8px',
                           width: '520px',
                         }}
-                        className="absolute rounded-2xl border border-indigo-400/50 bg-gradient-to-r from-blue-600/10 via-indigo-600/10 to-violet-600/10 px-5 py-3.5 shadow-soft backdrop-blur-xs dark:border-violet-500/40 dark:from-blue-600/20 dark:via-indigo-600/20 dark:to-violet-600/20"
+                        className="absolute rounded-xl border border-[var(--rc-border)] bg-[var(--rc-wash)] px-5 py-3.5 shadow-soft backdrop-blur-sm"
                       >
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300 truncate">
+                        <p className="truncate text-[11px] font-bold uppercase tracking-wider text-[var(--rc-primary)]">
                           Learning Roadmap &bull; {roadmap.title}
                         </p>
-                        <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300 truncate">
+                        <p className="mt-1 truncate text-xs font-medium text-[var(--rc-text-secondary)]">
                           {roadmap.progress.percentage}% Complete &bull;{' '}
                           {roadmap.progress.completedTopics} / {roadmap.progress.totalTopics} Topics
                           {totalEstimatedMinutes > 0
@@ -1802,7 +1804,7 @@ export function RoadmapVisualizer({
                             markerHeight="7"
                             orient="auto-start-reverse"
                           >
-                            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#10B981" />
+                            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="var(--rc-success)" />
                           </marker>
                           <marker
                             id="zuno-view-arrow-progress"
@@ -1813,7 +1815,7 @@ export function RoadmapVisualizer({
                             markerHeight="7"
                             orient="auto-start-reverse"
                           >
-                            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#F59E0B" />
+                            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="var(--rc-warning)" />
                           </marker>
                           <marker
                             id="zuno-view-arrow-hold"
@@ -1824,7 +1826,7 @@ export function RoadmapVisualizer({
                             markerHeight="7"
                             orient="auto-start-reverse"
                           >
-                            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#F59E0B" />
+                            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="var(--rc-warning)" />
                           </marker>
                           <marker
                             id="zuno-view-arrow-default"
@@ -1835,7 +1837,7 @@ export function RoadmapVisualizer({
                             markerHeight="7"
                             orient="auto-start-reverse"
                           >
-                            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#64748B" />
+                            <path d="M 0 1.5 L 10 5 L 0 8.5 z" className="fill-[#8a9b86] dark:fill-[#556e5f]" />
                           </marker>
                         </defs>
 
@@ -1863,10 +1865,10 @@ export function RoadmapVisualizer({
                             (edge.source === hoveredId || edge.target === hoveredId);
                           const stroke =
                             tgtStatus === 'COMPLETED'
-                              ? '#10B981'
+                              ? 'var(--rc-success)'
                               : tgtStatus === 'IN_PROGRESS' || tgtStatus === 'ON_HOLD'
-                                ? '#F59E0B'
-                                : '#64748B';
+                                ? 'var(--rc-warning)'
+                                : 'currentColor';
                           const markerId =
                             tgtStatus === 'COMPLETED'
                               ? 'zuno-view-arrow-completed'
@@ -1890,9 +1892,13 @@ export function RoadmapVisualizer({
                                 stroke={stroke}
                                 strokeWidth={isIncident ? '3.4' : '2.6'}
                                 fill="none"
-                                className={
-                                  tgtStatus === 'IN_PROGRESS' ? 'roadcode-flow-pulse' : undefined
-                                }
+                                className={cn(
+                                  tgtStatus !== 'COMPLETED' &&
+                                    tgtStatus !== 'IN_PROGRESS' &&
+                                    tgtStatus !== 'ON_HOLD' &&
+                                    'text-[#8a9b86] dark:text-[#556e5f]',
+                                  tgtStatus === 'IN_PROGRESS' && 'roadcode-flow-pulse',
+                                )}
                                 markerEnd={`url(#${markerId})`}
                               />
                               {edge.label && (
@@ -1900,7 +1906,7 @@ export function RoadmapVisualizer({
                                   x={(sx + tx) / 2}
                                   y={(sy + ty) / 2 - 8}
                                   textAnchor="middle"
-                                  className="fill-slate-500 dark:fill-slate-300 text-[10px] font-semibold"
+                                  className="fill-[var(--rc-text-secondary)] text-[10px] font-semibold"
                                 >
                                   {edge.label}
                                 </text>
@@ -1925,10 +1931,10 @@ export function RoadmapVisualizer({
                                 width: `${customGraph.nodeW}px`,
                                 minHeight: '112px',
                               }}
-                              className="absolute rounded-2xl border border-slate-200 bg-white p-4 text-navy-900 shadow-elevated dark:border-slate-700/80 dark:bg-[#0D1424] dark:text-white"
+                              className="absolute rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4 text-[var(--rc-text)] shadow-elevated"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="rounded-md bg-blue-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                                <span className="rounded-md bg-[var(--rc-button)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--rc-button-text)]">
                                   Phase Node
                                 </span>
                                 {safePhaseUrl && (
@@ -1938,7 +1944,7 @@ export function RoadmapVisualizer({
                                     rel="noopener noreferrer"
                                     onClick={(e) => e.stopPropagation()}
                                     title={safePhaseUrl}
-                                    className="inline-flex max-w-[140px] items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 transition-colors hover:border-blue-400 hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-500/25"
+                                    className="inline-flex max-w-[140px] items-center gap-1 rounded-md border border-[var(--rc-border)] bg-[var(--rc-wash)] px-2 py-0.5 text-[10px] font-semibold text-[var(--rc-primary)] transition-colors hover:border-[var(--rc-primary)]"
                                   >
                                     <ExternalLink className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                                     <span className="truncate">{formatLinkHost(safePhaseUrl)}</span>
@@ -1949,7 +1955,7 @@ export function RoadmapVisualizer({
                                 {node.title}
                               </h4>
                               {node.description && (
-                                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-300 line-clamp-2">
+                                <p className="mt-1 text-[11px] text-[var(--rc-text-secondary)] line-clamp-2">
                                   {node.description}
                                 </p>
                               )}
@@ -1988,16 +1994,16 @@ export function RoadmapVisualizer({
                 <div className="space-y-4 md:hidden">
                   {roadmap.sections.map((section, sIdx) => (
                     <div key={section.id} className="space-y-2.5">
-                      <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-[#0D1424]">
-                        <span className="rounded bg-blue-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                      <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4">
+                        <span className="rounded bg-[var(--rc-button)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--rc-button-text)]">
                           {section.phaseLabel || `Phase ${sIdx + 1}`}
                         </span>
-                        <h4 className="mt-1 font-display text-base font-bold text-navy-900 dark:text-white">
+                        <h4 className="mt-1 font-display text-base font-bold text-[var(--rc-text)]">
                           {section.title}
                         </h4>
                         <PhasePlaylistTags sectionId={section.id} className="mt-2" />
                       </div>
-                      <div className="space-y-2.5 pl-3 border-l-2 border-indigo-400/60">
+                      <div className="space-y-2.5 border-l-2 border-[#8a9b86] pl-3 dark:border-[#556e5f]">
                         {section.topics
                           .filter((t) => showCompleted || t.status !== 'COMPLETED')
                           .map((topic) => (
@@ -2049,14 +2055,14 @@ export function RoadmapVisualizer({
                           const isDone = edge.status === 'COMPLETED';
                           const isActive = edge.status === 'IN_PROGRESS';
                           const phaseLineColors = [
-                            '#2563EB',
+                            '#D97706',
                             '#0D9488',
-                            '#0284C7',
-                            '#7C3AED',
+                            '#0891B2',
+                            '#559E79',
                             '#EA580C',
                           ];
                           const phaseColor = phaseLineColors[edge.sIdx % phaseLineColors.length];
-                          const stroke = isDone ? '#10B981' : isActive ? '#2563EB' : phaseColor;
+                          const stroke = isDone ? 'var(--rc-success)' : isActive ? 'var(--rc-warning)' : phaseColor;
 
                           return (
                             <path
@@ -2101,12 +2107,12 @@ export function RoadmapVisualizer({
                           width: `${roadcodeFlowGraph.rootW}px`,
                           height: `${roadcodeFlowGraph.rootH}px`,
                         }}
-                        className="absolute flex items-center justify-between gap-2 rounded-[5px] border-2 border-[#000000] bg-[#FDFF88] px-4 text-[#000000] shadow-[2px_2px_0_0_#000000] dark:border-amber-300/80 dark:bg-[#FDE047] dark:text-[#0F172A]"
+                        className="absolute flex items-center justify-between gap-2 rounded-[5px] border-2 border-[#17231d] bg-[#FDFF88] px-4 text-[#17231d] shadow-[2px_2px_0_0_#17231d] dark:border-[#bdeec6]/70 dark:bg-[#FDE047] dark:text-[#13291f]"
                       >
                         <span className="font-display text-sm font-extrabold truncate">
                           {roadmap.title}
                         </span>
-                        <span className="shrink-0 rounded-md border border-[#0F172A]/20 bg-white/80 px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-[#0F172A] dark:border-amber-400/40 dark:bg-[#0F172A]/80 dark:text-amber-200">
+                        <span className="shrink-0 rounded-md border border-[#17231d]/20 bg-[#fffdf8]/85 px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-[#17231d] dark:border-[#13291f]/30 dark:bg-[#13291f]/85 dark:text-[#FEF08A]">
                           {roadmap.progress.percentage}%
                         </span>
                       </div>
@@ -2118,34 +2124,34 @@ export function RoadmapVisualizer({
                         const isPhaseDone = phase.meta.state === 'completed';
                         const phaseColorSets = [
                           {
-                            hub: 'border-[#0F172A] bg-[#FEF08A] text-[#0F172A] shadow-[2px_2px_0_0_#0F172A] dark:border-amber-300/80 dark:bg-amber-400/25 dark:text-amber-100',
+                            hub: 'border-[#17231d] bg-[#FEF08A] text-[#17231d] shadow-[2px_2px_0_0_#17231d] dark:border-amber-300/60 dark:bg-amber-400/25 dark:text-amber-100',
                             topic:
-                              'bg-[#FEF08A] text-[#0F172A] hover:bg-[#FDE047] dark:border-amber-300/80 dark:bg-amber-400/20 dark:text-amber-100',
-                            sub: 'bg-[#FEF9C3] text-[#0F172A] hover:bg-[#FEF08A] dark:border-amber-200/70 dark:bg-amber-400/15 dark:text-amber-100',
+                              'bg-[#FEF08A] text-[#17231d] hover:bg-[#FDE047] dark:border-amber-300/60 dark:bg-amber-400/20 dark:text-amber-100',
+                            sub: 'bg-[#FEF9C3] text-[#17231d] hover:bg-[#FEF08A] dark:border-amber-200/50 dark:bg-amber-400/15 dark:text-amber-100',
                           },
                           {
-                            hub: 'border-[#0F172A] bg-[#99F6E4] text-[#0F172A] shadow-[2px_2px_0_0_#0F172A] dark:border-teal-300/80 dark:bg-teal-500/25 dark:text-teal-100',
+                            hub: 'border-[#17231d] bg-[#99F6E4] text-[#17231d] shadow-[2px_2px_0_0_#17231d] dark:border-teal-300/60 dark:bg-teal-500/25 dark:text-teal-100',
                             topic:
-                              'bg-[#99F6E4] text-[#0F172A] hover:bg-[#5EEAD4] dark:border-teal-300/80 dark:bg-teal-500/20 dark:text-teal-100',
-                            sub: 'bg-[#CCFBF1] text-[#0F172A] hover:bg-[#99F6E4] dark:border-teal-200/70 dark:bg-teal-500/15 dark:text-teal-100',
+                              'bg-[#99F6E4] text-[#17231d] hover:bg-[#5EEAD4] dark:border-teal-300/60 dark:bg-teal-500/20 dark:text-teal-100',
+                            sub: 'bg-[#CCFBF1] text-[#17231d] hover:bg-[#99F6E4] dark:border-teal-200/50 dark:bg-teal-500/15 dark:text-teal-100',
                           },
                           {
-                            hub: 'border-[#0F172A] bg-[#BAE6FD] text-[#0F172A] shadow-[2px_2px_0_0_#0F172A] dark:border-sky-300/80 dark:bg-sky-500/25 dark:text-sky-100',
+                            hub: 'border-[#17231d] bg-[#CFFAFE] text-[#17231d] shadow-[2px_2px_0_0_#17231d] dark:border-cyan-300/60 dark:bg-cyan-500/25 dark:text-cyan-100',
                             topic:
-                              'bg-[#BAE6FD] text-[#0F172A] hover:bg-[#7DD3FC] dark:border-sky-300/80 dark:bg-sky-500/20 dark:text-sky-100',
-                            sub: 'bg-[#E0F2FE] text-[#0F172A] hover:bg-[#BAE6FD] dark:border-sky-200/70 dark:bg-sky-500/15 dark:text-sky-100',
+                              'bg-[#CFFAFE] text-[#17231d] hover:bg-[#A5F3FC] dark:border-cyan-300/60 dark:bg-cyan-500/20 dark:text-cyan-100',
+                            sub: 'bg-[#ECFEFF] text-[#17231d] hover:bg-[#CFFAFE] dark:border-cyan-200/50 dark:bg-cyan-500/15 dark:text-cyan-100',
                           },
                           {
-                            hub: 'border-[#0F172A] bg-[#DDD6FE] text-[#0F172A] shadow-[2px_2px_0_0_#0F172A] dark:border-violet-300/80 dark:bg-violet-500/25 dark:text-violet-100',
+                            hub: 'border-[#17231d] bg-[#e1eddf] text-[#17231d] shadow-[2px_2px_0_0_#17231d] dark:border-[#556e5f] dark:bg-[#263d2f] dark:text-[#bdeec6]',
                             topic:
-                              'bg-[#DDD6FE] text-[#0F172A] hover:bg-[#C4B5FD] dark:border-violet-300/80 dark:bg-violet-500/20 dark:text-violet-100',
-                            sub: 'bg-[#EDE9FE] text-[#0F172A] hover:bg-[#DDD6FE] dark:border-violet-200/70 dark:bg-violet-500/15 dark:text-violet-100',
+                              'bg-[#e1eddf] text-[#17231d] hover:bg-[#d1e4cf] dark:border-[#556e5f] dark:bg-[#1f3327] dark:text-[#edf4ec]',
+                            sub: 'bg-[#f3f3e9] text-[#17231d] hover:bg-[#e1eddf] dark:border-[#426353] dark:bg-[#17251d] dark:text-[#b7c5bb]',
                           },
                           {
-                            hub: 'border-[#0F172A] bg-[#FED7AA] text-[#0F172A] shadow-[2px_2px_0_0_#0F172A] dark:border-orange-300/80 dark:bg-orange-500/25 dark:text-orange-100',
+                            hub: 'border-[#17231d] bg-[#FED7AA] text-[#17231d] shadow-[2px_2px_0_0_#17231d] dark:border-orange-300/60 dark:bg-orange-500/25 dark:text-orange-100',
                             topic:
-                              'bg-[#FED7AA] text-[#0F172A] hover:bg-[#FDBA74] dark:border-orange-300/80 dark:bg-orange-500/20 dark:text-orange-100',
-                            sub: 'bg-[#FFEDD5] text-[#0F172A] hover:bg-[#FED7AA] dark:border-orange-200/70 dark:bg-orange-500/15 dark:text-orange-100',
+                              'bg-[#FED7AA] text-[#17231d] hover:bg-[#FDBA74] dark:border-orange-300/60 dark:bg-orange-500/20 dark:text-orange-100',
+                            sub: 'bg-[#FFEDD5] text-[#17231d] hover:bg-[#FED7AA] dark:border-orange-200/50 dark:bg-orange-500/15 dark:text-orange-100',
                           },
                         ];
                         const pPalette = phaseColorSets[phase.sIdx % phaseColorSets.length];
@@ -2165,15 +2171,15 @@ export function RoadmapVisualizer({
                               className={cn(
                                 'absolute flex items-center justify-between gap-2 rounded-[5px] border-2 px-3.5 transition-opacity',
                                 isPhaseDone
-                                  ? 'border-emerald-600 bg-emerald-100 text-emerald-950 dark:border-emerald-400/80 dark:bg-emerald-500/20 dark:text-emerald-100'
+                                  ? 'border-[var(--rc-success)] bg-[var(--rc-success-bg)] text-[var(--rc-success-text)]'
                                   : isUpcoming
-                                    ? 'border-[#0F172A] bg-white text-[#0F172A] dark:border-slate-600 dark:bg-[#11192C] dark:text-slate-200'
+                                    ? 'border-[#17231d] bg-[var(--rc-surface)] text-[var(--rc-text)] dark:border-[var(--rc-border)]'
                                     : pPalette.hub,
                                 hoveredId !== null && !connectedToHover.has(hubId) && 'opacity-35',
                               )}
                             >
                               <div className="flex items-center gap-2 min-w-0">
-                                <span className="shrink-0 rounded bg-[#0F172A]/10 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase dark:bg-white/10">
+                                <span className="shrink-0 rounded bg-[#17231d]/10 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase dark:bg-white/10">
                                   {phase.meta.section.phaseLabel || `P${phase.sIdx + 1}`}
                                 </span>
                                 <span title={phase.meta.section.title} className="min-w-0 break-words font-display text-xs font-bold leading-tight">
@@ -2223,23 +2229,23 @@ export function RoadmapVisualizer({
                                       height: `${roadcodeFlowGraph.topicH}px`,
                                     }}
                                     className={cn(
-                                      'group absolute flex cursor-pointer items-center justify-between gap-2 rounded-[5px] border-2 border-[#000000] px-3 transition-[transform,box-shadow,opacity] duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
+                                      'group absolute flex cursor-pointer items-center justify-between gap-2 rounded-[5px] border-2 border-[#17231d] px-3 transition-[transform,box-shadow,opacity] duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)] dark:border-[var(--rc-border)]',
                                       dimmed && 'opacity-35',
                                       tp.topic.id === companionTopic?.id &&
-                                        'ring-2 ring-[#874efe] ring-offset-2 dark:ring-offset-[#080D1A]',
+                                        'ring-2 ring-[var(--rc-primary)] ring-offset-2 ring-offset-[var(--rc-bg-secondary)]',
                                       isDone
-                                        ? 'border-emerald-600 bg-emerald-100 text-emerald-950 dark:border-emerald-500/80 dark:bg-emerald-500/20 dark:text-emerald-100'
+                                        ? 'border-[var(--rc-success)] bg-[var(--rc-success-bg)] text-[var(--rc-success-text)]'
                                         : isActive
-                                          ? 'bg-[#DBEAFE] text-[#0F172A] ring-2 ring-[#2B78E4] dark:border-blue-400 dark:bg-blue-500/25 dark:text-blue-100'
+                                          ? 'border-[var(--rc-primary)] bg-[var(--rc-wash)] text-[var(--rc-text)] ring-2 ring-[var(--rc-primary)]'
                                           : isHold
-                                            ? 'bg-[#FDE68A] text-[#0F172A] dark:border-amber-400/80 dark:bg-amber-500/20 dark:text-amber-100'
+                                            ? 'border-[var(--rc-warning)] bg-[var(--rc-warning-bg)] text-[var(--rc-warning-text)]'
                                             : pPalette.topic,
                                     )}
                                   >
                                     <span
                                       className={cn(
                                         'truncate text-xs font-semibold',
-                                        isDone && 'line-through decoration-emerald-600/60',
+                                        isDone && 'line-through decoration-[var(--rc-success)]',
                                       )}
                                     >
                                       {tp.topic.title}
@@ -2257,12 +2263,12 @@ export function RoadmapVisualizer({
                                         className={cn(
                                           'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors',
                                           isDone
-                                            ? 'border-emerald-600 bg-emerald-600 text-white'
+                                            ? 'border-[var(--rc-success)] bg-[var(--rc-success)] text-[var(--rc-button-text)]'
                                             : isActive
-                                              ? 'border-blue-600 bg-blue-600 text-white'
+                                              ? 'border-[var(--rc-primary)] bg-[var(--rc-primary)] text-[var(--rc-button-text)]'
                                               : isHold
-                                                ? 'border-amber-500 bg-amber-500 text-white'
-                                                : 'border-slate-300 bg-white text-transparent hover:border-blue-500 dark:border-slate-600 dark:bg-slate-800',
+                                                ? 'border-[var(--rc-warning)] bg-[var(--rc-warning)] text-[var(--rc-surface)]'
+                                                : 'border-[#8a9b86] bg-[var(--rc-surface)] text-transparent hover:border-[var(--rc-primary)] dark:border-[#556e5f]',
                                         )}
                                       >
                                         <Check className="h-3 w-3" aria-hidden="true" />
@@ -2294,12 +2300,12 @@ export function RoadmapVisualizer({
                                       }}
                                       title={st.title}
                                       className={cn(
-                                        'absolute flex items-center justify-between gap-1.5 rounded-[5px] border-2 border-[#000000] px-2.5 text-left text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
+                                        'absolute flex items-center justify-between gap-1.5 rounded-[5px] border-2 border-[#17231d] px-2.5 text-left text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)] dark:border-[var(--rc-border)]',
                                         hoveredId !== null &&
                                           !connectedToHover.has(st.id) &&
                                           'opacity-35',
                                         st.completed
-                                          ? 'border-emerald-600 bg-emerald-100 text-emerald-950 dark:border-emerald-500/60 dark:bg-emerald-500/20 dark:text-emerald-200'
+                                          ? 'border-[var(--rc-success)] bg-[var(--rc-success-bg)] text-[var(--rc-success-text)]'
                                           : pPalette.sub,
                                       )}
                                     >
@@ -2315,8 +2321,8 @@ export function RoadmapVisualizer({
                                         className={cn(
                                           'h-2 w-2 shrink-0 rounded-full',
                                           st.completed
-                                            ? 'bg-emerald-500'
-                                            : 'bg-slate-300 dark:bg-slate-600',
+                                            ? 'bg-[var(--rc-success)]'
+                                            : 'bg-[#8a9b86] dark:bg-[#556e5f]',
                                         )}
                                       />
                                     </button>
@@ -2335,7 +2341,7 @@ export function RoadmapVisualizer({
                 <div className="space-y-4 md:hidden">
                   {phaseStatuses.map((phase, sIdx) => (
                     <div key={phase.section.id} className="space-y-2">
-                      <div className="flex items-center justify-between gap-2 rounded-lg border-2 border-[#0F172A] bg-[#FEF08A] px-3.5 py-2.5 text-[#0F172A] dark:border-blue-400/70 dark:bg-blue-500/20 dark:text-blue-100">
+                      <div className="flex items-center justify-between gap-2 rounded-lg border-2 border-[#17231d] bg-[#FEF08A] px-3.5 py-2.5 text-[#17231d] dark:border-[var(--rc-forest-line)] dark:bg-[var(--rc-forest)] dark:text-[var(--rc-mint)]">
                         <div className="flex min-w-0 flex-wrap items-center gap-2">
                           <span className="font-display text-sm font-bold">
                             {phase.section.phaseLabel || `P${sIdx + 1}`}: {phase.section.title}
@@ -2346,7 +2352,7 @@ export function RoadmapVisualizer({
                           {phase.done}/{phase.total}
                         </span>
                       </div>
-                      <div className="ml-3 space-y-2 border-l-2 border-blue-500/70 pl-3">
+                      <div className="ml-3 space-y-2 border-l-2 border-[var(--rc-primary)] pl-3">
                         {phase.section.topics
                           .filter((t) => showCompleted || t.status !== 'COMPLETED')
                           .map((topic) => (
@@ -2354,7 +2360,7 @@ export function RoadmapVisualizer({
                               key={topic.id}
                               type="button"
                               onClick={() => openInspector(topic)}
-                              className="flex w-full items-center justify-between gap-2 rounded-lg border-2 border-slate-300 bg-white px-3 py-2 text-left text-xs font-semibold text-navy-900 dark:border-slate-700 dark:bg-[#11192C] dark:text-slate-100"
+                              className="flex w-full items-center justify-between gap-2 rounded-lg border-2 border-[var(--rc-border)] bg-[var(--rc-surface)] px-3 py-2 text-left text-xs font-semibold text-[var(--rc-text)]"
                             >
                               <span className="truncate">{topic.title}</span>
                               <StatusIcon status={topic.status} />
@@ -2393,13 +2399,6 @@ export function RoadmapVisualizer({
                         className="pointer-events-none absolute inset-0"
                         aria-hidden="true"
                       >
-                        <defs>
-                          <linearGradient id="roadcodeTreeActive" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0%" stopColor="#2563EB" />
-                            <stop offset="100%" stopColor="#7C3AED" />
-                          </linearGradient>
-                        </defs>
-
                         {orthogonalTreeGraph.edges.map((edge) => {
                           const isIncident =
                             hoveredId !== null &&
@@ -2409,11 +2408,11 @@ export function RoadmapVisualizer({
                           const isOnHold = edge.status === 'ON_HOLD';
 
                           const stroke = isCompleted
-                            ? '#10B981'
+                            ? 'var(--rc-success)'
                             : isInProgress
-                              ? 'url(#roadcodeTreeActive)'
+                              ? 'var(--rc-primary)'
                               : isOnHold
-                                ? '#F59E0B'
+                                ? 'var(--rc-warning)'
                                 : 'currentColor';
 
                           return (
@@ -2438,7 +2437,7 @@ export function RoadmapVisualizer({
                                   !isCompleted &&
                                     !isInProgress &&
                                     !isOnHold &&
-                                    'text-slate-300 dark:text-slate-700',
+                                    'text-[#8a9b86] dark:text-[#556e5f]',
                                   isInProgress && !edge.isSpine && 'roadcode-flow-pulse',
                                 )}
                               />
@@ -2449,12 +2448,12 @@ export function RoadmapVisualizer({
                                   r="4.2"
                                   fill={
                                     isCompleted
-                                      ? '#10B981'
+                                      ? 'var(--rc-success)'
                                       : isInProgress
-                                        ? '#2563EB'
+                                        ? 'var(--rc-primary)'
                                         : isOnHold
-                                          ? '#F59E0B'
-                                          : '#94A3B8'
+                                          ? 'var(--rc-warning)'
+                                          : '#8a9b86'
                                   }
                                 />
                               )}
@@ -2471,24 +2470,24 @@ export function RoadmapVisualizer({
                           width: '480px',
                           height: '70px',
                         }}
-                        className="absolute flex flex-col justify-center rounded-full bg-[#0F172A] px-7 text-white shadow-elevated dark:border dark:border-indigo-500/40 dark:bg-[#111B33]"
+                        className="absolute flex flex-col justify-center rounded-full bg-[var(--rc-forest)] px-7 text-[#edf4ec] shadow-elevated dark:border dark:border-[var(--rc-forest-line)] dark:bg-[var(--rc-forest-deep)]"
                       >
                         <div className="flex items-center justify-between gap-3">
                           <span className="font-display text-sm font-extrabold truncate">
                             {roadmap.title}
                           </span>
-                          <span className="shrink-0 rounded-full bg-blue-600/25 border border-blue-400/40 px-2.5 py-0.5 text-[11px] font-bold text-blue-200">
+                          <span className="shrink-0 rounded-full border border-[#bdeec6]/40 bg-[#bdeec6]/15 px-2.5 py-0.5 text-[11px] font-bold text-[var(--rc-mint)]">
                             {roadmap.progress.percentage}%
                           </span>
                         </div>
                         <div className="mt-1.5 flex items-center gap-3">
                           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/15">
                             <div
-                              className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-blue-400 to-violet-400 transition-all duration-500"
+                              className="h-full rounded-full bg-[var(--rc-mint)] transition-all duration-500"
                               style={{ width: `${roadmap.progress.percentage}%` }}
                             />
                           </div>
-                          <span className="text-[10px] font-medium text-slate-300 shrink-0">
+                          <span className="shrink-0 text-[10px] font-medium text-[var(--rc-forest-muted)]">
                             {roadmap.progress.completedTopics}/{roadmap.progress.totalTopics} topics
                           </span>
                         </div>
@@ -2512,8 +2511,8 @@ export function RoadmapVisualizer({
                               className={cn(
                                 'absolute flex items-center justify-between gap-2 rounded-full border px-5 shadow-soft transition-all',
                                 isUpcoming
-                                  ? 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-[#11192C] dark:text-slate-300'
-                                  : 'border-[#0F172A] bg-[#0F172A] text-white dark:border-indigo-500/40 dark:bg-[#16213E]',
+                                  ? 'border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)]'
+                                  : 'border-[var(--rc-forest)] bg-[var(--rc-forest)] text-[#edf4ec] dark:border-[var(--rc-forest-line)] dark:bg-[var(--rc-forest-deep)]',
                                 hoveredId !== null && !connectedToHover.has(hubId) && 'opacity-40',
                               )}
                             >
@@ -2522,8 +2521,8 @@ export function RoadmapVisualizer({
                                   className={cn(
                                     'rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider shrink-0',
                                     isUpcoming
-                                      ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                                      : 'bg-blue-600 text-white',
+                                      ? 'bg-[var(--rc-bg-secondary)] text-[var(--rc-text-secondary)]'
+                                      : 'bg-[var(--rc-mint)] text-[#13291f]',
                                   )}
                                 >
                                   {phase.meta.section.phaseLabel || `Phase ${phase.sIdx + 1}`}
@@ -2538,10 +2537,10 @@ export function RoadmapVisualizer({
                                 className={cn(
                                   'text-[11px] font-semibold shrink-0',
                                   phase.meta.state === 'completed'
-                                    ? 'text-emerald-400'
+                                    ? 'text-[var(--rc-mint)]'
                                     : isUpcoming
-                                      ? 'text-slate-400'
-                                      : 'text-blue-200',
+                                      ? 'text-[var(--rc-text-secondary)]'
+                                      : 'text-[var(--rc-forest-muted)]',
                                 )}
                               >
                                 {phase.meta.done}/{phase.meta.total}
@@ -2558,25 +2557,20 @@ export function RoadmapVisualizer({
                                 hoveredId !== null && !connectedToHover.has(tp.topic.id);
 
                               const cardBody = (
-                                <div
-                                  className={cn(
-                                    'flex h-full flex-col justify-between p-3.5',
-                                    isInProgress && 'rounded-[14px] bg-white dark:bg-[#11192E]',
-                                  )}
-                                >
+                                <div className="flex h-full flex-col justify-between p-3.5">
                                   <div className="flex items-start justify-between gap-2">
                                     <div className="flex items-start gap-2.5 min-w-0">
                                       <StatusIcon status={status} />
                                       <div className="min-w-0">
-                                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                        <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--rc-text-secondary)]">
                                           {phase.sIdx + 1}.{tp.numIdx} &bull; {tp.topic.priority}
                                         </p>
                                         <h5
                                           className={cn(
                                             'mt-0.5 font-display text-xs font-bold leading-snug line-clamp-1',
                                             status === 'NOT_STARTED'
-                                              ? 'text-slate-700 dark:text-slate-300'
-                                              : 'text-navy-900 dark:text-white',
+                                              ? 'text-[var(--rc-text-secondary)]'
+                                              : 'text-[var(--rc-text)]',
                                           )}
                                         >
                                           {tp.topic.title}
@@ -2585,19 +2579,19 @@ export function RoadmapVisualizer({
                                     </div>
 
                                     {isCompleted ? (
-                                      <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                                      <span className="shrink-0 rounded-full border border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--rc-success-text)]">
                                         Done
                                       </span>
                                     ) : isInProgress ? (
-                                      <span className="shrink-0 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/20 dark:text-blue-300">
+                                      <span className="shrink-0 rounded-full border border-[var(--rc-border)] bg-[var(--rc-wash)] px-2 py-0.5 text-[10px] font-bold text-[var(--rc-primary)]">
                                         {pct > 0 ? `${pct}%` : 'Active'}
                                       </span>
                                     ) : isOnHold ? (
-                                      <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300">
+                                      <span className="shrink-0 rounded-full border border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--rc-warning-text)]">
                                         Hold
                                       </span>
                                     ) : (
-                                      <span className="shrink-0 text-[10px] font-semibold text-slate-400">
+                                      <span className="shrink-0 text-[10px] font-semibold text-[var(--rc-text-secondary)]">
                                         {formatMinutes(tp.topic.estimatedMinutes)}
                                       </span>
                                     )}
@@ -2605,31 +2599,31 @@ export function RoadmapVisualizer({
 
                                   {isInProgress ? (
                                     <div className="space-y-1.5">
-                                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--rc-bg-secondary)]">
                                         <div
-                                          className="h-full rounded-full bg-gradient-to-r from-blue-600 to-violet-600 transition-all duration-300"
+                                          className="h-full rounded-full bg-[var(--rc-primary)] transition-all duration-300"
                                           style={{ width: `${Math.max(pct, 12)}%` }}
                                         />
                                       </div>
-                                      <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-slate-400">
+                                      <div className="flex items-center justify-between gap-2 text-[10px] text-[var(--rc-text-secondary)]">
                                         <span>
                                           {tp.topic.subtopics.length > 0
                                             ? `${tp.topic.subtopics.filter((s) => s.completed).length}/${tp.topic.subtopics.length} subtopics`
                                             : formatMinutes(tp.topic.estimatedMinutes)}
                                         </span>
-                                        <span className="font-semibold text-blue-600 dark:text-blue-400">
+                                        <span className="font-semibold text-[var(--rc-primary)]">
                                           Inspect &rarr;
                                         </span>
                                       </div>
                                     </div>
                                   ) : (
-                                    <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-slate-400">
+                                    <div className="flex items-center justify-between gap-2 text-[10px] text-[var(--rc-text-secondary)]">
                                       <span className="truncate">
                                         {tp.topic.subtopics.length > 0
                                           ? `${tp.topic.subtopics.filter((s) => s.completed).length}/${tp.topic.subtopics.length} subtopics`
                                           : tp.topic.description || 'Click to open notes & quiz'}
                                       </span>
-                                      <span className="shrink-0 font-semibold text-slate-600 dark:text-slate-300">
+                                      <span className="shrink-0 font-semibold text-[var(--rc-text)]">
                                         {formatMinutes(tp.topic.estimatedMinutes)}
                                       </span>
                                     </div>
@@ -2658,17 +2652,17 @@ export function RoadmapVisualizer({
                                     height: `${orthogonalTreeGraph.nodeH}px`,
                                   }}
                                   className={cn(
-                                    'absolute cursor-pointer rounded-2xl transition-all hover:-translate-y-0.5',
+                                    'absolute cursor-pointer rounded-xl transition-all hover:-translate-y-0.5',
                                     dimmed && 'opacity-40',
                                     tp.topic.id === companionTopic?.id &&
-                                      'ring-2 ring-violet-500/70 ring-offset-2 dark:ring-offset-[#080D1A]',
+                                      'ring-2 ring-[var(--rc-primary)] ring-offset-2 ring-offset-[var(--rc-bg-secondary)]',
                                     isInProgress
-                                      ? 'bg-gradient-to-r from-blue-600 via-indigo-500 to-violet-600 p-[2px] shadow-[0_10px_28px_-8px_rgba(37,99,235,0.32)]'
+                                      ? 'border-2 border-[var(--rc-primary)] bg-[var(--rc-surface)] shadow-[var(--rc-shadow-soft)]'
                                       : isCompleted
-                                        ? 'border-2 border-emerald-400/90 bg-white shadow-soft dark:border-emerald-500/70 dark:bg-[#0D1A24]'
+                                        ? 'border-2 border-[var(--rc-success)] bg-[var(--rc-surface)] shadow-soft'
                                         : isOnHold
-                                          ? 'border-2 border-amber-300 bg-white dark:border-amber-500/60 dark:bg-[#161925]'
-                                          : 'border border-slate-200 bg-white/95 shadow-2xs hover:border-blue-400 dark:border-slate-700/80 dark:bg-[#111827]/95 dark:hover:border-blue-500/60',
+                                          ? 'border-2 border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)]'
+                                          : 'border border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-sm hover:border-[var(--rc-primary)]',
                                   )}
                                 >
                                   {cardBody}
@@ -2686,16 +2680,16 @@ export function RoadmapVisualizer({
                 <div className="space-y-5 md:hidden">
                   {phaseStatuses.map((phase, sIdx) => (
                     <div key={phase.section.id} className="space-y-2.5">
-                      <div className="rounded-2xl bg-[#0F172A] p-4 text-white">
-                        <span className="rounded bg-blue-600 px-2 py-0.5 text-[10px] font-bold uppercase">
+                      <div className="rounded-xl bg-[var(--rc-forest)] p-4 text-[#edf4ec]">
+                        <span className="rounded bg-[var(--rc-mint)] px-2 py-0.5 text-[10px] font-bold uppercase text-[#13291f]">
                           {phase.section.phaseLabel || `Phase ${sIdx + 1}`}
                         </span>
-                        <h4 className="mt-1 font-display text-base font-bold">
+                        <h4 className="mt-1 font-display text-base font-bold text-[#edf4ec]">
                           {phase.section.title}
                         </h4>
                         <PhasePlaylistTags sectionId={phase.section.id} className="mt-2" />
                       </div>
-                      <div className="ml-3 border-l-2 border-blue-400/70 pl-3 space-y-2.5">
+                      <div className="ml-3 space-y-2.5 border-l-2 border-[var(--rc-primary)] pl-3">
                         {phase.section.topics
                           .filter((t) => showCompleted || t.status !== 'COMPLETED')
                           .map((topic, idx) => (
@@ -2748,10 +2742,10 @@ export function RoadmapVisualizer({
                             (edge.sourceId === hoveredId || edge.targetId === hoveredId);
                           const stroke =
                             edge.accent === 'emerald'
-                              ? '#10B981'
+                              ? 'var(--rc-success)'
                               : edge.accent === 'amber'
-                                ? '#94A3B8'
-                                : '#64748B';
+                                ? 'var(--rc-warning)'
+                                : '#8a9b86';
                           return (
                             <g
                               key={edge.id}
@@ -2767,7 +2761,7 @@ export function RoadmapVisualizer({
                                 fill="none"
                               />
                               {edge.accent === 'amber' && (
-                                <circle cx={edge.tx - 2} cy={edge.ty} r="3.5" fill="#F97316" />
+                                <circle cx={edge.tx - 2} cy={edge.ty} r="3.5" fill="#D97706" />
                               )}
                             </g>
                           );
@@ -2802,10 +2796,10 @@ export function RoadmapVisualizer({
                               topic ? 'cursor-pointer hover:-translate-y-0.5' : '',
                               hoveredId !== null && !connectedToHover.has(node.id) && 'opacity-40',
                               isHighlight
-                                ? 'border-[#0F172A] bg-[#0F172A] text-white shadow-elevated dark:border-white dark:bg-white dark:text-[#111827]'
+                                ? 'border-[var(--rc-forest)] bg-[var(--rc-forest)] text-[#edf4ec] shadow-elevated dark:border-[var(--rc-mint)] dark:bg-[var(--rc-button)] dark:text-[var(--rc-button-text)]'
                                 : node.completed
-                                  ? 'border-emerald-300 bg-white text-navy-900 dark:border-emerald-500/40 dark:bg-[#1A1C1A] dark:text-white'
-                                  : 'border-slate-200 bg-white text-navy-900 shadow-2xs dark:border-white/15 dark:bg-[#191816] dark:text-white',
+                                  ? 'border-[var(--rc-success)] bg-[var(--rc-surface)] text-[var(--rc-text)]'
+                                  : 'border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] shadow-sm',
                             )}
                           >
                             <div className="flex items-center justify-between gap-2">
@@ -2814,7 +2808,7 @@ export function RoadmapVisualizer({
                               </p>
                               <div className="flex shrink-0 items-center gap-1.5">
                                 {node.completed && (
-                                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--rc-success)]" />
                                 )}
                               </div>
                             </div>
@@ -2822,8 +2816,8 @@ export function RoadmapVisualizer({
                               className={cn(
                                 'mt-0.5 text-xs truncate',
                                 isHighlight
-                                  ? 'text-slate-300 dark:text-slate-600'
-                                  : 'text-slate-500 dark:text-slate-400',
+                                  ? 'text-[var(--rc-forest-muted)] dark:text-[#13291f]/80'
+                                  : 'text-[var(--rc-text-secondary)]',
                               )}
                             >
                               {node.subtitle}
@@ -2839,14 +2833,14 @@ export function RoadmapVisualizer({
                 <div className="space-y-4 md:hidden">
                   {phaseStatuses.map((phase, sIdx) => (
                     <div key={phase.section.id} className="space-y-2">
-                      <div className="rounded-xl border border-white/15 bg-[#191816] p-3 text-white">
-                        <p className="text-xs font-bold uppercase text-amber-400">
+                      <div className="rounded-xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest)] p-3 text-[#edf4ec]">
+                        <p className="text-xs font-bold uppercase text-[var(--rc-mint)]">
                           {phase.section.phaseLabel || `Phase ${sIdx + 1}`}
                         </p>
                         <p className="text-sm font-bold">{phase.section.title}</p>
                         <PhasePlaylistTags sectionId={phase.section.id} className="mt-2" />
                       </div>
-                      <div className="ml-3 space-y-2 border-l border-slate-500/40 pl-3">
+                      <div className="ml-3 space-y-2 border-l border-[#8a9b86] pl-3 dark:border-[#556e5f]">
                         {phase.section.topics
                           .filter((t) => showCompleted || t.status !== 'COMPLETED')
                           .map((topic) => (
@@ -2854,12 +2848,12 @@ export function RoadmapVisualizer({
                               key={topic.id}
                               type="button"
                               onClick={() => openInspector(topic)}
-                              className="w-full rounded-xl border border-slate-200 bg-white p-3 text-left dark:border-white/15 dark:bg-[#191816]"
+                              className="w-full rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-3 text-left"
                             >
-                              <p className="text-sm font-bold text-navy-900 dark:text-white">
+                              <p className="text-sm font-bold text-[var(--rc-text)]">
                                 {topic.title}
                               </p>
-                              <p className="text-xs text-slate-500 dark:text-slate-400">
+                              <p className="text-xs text-[var(--rc-text-secondary)]">
                                 {STATUS_LABELS[topic.status]} ·{' '}
                                 {formatMinutes(topic.estimatedMinutes)}
                               </p>
@@ -2919,14 +2913,14 @@ export function RoadmapVisualizer({
                                   strokeDasharray="2 6"
                                   strokeLinecap="round"
                                   fill="none"
-                                  className="text-[#1B2A3B] dark:text-slate-400"
+                                  className="text-[#8a9b86] dark:text-[#556e5f]"
                                 />
                                 {edge.sx !== undefined && edge.sy !== undefined && (
                                   <circle
                                     cx={edge.sx}
                                     cy={edge.sy}
                                     r="3.5"
-                                    className="fill-[#1B2A3B] dark:fill-slate-400"
+                                    className="fill-[#8a9b86] dark:fill-[#556e5f]"
                                   />
                                 )}
                                 {edge.tx !== undefined && edge.ty !== undefined && (
@@ -2934,7 +2928,7 @@ export function RoadmapVisualizer({
                                     cx={edge.tx}
                                     cy={edge.ty}
                                     r="3.5"
-                                    className="fill-[#1B2A3B] dark:fill-slate-400"
+                                    className="fill-[#8a9b86] dark:fill-[#556e5f]"
                                   />
                                 )}
                                 {edge.label &&
@@ -2947,13 +2941,13 @@ export function RoadmapVisualizer({
                                         width="76"
                                         height="20"
                                         rx="10"
-                                        className="fill-white dark:fill-[#090E1B]"
+                                        className="fill-[var(--rc-surface)]"
                                       />
                                       <text
                                         x={edge.midX}
                                         y={edge.midY + 3.5}
                                         textAnchor="middle"
-                                        className="fill-[#1B2A3B] dark:fill-slate-200 text-[11px] font-bold"
+                                        className="fill-[var(--rc-text)] text-[11px] font-bold"
                                       >
                                         {edge.label}
                                       </text>
@@ -2988,12 +2982,12 @@ export function RoadmapVisualizer({
                           width: `${mindMapGraph.rootW}px`,
                           height: `${mindMapGraph.rootH}px`,
                         }}
-                        className="absolute flex flex-col items-center justify-center rounded-full bg-[#1B2A3B] px-5 text-white shadow-elevated dark:border dark:border-slate-700 dark:bg-[#0F172A]"
+                        className="absolute flex flex-col items-center justify-center rounded-full bg-[var(--rc-forest)] px-5 text-[#edf4ec] shadow-elevated dark:border dark:border-[var(--rc-forest-line)] dark:bg-[var(--rc-forest-deep)]"
                       >
                         <span className="font-display text-sm font-extrabold truncate max-w-full">
                           {roadmap.title}
                         </span>
-                        <span className="text-[10px] font-medium text-blue-200">
+                        <span className="text-[10px] font-medium text-[var(--rc-mint)]">
                           {roadmap.progress.percentage}% &bull; {roadmap.progress.completedTopics}/
                           {roadmap.progress.totalTopics} Topics
                         </span>
@@ -3053,7 +3047,7 @@ export function RoadmapVisualizer({
                                         !connectedToHover.has(tp.id) &&
                                         'opacity-35',
                                       tp.id === companionTopic?.id &&
-                                        'ring-2 ring-[#1B2A3B] ring-offset-2 dark:ring-white dark:ring-offset-[#090E1B]',
+                                        'ring-2 ring-[var(--rc-primary)] ring-offset-2 ring-offset-[var(--rc-surface)]',
                                     )}
                                   >
                                     <span className="truncate text-xs font-bold">
@@ -3124,16 +3118,16 @@ export function RoadmapVisualizer({
                 <div className="space-y-5 md:hidden">
                   {phaseStatuses.map((phase, sIdx) => (
                     <div key={phase.section.id} className="space-y-2.5">
-                      <div className="rounded-2xl bg-[#1B2A3B] p-4 text-white">
-                        <span className="rounded bg-blue-600 px-2 py-0.5 text-[10px] font-bold uppercase">
+                      <div className="rounded-xl bg-[var(--rc-forest)] p-4 text-[#edf4ec]">
+                        <span className="rounded bg-[var(--rc-mint)] px-2 py-0.5 text-[10px] font-bold uppercase text-[#13291f]">
                           {phase.section.phaseLabel || `Phase ${sIdx + 1}`}
                         </span>
-                        <h4 className="mt-1 font-display text-base font-bold">
+                        <h4 className="mt-1 font-display text-base font-bold text-[#edf4ec]">
                           {phase.section.title}
                         </h4>
                         <PhasePlaylistTags sectionId={phase.section.id} className="mt-2" />
                       </div>
-                      <div className="ml-3 border-l-2 border-indigo-400/70 pl-3 space-y-2.5">
+                      <div className="ml-3 space-y-2.5 border-l-2 border-[var(--rc-primary)] pl-3">
                         {phase.section.topics
                           .filter((t) => showCompleted || t.status !== 'COMPLETED')
                           .map((topic, idx) => (
@@ -3157,21 +3151,21 @@ export function RoadmapVisualizer({
           </div>
 
           {/* Floating Legend Pill (Bottom-Left) */}
-          <div className="pointer-events-auto absolute bottom-3 left-3 z-20 hidden sm:flex items-center gap-3 rounded-xl border border-slate-200/90 bg-white/95 px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm backdrop-blur-sm dark:border-slate-700/80 dark:bg-[#0F172A]/95 dark:text-slate-300">
+          <div className="pointer-events-auto absolute bottom-3 left-3 z-20 hidden sm:flex items-center gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] px-3 py-1.5 text-[11px] font-medium text-[var(--rc-text-secondary)] shadow-sm">
             <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              <span className="h-2 w-2 rounded-full bg-[var(--rc-success)]" />
               Completed
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-blue-600" />
+              <span className="h-2 w-2 rounded-full bg-[var(--rc-primary)]" />
               In Progress
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-amber-500" />
+              <span className="h-2 w-2 rounded-full bg-[var(--rc-warning)]" />
               On Hold
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-slate-300 dark:bg-slate-600" />
+              <span className="h-2 w-2 rounded-full bg-[#8a9b86] dark:bg-[#556e5f]" />
               Not Started
             </span>
           </div>
@@ -3181,12 +3175,12 @@ export function RoadmapVisualizer({
               type="button"
               aria-label="Show the full flow graph"
               onClick={() => fitGraph(true)}
-              className="absolute bottom-14 right-3 z-20 hidden h-16 w-32 rounded-lg border border-slate-300 bg-white/90 p-1 hover:border-blue-500 focus-visible:outline-2 focus-visible:outline-blue-600 md:block dark:border-slate-700 dark:bg-slate-900/90"
+              className="absolute bottom-14 right-3 z-20 hidden h-16 w-32 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] p-1 hover:border-[var(--rc-primary)] focus-visible:outline-2 focus-visible:outline-[var(--rc-primary)] md:block"
             >
               <svg viewBox={`0 0 ${horizontalFlowGraph.width} ${horizontalFlowGraph.height}`} className="h-full w-full" aria-hidden="true">
                 {horizontalFlowGraph.nodes.map((node) => (
                   <rect key={node.id} x={node.x} y={node.y} width={node.w} height={node.h}
-                    className={node.kind === 'topic' ? 'fill-slate-400' : 'fill-blue-500'} />
+                    className={node.kind === 'topic' ? 'fill-[#8a9b86] dark:fill-[#556e5f]' : 'fill-[var(--rc-primary)]'} />
                 ))}
               </svg>
             </button>
@@ -3195,7 +3189,7 @@ export function RoadmapVisualizer({
           {/* Floating Zoom Controls (Bottom-Right) */}
           <div
             className={cn(
-              'pointer-events-auto absolute bottom-3 right-3 z-20 items-center gap-1 rounded-xl border border-slate-200/90 bg-white/95 px-1.5 py-1 text-xs shadow-sm backdrop-blur-sm dark:border-slate-700/80 dark:bg-[#0F172A]/95',
+              'pointer-events-auto absolute bottom-3 right-3 z-20 items-center gap-1 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] px-1.5 py-1 text-xs shadow-sm',
               compactPreview ? 'flex' : 'hidden md:flex',
             )}
           >
@@ -3203,18 +3197,18 @@ export function RoadmapVisualizer({
               type="button"
               onClick={() => setZoom((z) => Math.max(0.05, Number((z - 0.1).toFixed(2))))}
               aria-label="Zoom out roadmap"
-              className="rounded-lg p-1 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="rounded-lg p-1 text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
             >
               <ZoomOut className="h-3.5 w-3.5" />
             </button>
-            <span className="w-11 text-center font-semibold text-navy-900 dark:text-slate-100">
+            <span className="w-11 text-center font-semibold text-[var(--rc-text)]">
               {Math.round(zoom * 100)}%
             </span>
             <button
               type="button"
               onClick={() => setZoom((z) => Math.min(1.4, Number((z + 0.1).toFixed(2))))}
               aria-label="Zoom in roadmap"
-              className="rounded-lg p-1 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="rounded-lg p-1 text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
             >
               <ZoomIn className="h-3.5 w-3.5" />
             </button>
@@ -3223,7 +3217,7 @@ export function RoadmapVisualizer({
               onClick={() => fitGraph(true)}
               aria-label="Fit roadmap to view"
               title="Fit to view"
-              className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-navy-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+              className="rounded-lg p-1 text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
             >
               <Maximize2 className="h-3 w-3" />
             </button>
@@ -3244,7 +3238,7 @@ export function RoadmapVisualizer({
               }}
               aria-label={isFullscreen ? 'Exit roadmap fullscreen' : 'Open roadmap fullscreen'}
               title={isFullscreen ? 'Exit fullscreen' : 'Open full screen'}
-              className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-navy-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+              className="rounded-lg p-1 text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
             >
               <Maximize2 className="h-3.5 w-3.5" />
             </button>
@@ -3263,20 +3257,20 @@ export function RoadmapVisualizer({
               aria-label="Resize study dock"
               onPointerDown={handleStartResize}
               title="Drag to resize"
-              className="hidden lg:flex w-2 shrink-0 cursor-col-resize items-center justify-center border-x border-slate-200 bg-slate-100/80 transition-colors hover:bg-blue-100 dark:border-slate-800 dark:bg-[#0B1120] dark:hover:bg-blue-950/60"
+              className="hidden lg:flex w-2 shrink-0 cursor-col-resize items-center justify-center border-x border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] transition-colors hover:bg-[var(--rc-wash)]"
             >
-              <span className="h-10 w-0.5 rounded-full bg-slate-300 dark:bg-slate-600" />
+              <span className="h-10 w-0.5 rounded-full bg-[#8a9b86] dark:bg-[#556e5f]" />
             </div>
 
             <div
               className={cn(
-                'min-w-0 flex-1 bg-white dark:bg-[#0F172A]',
+                'min-w-0 flex-1 bg-[var(--rc-surface)]',
                 isResizing && 'pointer-events-none select-none',
               )}
             >
               <div className="flex h-[78vh] min-h-[500px] max-h-[840px] flex-col overflow-hidden">
               {/* Clean Underline Tab Header */}
-              <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-2 dark:border-slate-800 dark:bg-[#0B1120]">
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-2">
                 <div className="flex min-w-0 flex-1 items-center">
                   {renderYoutubePlayer && (
                     <button
@@ -3285,8 +3279,8 @@ export function RoadmapVisualizer({
                       className={cn(
                         'flex-1 truncate border-b-2 px-2 py-3 text-center text-xs font-semibold transition-colors',
                         dockTab === 'playlist'
-                          ? 'border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400'
-                          : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200',
+                          ? 'border-[var(--rc-primary)] text-[var(--rc-primary)]'
+                          : 'border-transparent text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]',
                       )}
                     >
                       Playlist
@@ -3308,13 +3302,13 @@ export function RoadmapVisualizer({
                       className={cn(
                         'inline-flex flex-1 items-center justify-center gap-1.5 truncate border-b-2 px-2 py-3 text-xs font-semibold transition-colors',
                         dockTab === 'attachment'
-                          ? 'border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400'
-                          : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200',
+                          ? 'border-[var(--rc-primary)] text-[var(--rc-primary)]'
+                          : 'border-transparent text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]',
                       )}
                     >
                       <span>Attachments</span>
                       {attachmentCount > 0 && (
-                        <span className="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold leading-none text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+                        <span className="rounded-full bg-[var(--rc-wash)] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[var(--rc-primary)]">
                           {attachmentCount}
                         </span>
                       )}
@@ -3328,8 +3322,8 @@ export function RoadmapVisualizer({
                       className={cn(
                         'flex-1 truncate border-b-2 px-2 py-3 text-center text-xs font-semibold transition-colors',
                         dockTab === 'ai'
-                          ? 'border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400'
-                          : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200',
+                          ? 'border-[var(--rc-primary)] text-[var(--rc-primary)]'
+                          : 'border-transparent text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]',
                       )}
                     >
                       Zuno AI
@@ -3345,7 +3339,7 @@ export function RoadmapVisualizer({
                       setViewedAttachment(null);
                       setDockTab(null);
                     }}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600 dark:text-slate-400 dark:hover:bg-red-500/15 dark:hover:text-red-400"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[var(--rc-text-secondary)] transition hover:bg-[var(--rc-danger-bg)] hover:text-[var(--rc-danger-text)]"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -3403,7 +3397,7 @@ export function RoadmapVisualizer({
       >
         {inspectedTopic && (
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 p-3 dark:bg-[#11192C]">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3">
               <Badge variant={statusBadgeVariant(inspectedTopic.status)}>
                 {STATUS_LABELS[inspectedTopic.status]}
               </Badge>
@@ -3426,7 +3420,7 @@ export function RoadmapVisualizer({
                     size="sm"
                     onClick={() => onQuizTopic(inspectedTopic.id)}
                   >
-                    <BookOpen className="h-3.5 w-3.5 text-violet-600" />
+                    <BookOpen className="h-3.5 w-3.5 text-[var(--rc-primary)]" />
                     Quiz Me
                   </Button>
                 </div>
@@ -3434,21 +3428,21 @@ export function RoadmapVisualizer({
             </div>
 
             {inspectedTopic.description ? (
-              <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">{inspectedTopic.description}</p>
+              <p className="text-sm leading-relaxed text-[var(--rc-text)]">{inspectedTopic.description}</p>
             ) : !roadmap.isOwner && !inspectedTopic.learningObjectives?.length && !inspectedTopic.resources?.length && !inspectedTopic.subtopics?.length ? (
-              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              <p className="text-sm leading-relaxed text-[var(--rc-text-secondary)]">
                 This topic has no study guide yet. Review the other topics in this phase or open the roadmap’s videos for related lessons.
               </p>
             ) : null}
 
-            <p className="text-sm text-slate-700 dark:text-slate-300">
+            <p className="text-sm text-[var(--rc-text-secondary)]">
               Estimated study time: {formatMinutes(inspectedTopic.estimatedMinutes)}
             </p>
 
             {inspectedTopic.prerequisites?.length > 0 && (
               <div>
                 <h4 className="text-sm font-semibold">Prerequisites</h4>
-                <ul className="mt-1 list-disc pl-5 text-sm text-slate-600 dark:text-slate-300">
+                <ul className="mt-1 list-disc pl-5 text-sm text-[var(--rc-text-secondary)]">
                   {inspectedTopic.prerequisites.map((title, index) => <li key={index}>{title}</li>)}
                 </ul>
               </div>
@@ -3456,10 +3450,10 @@ export function RoadmapVisualizer({
 
             {inspectedTopic.learningObjectives?.length > 0 && (
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--rc-text-secondary)]">
                   Learning Objectives
                 </p>
-                <ul className="mt-2 list-disc pl-5 space-y-1 text-sm text-slate-700">
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[var(--rc-text)]">
                   {inspectedTopic.learningObjectives.map((obj, idx) => (
                     <li key={idx}>{obj}</li>
                   ))}
@@ -3469,23 +3463,23 @@ export function RoadmapVisualizer({
 
             {inspectedTopic.subtopics?.length > 0 && (
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--rc-text-secondary)]">
                   Subtopics Checklist
                 </p>
                 <div className="mt-2 space-y-2">
                   {inspectedTopic.subtopics.map((st) => (
                     <label
                       key={st.id}
-                      className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/60"
+                      className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-3 py-2 text-sm hover:bg-[var(--rc-wash)]"
                     >
                       <input
                         type="checkbox"
                         checked={st.completed}
                         disabled={!roadmap.isOwner}
                         onChange={() => onToggleSubtopic(inspectedTopic, st.id)}
-                        className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                        className="h-4 w-4 rounded border-[var(--rc-border)] accent-[var(--rc-primary)]"
                       />
-                      <span className={st.completed ? 'line-through text-slate-400' : ''}>
+                      <span className={st.completed ? 'line-through text-[var(--rc-text-secondary)]' : ''}>
                         {st.title}
                       </span>
                     </label>
@@ -3497,7 +3491,7 @@ export function RoadmapVisualizer({
             {roadmap.isOwner && (
               <div>
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-[var(--rc-text-secondary)]">
                     Personal Notes
                   </p>
                   {!editingNotes && (
@@ -3507,7 +3501,7 @@ export function RoadmapVisualizer({
                         setNotesDraft(inspectedTopic.notes || '');
                         setEditingNotes(true);
                       }}
-                      className="text-xs font-semibold text-blue-600 hover:underline"
+                      className="text-xs font-semibold text-[var(--rc-primary)] hover:underline"
                     >
                       Edit notes
                     </button>
@@ -3538,7 +3532,7 @@ export function RoadmapVisualizer({
                     </div>
                   </div>
                 ) : (
-                  <p className="mt-1.5 whitespace-pre-wrap rounded-xl bg-slate-50 p-3 text-sm text-slate-600 dark:bg-[#11192C] dark:text-slate-300">
+                  <p className="mt-1.5 whitespace-pre-wrap rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3 text-sm text-[var(--rc-text)]">
                     {inspectedTopic.notes || 'No personal notes yet.'}
                   </p>
                 )}
@@ -3547,7 +3541,7 @@ export function RoadmapVisualizer({
 
             {inspectedTopic.resources?.length > 0 && (
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--rc-text-secondary)]">
                   Resources
                 </p>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -3556,11 +3550,11 @@ export function RoadmapVisualizer({
                     return (
                       <div
                         key={res.id}
-                        className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-[#11192C]"
+                        className="flex items-center justify-between rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3 py-2 text-xs"
                       >
                         <div className="min-w-0">
-                          <p className="truncate font-semibold text-navy-900">{res.title}</p>
-                          <span className="text-slate-500">
+                          <p className="truncate font-semibold text-[var(--rc-text)]">{res.title}</p>
+                          <span className="text-[var(--rc-text-secondary)]">
                             {RESOURCE_TYPE_LABELS[res.type] || res.type}
                           </span>
                         </div>
@@ -3573,7 +3567,7 @@ export function RoadmapVisualizer({
                                 setInspectedTopicId(null);
                               }}
                               title={`Play in built-in YouTube player: ${safeUrl}`}
-                              className="ml-2 inline-flex items-center gap-1 rounded-md bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-600 transition hover:bg-red-100 dark:bg-red-500/15 dark:text-red-400 dark:hover:bg-red-500/25"
+                              className="ml-2 inline-flex items-center gap-1 rounded-md border border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] px-2 py-1 text-[11px] font-semibold text-[var(--rc-danger-text)] transition hover:opacity-90"
                             >
                               <Play className="h-3 w-3 fill-current" />
                               Play
@@ -3583,7 +3577,7 @@ export function RoadmapVisualizer({
                               href={safeUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="ml-2 text-blue-600 hover:text-blue-700"
+                              className="ml-2 text-[var(--rc-primary)] hover:text-[var(--rc-primary-hover)]"
                             >
                               <ExternalLink className="h-3.5 w-3.5" />
                             </a>

@@ -83,8 +83,8 @@ export function AdminOverviewPage() {
 
   const visibilityPie = data
     ? [
-        { name: 'Public', value: data.kpis.publicRoadmaps, color: '#2563EB' },
-        { name: 'Private', value: data.kpis.privateRoadmaps, color: '#64748B' },
+        { name: 'Public', value: data.kpis.publicRoadmaps, color: 'var(--rc-primary)' },
+        { name: 'Private', value: data.kpis.privateRoadmaps, color: 'var(--rc-forest-line)' },
       ]
     : [];
 
@@ -92,13 +92,13 @@ export function AdminOverviewPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-xl font-bold text-navy-900 dark:text-white">Platform Overview</h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <h2 className="text-xl font-bold text-[var(--rc-text)]">Platform Overview</h2>
+          <p className="text-sm text-[var(--rc-text-secondary)]">
             Real-time database-backed metrics across users, roadmaps, AI, and governance.
           </p>
         </div>
 
-        <div className="flex flex-wrap rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-[#0F172A]">
+        <div className="flex flex-wrap rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] p-1">
           {RANGES.map((r) => (
             <button
               key={r.value}
@@ -107,8 +107,8 @@ export function AdminOverviewPage() {
               className={cn(
                 'rounded-md px-3 py-1.5 text-xs font-semibold transition',
                 range === r.value
-                  ? 'bg-navy-900 text-white dark:bg-blue-600'
-                  : 'text-slate-600 hover:text-navy-900 dark:text-slate-300',
+                  ? 'bg-[var(--rc-button)] text-[var(--rc-button-text)]'
+                  : 'text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]',
               )}
             >
               {r.label}
@@ -125,7 +125,7 @@ export function AdminOverviewPage() {
         </div>
       ) : query.isError || !data ? (
         <Card>
-          <CardContent className="p-6 text-sm text-red-600">
+          <CardContent className="p-6 text-sm text-[var(--rc-danger-text)]">
             Failed to load platform overview metrics.
           </CardContent>
         </Card>
@@ -164,7 +164,7 @@ export function AdminOverviewPage() {
 
           {/* Trend Charts */}
           <div className="grid gap-6 lg:grid-cols-2">
-            <Card className="border-slate-200/90 dark:border-slate-800">
+            <Card className="border-[var(--rc-border)]">
               <CardHeader>
                 <CardTitle>Registrations & Active Learners</CardTitle>
                 <CardDescription>{data.notes.dailyActiveUsersSource}</CardDescription>
@@ -172,32 +172,40 @@ export function AdminOverviewPage() {
               <CardContent className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={data.trends}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                    <XAxis dataKey="date" tick={{ fontSize: 11 }} minTickGap={24} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                    <Tooltip />
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--rc-border)" />
+                    <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'var(--rc-text-secondary)' }} minTickGap={24} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--rc-text-secondary)' }} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: 'var(--rc-surface)',
+                        borderColor: 'var(--rc-border)',
+                        color: 'var(--rc-text)',
+                        borderRadius: '0.5rem',
+                        fontSize: '12px',
+                      }}
+                    />
                     <Area
                       type="monotone"
                       dataKey="registrations"
                       name="Registrations"
-                      stroke="#2563EB"
-                      fill="#2563EB"
-                      fillOpacity={0.15}
+                      stroke="var(--rc-primary)"
+                      fill="var(--rc-primary)"
+                      fillOpacity={0.18}
                     />
                     <Area
                       type="monotone"
                       dataKey="activeLearners"
                       name="Active Learners (Study Sessions)"
-                      stroke="#10B981"
-                      fill="#10B981"
-                      fillOpacity={0.12}
+                      stroke="var(--rc-cyan)"
+                      fill="var(--rc-cyan)"
+                      fillOpacity={0.14}
                     />
                   </AreaChart>
                 </ResponsiveContainer>
               </CardContent>
             </Card>
 
-            <Card className="border-slate-200/90 dark:border-slate-800">
+            <Card className="border-[var(--rc-border)]">
               <CardHeader>
                 <CardTitle>Roadmap Creation & AI Requests</CardTitle>
                 <CardDescription>Daily roadmap creation and AI call outcomes</CardDescription>
@@ -205,20 +213,28 @@ export function AdminOverviewPage() {
               <CardContent className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data.trends}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                    <XAxis dataKey="date" tick={{ fontSize: 11 }} minTickGap={24} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                    <Tooltip />
-                    <Bar dataKey="roadmapsCreated" name="Roadmaps Created" fill="#1E293B" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="aiSuccess" name="AI Success" fill="#2563EB" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="aiFailed" name="AI Failed" fill="#EF4444" radius={[4, 4, 0, 0]} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--rc-border)" />
+                    <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'var(--rc-text-secondary)' }} minTickGap={24} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--rc-text-secondary)' }} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: 'var(--rc-surface)',
+                        borderColor: 'var(--rc-border)',
+                        color: 'var(--rc-text)',
+                        borderRadius: '0.5rem',
+                        fontSize: '12px',
+                      }}
+                    />
+                    <Bar dataKey="roadmapsCreated" name="Roadmaps Created" fill="var(--rc-forest-line)" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="aiSuccess" name="AI Success" fill="var(--rc-primary)" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="aiFailed" name="AI Failed" fill="var(--rc-error)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </CardContent>
             </Card>
           </div>
 
-          <Card className="border-slate-200/90 dark:border-slate-800">
+          <Card className="border-[var(--rc-border)]">
             <CardHeader>
               <CardTitle>Public vs Private Roadmaps</CardTitle>
               <CardDescription>Distribution across all stored roadmaps</CardDescription>
@@ -239,18 +255,26 @@ export function AdminOverviewPage() {
                         <Cell key={entry.name} fill={entry.color} />
                       ))}
                     </Pie>
-                    <Tooltip />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: 'var(--rc-surface)',
+                        borderColor: 'var(--rc-border)',
+                        color: 'var(--rc-text)',
+                        borderRadius: '0.5rem',
+                        fontSize: '12px',
+                      }}
+                    />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
-              <div className="space-y-2 text-sm">
+              <div className="space-y-2 text-sm text-[var(--rc-text)]">
                 <div className="flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-full bg-blue-600" />
+                  <span className="h-3 w-3 rounded-full bg-[var(--rc-primary)]" />
                   <span className="font-medium">Public Roadmaps:</span>
                   <span className="font-bold">{data.kpis.publicRoadmaps}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-full bg-slate-500" />
+                  <span className="h-3 w-3 rounded-full bg-[var(--rc-forest-line)]" />
                   <span className="font-medium">Private Roadmaps:</span>
                   <span className="font-bold">{data.kpis.privateRoadmaps}</span>
                 </div>

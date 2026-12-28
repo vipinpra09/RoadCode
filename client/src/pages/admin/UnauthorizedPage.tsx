@@ -5,16 +5,16 @@ import { Card, CardContent } from '../../components/ui/card';
 
 export function UnauthorizedPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-4 dark:bg-[#060A14]">
-      <Card className="w-full max-w-md border-slate-200 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+    <div className="flex min-h-screen items-center justify-center bg-[var(--rc-bg)] p-4">
+      <Card className="w-full max-w-md border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-soft">
         <CardContent className="p-8 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] text-[var(--rc-danger-text)]">
             <ShieldAlert className="h-6 w-6" />
           </div>
-          <h1 className="mt-4 font-display text-xl font-bold text-navy-900 dark:text-white">
+          <h1 className="mt-4 font-display text-xl font-bold text-[var(--rc-text)]">
             Administrator Access Required
           </h1>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-2 text-sm text-[var(--rc-text-secondary)]">
             Your account does not have administrator privileges (HTTP 403). Return to your learner
             workspace to continue studying.
           </p>

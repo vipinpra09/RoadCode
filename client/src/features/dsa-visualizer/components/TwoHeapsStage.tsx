@@ -14,12 +14,12 @@ function MiniHeapSvg({
 }) {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   return (
-    <div className="rounded-xl border border-slate-200 bg-white/90 p-3 dark:border-slate-800 dark:bg-[#141916]">
-      <p className="mb-1 text-center text-xs font-semibold text-slate-600 dark:text-slate-300">
+    <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-3">
+      <p className="mb-1 text-center text-xs font-semibold text-[var(--rc-text-secondary)]">
         {label}
       </p>
       {nodes.length === 0 ? (
-        <div className="flex h-[155px] items-center justify-center font-mono text-xs text-slate-400">
+        <div className="flex h-[155px] items-center justify-center font-mono text-xs text-[var(--rc-placeholder)]">
           empty
         </div>
       ) : (
@@ -29,7 +29,7 @@ function MiniHeapSvg({
             const t = byId.get(e.to);
             if (!f || !t) return null;
             return (
-              <line key={i} x1={f.x} y1={f.y} x2={t.x} y2={t.y} stroke="#94A3B8" strokeWidth="2" />
+              <line key={i} x1={f.x} y1={f.y} x2={t.x} y2={t.y} stroke="var(--rc-text-secondary)" strokeWidth="2" />
             );
           })}
           {nodes.map((n) => {
@@ -80,11 +80,11 @@ export function TwoHeapsStage({ data }: { data: TwoHeapsVisualData }) {
             }}
           />
         </div>
-        <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-center dark:border-[#6FA37A]/50 dark:bg-[#4D7C5A]/25">
-          <p className="text-[11px] font-medium text-emerald-700 dark:text-[#A9D1B1]">
+        <div className="rounded-xl border border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] px-4 py-2 text-center">
+          <p className="text-[11px] font-medium text-[var(--rc-success-text)]">
             Current Median
           </p>
-          <p className="font-mono text-2xl font-bold text-emerald-900 dark:text-[#EDF1EE]">
+          <p className="font-mono text-2xl font-bold text-[var(--rc-text)]">
             {data.median}
           </p>
         </div>

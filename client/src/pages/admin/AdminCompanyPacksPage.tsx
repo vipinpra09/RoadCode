@@ -170,10 +170,10 @@ export function AdminCompanyPacksPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold text-navy-900 dark:text-white">
+          <h1 className="font-display text-2xl font-bold text-[var(--rc-text)]">
             Company Packs
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[var(--rc-text-secondary)]">
             Upload and manage downloadable company-wise interview question PDFs.
           </p>
         </div>
@@ -184,7 +184,7 @@ export function AdminCompanyPacksPage() {
       </div>
 
       {statusQuery.data && !statusQuery.data.configured && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-800 dark:border-amber-600/40 dark:bg-amber-950/40 dark:text-amber-200">
+        <div className="rounded-xl border border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] px-4 py-3 text-xs text-[var(--rc-warning-text)]">
           <strong>UPLOADTHING_TOKEN</strong> is not configured. PDF uploads require UploadThing to
           be set up on this server.
         </div>
@@ -192,7 +192,7 @@ export function AdminCompanyPacksPage() {
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1 max-w-sm">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--rc-placeholder)]" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -211,7 +211,7 @@ export function AdminCompanyPacksPage() {
         </Select>
       </div>
 
-      <Card className="overflow-hidden border-slate-200 dark:border-slate-800">
+      <Card className="overflow-hidden border-[var(--rc-border)]">
         <CardContent className="p-0">
           {query.isLoading ? (
             <div className="space-y-3 p-4">
@@ -220,14 +220,14 @@ export function AdminCompanyPacksPage() {
               ))}
             </div>
           ) : items.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-500">
+            <div className="p-8 text-center text-sm text-[var(--rc-text-secondary)]">
               No Company Packs uploaded yet. Click <strong>Upload Company Pack</strong> to add your
               first PDF.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-900/60">
+                <thead className="border-b border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] text-xs uppercase text-[var(--rc-text-secondary)]">
                   <tr>
                     <th className="px-4 py-3">Pack</th>
                     <th className="px-4 py-3">Company</th>
@@ -238,13 +238,13 @@ export function AdminCompanyPacksPage() {
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-[var(--rc-border)]">
                   {items.map((pack) => {
                     const safeUrl = getSafeUrl(pack.fileUrl, true);
                     return (
-                      <tr key={pack.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-900/40">
+                      <tr key={pack.id} className="hover:bg-[var(--rc-bg-secondary)]">
                         <td className="px-4 py-3">
-                          <div className="font-semibold text-navy-900 dark:text-white">
+                          <div className="font-semibold text-[var(--rc-text)]">
                             {pack.title}
                           </div>
                           {safeUrl && (
@@ -252,7 +252,7 @@ export function AdminCompanyPacksPage() {
                               href={safeUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline"
+                              className="inline-flex items-center gap-1 text-xs text-[var(--rc-primary)] hover:underline"
                             >
                               <Download className="h-3 w-3" />
                               <span className="max-w-xs truncate">{pack.fileName}</span>
@@ -262,18 +262,18 @@ export function AdminCompanyPacksPage() {
                         <td className="px-4 py-3">
                           <Badge variant="blue">{pack.company}</Badge>
                         </td>
-                        <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">
+                        <td className="px-4 py-3 text-xs text-[var(--rc-text-secondary)]">
                           <div>{pack.role}</div>
-                          <div className="text-[11px] text-slate-400">
+                          <div className="text-[11px] text-[var(--rc-placeholder)]">
                             {pack.timeframe} · {DIFFICULTY_LABELS[pack.difficulty]}
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-xs text-slate-500">
+                        <td className="px-4 py-3 text-xs text-[var(--rc-text-secondary)]">
                           {formatFileSize(pack.sizeBytes)}
                         </td>
                         <td className="px-4 py-3">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                            <Download className="h-3 w-3 text-blue-600 dark:text-blue-400" />
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--rc-text)]">
+                            <Download className="h-3 w-3 text-[var(--rc-primary)]" />
                             {(pack.downloadCount ?? 0).toLocaleString()}
                           </span>
                         </td>
@@ -298,7 +298,7 @@ export function AdminCompanyPacksPage() {
                               {pack.visibility === 'PUBLIC' ? (
                                 <Lock className="h-3.5 w-3.5" />
                               ) : (
-                                <Globe className="h-3.5 w-3.5 text-blue-600" />
+                                <Globe className="h-3.5 w-3.5 text-[var(--rc-primary)]" />
                               )}
                             </Button>
                             <Button
@@ -306,7 +306,7 @@ export function AdminCompanyPacksPage() {
                               variant="outline"
                               title="Delete Company Pack"
                               onClick={() => setDeleteTarget(pack)}
-                              className="text-rose-600 hover:bg-rose-50 dark:text-rose-400"
+                              className="text-[var(--rc-danger-text)] hover:bg-[var(--rc-danger-bg)]"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
@@ -338,7 +338,7 @@ export function AdminCompanyPacksPage() {
         >
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <label className="text-xs font-semibold text-[var(--rc-text-secondary)]">
                 Company *
               </label>
               <Input
@@ -356,7 +356,7 @@ export function AdminCompanyPacksPage() {
               </datalist>
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <label className="text-xs font-semibold text-[var(--rc-text-secondary)]">
                 Role
               </label>
               <Select value={role} onChange={(e) => setRole(e.target.value)} className="mt-1">
@@ -370,7 +370,7 @@ export function AdminCompanyPacksPage() {
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <label className="text-xs font-semibold text-[var(--rc-text-secondary)]">
               Title (optional)
             </label>
             <Input
@@ -383,7 +383,7 @@ export function AdminCompanyPacksPage() {
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <label className="text-xs font-semibold text-[var(--rc-text-secondary)]">
                 Timeframe
               </label>
               <Select
@@ -399,7 +399,7 @@ export function AdminCompanyPacksPage() {
               </Select>
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <label className="text-xs font-semibold text-[var(--rc-text-secondary)]">
                 Difficulty
               </label>
               <Select
@@ -414,7 +414,7 @@ export function AdminCompanyPacksPage() {
               </Select>
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <label className="text-xs font-semibold text-[var(--rc-text-secondary)]">
                 Questions #
               </label>
               <Input
@@ -430,7 +430,7 @@ export function AdminCompanyPacksPage() {
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <label className="text-xs font-semibold text-[var(--rc-text-secondary)]">
               Description
             </label>
             <textarea
@@ -438,13 +438,13 @@ export function AdminCompanyPacksPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Brief overview of topics included in this PDF..."
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              className="mt-1 w-full rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] p-2.5 text-xs text-[var(--rc-text)] placeholder:text-[var(--rc-placeholder)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
             />
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <label className="text-xs font-semibold text-[var(--rc-text-secondary)]">
                 Visibility
               </label>
               <Select
@@ -457,7 +457,7 @@ export function AdminCompanyPacksPage() {
               </Select>
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <label className="text-xs font-semibold text-[var(--rc-text-secondary)]">
                 PDF File *
               </label>
               <input
@@ -466,24 +466,24 @@ export function AdminCompanyPacksPage() {
                 accept=".pdf,application/pdf"
                 required
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                className="mt-1 block w-full text-xs text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-blue-700 hover:file:bg-blue-100 dark:text-slate-300 dark:file:bg-blue-950 dark:file:text-blue-300"
+                className="mt-1 block w-full text-xs text-[var(--rc-text-secondary)] file:mr-2 file:rounded-lg file:border-0 file:bg-[var(--rc-wash)] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[var(--rc-primary)] hover:file:opacity-90"
               />
             </div>
           </div>
 
           {uploadProgress !== null && (
             <div className="space-y-1">
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--rc-bg-secondary)]">
                 <div
-                  className="h-full rounded-full bg-blue-600 transition-all"
+                  className="h-full rounded-full bg-[var(--rc-primary)] transition-all"
                   style={{ width: `${uploadProgress}%` }}
                 />
               </div>
-              <p className="text-right text-[11px] text-slate-500">Uploading… {uploadProgress}%</p>
+              <p className="text-right text-[11px] text-[var(--rc-text-secondary)]">Uploading… {uploadProgress}%</p>
             </div>
           )}
 
-          <div className="flex justify-end gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+          <div className="flex justify-end gap-2 border-t border-[var(--rc-border)] pt-3">
             <Button type="button" variant="outline" onClick={() => setUploadOpen(false)}>
               Cancel
             </Button>

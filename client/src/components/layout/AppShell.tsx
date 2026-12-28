@@ -168,11 +168,11 @@ export function AppShell() {
         : 'RoadCode');
 
   const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => (
-    <div className="flex h-full flex-col justify-between bg-[#FAFAFA] dark:bg-[#050608]">
+    <div className="flex h-full flex-col justify-between bg-[var(--rc-bg-secondary)]">
       <div>
         <div
           className={cn(
-            'flex h-16 items-center border-b border-slate-200/80 px-4 dark:border-slate-800/80',
+            'flex h-16 items-center border-b border-[var(--rc-border)] px-4',
             collapsed && !isMobile ? 'justify-center' : 'justify-between',
           )}
         >
@@ -184,7 +184,7 @@ export function AppShell() {
               type="button"
               onClick={() => setCollapsed((v) => !v)}
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="hidden rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-200/60 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white lg:inline-flex"
+              className="hidden rounded-lg p-1.5 text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)] lg:inline-flex"
             >
               {collapsed ? (
                 <PanelLeftOpen className="size-4" />
@@ -198,7 +198,7 @@ export function AppShell() {
               type="button"
               onClick={() => setMobileOpen(false)}
               aria-label="Close navigation menu"
-              className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-200/60 dark:hover:bg-slate-800"
+              className="rounded-lg p-1.5 text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
             >
               <X className="size-5" />
             </button>
@@ -215,10 +215,10 @@ export function AppShell() {
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
                   cn(
-                    'relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
+                    'relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]',
                     isActive
-                      ? 'bg-white text-slate-900 font-semibold shadow-sm ring-1 ring-slate-200/90 dark:bg-blue-500/15 dark:text-blue-200 dark:ring-blue-500/30'
-                      : 'text-slate-600 hover:bg-slate-200/50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-slate-100',
+                      ? 'bg-[var(--rc-wash)] text-[var(--rc-primary)] font-semibold ring-1 ring-[var(--rc-border)]'
+                      : 'text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]',
                     collapsed && !isMobile && 'justify-center px-2',
                   )
                 }
@@ -233,34 +233,34 @@ export function AppShell() {
             <NavLink
               to="/admin"
               onClick={() => setMobileOpen(false)}
-              className="mt-2 flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200/50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-slate-100"
+              className="mt-2 flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
               title={collapsed && !isMobile ? 'Admin Console' : undefined}
             >
-              <ShieldCheck className="h-[18px] w-[18px] shrink-0 text-blue-600 dark:text-blue-400" />
+              <ShieldCheck className="h-[18px] w-[18px] shrink-0 text-[var(--rc-primary)]" />
               {(!collapsed || isMobile) && <span className="truncate">Admin Console</span>}
             </NavLink>
           )}
         </nav>
       </div>
 
-      <div className="border-t border-slate-200/80 p-3 dark:border-slate-800/80">
+      <div className="border-t border-[var(--rc-border)] p-3">
         <div
           className={cn(
-            'flex items-center gap-3 rounded-lg border border-slate-200/80 bg-white p-2.5 dark:border-slate-800 dark:bg-[#0B0D12]',
+            'flex items-center gap-3 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] p-2.5',
             collapsed && !isMobile && 'justify-center p-2',
           )}
         >
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-xs font-bold text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--rc-wash)] text-xs font-bold text-[var(--rc-primary)]">
             {(user?.name || user?.username)?.slice(0, 2).toUpperCase() || (
               <User className="size-4" />
             )}
           </div>
           {(!collapsed || isMobile) && (
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+              <p className="truncate text-sm font-semibold text-[var(--rc-text)]">
                 {user?.name || user?.username}
               </p>
-              <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+              <p className="truncate text-xs text-[var(--rc-text-secondary)]">
                 {user?.name ? `@${user.username}` : 'Username-only account'}
               </p>
             </div>
@@ -272,7 +272,7 @@ export function AppShell() {
             href="/docs"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-200/60 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-slate-100"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
             title="Documentation (opens in new tab)"
           >
             <BookOpen className="size-3.5" />
@@ -281,7 +281,7 @@ export function AppShell() {
           <Link
             to="/settings"
             onClick={() => setMobileOpen(false)}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-200/60 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-slate-100"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
             title="Account Settings"
           >
             <Settings className="size-3.5" />
@@ -290,7 +290,7 @@ export function AppShell() {
           <button
             type="button"
             onClick={handleLogout}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-[var(--rc-danger-text)] transition-colors hover:bg-[var(--rc-danger-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
             title="Logout"
           >
             <LogOut className="size-3.5" />
@@ -302,10 +302,10 @@ export function AppShell() {
   );
 
   return (
-    <div className="flex min-h-dvh bg-[#F8FAFC] dark:bg-black">
+    <div className="flex min-h-dvh bg-[var(--rc-bg)]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-blue-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-elevated"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[var(--rc-button)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--rc-button-text)] focus:shadow-elevated"
       >
         Skip to main content
       </a>
@@ -313,7 +313,7 @@ export function AppShell() {
       {/* Desktop Sidebar */}
       <aside
         className={cn(
-          'hidden shrink-0 border-r border-slate-200/80 bg-[#FAFAFA] transition-[width] duration-200 dark:border-slate-800/80 dark:bg-[#050608] lg:block',
+          'hidden shrink-0 border-r border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] transition-[width] duration-200 lg:block',
           collapsed ? 'w-[72px]' : 'w-60',
         )}
       >
@@ -331,10 +331,10 @@ export function AppShell() {
           aria-label="Mobile navigation"
         >
           <div
-            className="fixed inset-0 bg-slate-950/50"
+            className="fixed inset-0 bg-[var(--rc-overlay)]"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 h-dvh w-72 max-w-[85vw] overscroll-contain border-r border-slate-200 bg-[#FAFAFA] shadow-elevated dark:border-slate-800 dark:bg-[#050608]">
+          <aside className="relative z-10 h-dvh w-72 max-w-[85vw] overscroll-contain border-r border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] shadow-elevated">
             <SidebarContent isMobile />
           </aside>
         </div>
@@ -342,7 +342,7 @@ export function AppShell() {
 
       {/* Main Content Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-md dark:border-slate-800/80 dark:bg-black/90 sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--rc-border)] bg-[var(--rc-surface)] px-4 sm:px-6">
           {showHeaderBamboo && (
             <BambooJungle
               orientation="horizontal"
@@ -354,11 +354,11 @@ export function AppShell() {
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation menu"
-              className="inline-flex size-9 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden"
+              className="inline-flex size-9 items-center justify-center rounded-lg text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)] lg:hidden"
             >
               <Menu className="size-5" aria-hidden="true" />
             </button>
-            <PageLabel className="truncate text-base font-bold text-slate-900 dark:text-white sm:text-lg">
+            <PageLabel className="truncate text-base font-bold text-[var(--rc-text)] sm:text-lg">
               {currentPage}
             </PageLabel>
           </div>
@@ -374,7 +374,7 @@ export function AppShell() {
             className="relative z-10 hidden w-52 md:block lg:w-72"
           >
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" aria-hidden="true" />
+              <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-[var(--rc-placeholder)]" aria-hidden="true" />
               <input
                 ref={searchInputRef}
                 type="search"
@@ -383,24 +383,24 @@ export function AppShell() {
                 value={quickSearch}
                 onChange={(e) => setQuickSearch(e.target.value)}
                 placeholder="Search roadmaps…"
-                className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-14 text-xs text-slate-900 placeholder:text-slate-500 transition-colors focus:border-blue-600 focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/20 dark:border-slate-800 dark:bg-[#0B0D12] dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-blue-500"
+                className="h-9 w-full rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] pl-9 pr-14 text-xs text-[var(--rc-text)] placeholder:text-[var(--rc-placeholder)] transition-colors focus:border-[var(--rc-primary)] focus:bg-[var(--rc-surface)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
               />
-              <kbd className="pointer-events-none absolute right-2 top-2 hidden rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 sm:inline-block">
+              <kbd className="pointer-events-none absolute right-2 top-2 hidden rounded border border-[var(--rc-border)] bg-[var(--rc-surface)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--rc-text-secondary)] sm:inline-block">
                 Ctrl K
               </kbd>
             </div>
           </form>
 
           <div className="relative z-10 flex items-center gap-1.5 sm:gap-2">
-            <div className="hidden items-center gap-1 rounded-lg border border-slate-200/80 bg-slate-50/70 p-0.5 dark:border-slate-800 dark:bg-[#0B0D12] lg:flex">
+            <div className="hidden items-center gap-1 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-0.5 lg:flex">
               <Link
                 to="/leaderboard"
                 title="Leaderboard"
                 className={cn(
-                  'inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
+                  'inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]',
                   location.pathname.startsWith('/leaderboard')
-                    ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100',
+                    ? 'bg-[var(--rc-surface)] text-[var(--rc-text)] shadow-sm'
+                    : 'text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]',
                 )}
               >
                 <Trophy className="size-3.5" aria-hidden="true" />
@@ -411,10 +411,10 @@ export function AppShell() {
                 to="/resources"
                 title="Resources"
                 className={cn(
-                  'inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
+                  'inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]',
                   location.pathname.startsWith('/resources')
-                    ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100',
+                    ? 'bg-[var(--rc-surface)] text-[var(--rc-text)] shadow-sm'
+                    : 'text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]',
                 )}
               >
                 <BookMarked className="size-3.5" aria-hidden="true" />
@@ -427,7 +427,7 @@ export function AppShell() {
               onClick={openOnboardingGuide}
               aria-label="Open website guide"
               title="How to use RoadCode"
-              className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-800 dark:bg-[#0B0D12] dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+              className="inline-flex size-9 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
             >
               <HelpCircle className="size-4" aria-hidden="true" />
             </button>
@@ -437,12 +437,12 @@ export function AppShell() {
               onClick={toggleTheme}
               aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
               title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-800 dark:bg-[#0B0D12] dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+              className="inline-flex size-9 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
             >
               {isDark ? (
-                <Sun className="size-4 text-amber-400" aria-hidden="true" />
+                <Sun className="size-4 text-[var(--rc-warning)]" aria-hidden="true" />
               ) : (
-                <Moon className="size-4 text-slate-700" aria-hidden="true" />
+                <Moon className="size-4 text-[var(--rc-text)]" aria-hidden="true" />
               )}
             </button>
 
@@ -487,23 +487,23 @@ export function AppShell() {
           {aiDrawerOpen && (
             <aside
               aria-label="Zuno AI Mentor"
-              className="fixed inset-y-0 right-0 z-40 flex w-full max-w-sm flex-col overscroll-contain border-l border-slate-200 bg-white shadow-elevated dark:border-slate-800 dark:bg-[#0B101D] xl:static xl:z-auto xl:h-[calc(100vh-4rem)] xl:sticky xl:top-16 xl:w-96 xl:shadow-none"
+              className="fixed inset-y-0 right-0 z-40 flex w-full max-w-sm flex-col overscroll-contain border-l border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-elevated xl:static xl:z-auto xl:h-[calc(100vh-4rem)] xl:sticky xl:top-16 xl:w-96 xl:shadow-none"
             >
-              <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5 dark:border-slate-800">
+              <div className="flex items-center justify-between border-b border-[var(--rc-border)] px-4 py-3.5">
                 <div className="flex items-center gap-2">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg roadcode-gradient-bg text-white">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--rc-button)] text-[var(--rc-button-text)]">
                     <Sparkles className="h-4 w-4" aria-hidden="true" />
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-navy-900 dark:text-slate-100">Zuno AI Mentor</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Contextual assistant</p>
+                    <p className="text-sm font-bold text-[var(--rc-text)]">Zuno AI Mentor</p>
+                    <p className="text-xs text-[var(--rc-text-secondary)]">Contextual assistant</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
                   <Link
                     to="/ai"
                     onClick={() => setAiDrawerOpen(false)}
-                    className="rounded-lg px-2 py-1 text-xs font-medium text-blue-600 transition-colors hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-500/15"
+                    className="rounded-lg px-2 py-1 text-xs font-medium text-[var(--rc-primary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
                   >
                     Full Workspace
                   </Link>
@@ -511,7 +511,7 @@ export function AppShell() {
                     type="button"
                     onClick={() => setAiDrawerOpen(false)}
                     aria-label="Close AI panel"
-                    className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                    className="rounded-lg p-1.5 text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -521,7 +521,7 @@ export function AppShell() {
               <div aria-live="polite" className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
                 {quickMessages.length === 0 ? (
                   <div className="space-y-3">
-                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    <p className="text-xs font-medium text-[var(--rc-text-secondary)]">
                       Ask Zuno AI anything about your roadmaps or next study steps:
                     </p>
                     {[
@@ -533,7 +533,7 @@ export function AppShell() {
                         key={suggestion}
                         type="button"
                         onClick={() => sendQuickAi(suggestion)}
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-left text-xs font-medium text-navy-900 transition-colors hover:border-blue-300 hover:bg-blue-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-200 dark:hover:border-blue-500/40 dark:hover:bg-blue-500/10"
+                        className="w-full rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3 text-left text-xs font-medium text-[var(--rc-text)] transition-colors hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
                       >
                         {suggestion}
                       </button>
@@ -544,10 +544,10 @@ export function AppShell() {
                     <div
                       key={i}
                       className={cn(
-                        'rounded-2xl px-3.5 py-2.5 text-sm',
+                        'rounded-xl px-3.5 py-2.5 text-sm',
                         msg.role === 'USER'
-                          ? 'ml-8 whitespace-pre-wrap bg-blue-600 text-white'
-                          : 'mr-4 border border-slate-200 bg-slate-50 text-navy-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100',
+                          ? 'ml-8 whitespace-pre-wrap bg-[var(--rc-button)] text-[var(--rc-button-text)]'
+                          : 'mr-4 border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] text-[var(--rc-text)]',
                       )}
                     >
                       {msg.role === 'ASSISTANT' ? (
@@ -559,7 +559,7 @@ export function AppShell() {
                   ))
                 )}
                 {quickLoading && (
-                  <div className="mr-8 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+                  <div className="mr-8 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3.5 py-2.5 text-xs text-[var(--rc-text-secondary)]">
                     Zuno AI is thinking…
                   </div>
                 )}
@@ -570,7 +570,7 @@ export function AppShell() {
                   e.preventDefault();
                   sendQuickAi();
                 }}
-                className="flex gap-2 border-t border-slate-100 p-3 dark:border-slate-800"
+                className="flex gap-2 border-t border-[var(--rc-border)] p-3"
               >
                 <Input
                   name="quickAiPrompt"

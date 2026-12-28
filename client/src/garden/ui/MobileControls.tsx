@@ -123,12 +123,12 @@ export function MobileControls({
         <div
           ref={padRef}
           aria-label="Movement Joystick"
-          className="relative flex size-28 items-center justify-center rounded-full border border-white/25 bg-slate-950/35 backdrop-blur-md"
+          className="relative flex size-28 items-center justify-center rounded-full border border-[var(--rc-forest-line)] bg-[#10251e]/55 backdrop-blur-md"
         >
-          <div className="size-16 rounded-full border border-white/15 bg-white/5" />
+          <div className="size-16 rounded-full border border-white/20 bg-white/10" />
           <div
             ref={knobRef}
-            className="absolute size-12 rounded-full border border-emerald-300/60 bg-emerald-400/75 shadow-lg will-change-transform"
+            className="absolute size-12 rounded-full border border-[#bdeec6]/70 bg-[#bdeec6]/80 shadow-lg will-change-transform"
           />
         </div>
       </div>
@@ -143,7 +143,7 @@ export function MobileControls({
               onInteract();
             }}
             aria-label="Interact"
-            className="flex size-14 items-center justify-center rounded-full border border-amber-300/60 bg-amber-400/85 text-slate-950 shadow-xl backdrop-blur-md active:scale-95"
+            className="flex size-14 items-center justify-center rounded-full border border-[#e5cca0]/70 bg-[#efd092]/90 text-[#13291f] shadow-xl backdrop-blur-md active:scale-95"
           >
             <Hand className="size-6" />
           </button>
@@ -162,7 +162,7 @@ export function MobileControls({
               input.sprint = false;
             }}
             aria-label="Hold to Sprint"
-            className="flex size-12 items-center justify-center rounded-full border border-white/25 bg-slate-950/45 text-emerald-300 shadow-lg backdrop-blur-md active:bg-emerald-500/70 active:text-slate-950"
+            className="flex size-12 items-center justify-center rounded-full border border-[var(--rc-forest-line)] bg-[#10251e]/65 text-[var(--rc-mint)] shadow-lg backdrop-blur-md active:bg-[#bdeec6] active:text-[#13291f]"
           >
             <Zap className="size-5" />
           </button>
@@ -173,7 +173,7 @@ export function MobileControls({
               onJump();
             }}
             aria-label="Jump"
-            className="flex size-16 items-center justify-center rounded-full border border-white/30 bg-white/20 text-white shadow-xl backdrop-blur-md active:scale-95 active:bg-emerald-400/80 active:text-slate-950"
+            className="flex size-16 items-center justify-center rounded-full border border-[#bdeec6]/40 bg-[#112c23]/70 text-[#edf4ec] shadow-xl backdrop-blur-md active:scale-95 active:bg-[#bdeec6] active:text-[#13291f]"
           >
             <ArrowUp className="size-7" />
           </button>

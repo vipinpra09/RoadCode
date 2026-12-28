@@ -20,7 +20,7 @@ export function UpcomingPlansSection({
       className={cn(
         compact
           ? 'space-y-6'
-          : 'bg-[#F8FAFC] py-16 sm:py-24 lg:py-28 dark:bg-[#0B1120]',
+          : 'bg-[var(--rc-bg-secondary)] py-16 sm:py-24 lg:py-28',
         className,
       )}
     >
@@ -32,11 +32,11 @@ export function UpcomingPlansSection({
           </Badge>
           <h2
             id={`${id}-heading`}
-            className="mt-3 font-condensed text-4xl font-extrabold uppercase tracking-[0.01em] text-[#081C3A] sm:text-5xl dark:text-white"
+            className="mt-3 font-condensed text-4xl font-extrabold uppercase tracking-[0.01em] text-[var(--rc-text)] sm:text-5xl"
           >
             Planned Lite &amp; Pro Tiers
           </h2>
-          <p className="mt-3 font-mono text-[14px] leading-relaxed text-[#334155] sm:text-[15px] dark:text-slate-300">
+          <p className="mt-3 font-mono text-[14px] leading-relaxed text-[var(--rc-text-secondary)] sm:text-[15px]">
             {UPCOMING_PLANS_NOTICE}
           </p>
         </div>
@@ -51,9 +51,9 @@ export function UpcomingPlansSection({
                 key={plan.id}
                 aria-labelledby={`plan-${plan.id}-title`}
                 className={cn(
-                  'relative flex flex-col justify-between rounded-2xl border bg-[var(--rc-surface)] p-7 shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:shadow-elevated sm:p-8',
+                  'relative flex flex-col justify-between rounded-xl border bg-[var(--rc-surface)] p-7 shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:shadow-elevated sm:p-8',
                   isPro
-                    ? 'border-[var(--rc-ai)]/55'
+                    ? 'border-[var(--rc-primary)]'
                     : 'border-[var(--rc-border)]',
                 )}
               >
@@ -65,8 +65,8 @@ export function UpcomingPlansSection({
                         className={cn(
                           'flex h-10 w-10 items-center justify-center rounded-xl',
                           isPro
-                            ? 'bg-violet-500/10 text-[var(--rc-ai)]'
-                            : 'bg-blue-500/10 text-[var(--rc-primary)]',
+                            ? 'bg-[var(--rc-wash)] text-[var(--rc-primary)]'
+                            : 'bg-[var(--rc-bg-secondary)] text-[var(--rc-primary)]',
                         )}
                       >
                         <PlanIcon className="h-5 w-5" aria-hidden="true" />
@@ -119,7 +119,7 @@ export function UpcomingPlansSection({
                     variant="secondary"
                     disabled
                     aria-disabled="true"
-                    className="w-full cursor-not-allowed rounded-[10px] border border-slate-200 bg-slate-100 text-slate-700 disabled:opacity-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                    className="w-full cursor-not-allowed rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] text-[var(--rc-text-secondary)] disabled:opacity-100"
                   >
                     {plan.ctaLabel}
                   </Button>

@@ -95,47 +95,47 @@ export function RoadmapFeedbackModal({
       <div className="space-y-5">
         {summary && (
           <div className="grid grid-cols-3 gap-2.5">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center dark:border-slate-700 dark:bg-[#11192C]">
-              <p className="text-base font-bold text-navy-900 dark:text-white">
+            <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3 text-center">
+              <p className="text-base font-bold text-[var(--rc-text)]">
                 {summary.feedbackCount}
               </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Reviews</p>
+              <p className="text-[11px] text-[var(--rc-text-secondary)]">Reviews</p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center dark:border-slate-700 dark:bg-[#11192C]">
-              <p className="text-base font-bold text-navy-900 dark:text-white">
+            <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3 text-center">
+              <p className="text-base font-bold text-[var(--rc-text)]">
                 {summary.avgHoursSpent ? `${summary.avgHoursSpent}h` : '—'}
               </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Avg. Time</p>
+              <p className="text-[11px] text-[var(--rc-text-secondary)]">Avg. Time</p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center dark:border-slate-700 dark:bg-[#11192C]">
-              <p className="text-sm font-bold text-navy-900 dark:text-white">
+            <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3 text-center">
+              <p className="text-sm font-bold text-[var(--rc-text)]">
                 {summary.topDifficulty ? DIFFICULTY_LABELS[summary.topDifficulty] : '—'}
               </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Reported Level</p>
+              <p className="text-[11px] text-[var(--rc-text-secondary)]">Reported Level</p>
             </div>
           </div>
         )}
 
         {user ? (
           <form
-            className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-[#0B1120]"
+            className="space-y-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4"
             onSubmit={(e) => {
               e.preventDefault();
               submitMutation.mutate();
             }}
           >
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <p className="text-xs font-bold uppercase tracking-wider text-[var(--rc-text-secondary)]">
               {query.data?.myFeedback ? 'Update Your Feedback' : 'Share Your Experience'}
             </p>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                <label className="text-xs font-medium text-[var(--rc-text-secondary)]">
                   Perceived Difficulty
                 </label>
                 <select
                   value={perceivedDifficulty}
                   onChange={(e) => setPerceivedDifficulty(e.target.value as Difficulty | '')}
-                  className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  className="mt-1 h-9 w-full rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-2.5 text-xs text-[var(--rc-text)] focus:border-[var(--rc-primary)] focus:outline-none"
                 >
                   <option value="">Not specified</option>
                   {DIFFICULTY_OPTIONS.map((opt) => (
@@ -146,7 +146,7 @@ export function RoadmapFeedbackModal({
                 </select>
               </div>
               <div>
-                <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                <label className="text-xs font-medium text-[var(--rc-text-secondary)]">
                   Hours Taken
                 </label>
                 <input
@@ -156,12 +156,12 @@ export function RoadmapFeedbackModal({
                   value={hoursSpent}
                   onChange={(e) => setHoursSpent(e.target.value)}
                   placeholder="e.g. 24"
-                  className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  className="mt-1 h-9 w-full rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-2.5 text-xs text-[var(--rc-text)] placeholder:text-[var(--rc-placeholder)] focus:border-[var(--rc-primary)] focus:outline-none"
                 />
               </div>
             </div>
             <div>
-              <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+              <label className="text-xs font-medium text-[var(--rc-text-secondary)]">
                 Short Tip / Comment
               </label>
               <textarea
@@ -170,7 +170,7 @@ export function RoadmapFeedbackModal({
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 placeholder="What helped most or what should learners expect?"
-                className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                className="mt-1 w-full rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-2.5 text-xs text-[var(--rc-text)] placeholder:text-[var(--rc-placeholder)] focus:border-[var(--rc-primary)] focus:outline-none"
               />
             </div>
             <div className="flex justify-end">
@@ -181,14 +181,14 @@ export function RoadmapFeedbackModal({
             </div>
           </form>
         ) : (
-          <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600 dark:border-slate-700 dark:bg-[#11192C] dark:text-slate-300">
+          <p className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-4 py-3 text-xs text-[var(--rc-text-secondary)]">
             Sign in to submit your difficulty rating, time taken, and tips for other learners.
           </p>
         )}
 
         <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
           {entries.length === 0 ? (
-            <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+            <div className="py-6 text-center text-xs text-[var(--rc-text-secondary)]">
               <MessageSquare className="mx-auto mb-1.5 h-5 w-5 opacity-50" />
               No community feedback yet. Be the first to share!
             </div>
@@ -196,10 +196,10 @@ export function RoadmapFeedbackModal({
             entries.map((entry) => (
               <div
                 key={entry.id}
-                className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-[#11192C]"
+                className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-navy-900 dark:text-white">
+                  <span className="text-xs font-bold text-[var(--rc-text)]">
                     @{entry.username}
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -209,7 +209,7 @@ export function RoadmapFeedbackModal({
                       </Badge>
                     )}
                     {entry.hoursSpent && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--rc-text-secondary)]">
                         <Clock className="h-3 w-3" />
                         {entry.hoursSpent}h
                       </span>
@@ -217,7 +217,7 @@ export function RoadmapFeedbackModal({
                   </div>
                 </div>
                 {entry.comment && (
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--rc-text-secondary)]">
                     {entry.comment}
                   </p>
                 )}

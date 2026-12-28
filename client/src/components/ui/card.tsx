@@ -8,7 +8,7 @@ export const Card = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      'rounded-xl border border-slate-200/90 bg-white shadow-sm dark:border-slate-800/80 dark:bg-[#0B0D12]',
+      'rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-[var(--rc-shadow)]',
       className,
     )}
     {...props}
@@ -30,7 +30,7 @@ export function CardTitle({
   return (
     <h3
       className={cn(
-        'text-lg font-bold text-navy-900 tracking-tight dark:text-slate-100',
+        'font-display text-lg font-bold tracking-tight text-[var(--rc-text)]',
         className,
       )}
       {...props}
@@ -42,7 +42,7 @@ export function CardDescription({
   className,
   ...props
 }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn('text-sm text-slate-500 mt-1 dark:text-slate-400', className)} {...props} />;
+  return <p className={cn('mt-1 text-sm text-[var(--rc-text-secondary)]', className)} {...props} />;
 }
 
 export function CardContent({

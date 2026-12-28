@@ -1,18 +1,18 @@
 .rc-home {
-  --home-bg: #fbf9f2;
-  --home-panel: #fffdf8;
-  --home-soft: #f3f3e9;
-  --home-ink: #17231d;
-  --home-muted: #46564c;
-  --home-line: #d5dbcf;
-  --home-accent: #205a41;
-  --home-wash: #e1eddf;
-  --home-button: #164532;
-  --home-button-hover: #236147;
-  --home-button-ink: #fffdf8;
-  --home-forest: #112c23;
-  --home-forest-deep: #10251e;
-  --home-forest-line: #426353;
+  --home-bg: var(--rc-bg);
+  --home-panel: var(--rc-surface);
+  --home-soft: var(--rc-bg-secondary);
+  --home-ink: var(--rc-text);
+  --home-muted: var(--rc-text-secondary);
+  --home-line: var(--rc-border);
+  --home-accent: var(--rc-primary);
+  --home-wash: var(--rc-wash);
+  --home-button: var(--rc-button);
+  --home-button-hover: var(--rc-button-hover);
+  --home-button-ink: var(--rc-button-text);
+  --home-forest: var(--rc-forest);
+  --home-forest-deep: var(--rc-forest-deep);
+  --home-forest-line: var(--rc-forest-line);
   --home-forest-muted: #c4d5ca;
   --home-mint: #bdeec6;
   min-height: 100vh;
@@ -20,19 +20,6 @@
   color: var(--home-ink);
 }
 
-.dark .rc-home {
-  --home-bg: #101613;
-  --home-panel: #171f1a;
-  --home-soft: #141c17;
-  --home-ink: #edf4ec;
-  --home-muted: #b7c5bb;
-  --home-line: #344339;
-  --home-accent: #a5d9b0;
-  --home-wash: #263d2f;
-  --home-button: #bdeec6;
-  --home-button-hover: #a4dcae;
-  --home-button-ink: #13291f;
-}
 
 .rc-home-wrap {
   width: min(100% - 96px, 1216px);

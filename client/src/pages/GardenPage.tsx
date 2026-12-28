@@ -51,12 +51,12 @@ function GardenPageInner({ accountId }: { accountId?: string }) {
   }
 
   return (
-    <main className="relative isolate h-dvh w-screen overflow-hidden bg-slate-950 select-none [contain:paint]">
+    <main className="relative isolate h-dvh w-screen overflow-hidden bg-[var(--rc-forest-deep)] select-none [contain:paint]">
       {/* Dedicated Three.js WebGL Mount */}
       <div ref={containerRef} className="absolute inset-0 h-full w-full" />
 
       {saveFailed && (
-        <p role="alert" className="absolute bottom-5 left-1/2 z-50 w-max max-w-[90%] -translate-x-1/2 rounded-lg bg-slate-950/95 px-4 py-2 text-sm text-amber-100">
+        <p role="alert" className="absolute bottom-5 left-1/2 z-50 w-max max-w-[90%] -translate-x-1/2 rounded-lg border border-[#5e4b2a] bg-[#10251e]/95 px-4 py-2 text-sm text-[#efd092] backdrop-blur-md">
           Garden progress could not be saved. Check that this browser allows local storage.
         </p>
       )}

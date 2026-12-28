@@ -8,13 +8,13 @@ export function IntervalStage({ data }: { data: IntervalVisualData }) {
 
   const renderTrack = (title: string, items: IntervalVisualData['input']) => (
     <div className="space-y-2">
-      <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">{title}</p>
-      <div className="space-y-2 rounded-xl border border-slate-200 bg-white/90 p-3 dark:border-slate-800 dark:bg-[#141916]">
+      <p className="text-xs font-semibold text-[var(--rc-text-secondary)]">{title}</p>
+      <div className="space-y-2 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-3">
         {items.length === 0 ? (
-          <p className="py-2 text-center font-mono text-xs text-slate-400">empty</p>
+          <p className="py-2 text-center font-mono text-xs text-[var(--rc-placeholder)]">empty</p>
         ) : (
           items.map((bar) => (
-            <div key={bar.id} className="relative h-8 w-full rounded-md bg-slate-100/80 dark:bg-[#0E110F]">
+            <div key={bar.id} className="relative h-8 w-full rounded-md bg-[var(--rc-bg-secondary)]">
               <div
                 style={{ left: pct(bar.start), width: `max(12%, ${((bar.end - bar.start) / data.domainMax) * 100}%)` }}
                 className={cn(
@@ -27,7 +27,7 @@ export function IntervalStage({ data }: { data: IntervalVisualData }) {
             </div>
           ))
         )}
-        <div className="flex justify-between pt-1 font-mono text-[10px] text-slate-400">
+        <div className="flex justify-between pt-1 font-mono text-[10px] text-[var(--rc-text-secondary)]">
           {ticks.map((t) => (
             <span key={t}>{t}</span>
           ))}
@@ -52,10 +52,10 @@ export function BitStage({ data }: { data: BitVisualData }) {
         return (
           <div
             key={`${row.label}-${rIdx}`}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/90 px-4 py-3 dark:border-slate-800 dark:bg-[#141916]"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] px-4 py-3"
           >
             <div className="flex items-center gap-3">
-              <span className="min-w-[78px] font-mono text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <span className="min-w-[78px] font-mono text-xs font-semibold text-[var(--rc-text-secondary)]">
                 {row.label}
               </span>
               <span
@@ -77,10 +77,10 @@ export function BitStage({ data }: { data: BitVisualData }) {
                     className={cn(
                       'flex h-9 w-8 flex-col items-center justify-center rounded-md border font-mono text-sm font-bold',
                       isFlipped
-                        ? 'border-amber-500 bg-amber-100 text-amber-900 dark:border-[#D6A85E] dark:bg-[#D6A85E]/25 dark:text-[#F4E3C1]'
+                        ? 'border-amber-500 bg-amber-100 text-amber-900 dark:border-amber-400 dark:bg-amber-500/25 dark:text-amber-100'
                         : b === '1'
-                          ? 'border-blue-500 bg-blue-50 text-blue-800 dark:border-[#6FA37A] dark:bg-[#4D7C5A]/30 dark:text-[#E5F2E8]'
-                          : 'border-slate-200 bg-slate-50 text-slate-400 dark:border-slate-800 dark:bg-[#0E110F] dark:text-slate-500',
+                          ? 'border-blue-500 bg-blue-50 text-blue-800 dark:border-blue-400 dark:bg-blue-500/25 dark:text-blue-200'
+                          : 'border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] text-[var(--rc-text-secondary)]',
                     )}
                   >
                     <span>{b}</span>

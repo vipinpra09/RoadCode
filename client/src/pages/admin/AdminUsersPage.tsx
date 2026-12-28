@@ -135,9 +135,9 @@ export function AdminUsersPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#0F172A] sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-[var(--rc-placeholder)]" />
           <Input
             value={search}
             onChange={(e) => {
@@ -174,7 +174,7 @@ export function AdminUsersPage() {
         </Select>
       </div>
 
-      <Card className="overflow-hidden border-slate-200 dark:border-slate-800">
+      <Card className="overflow-hidden border-[var(--rc-border)]">
         <CardContent className="p-0">
           {query.isLoading ? (
             <div className="space-y-3 p-4">
@@ -185,10 +185,10 @@ export function AdminUsersPage() {
           ) : query.isError ? (
             <div className="flex flex-col items-center justify-between gap-3 p-6 text-center sm:flex-row sm:text-left">
               <div>
-                <p className="font-semibold text-red-700 dark:text-red-300">
+                <p className="font-semibold text-[var(--rc-danger-text)]">
                   Failed to load users
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[var(--rc-text-secondary)]">
                   {query.error instanceof Error ? query.error.message : 'Please try again.'}
                 </p>
               </div>
@@ -197,11 +197,11 @@ export function AdminUsersPage() {
               </Button>
             </div>
           ) : items.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-500">No matching users found.</div>
+            <div className="p-8 text-center text-sm text-[var(--rc-text-secondary)]">No matching users found.</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-900/60">
+                <thead className="border-b border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] text-xs uppercase text-[var(--rc-text-secondary)]">
                   <tr>
                     <th className="px-4 py-3">User</th>
                     <th className="px-4 py-3">Role</th>
@@ -213,7 +213,7 @@ export function AdminUsersPage() {
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-[var(--rc-border)]">
                   {items.map((u) => {
                     const isSelf = u.id === currentUser?.id;
                     const pct =
@@ -221,12 +221,12 @@ export function AdminUsersPage() {
                         ? Math.round((u.completedTopics / u.totalTopics) * 100)
                         : 0;
                     return (
-                      <tr key={u.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-900/40">
+                      <tr key={u.id} className="hover:bg-[var(--rc-bg-secondary)]">
                         <td className="px-4 py-3">
-                          <div className="font-semibold text-navy-900 dark:text-white">
+                          <div className="font-semibold text-[var(--rc-text)]">
                             {u.name || u.username}
                           </div>
-                          <div className="font-mono text-xs text-slate-500">@{u.username}</div>
+                          <div className="font-mono text-xs text-[var(--rc-text-secondary)]">@{u.username}</div>
                         </td>
                         <td className="px-4 py-3">
                           <Badge variant={u.role === 'ADMIN' ? 'blue' : 'slate'}>{u.role}</Badge>
@@ -240,10 +240,10 @@ export function AdminUsersPage() {
                         <td className="px-4 py-3">
                           {u.completedTopics}/{u.totalTopics} ({pct}%)
                         </td>
-                        <td className="px-4 py-3 text-xs text-slate-500">
+                        <td className="px-4 py-3 text-xs text-[var(--rc-text-secondary)]">
                           {new Date(u.createdAt).toLocaleDateString()}
                         </td>
-                        <td className="px-4 py-3 text-xs text-slate-500">
+                        <td className="px-4 py-3 text-xs text-[var(--rc-text-secondary)]">
                           {u.lastActiveAt ? new Date(u.lastActiveAt).toLocaleDateString() : '—'}
                         </td>
                         <td className="px-4 py-3">
@@ -285,9 +285,9 @@ export function AdminUsersPage() {
                                   title={u.status === 'ACTIVE' ? 'Suspend account' : 'Reactivate'}
                                 >
                                   {u.status === 'ACTIVE' ? (
-                                    <UserX className="h-3.5 w-3.5 text-amber-600" />
+                                    <UserX className="h-3.5 w-3.5 text-[var(--rc-warning-text)]" />
                                   ) : (
-                                    <UserCheck className="h-3.5 w-3.5 text-green-600" />
+                                    <UserCheck className="h-3.5 w-3.5 text-[var(--rc-success-text)]" />
                                   )}
                                 </Button>
                                 <Button
@@ -296,7 +296,7 @@ export function AdminUsersPage() {
                                   onClick={() => setConfirmAction({ type: 'delete', user: u })}
                                   title="Delete account"
                                 >
-                                  <Trash2 className="h-3.5 w-3.5 text-red-600" />
+                                  <Trash2 className="h-3.5 w-3.5 text-[var(--rc-danger-text)]" />
                                 </Button>
                               </>
                             )}
@@ -313,7 +313,7 @@ export function AdminUsersPage() {
       </Card>
 
       {pagination && pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between text-xs text-slate-500">
+        <div className="flex items-center justify-between text-xs text-[var(--rc-text-secondary)]">
           <span>
             Page {pagination.page} of {pagination.totalPages} ({pagination.total} users)
           </span>
@@ -349,13 +349,13 @@ export function AdminUsersPage() {
           <Skeleton className="h-40 w-full" />
         ) : detailQuery.data ? (
           <div className="space-y-4 text-sm">
-            <div className="grid gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-800 sm:grid-cols-2">
+            <div className="grid gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-4 sm:grid-cols-2">
               <div>
-                <p className="text-xs text-slate-500">Username</p>
-                <p className="font-semibold">@{detailQuery.data.username}</p>
+                <p className="text-xs text-[var(--rc-text-secondary)]">Username</p>
+                <p className="font-semibold text-[var(--rc-text)]">@{detailQuery.data.username}</p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Role & Status</p>
+                <p className="text-xs text-[var(--rc-text-secondary)]">Role & Status</p>
                 <div className="mt-1 flex gap-2">
                   <Badge variant="blue">{detailQuery.data.role}</Badge>
                   <Badge variant={detailQuery.data.status === 'ACTIVE' ? 'green' : 'red'}>
@@ -364,28 +364,28 @@ export function AdminUsersPage() {
                 </div>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Completed Topics</p>
-                <p className="font-semibold">
+                <p className="text-xs text-[var(--rc-text-secondary)]">Completed Topics</p>
+                <p className="font-semibold text-[var(--rc-text)]">
                   {detailQuery.data.completedTopics} / {detailQuery.data._count.topics}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Study Sessions</p>
-                <p className="font-semibold">{detailQuery.data._count.studySessions}</p>
+                <p className="text-xs text-[var(--rc-text-secondary)]">Study Sessions</p>
+                <p className="font-semibold text-[var(--rc-text)]">{detailQuery.data._count.studySessions}</p>
               </div>
             </div>
 
             <div>
-              <h4 className="mb-2 font-semibold">Roadmaps ({detailQuery.data.roadmaps.length})</h4>
+              <h4 className="mb-2 font-semibold text-[var(--rc-text)]">Roadmaps ({detailQuery.data.roadmaps.length})</h4>
               <div className="max-h-52 space-y-2 overflow-y-auto">
                 {detailQuery.data.roadmaps.map((rm) => (
                   <div
                     key={rm.id}
-                    className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-800"
+                    className="flex items-center justify-between rounded-lg border border-[var(--rc-border)] px-3 py-2"
                   >
                     <div>
-                      <p className="font-medium">{rm.title}</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="font-medium text-[var(--rc-text)]">{rm.title}</p>
+                      <p className="text-xs text-[var(--rc-text-secondary)]">
                         {rm.category} · {rm._count.sections} phases · {rm._count.topics} topics
                       </p>
                     </div>

@@ -108,59 +108,56 @@ export function ShareProgressModal({
 
     // Background gradient
     const bg = ctx.createLinearGradient(0, 0, 1200, 630);
-    bg.addColorStop(0, '#0F172A');
-    bg.addColorStop(1, '#1E293B');
+    bg.addColorStop(0, '#112c23');
+    bg.addColorStop(1, '#10251e');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 1200, 630);
 
     // Subtle accent glow
     const glow = ctx.createRadialGradient(980, 140, 20, 980, 140, 380);
-    glow.addColorStop(0, 'rgba(37, 99, 235, 0.32)');
-    glow.addColorStop(1, 'rgba(37, 99, 235, 0)');
+    glow.addColorStop(0, 'rgba(189, 238, 198, 0.16)');
+    glow.addColorStop(1, 'rgba(189, 238, 198, 0)');
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, 1200, 630);
 
     // Border card
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.strokeStyle = 'rgba(66, 99, 83, 0.85)';
     ctx.lineWidth = 2;
     ctx.strokeRect(48, 48, 1104, 534);
 
     // Brand label
-    ctx.fillStyle = '#60A5FA';
+    ctx.fillStyle = '#bdeec6';
     ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
     ctx.fillText('ROADCODE  ·  PROGRESS SNAPSHOT', 92, 120);
 
     // Title
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = '#fffdf8';
     ctx.font = 'bold 48px system-ui, -apple-system, sans-serif';
     const clippedTitle =
       roadmapTitle.length > 34 ? `${roadmapTitle.slice(0, 33)}…` : roadmapTitle;
     ctx.fillText(clippedTitle, 92, 205);
 
     // Meta line
-    ctx.fillStyle = '#CBD5E1';
+    ctx.fillStyle = '#c4d5ca';
     ctx.font = '500 24px system-ui, -apple-system, sans-serif';
     ctx.fillText(`${category}  •  ${difficulty}`, 92, 256);
 
     // Progress percentage big
-    ctx.fillStyle = '#3B82F6';
+    ctx.fillStyle = '#bdeec6';
     ctx.font = '800 96px system-ui, -apple-system, sans-serif';
     ctx.fillText(`${progressPercentage}%`, 92, 410);
 
     // Progress bar background
-    ctx.fillStyle = '#334155';
+    ctx.fillStyle = 'rgba(255, 253, 248, 0.14)';
     ctx.fillRect(92, 445, 1016, 26);
 
     // Progress bar fill
     const fillWidth = Math.max(0, Math.min(1016, Math.round((progressPercentage / 100) * 1016)));
-    const barGrad = ctx.createLinearGradient(92, 0, 1108, 0);
-    barGrad.addColorStop(0, '#2563EB');
-    barGrad.addColorStop(1, '#10B981');
-    ctx.fillStyle = barGrad;
+    ctx.fillStyle = '#a5d9b0';
     ctx.fillRect(92, 445, fillWidth, 26);
 
     // Stats footer
-    ctx.fillStyle = '#E2E8F0';
+    ctx.fillStyle = '#edf4ec';
     ctx.font = '600 24px system-ui, -apple-system, sans-serif';
     const hours = (totalActualMinutes / 60).toFixed(1);
     ctx.fillText(
@@ -190,37 +187,37 @@ export function ShareProgressModal({
     >
       <div className="space-y-5">
         {/* Preview Card */}
-        <div className="rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 p-5 text-white shadow-elevated">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-blue-400">
+        <div className="rounded-xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest)] p-5 text-[#fffdf8] shadow-elevated">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--rc-mint)]">
             RoadCode · Progress Snapshot
           </p>
-          <h4 className="mt-1.5 truncate font-display text-lg font-bold">{roadmapTitle}</h4>
-          <p className="text-xs text-slate-300">
+          <h4 className="mt-1.5 truncate font-display text-lg font-bold text-[#fffdf8]">{roadmapTitle}</h4>
+          <p className="text-xs text-[var(--rc-forest-muted)]">
             {category} · {difficulty}
           </p>
           <div className="mt-4 flex items-baseline justify-between">
-            <span className="text-3xl font-extrabold text-blue-400">{progressPercentage}%</span>
-            <span className="text-xs text-slate-300">
+            <span className="text-3xl font-extrabold text-[var(--rc-mint)]">{progressPercentage}%</span>
+            <span className="text-xs text-[var(--rc-forest-muted)]">
               {completedTopics}/{totalTopics} topics · {(totalActualMinutes / 60).toFixed(1)}h
             </span>
           </div>
-          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-700">
+          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/15">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-blue-500 to-emerald-400 transition-all"
+              className="h-full rounded-full bg-[var(--rc-mint)] transition-all"
               style={{ width: `${Math.max(0, Math.min(100, progressPercentage))}%` }}
             />
           </div>
         </div>
 
         {/* Toggle public link */}
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-[#11192C]">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-4 py-3">
           <div className="flex items-center gap-2.5">
-            <Globe className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+            <Globe className="h-4 w-4 text-[var(--rc-primary)]" />
             <div>
-              <p className="text-sm font-semibold text-navy-900 dark:text-white">
+              <p className="text-sm font-semibold text-[var(--rc-text)]">
                 Public Progress Link &amp; Badge
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[var(--rc-text-secondary)]">
                 Anyone with the link can view your name, roadmap details, section progress, and study hours. Disabling sharing revokes the link.
               </p>
             </div>
@@ -239,24 +236,24 @@ export function ShareProgressModal({
         {effectiveEnabled && effectiveSlug && (
           <div className="space-y-3">
             <div>
-              <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <label className="text-xs font-semibold text-[var(--rc-text-secondary)]">
                 Shareable Snapshot URL
               </label>
               <div className="mt-1 flex gap-2">
                 <input
                   readOnly
                   value={shareUrl}
-                  className="h-9 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  className="h-9 flex-1 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3 text-xs text-[var(--rc-text)]"
                 />
                 <Button type="button" size="sm" variant="outline" onClick={() => copyText(shareUrl, 'link')}>
-                  {copiedKey === 'link' ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copiedKey === 'link' ? <Check className="h-3.5 w-3.5 text-[var(--rc-success-text)]" /> : <Copy className="h-3.5 w-3.5" />}
                   Copy
                 </Button>
                 <a
                   href={shareUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 px-2.5 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  className="inline-flex h-9 items-center justify-center rounded-lg border border-[var(--rc-border)] px-2.5 text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
                   aria-label="Open shareable progress card"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -265,13 +262,13 @@ export function ShareProgressModal({
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <label className="text-xs font-semibold text-[var(--rc-text-secondary)]">
                 GitHub README / Portfolio Badge
               </label>
-              <div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-900">
+              <div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-2.5">
                 <img src={badgeUrl} alt="RoadCode Progress Badge" className="h-6" />
                 <Button type="button" size="sm" variant="outline" onClick={() => copyText(markdownBadge, 'md')}>
-                  {copiedKey === 'md' ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copiedKey === 'md' ? <Check className="h-3.5 w-3.5 text-[var(--rc-success-text)]" /> : <Copy className="h-3.5 w-3.5" />}
                   Copy Markdown
                 </Button>
               </div>
@@ -279,7 +276,7 @@ export function ShareProgressModal({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--rc-border)] pt-4">
           <Button type="button" variant="outline" size="sm" onClick={downloadPngCard}>
             <Download className="h-3.5 w-3.5" />
             Download PNG Card

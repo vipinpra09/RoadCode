@@ -21,11 +21,11 @@ export function WorkspaceStatus({
   return (
     <span className="inline-flex shrink-0 items-center" aria-hidden="true">
       {locked ? (
-        <Lock size={15} className="text-slate-500 dark:text-slate-400" />
+        <Lock size={15} className="text-[var(--rc-text-secondary)]" />
       ) : current ? (
-        <PlayCircle size={17} className="text-blue-700 dark:text-blue-300" />
+        <PlayCircle size={17} className="text-[var(--rc-primary)]" />
       ) : topic.status === 'NOT_STARTED' ? (
-        <Circle size={15} className="text-slate-500 dark:text-slate-400" />
+        <Circle size={15} className="text-[var(--rc-text-secondary)]" />
       ) : (
         <StatusIcon status={topic.status} />
       )}

@@ -52,11 +52,11 @@ export function PandaMascot() {
           onClick={() => updatePreferences({ minimized: false })}
           aria-label="Show panda learning companion"
           title="Show panda companion"
-          className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-200/90 bg-white/95 px-3 text-xs font-semibold text-slate-800 shadow-elevated backdrop-blur-md transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-slate-700/80 dark:bg-[#141916]/95 dark:text-[#EDF1EE]"
+          className="inline-flex h-10 items-center gap-2 rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] px-3 text-xs font-semibold text-[var(--rc-text)] shadow-elevated transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
         >
-          <span className="size-2 rounded-full bg-emerald-500" aria-hidden="true" />
+          <span className="size-2 rounded-full bg-[var(--rc-primary)]" aria-hidden="true" />
           <span>Panda</span>
-          <Maximize2 className="size-3.5 text-slate-400" aria-hidden="true" />
+          <Maximize2 className="size-3.5 text-[var(--rc-text-secondary)]" aria-hidden="true" />
         </button>
       </div>
     );
@@ -95,7 +95,7 @@ export function PandaMascot() {
 
         <div className="relative flex items-end gap-2">
           {badge && mood === 'CELEBRATING' && (
-            <div className="mb-4 inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-elevated">
+            <div className="mb-4 inline-flex items-center gap-1 rounded-full border border-[var(--rc-success-border)] bg-[var(--rc-button)] px-2.5 py-1 text-[11px] font-bold text-[var(--rc-button-text)] shadow-elevated">
               <Award className="size-3.5" aria-hidden="true" />
               <span>{badge}</span>
             </div>
@@ -111,7 +111,7 @@ export function PandaMascot() {
             aria-label={`Panda companion (${MOOD_LABELS[mood]}). Click to ${panelOpen ? 'close' : 'open'} progress panel`}
             data-panda-widget={mood}
             className={cn(
-              'group relative flex size-16 items-center justify-center rounded-full bg-transparent transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:size-20',
+              'group relative flex size-16 items-center justify-center rounded-full bg-transparent transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)] sm:size-20',
             )}
           >
             <PandaCharacter

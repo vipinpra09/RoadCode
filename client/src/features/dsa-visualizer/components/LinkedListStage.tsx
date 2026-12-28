@@ -31,7 +31,7 @@ export function LinkedListStage({ data }: { data: LinkedListVisualData }) {
               refY="4"
               orient="auto"
             >
-              <path d="M0,0 L8,4 L0,8 Z" fill="#64748B" />
+              <path d="M0,0 L8,4 L0,8 Z" fill="var(--rc-text-secondary)" />
             </marker>
             <marker
               id="rc-ll-arrow-green"
@@ -81,7 +81,7 @@ export function LinkedListStage({ data }: { data: LinkedListVisualData }) {
             const isBackward = node.next < node.id;
             const x1 = isBackward ? fromX : fromX + nodeW;
             const x2 = isBackward ? toX + nodeW + 3 : toX - 3;
-            const strokeColor = node.isReversed ? TONE_EDGE_STROKE.found : '#64748B';
+            const strokeColor = node.isReversed ? TONE_EDGE_STROKE.found : 'var(--rc-text-secondary)';
             const marker = node.isReversed ? 'url(#rc-ll-arrow-green)' : 'url(#rc-ll-arrow)';
 
             return (
@@ -163,7 +163,7 @@ export function LinkedListStage({ data }: { data: LinkedListVisualData }) {
                     y={y + nodeH + 16}
                     textAnchor="middle"
                     fontSize="10"
-                    fill="#64748B"
+                    fill="var(--rc-text-secondary)"
                     fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
                   >
                     → null
@@ -175,7 +175,7 @@ export function LinkedListStage({ data }: { data: LinkedListVisualData }) {
         </svg>
       </div>
       {data.note && (
-        <p className="rounded-lg border border-slate-200 bg-white/80 px-3 py-1 font-mono text-xs text-slate-600 dark:border-slate-800 dark:bg-[#141916] dark:text-slate-300">
+        <p className="rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-3 py-1 font-mono text-xs text-[var(--rc-text-secondary)]">
           {data.note}
         </p>
       )}

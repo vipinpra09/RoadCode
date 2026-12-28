@@ -97,31 +97,31 @@ export function GardenHUD({
       <div className="flex items-start justify-between gap-3">
         {/* Left: Area & Collectible pills */}
         <div className="flex flex-col gap-2">
-          <div className="inline-flex w-fit items-center gap-2 rounded-2xl border border-white/20 bg-slate-950/45 px-3.5 py-2 text-white shadow-lg backdrop-blur-md">
-            <Compass className="size-4 text-emerald-300" />
+          <div className="inline-flex w-fit items-center gap-2 rounded-xl border border-[var(--rc-forest-line)] bg-[#10251e]/85 px-3.5 py-2 text-[#edf4ec] shadow-lg backdrop-blur-md">
+            <Compass className="size-4 text-[var(--rc-mint)]" />
             <span className="font-display text-sm font-semibold tracking-tight">
               {currentAreaName}
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-slate-950/40 px-2.5 py-1 text-xs font-semibold text-amber-200 backdrop-blur-md">
-              <Leaf className="size-3.5 text-amber-300" />
+            <div className="flex items-center gap-1.5 rounded-lg border border-[var(--rc-forest-line)] bg-[#10251e]/85 px-2.5 py-1 text-xs font-semibold text-[#efd092] backdrop-blur-md">
+              <Leaf className="size-3.5 text-[#efd092]" />
               {collectedCounts.golden_leaf}/{TOTALS.golden_leaf}
             </div>
-            <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-slate-950/40 px-2.5 py-1 text-xs font-semibold text-lime-200 backdrop-blur-md">
+            <div className="flex items-center gap-1.5 rounded-lg border border-[var(--rc-forest-line)] bg-[#10251e]/85 px-2.5 py-1 text-xs font-semibold text-lime-200 backdrop-blur-md">
               <Sparkles className="size-3.5 text-lime-300" />
               {bambooStock}
             </div>
-            <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-slate-950/40 px-2.5 py-1 text-xs font-semibold text-pink-200 backdrop-blur-md">
+            <div className="flex items-center gap-1.5 rounded-lg border border-[var(--rc-forest-line)] bg-[#10251e]/85 px-2.5 py-1 text-xs font-semibold text-pink-200 backdrop-blur-md">
               <Flower2 className="size-3.5 text-pink-300" />
               {collectedCounts.flower}/{TOTALS.flower}
             </div>
-            <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-slate-950/40 px-2.5 py-1 text-xs font-semibold text-yellow-200 backdrop-blur-md">
+            <div className="flex items-center gap-1.5 rounded-lg border border-[var(--rc-forest-line)] bg-[#10251e]/85 px-2.5 py-1 text-xs font-semibold text-yellow-200 backdrop-blur-md">
               <Cookie className="size-3.5 text-yellow-300" />
               {collectedCounts.coin}/{TOTALS.coin}
             </div>
-            <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-slate-950/40 px-2.5 py-1 text-xs font-semibold text-purple-200 backdrop-blur-md">
+            <div className="flex items-center gap-1.5 rounded-lg border border-[var(--rc-forest-line)] bg-[#10251e]/85 px-2.5 py-1 text-xs font-semibold text-purple-200 backdrop-blur-md">
               <Gem className="size-3.5 text-purple-300" />
               {collectedCounts.crystal}/{TOTALS.crystal}
             </div>
@@ -135,12 +135,12 @@ export function GardenHUD({
               type="button"
               onClick={() => onCycleTime(nextTime)}
               title={`Time: ${settings.timeOfDay} (click to switch)`}
-              className="flex size-9 items-center justify-center rounded-xl border border-white/20 bg-slate-950/45 text-white backdrop-blur-md transition hover:bg-slate-900/70"
+              className="flex size-9 items-center justify-center rounded-lg border border-[var(--rc-forest-line)] bg-[#10251e]/85 text-[#edf4ec] backdrop-blur-md transition hover:bg-[#1a3a2f]"
             >
               {settings.timeOfDay === 'night' ? (
-                <Moon className="size-4 text-blue-200" />
+                <Moon className="size-4 text-[var(--rc-mint)]" />
               ) : settings.timeOfDay === 'sunset' ? (
-                <Sunset className="size-4 text-amber-300" />
+                <Sunset className="size-4 text-[#efd092]" />
               ) : (
                 <Sun className="size-4 text-yellow-300" />
               )}
@@ -149,21 +149,21 @@ export function GardenHUD({
               type="button"
               onClick={() => onCycleWeather(nextWeather)}
               title={`Weather: ${settings.weather} (click to switch)`}
-              className="flex size-9 items-center justify-center rounded-xl border border-white/20 bg-slate-950/45 text-white backdrop-blur-md transition hover:bg-slate-900/70"
+              className="flex size-9 items-center justify-center rounded-lg border border-[var(--rc-forest-line)] bg-[#10251e]/85 text-[#edf4ec] backdrop-blur-md transition hover:bg-[#1a3a2f]"
             >
               {settings.weather === 'rain' ? (
-                <CloudRain className="size-4 text-sky-300" />
+                <CloudRain className="size-4 text-[#7bb0a4]" />
               ) : settings.weather === 'fog' ? (
-                <Wind className="size-4 text-slate-300" />
+                <Wind className="size-4 text-[var(--rc-forest-muted)]" />
               ) : (
-                <Sparkles className="size-4 text-emerald-300" />
+                <Sparkles className="size-4 text-[var(--rc-mint)]" />
               )}
             </button>
             <button
               type="button"
               onClick={onToggleMute}
               title={settings.muted ? 'Unmute Audio' : 'Mute Audio'}
-              className="flex size-9 items-center justify-center rounded-xl border border-white/20 bg-slate-950/45 text-white backdrop-blur-md transition hover:bg-slate-900/70"
+              className="flex size-9 items-center justify-center rounded-lg border border-[var(--rc-forest-line)] bg-[#10251e]/85 text-[#edf4ec] backdrop-blur-md transition hover:bg-[#1a3a2f]"
             >
               {settings.muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
             </button>
@@ -171,7 +171,7 @@ export function GardenHUD({
               type="button"
               onClick={() => gardenStore.patch({ activePanel: 'map' })}
               title="Garden Map (M)"
-              className="flex size-9 items-center justify-center rounded-xl border border-white/20 bg-slate-950/45 text-emerald-200 backdrop-blur-md transition hover:bg-slate-900/70"
+              className="flex size-9 items-center justify-center rounded-lg border border-[var(--rc-forest-line)] bg-[#10251e]/85 text-[var(--rc-mint)] backdrop-blur-md transition hover:bg-[#1a3a2f]"
             >
               <MapIcon className="size-4" />
             </button>
@@ -179,7 +179,7 @@ export function GardenHUD({
               type="button"
               onClick={() => gardenStore.patch({ activePanel: 'wildlife' })}
               title="Wildlife Journal (L)"
-              className="flex h-9 items-center gap-1 rounded-xl border border-white/20 bg-slate-950/45 px-2 text-xs font-semibold text-lime-200 backdrop-blur-md transition hover:bg-slate-900/70"
+              className="flex h-9 items-center gap-1 rounded-lg border border-[var(--rc-forest-line)] bg-[#10251e]/85 px-2 text-xs font-semibold text-lime-200 backdrop-blur-md transition hover:bg-[#1a3a2f]"
             >
               <Binoculars className="size-4 text-lime-300" />
               <span>{discoveredSpeciesCount}/3</span>
@@ -188,7 +188,7 @@ export function GardenHUD({
               type="button"
               onClick={() => gardenStore.patch({ activePanel: 'customize' })}
               title="Customize Zuno & Home (C)"
-              className="flex size-9 items-center justify-center rounded-xl border border-white/20 bg-slate-950/45 text-pink-200 backdrop-blur-md transition hover:bg-slate-900/70"
+              className="flex size-9 items-center justify-center rounded-lg border border-[var(--rc-forest-line)] bg-[#10251e]/85 text-pink-200 backdrop-blur-md transition hover:bg-[#1a3a2f]"
             >
               <Palette className="size-4" />
             </button>
@@ -196,34 +196,34 @@ export function GardenHUD({
               type="button"
               onClick={() => gardenStore.patch({ activePanel: 'quests' })}
               title="Quests & Achievements (J)"
-              className="flex h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-slate-950/45 px-2.5 text-xs font-semibold text-amber-200 backdrop-blur-md transition hover:bg-slate-900/70"
+              className="flex h-9 items-center gap-1.5 rounded-lg border border-[var(--rc-forest-line)] bg-[#10251e]/85 px-2.5 text-xs font-semibold text-[#efd092] backdrop-blur-md transition hover:bg-[#1a3a2f]"
             >
-              <Trophy className="size-4 text-amber-300" />
+              <Trophy className="size-4 text-[#efd092]" />
               <span>{unlockedCount}</span>
             </button>
             <button
               type="button"
               onClick={onPause}
               title="Pause (Esc)"
-              className="flex size-9 items-center justify-center rounded-xl border border-white/20 bg-slate-950/45 text-white backdrop-blur-md transition hover:bg-slate-900/70"
+              className="flex size-9 items-center justify-center rounded-lg border border-[var(--rc-forest-line)] bg-[#10251e]/85 text-[#edf4ec] backdrop-blur-md transition hover:bg-[#1a3a2f]"
             >
               <Pause className="size-4" />
             </button>
           </div>
 
           {lionWarning && (
-            <div className="inline-flex items-center gap-2 rounded-2xl border border-amber-400/60 bg-amber-950/80 px-3.5 py-2 text-xs font-bold text-amber-200 shadow-lg backdrop-blur-md">
+            <div className="inline-flex items-center gap-2 rounded-xl border border-[#e5cca0]/60 bg-[#2d2415]/90 px-3.5 py-2 text-xs font-bold text-[#efd092] shadow-lg backdrop-blur-md">
               <span>🦁</span>
               <span>Lion Territory — Step Back Safely</span>
             </div>
           )}
 
           {activeParkour && (
-            <div className="inline-flex items-center gap-2 rounded-2xl border border-amber-300/40 bg-slate-950/65 px-3.5 py-2 text-xs font-bold text-amber-200 shadow-lg backdrop-blur-md">
-              <Timer className="size-4 text-amber-300" />
+            <div className="inline-flex items-center gap-2 rounded-xl border border-[#5e4b2a] bg-[#10251e]/90 px-3.5 py-2 text-xs font-bold text-[#efd092] shadow-lg backdrop-blur-md">
+              <Timer className="size-4 text-[#efd092]" />
               <span>{activeParkour.name}</span>
-              <span className="font-mono text-white">{activeParkour.elapsed.toFixed(1)}s</span>
-              <span className="text-[10px] text-emerald-300">CP {activeParkour.checkpoint}</span>
+              <span className="font-mono text-[#edf4ec]">{activeParkour.elapsed.toFixed(1)}s</span>
+              <span className="text-[10px] text-[var(--rc-mint)]">CP {activeParkour.checkpoint}</span>
             </div>
           )}
 
@@ -231,13 +231,13 @@ export function GardenHUD({
             <button
               type="button"
               onClick={() => gardenStore.patch({ activePanel: 'quests' })}
-              className="pointer-events-auto hidden max-w-xs rounded-2xl border border-white/15 bg-slate-950/45 px-3.5 py-2 text-right text-white shadow-lg backdrop-blur-md transition hover:bg-slate-900/65 sm:block"
+              className="pointer-events-auto hidden max-w-xs rounded-xl border border-[var(--rc-forest-line)] bg-[#10251e]/85 px-3.5 py-2 text-right text-[#edf4ec] shadow-lg backdrop-blur-md transition hover:bg-[#1a3a2f] sm:block"
             >
-              <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--rc-mint)]">
                 Current Quest
               </p>
               <p className="text-xs font-semibold">{activeQuest.def.title}</p>
-              <p className="text-[11px] text-slate-300">
+              <p className="text-[11px] text-[var(--rc-forest-muted)]">
                 {activeQuest.progress}/{activeQuest.def.target}
               </p>
             </button>
@@ -250,13 +250,13 @@ export function GardenHUD({
         {toasts.map((t) => (
           <div
             key={t.id}
-            className="rounded-2xl border border-white/20 bg-slate-950/70 px-4 py-2 text-center text-white shadow-xl backdrop-blur-md"
+            className="rounded-xl border border-[var(--rc-forest-line)] bg-[#10251e]/90 px-4 py-2 text-center text-[#edf4ec] shadow-xl backdrop-blur-md"
           >
             <p className="font-display text-xs font-bold tracking-tight sm:text-sm">
               {t.title}
             </p>
             {t.subtitle && (
-              <p className="mt-0.5 text-[11px] text-emerald-200/90">{t.subtitle}</p>
+              <p className="mt-0.5 text-[11px] text-[var(--rc-mint)]">{t.subtitle}</p>
             )}
           </div>
         ))}
@@ -267,53 +267,53 @@ export function GardenHUD({
         {/* Zuno Mini Companion Card */}
         <div className="pointer-events-auto hidden flex-col gap-2 sm:flex">
           {zunoMenuOpen && (
-            <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-white/20 bg-slate-950/70 p-2 shadow-2xl backdrop-blur-xl">
+            <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-[var(--rc-forest-line)] bg-[#10251e]/90 p-2 shadow-2xl backdrop-blur-xl">
               <button
                 type="button"
                 onClick={() => onZunoAction('pet')}
-                className="rounded-xl bg-rose-500/20 px-3 py-1.5 text-xs font-semibold text-rose-100 transition hover:bg-rose-500/35"
+                className="rounded-lg bg-rose-500/20 px-3 py-1.5 text-xs font-semibold text-rose-100 transition hover:bg-rose-500/35"
               >
                 Pet
               </button>
               <button
                 type="button"
                 onClick={() => onZunoAction('feed')}
-                className="rounded-xl bg-lime-500/20 px-3 py-1.5 text-xs font-semibold text-lime-100 transition hover:bg-lime-500/35"
+                className="rounded-lg bg-lime-500/20 px-3 py-1.5 text-xs font-semibold text-lime-100 transition hover:bg-lime-500/35"
               >
                 Feed ({bambooStock})
               </button>
               <button
                 type="button"
                 onClick={() => onZunoAction('play')}
-                className="rounded-xl bg-amber-500/20 px-3 py-1.5 text-xs font-semibold text-amber-100 transition hover:bg-amber-500/35"
+                className="rounded-lg bg-amber-500/20 px-3 py-1.5 text-xs font-semibold text-amber-100 transition hover:bg-amber-500/35"
               >
                 Play
               </button>
               <button
                 type="button"
                 onClick={() => onZunoAction('call')}
-                className="rounded-xl bg-sky-500/20 px-3 py-1.5 text-xs font-semibold text-sky-100 transition hover:bg-sky-500/35"
+                className="rounded-lg bg-teal-500/20 px-3 py-1.5 text-xs font-semibold text-teal-100 transition hover:bg-teal-500/35"
               >
                 Call
               </button>
               <button
                 type="button"
                 onClick={onThrowBall}
-                className="rounded-xl bg-rose-500/20 px-3 py-1.5 text-xs font-semibold text-rose-100 transition hover:bg-rose-500/35"
+                className="rounded-lg bg-rose-500/20 px-3 py-1.5 text-xs font-semibold text-rose-100 transition hover:bg-rose-500/35"
               >
                 Ball (T)
               </button>
               <button
                 type="button"
                 onClick={() => onZunoAction(zunoCommandMode === 'sit' ? 'follow' : 'sit')}
-                className="rounded-xl bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-100 transition hover:bg-emerald-500/35"
+                className="rounded-lg bg-[#bdeec6]/15 px-3 py-1.5 text-xs font-semibold text-[var(--rc-mint)] transition hover:bg-[#bdeec6]/25"
               >
                 {zunoCommandMode === 'sit' ? 'Follow' : 'Sit'}
               </button>
               <button
                 type="button"
                 onClick={() => gardenStore.patch({ activePanel: 'customize', zunoMenuOpen: false })}
-                className="rounded-xl bg-purple-500/20 px-3 py-1.5 text-xs font-semibold text-purple-100 transition hover:bg-purple-500/35"
+                className="rounded-lg bg-[#bdeec6]/15 px-3 py-1.5 text-xs font-semibold text-[var(--rc-mint)] transition hover:bg-[#bdeec6]/25"
               >
                 Style
               </button>
@@ -323,9 +323,9 @@ export function GardenHUD({
           <button
             type="button"
             onClick={() => gardenStore.patch({ zunoMenuOpen: !zunoMenuOpen })}
-            className="flex items-center gap-2.5 rounded-2xl border border-white/20 bg-slate-950/50 px-3.5 py-2 text-left text-white shadow-lg backdrop-blur-md transition hover:bg-slate-900/75"
+            className="flex items-center gap-2.5 rounded-xl border border-[var(--rc-forest-line)] bg-[#10251e]/85 px-3.5 py-2 text-left text-[#edf4ec] shadow-lg backdrop-blur-md transition hover:bg-[#1a3a2f]"
           >
-            <div className="flex size-9 items-center justify-center rounded-xl bg-white/90 text-lg shadow">
+            <div className="flex size-9 items-center justify-center rounded-lg bg-[#fbf9f2] text-lg shadow">
               🐼
             </div>
             <div>
@@ -336,16 +336,16 @@ export function GardenHUD({
                     {EMOTION_EMOJI[zunoEmotion] ?? '😊'}
                   </span>
                 )}
-                <span className="rounded-md bg-emerald-500/25 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-200">
+                <span className="rounded-md bg-[#263d2f] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[var(--rc-mint)]">
                   {zunoState}
                 </span>
               </div>
-              <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-300">
+              <div className="mt-0.5 flex items-center gap-2 text-[11px] text-[var(--rc-forest-muted)]">
                 <span className="flex items-center gap-0.5">
-                  <Heart className="size-3 text-rose-400" />
+                  <Heart className="size-3 text-rose-300" />
                   {Math.round(zunoProgress.bond)}
                 </span>
-                <span className="text-emerald-300">{friendship.tier}</span>
+                <span className="text-[var(--rc-mint)]">{friendship.tier}</span>
                 <span>Chests {openedChestsCount}/5</span>
               </div>
             </div>
@@ -357,15 +357,15 @@ export function GardenHUD({
           <button
             type="button"
             onClick={onInteract}
-            className="pointer-events-auto mx-auto mb-1 hidden items-center gap-2.5 rounded-2xl border border-emerald-300/40 bg-slate-950/70 px-4 py-2 text-white shadow-xl backdrop-blur-md transition hover:bg-slate-900/85 sm:flex"
+            className="pointer-events-auto mx-auto mb-1 hidden items-center gap-2.5 rounded-xl border border-[#bdeec6]/50 bg-[#10251e]/90 px-4 py-2 text-[#edf4ec] shadow-xl backdrop-blur-md transition hover:bg-[#1a3a2f] sm:flex"
           >
-            <kbd className="flex size-6 items-center justify-center rounded-lg bg-emerald-400 font-mono text-xs font-bold text-slate-950">
+            <kbd className="flex size-6 items-center justify-center rounded-md bg-[#bdeec6] font-mono text-xs font-bold text-[#13291f]">
               {nearbyPrompt.keyHint}
             </kbd>
             <div className="text-left">
               <p className="text-xs font-bold">{nearbyPrompt.label}</p>
               {nearbyPrompt.sublabel && (
-                <p className="text-[10px] text-emerald-200/85">{nearbyPrompt.sublabel}</p>
+                <p className="text-[10px] text-[var(--rc-mint)]">{nearbyPrompt.sublabel}</p>
               )}
             </div>
           </button>
@@ -374,12 +374,12 @@ export function GardenHUD({
         {/* Right: Tiny Key Hints or Debug telemetry */}
         <div className="hidden items-center gap-2 sm:flex">
           {debugStats ? (
-            <div className="rounded-xl border border-white/15 bg-slate-950/60 px-2.5 py-1 font-mono text-[10px] text-emerald-300 backdrop-blur-md">
+            <div className="rounded-lg border border-[var(--rc-forest-line)] bg-[#10251e]/85 px-2.5 py-1 font-mono text-[10px] text-[var(--rc-mint)] backdrop-blur-md">
               {debugStats.fps} fps · {debugStats.calls} calls · {Math.round(debugStats.triangles / 1000)}k tris
             </div>
           ) : (
-            <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-slate-950/35 px-2.5 py-1 text-[10px] text-slate-200/90 backdrop-blur-md">
-              <Camera className="size-3 text-lime-300" />
+            <div className="flex items-center gap-2 rounded-lg border border-[var(--rc-forest-line)] bg-[#10251e]/75 px-2.5 py-1 text-[10px] text-[var(--rc-forest-muted)] backdrop-blur-md">
+              <Camera className="size-3 text-[var(--rc-mint)]" />
               <span>P Photo · L Wildlife · M Map · C Style</span>
             </div>
           )}

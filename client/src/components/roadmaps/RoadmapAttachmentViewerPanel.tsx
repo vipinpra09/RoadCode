@@ -52,7 +52,7 @@ function renderCellContent(
           type="button"
           onClick={() => onOpenYouTube(safeHref, isRawUrlLabel ? undefined : cell.value)}
           title={`Play in built-in YouTube player: ${safeHref}`}
-          className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-[11px] font-semibold text-red-700 transition hover:bg-red-100 dark:border-red-500/30 dark:bg-red-500/15 dark:text-red-300 dark:hover:bg-red-500/25"
+          className="inline-flex items-center gap-1 rounded-full border border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--rc-danger-text)] transition hover:opacity-90"
         >
           <Play className="h-2.5 w-2.5 shrink-0 fill-current" />
           <span className="truncate max-w-[160px]">{isRawUrlLabel ? 'Watch' : cell.value}</span>
@@ -65,7 +65,7 @@ function renderCellContent(
         target="_blank"
         rel="noopener noreferrer"
         title={safeHref}
-        className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-100 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-500/25"
+        className="inline-flex items-center gap-1 rounded-full border border-[var(--rc-border)] bg-[var(--rc-wash)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--rc-primary)] transition hover:border-[var(--rc-primary)]"
       >
         <span className="truncate max-w-[160px]">{isRawUrlLabel ? 'Open' : cell.value}</span>
         <ExternalLink className="h-2.5 w-2.5 shrink-0 opacity-80" />
@@ -97,7 +97,7 @@ function renderCellContent(
             type="button"
             onClick={() => onOpenYouTube(safeUrl)}
             title={`Play in built-in YouTube player: ${safeUrl}`}
-            className="inline-flex items-center gap-1 text-red-600 underline decoration-red-400/70 underline-offset-2 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
+            className="inline-flex items-center gap-1 text-[var(--rc-danger-text)] underline underline-offset-2 hover:opacity-80"
           >
             <Play className="h-3 w-3 shrink-0 fill-current" />
             <span>{url}</span>
@@ -111,7 +111,7 @@ function renderCellContent(
             target="_blank"
             rel="noopener noreferrer"
             title={safeUrl}
-            className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-100 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-500/25"
+            className="inline-flex items-center gap-1 rounded-full border border-[var(--rc-border)] bg-[var(--rc-wash)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--rc-primary)] transition hover:border-[var(--rc-primary)]"
           >
             <span>Open</span>
             <ExternalLink className="h-2.5 w-2.5 shrink-0 opacity-80" />
@@ -238,21 +238,21 @@ export function RoadmapAttachmentViewerPanel({
     <aside
       aria-label={`Attachment preview: ${attachment.fileName}`}
       className={cn(
-        'flex flex-col overflow-hidden bg-white dark:bg-[#0F172A]',
+        'flex flex-col overflow-hidden bg-[var(--rc-surface)]',
         embedded
           ? 'h-full min-h-0 flex-1'
-          : 'h-[75vh] min-h-[480px] max-h-[820px] rounded-2xl border border-slate-200 shadow-soft dark:border-slate-800',
+          : 'h-[75vh] min-h-[480px] max-h-[820px] rounded-xl border border-[var(--rc-border)] shadow-soft',
       )}
     >
       {/* Header */}
-      <div className="flex items-start justify-between gap-2 border-b border-slate-200 bg-slate-50/90 px-3.5 py-3 dark:border-slate-800 dark:bg-[#0B1120]">
+      <div className="flex items-start justify-between gap-2 border-b border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3.5 py-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <div
             className={cn(
               'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
               isPdf
-                ? 'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400'
-                : 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
+                ? 'bg-[var(--rc-danger-bg)] text-[var(--rc-danger-text)]'
+                : 'bg-[var(--rc-success-bg)] text-[var(--rc-success-text)]',
             )}
           >
             {isPdf ? (
@@ -263,12 +263,12 @@ export function RoadmapAttachmentViewerPanel({
           </div>
           <div className="min-w-0">
             <p
-              className="truncate text-xs font-bold text-navy-900 dark:text-slate-100"
+              className="truncate text-xs font-bold text-[var(--rc-text)]"
               title={attachment.fileName}
             >
               {attachment.fileName}
             </p>
-            <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
+            <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-[var(--rc-text-secondary)]">
               <Badge
                 variant={isPdf ? 'red' : 'green'}
                 className="px-1.5 py-0 text-[9px] uppercase"
@@ -286,7 +286,7 @@ export function RoadmapAttachmentViewerPanel({
             onClick={onClose}
             title="Close preview"
             aria-label="Close attachment preview"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-red-50 hover:text-red-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-red-500/15 dark:hover:text-red-400"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] transition hover:border-[var(--rc-danger-border)] hover:bg-[var(--rc-danger-bg)] hover:text-[var(--rc-danger-text)]"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -295,7 +295,7 @@ export function RoadmapAttachmentViewerPanel({
 
       {/* Quick switcher when 2 files are attached */}
       {attachments.length > 1 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto border-b border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-[#0F172A]">
+        <div className="flex items-center gap-1.5 overflow-x-auto border-b border-[var(--rc-border)] bg-[var(--rc-surface)] px-3 py-2">
           {attachments.map((item) => {
             const active = item.id === attachment.id;
             return (
@@ -306,8 +306,8 @@ export function RoadmapAttachmentViewerPanel({
                 className={cn(
                   'inline-flex max-w-[200px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition',
                   active
-                    ? 'border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-500/60 dark:bg-blue-500/15 dark:text-blue-300'
-                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700',
+                    ? 'border-[var(--rc-primary)] bg-[var(--rc-wash)] text-[var(--rc-primary)]'
+                    : 'border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]',
                 )}
               >
                 {item.fileType === 'pdf' ? (
@@ -323,32 +323,32 @@ export function RoadmapAttachmentViewerPanel({
       )}
 
       {/* Body */}
-      <div className="min-h-0 flex-1 overflow-hidden bg-slate-100/70 dark:bg-[#060A14]">
+      <div className="min-h-0 flex-1 overflow-hidden bg-[var(--rc-bg-secondary)]">
         {isPdf ? (
           <iframe
             key={attachment.id}
             src={getDownloadUrl(attachment, true)}
             title={attachment.fileName}
-            className="h-full w-full border-0 bg-white"
+            className="h-full w-full border-0 bg-[#fffdf8]"
           />
         ) : xlsxLoading ? (
-          <div className="flex h-full flex-col items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-xs text-[var(--rc-text-secondary)]">
+            <Loader2 className="h-5 w-5 animate-spin text-[var(--rc-primary)]" />
             <span>Loading spreadsheet preview...</span>
           </div>
         ) : xlsxError ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-            <AlertCircle className="h-6 w-6 text-red-500" />
+            <AlertCircle className="h-6 w-6 text-[var(--rc-error)]" />
             <div>
-              <p className="text-sm font-semibold text-navy-900 dark:text-slate-100">
+              <p className="text-sm font-semibold text-[var(--rc-text)]">
                 Could not preview spreadsheet
               </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{xlsxError}</p>
+              <p className="mt-1 text-xs text-[var(--rc-text-secondary)]">{xlsxError}</p>
             </div>
           </div>
         ) : (
           <div className="flex h-full flex-col">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-2.5 py-2 dark:border-slate-800 dark:bg-[#0F172A]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rc-border)] bg-[var(--rc-surface)] px-2.5 py-2">
               {sheets.length > 1 && (
                 <div className="flex items-center gap-1 overflow-x-auto">
                   {sheets.map((sheet, idx) => (
@@ -359,8 +359,8 @@ export function RoadmapAttachmentViewerPanel({
                       className={cn(
                         'shrink-0 rounded-md px-2.5 py-1 text-[11px] font-semibold transition',
                         idx === activeSheetIdx
-                          ? 'bg-emerald-600 text-white'
-                          : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
+                          ? 'bg-[var(--rc-button)] text-[var(--rc-button-text)]'
+                          : 'text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]',
                       )}
                     >
                       {sheet.name}
@@ -369,33 +369,33 @@ export function RoadmapAttachmentViewerPanel({
                 </div>
               )}
               <div className="relative flex-1 min-w-[160px]">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--rc-text-secondary)]" />
                 <input
                   type="search"
                   value={rowFilter}
                   onChange={(e) => setRowFilter(e.target.value)}
                   placeholder="Filter problems or topics..."
-                  className="h-7 w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-2.5 text-xs text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  className="h-7 w-full rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] pl-8 pr-2.5 text-xs text-[var(--rc-text)] placeholder:text-[var(--rc-placeholder)] outline-none focus:border-[var(--rc-primary)] focus:bg-[var(--rc-surface)]"
                 />
               </div>
             </div>
 
             {!activeSheet || activeSheet.rows.length === 0 ? (
-              <div className="flex h-full items-center justify-center p-6 text-xs text-slate-500 dark:text-slate-400">
+              <div className="flex h-full items-center justify-center p-6 text-xs text-[var(--rc-text-secondary)]">
                 This sheet is empty.
               </div>
             ) : (
-              <div className="min-h-0 flex-1 overflow-auto bg-white dark:bg-[#0B1120]">
+              <div className="min-h-0 flex-1 overflow-auto bg-[var(--rc-surface)]">
                 <table className="w-full border-collapse text-xs">
-                  <thead className="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800">
+                  <thead className="sticky top-0 z-10 bg-[var(--rc-bg-secondary)]">
                     <tr>
-                      <th className="sticky left-0 z-20 w-10 border-b border-r border-slate-200 bg-slate-100 px-2 py-1.5 text-center font-mono text-[10px] font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+                      <th className="sticky left-0 z-20 w-10 border-b border-r border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-2 py-1.5 text-center font-mono text-[10px] font-semibold text-[var(--rc-text-secondary)]">
                         #
                       </th>
                       {visibleColIndices.map((colIdx) => (
                         <th
                           key={colIdx}
-                          className="border-b border-r border-slate-200 px-3 py-1.5 text-left font-mono text-[10px] font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300"
+                          className="border-b border-r border-[var(--rc-border)] px-3 py-1.5 text-left font-mono text-[10px] font-semibold text-[var(--rc-text-secondary)]"
                         >
                           {columnIndexToLetters(colIdx)}
                         </th>
@@ -406,9 +406,9 @@ export function RoadmapAttachmentViewerPanel({
                     {filteredRows.map(({ row, rowNumber }) => (
                       <tr
                         key={rowNumber}
-                        className="odd:bg-white even:bg-slate-50/60 dark:odd:bg-[#0B1120] dark:even:bg-slate-900/50"
+                        className="odd:bg-[var(--rc-surface)] even:bg-[var(--rc-bg-secondary)]"
                       >
-                        <td className="sticky left-0 z-10 border-b border-r border-slate-200 bg-slate-50 px-2 py-1.5 text-center font-mono text-[10px] text-slate-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-500">
+                        <td className="sticky left-0 z-10 border-b border-r border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-2 py-1.5 text-center font-mono text-[10px] text-[var(--rc-text-secondary)]">
                           {rowNumber}
                         </td>
                         {visibleColIndices.map((colIdx) => {
@@ -416,7 +416,7 @@ export function RoadmapAttachmentViewerPanel({
                           return (
                             <td
                               key={colIdx}
-                              className="max-w-[260px] truncate border-b border-r border-slate-200 px-3 py-1.5 text-slate-700 dark:border-slate-800 dark:text-slate-200"
+                              className="max-w-[260px] truncate border-b border-r border-[var(--rc-border)] px-3 py-1.5 text-[var(--rc-text)]"
                               title={cell.href || cell.value}
                             >
                               {renderCellContent(cell, onOpenYouTube)}
@@ -428,7 +428,7 @@ export function RoadmapAttachmentViewerPanel({
                   </tbody>
                 </table>
                 {activeSheet.truncated && (
-                  <p className="border-t border-slate-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800 dark:border-slate-800 dark:bg-amber-950/40 dark:text-amber-300">
+                  <p className="border-t border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] px-3 py-2 text-[11px] text-[var(--rc-warning-text)]">
                     Preview truncated to the first 500 rows and 50 columns.
                   </p>
                 )}

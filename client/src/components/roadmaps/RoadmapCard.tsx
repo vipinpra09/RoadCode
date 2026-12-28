@@ -99,7 +99,7 @@ export function RoadmapCard({
   const firstIncompleteIdx = phaseStates.findIndex((p) => !p.done);
 
   return (
-    <Card className="group/card relative flex flex-col justify-between overflow-hidden border-slate-200/90 bg-white shadow-sm transition-colors duration-150 hover:border-blue-300 dark:border-slate-800/80 dark:bg-[#0B0D12] dark:hover:border-blue-500/40">
+    <Card className="group/card relative flex flex-col justify-between overflow-hidden border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-sm transition-colors duration-150 hover:border-[var(--rc-primary)]">
       <CardContent className="flex flex-1 flex-col justify-between p-5">
         <div>
           {/* Clean Top Meta Row */}
@@ -114,7 +114,7 @@ export function RoadmapCard({
                   {STATUS_LABELS[roadmap.status] || roadmap.status}
                 </Badge>
               </div>
-              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <div className="flex items-center gap-2 text-xs text-[var(--rc-text-secondary)]">
                 <span>{DIFFICULTY_LABELS[roadmap.difficulty] || roadmap.difficulty}</span>
                 <span aria-hidden="true">·</span>
                 <span
@@ -123,7 +123,7 @@ export function RoadmapCard({
                 >
                   {roadmap.visibility === 'PUBLIC' ? (
                     <>
-                      <Globe className="size-3 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                      <Globe className="size-3 text-[var(--rc-primary)]" aria-hidden="true" />
                       Public
                     </>
                   ) : (
@@ -136,7 +136,7 @@ export function RoadmapCard({
               </div>
             </div>
 
-            <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200/80 bg-slate-50 p-1 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-1">
               <img
                 src={getSubjectImagePath(roadmap.category, roadmap.title)}
                 alt=""
@@ -148,12 +148,12 @@ export function RoadmapCard({
 
           {/* Title + Description */}
           <Link to={`/roadmaps/${isOwner ? '' : 'public/'}${roadmap.id}`} className="group mt-3.5 block">
-            <h3 className="line-clamp-2 font-display text-lg font-bold leading-snug text-slate-900 transition-colors group-hover:text-blue-600 dark:text-slate-100 dark:group-hover:text-blue-400">
+            <h3 className="line-clamp-2 font-display text-lg font-bold leading-snug text-[var(--rc-text)] transition-colors group-hover:text-[var(--rc-primary)]">
               {roadmap.title}
             </h3>
           </Link>
 
-          <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+          <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
             {roadmap.description || 'Structured learning roadmap ready for your next study session.'}
           </p>
 
@@ -184,10 +184,10 @@ export function RoadmapCard({
                     className={cn(
                       'inline-flex items-center justify-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold',
                       isCompleted
-                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                        ? 'bg-[var(--rc-success-bg)] text-[var(--rc-success-text)]'
                         : isCurrent
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-slate-100 text-slate-500 dark:bg-slate-800/80 dark:text-slate-400',
+                          ? 'bg-[var(--rc-button)] text-[var(--rc-button-text)]'
+                          : 'bg-[var(--rc-bg-secondary)] text-[var(--rc-text-secondary)]',
                     )}
                   >
                     <span>P{idx + 1}</span>
@@ -201,18 +201,18 @@ export function RoadmapCard({
           {/* Unified Progress Bar & Meta */}
           <div className="mt-4 space-y-2">
             <div className="flex items-center justify-between text-xs font-medium">
-              <span className="inline-flex items-center gap-1.5 tabular-nums text-slate-700 dark:text-slate-300">
-                <Trophy className="size-3.5 text-amber-500" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 tabular-nums text-[var(--rc-text)]">
+                <Trophy className="size-3.5 text-[var(--rc-warning-text)]" aria-hidden="true" />
                 {completedTopics}/{totalTopics} topics
               </span>
               <span
                 className={cn(
                   'font-semibold tabular-nums',
                   percentage >= 100
-                    ? 'text-emerald-600 dark:text-emerald-400'
+                    ? 'text-[var(--rc-success-text)]'
                     : percentage > 0
-                      ? 'text-blue-600 dark:text-blue-400'
-                      : 'text-slate-500 dark:text-slate-400',
+                      ? 'text-[var(--rc-primary)]'
+                      : 'text-[var(--rc-text-secondary)]',
                 )}
               >
                 {percentage}%
@@ -221,14 +221,14 @@ export function RoadmapCard({
 
             <Progress value={percentage} className="h-2" />
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--rc-text-secondary)]">
               <span className="inline-flex items-center gap-1">
                 <Clock className="size-3" aria-hidden="true" />
                 {formatRelativeDate(roadmap.lastActivityAt)}
               </span>
               {hasStarted && (
-                <span className="inline-flex items-center gap-1 tabular-nums text-slate-600 dark:text-slate-400">
-                  <Sparkles className="size-3 text-amber-500" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1 tabular-nums text-[var(--rc-text-secondary)]">
+                  <Sparkles className="size-3 text-[var(--rc-warning-text)]" aria-hidden="true" />
                   {earnedXp.toLocaleString()} XP · Lvl {level}
                 </span>
               )}
@@ -237,7 +237,7 @@ export function RoadmapCard({
         </div>
 
         {/* Bottom Interactive Action Row */}
-        <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3.5 dark:border-slate-800/80">
+        <div className="mt-4 flex items-center gap-2 border-t border-[var(--rc-border)] pt-3.5">
           <Link to={`/roadmaps/${isOwner ? '' : 'public/'}${roadmap.id}`} className="flex-1">
             <Button variant="primary" size="sm" className="w-full">
               {!isOwner ? 'Explore Map' : hasStarted ? 'Resume Learning' : 'Start Learning'}
@@ -267,7 +267,7 @@ export function RoadmapCard({
               size="icon"
               aria-label={`Delete ${roadmap.title}`}
               onClick={() => onDelete(roadmap)}
-              className="size-8 text-red-600 hover:border-red-200 hover:bg-red-50 dark:text-red-400"
+              className="size-8 text-[var(--rc-danger-text)] hover:border-[var(--rc-danger-border)] hover:bg-[var(--rc-danger-bg)] hover:text-[var(--rc-danger-text)]"
             >
               <Trash2 className="size-3.5" />
             </Button>
@@ -284,12 +284,12 @@ export function RoadmapCard({
           )}
         </div>
         {!isOwner && roadmap.community && (
-          <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-2.5 text-[11px] font-medium tabular-nums text-slate-500 dark:border-slate-800/80 dark:text-slate-400">
+          <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-[var(--rc-border)] pt-2.5 text-[11px] font-medium tabular-nums text-[var(--rc-text-secondary)]">
             <span className="inline-flex items-center gap-1">
               <Heart
                 className={cn(
                   'size-3',
-                  roadmap.community.userLiked && 'fill-rose-500 text-rose-500',
+                  roadmap.community.userLiked && 'fill-[var(--rc-danger-text)] text-[var(--rc-danger-text)]',
                 )}
               />
               {roadmap.community.likeCount}
@@ -298,7 +298,7 @@ export function RoadmapCard({
               <Bookmark
                 className={cn(
                   'size-3',
-                  roadmap.community.userBookmarked && 'fill-amber-500 text-amber-500',
+                  roadmap.community.userBookmarked && 'fill-[var(--rc-warning-text)] text-[var(--rc-warning-text)]',
                 )}
               />
               {roadmap.community.bookmarkCount}

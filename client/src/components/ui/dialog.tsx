@@ -86,7 +86,7 @@ export function Dialog({
   return createPortal(
     <div
       className={cn(
-        'fixed inset-0 z-50 flex items-center justify-center bg-navy-950/50 backdrop-blur-xs',
+        'fixed inset-0 z-50 flex items-center justify-center bg-[var(--rc-overlay)] backdrop-blur-sm',
         !fullHeight && !sidePanel && 'p-4',
         sidePanel && 'justify-end',
       )}
@@ -102,7 +102,7 @@ export function Dialog({
         ref={panelRef}
         tabIndex={-1}
         className={cn(
-          'rc-dialog-in relative max-h-[90dvh] w-full overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-6 shadow-elevated focus:outline-none dark:border-slate-800 dark:bg-[#0F172A] dark:text-slate-100',
+          'rc-dialog-in relative max-h-[90dvh] w-full overflow-y-auto overscroll-contain rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 text-[var(--rc-text)] shadow-elevated focus:outline-none',
           maxWidth,
           fullHeight && 'h-dvh max-h-none rounded-none border-0 p-4',
           sidePanel && 'h-dvh max-h-none rounded-none border-0 p-4 sm:border-l sm:p-6',
@@ -112,14 +112,14 @@ export function Dialog({
           <div className="min-w-0">
             <h2
               id={titleId}
-              className="break-words text-lg font-bold text-navy-900 [overflow-wrap:anywhere] dark:text-slate-100"
+              className="break-words font-display text-lg font-bold text-[var(--rc-text)] [overflow-wrap:anywhere]"
             >
               {title}
             </h2>
             {description && (
               <p
                 id={descriptionId}
-                className="mt-1 break-words text-sm text-slate-500 dark:text-slate-400"
+                className="mt-1 break-words text-sm text-[var(--rc-text-secondary)]"
               >
                 {description}
               </p>
@@ -130,7 +130,7 @@ export function Dialog({
             onClick={onClose}
             aria-label="Close modal"
             className={cn(
-              'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:bg-slate-800 dark:hover:text-slate-200',
+              'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]',
               (fullHeight || sidePanel) && 'size-11',
             )}
           >
@@ -163,7 +163,7 @@ export function ConfirmDialog({
 }) {
   return (
     <Dialog open={open} onClose={onClose} title={title} maxWidth="max-w-md">
-      <p className="text-sm text-slate-600 dark:text-slate-300">{message}</p>
+      <p className="text-sm text-[var(--rc-text-secondary)]">{message}</p>
       <div className="mt-6 flex justify-end gap-2.5">
         <Button variant="outline" onClick={onClose} disabled={loading}>
           Cancel

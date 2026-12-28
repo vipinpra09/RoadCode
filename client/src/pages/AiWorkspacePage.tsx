@@ -674,94 +674,88 @@ export function AiWorkspacePage() {
 
   return (
     <div className="space-y-6">
-      {/* Dark Midnight Studio Command Header */}
-      <div className="relative overflow-hidden rounded-2xl border border-slate-800/80 bg-[#0B1222] p-5 text-white shadow-[0_20px_50px_-24px_rgba(15,23,42,0.65)] sm:p-6">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-indigo-600/25 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-blue-600/15 blur-3xl"
-        />
+      {/* Dark Forest Studio Command Header */}
+      <div className="relative overflow-hidden rounded-xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest)] p-5 text-[#fffdf8] shadow-[var(--rc-shadow)] sm:p-6">
         <div className="relative z-10 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100/95 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-slate-900 shadow-[0_0_18px_-4px_rgba(147,197,253,0.65)]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--rc-mint)] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[var(--rc-forest-deep)]">
                 <Sparkles className="h-3 w-3" />
                 Zuno AI Studio
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--rc-forest-line)] bg-[var(--rc-forest-deep)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--rc-mint)]">
                 <ShieldCheck className="h-3 w-3" />
                 Automatic identifier masking
               </span>
             </div>
-            <h2 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-[#fffdf8] sm:text-3xl">
               Zuno AI Workspace
             </h2>
-            <p className="max-w-2xl text-sm text-slate-300/90">
+            <p className="max-w-2xl text-sm text-[var(--rc-forest-muted)]">
               Generate structured roadmaps, analyze real progress, plan study weeks, and
               test your mastery. Leave personal or confidential information out of prompts.
             </p>
           </div>
 
           {statusQuery.isLoading ? (
-            <div className="h-24 w-full animate-pulse rounded-xl bg-white/10 sm:min-w-[290px] sm:max-w-[300px]" />
+            <div className="h-24 w-full animate-pulse rounded-xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest-deep)] sm:min-w-[290px] sm:max-w-[300px]" />
           ) : statusQuery.isError ? (
-            <div className="flex flex-col gap-2 rounded-xl border border-amber-400/30 bg-amber-500/10 p-3.5 text-xs text-amber-200 sm:min-w-[290px]">
+            <div className="flex flex-col gap-2 rounded-xl border border-[#5e4b2a] bg-[#2d2415] p-3.5 text-xs text-[#efd092] sm:min-w-[290px]">
               <span className="font-semibold">Unable to load AI &amp; TinyFish usage</span>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => statusQuery.refetch()}
-                className="border-white/20 bg-white/10 text-white hover:bg-white/20"
+                className="border-[var(--rc-forest-line)] bg-[var(--rc-forest)] text-[#fffdf8] hover:bg-[var(--rc-forest-deep)]"
               >
                 Retry
               </Button>
             </div>
           ) : statusQuery.data ? (
-            <div className="flex flex-col gap-2.5 rounded-xl border border-white/15 bg-white/[0.06] p-3.5 backdrop-blur-sm sm:min-w-[290px]">
+            <div className="flex flex-col gap-2.5 rounded-xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest-deep)] p-3.5 sm:min-w-[290px]">
               {isResourceTab ? (
                 <>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--rc-forest-muted)]">
                       Active Model
                     </span>
                     <span
                       className={cn(
                         'rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
                         !tfConfigured
-                          ? 'bg-amber-500/20 text-amber-200'
+                          ? 'bg-[#2d2415] text-[#efd092]'
                           : !tfUnlimited && tfRemaining === 0
-                            ? 'bg-red-500/25 text-red-200'
-                            : 'bg-emerald-500/20 text-emerald-200',
+                            ? 'bg-[#4f2222] text-[#f4b4b4]'
+                            : 'bg-[#263d2f] text-[var(--rc-mint)]',
                       )}
                     >
                       {tfUnlimited ? 'Unlimited' : `${tfRemaining} / ${tfLimit} left / hr`}
                     </span>
                   </div>
 
-                  <div className="flex h-9 w-full items-center justify-between rounded-xl border border-white/15 bg-slate-950/60 px-3 text-xs font-semibold text-white">
+                  <div className="flex h-9 w-full items-center justify-between rounded-lg border border-[var(--rc-forest-line)] bg-[var(--rc-forest)] px-3 text-xs font-semibold text-[#fffdf8]">
                     <span className="flex items-center gap-2">
-                      <Search className="h-3.5 w-3.5 text-emerald-400" />
+                      <Search className="h-3.5 w-3.5 text-[var(--rc-mint)]" />
                       {tfStatus?.model || 'TinyFish Web Search'}
                     </span>
-                    <span className="text-[10px] font-medium text-slate-400">
+                    <span className="text-[10px] font-medium text-[var(--rc-forest-muted)]">
                       {tfConfigured ? 'Live' : 'Fallback'}
                     </span>
                   </div>
 
                   <div className="space-y-1">
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--rc-forest)]">
                       <div
                         className={cn(
                           'h-full rounded-full transition-all duration-300',
-                          !tfUnlimited && tfRemaining === 0 ? 'bg-red-500' : 'bg-emerald-400',
+                          !tfUnlimited && tfRemaining === 0
+                            ? 'bg-[var(--rc-danger-button)]'
+                            : 'bg-[var(--rc-mint)]',
                         )}
                         style={{ width: `${100 - tfPct}%` }}
                       />
                     </div>
-                    <p className="text-[10px] text-slate-400">
+                    <p className="text-[10px] text-[var(--rc-forest-muted)]">
                       {tfUnlimited
                         ? 'Unlimited searches • Admin account'
                         : `${tfUsed} of ${tfLimit} used this hour • Resets every 1 hour`}
@@ -771,17 +765,17 @@ export function AiWorkspacePage() {
               ) : (
                 <>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--rc-forest-muted)]">
                       Active Model
                     </span>
                     <span
                       className={cn(
                         'rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
                         !aiConfigured
-                          ? 'bg-amber-500/20 text-amber-200'
+                          ? 'bg-[#2d2415] text-[#efd092]'
                           : !aiUnlimited && remainingToday === 0
-                            ? 'bg-red-500/25 text-red-200'
-                            : 'bg-violet-500/25 text-violet-200',
+                            ? 'bg-[#4f2222] text-[#f4b4b4]'
+                            : 'bg-[#263d2f] text-[var(--rc-mint)]',
                       )}
                     >
                       {aiUnlimited ? 'Unlimited' : `${remainingToday} / ${dailyLimit} left / hr`}
@@ -792,22 +786,22 @@ export function AiWorkspacePage() {
                     value={selectedModel}
                     onChange={(e) => setSelectedModel(e.target.value)}
                     aria-label="Select Gemini AI model"
-                    className="h-9 w-full rounded-xl border border-white/15 bg-slate-950/60 px-3 text-xs font-semibold text-white outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/30"
+                    className="h-9 w-full rounded-lg border border-[var(--rc-forest-line)] bg-[var(--rc-forest)] px-3 text-xs font-semibold text-[#fffdf8] outline-none transition focus:border-[var(--rc-mint)] focus:ring-1 focus:ring-[var(--rc-mint)]"
                   >
                     {(statusQuery.data.availableModels || []).map((m) => (
-                      <option key={m.id} value={m.id} className="bg-slate-900 text-white">
+                      <option key={m.id} value={m.id} className="bg-[var(--rc-forest)] text-[#fffdf8]">
                         {m.label}
                       </option>
                     ))}
                   </select>
 
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--rc-forest)]">
                     <div
                       className={cn(
                         'h-full rounded-full transition-all duration-300',
                         !aiUnlimited && remainingToday === 0
-                          ? 'bg-red-500'
-                          : 'bg-gradient-to-r from-blue-500 via-indigo-500 to-violet-500 shadow-[0_0_12px_rgba(99,102,241,0.7)]',
+                          ? 'bg-[var(--rc-danger-button)]'
+                          : 'bg-[var(--rc-mint)]',
                       )}
                       style={{ width: `${100 - quotaPct}%` }}
                     />
@@ -820,11 +814,11 @@ export function AiWorkspacePage() {
       </div>
 
       {!aiConfigured && (
-        <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+        <div className="flex items-start gap-3 rounded-xl border border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] p-4 text-sm text-[var(--rc-warning-text)]">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--rc-warning)]" />
           <div>
             <p className="font-semibold">GEMINI_API_KEY is not configured</p>
-            <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-300">
+            <p className="mt-0.5 text-xs text-[var(--rc-warning-text)]">
               Zuno AI makes server-side Gemini requests and never fabricates AI responses.
               Add a valid <code>GEMINI_API_KEY</code> to your <code>.env</code> file and
               restart the backend server to enable live AI generation.
@@ -834,7 +828,7 @@ export function AiWorkspacePage() {
       )}
 
       {/* Studio Tool Switcher (Horizontal Pill Bar) */}
-      <div className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+      <div className="flex items-center gap-1.5 overflow-x-auto rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-1.5 shadow-[var(--rc-shadow)]">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -845,16 +839,16 @@ export function AiWorkspacePage() {
               onClick={() => selectTab(tab.id)}
               title={tab.shortDesc}
               className={cn(
-                'inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all',
+                'inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all',
                 active
-                  ? 'bg-slate-900 text-white shadow-2xs dark:bg-white dark:text-slate-900'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white',
+                  ? 'bg-[var(--rc-button)] text-[var(--rc-button-text)]'
+                  : 'text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]',
               )}
             >
               <Icon
                 className={cn(
                   'h-4 w-4',
-                  active ? 'text-white' : 'text-slate-500 dark:text-slate-400',
+                  active ? 'text-[var(--rc-button-text)]' : 'text-[var(--rc-text-secondary)]',
                 )}
               />
               <span>{tab.label}</span>
@@ -867,7 +861,7 @@ export function AiWorkspacePage() {
       {activeTab === 'generate' && (
         <div className="grid gap-6 xl:grid-cols-12">
           {/* Left Column: 1. Define & Parameters */}
-          <Card className="xl:col-span-5 border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+          <Card className="xl:col-span-5 border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-[var(--rc-shadow)]">
             <CardHeader className="pb-3">
               <CardTitle className="text-base">1. Define &amp; Parameters</CardTitle>
               <CardDescription>
@@ -883,8 +877,8 @@ export function AiWorkspacePage() {
                 className="space-y-4"
               >
                 <div>
-                  <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                    <Zap className="h-3.5 w-3.5 text-amber-500" />
+                  <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[var(--rc-text-secondary)]">
+                    <Zap className="h-3.5 w-3.5 text-[var(--rc-warning)]" />
                     Quick Templates
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -898,7 +892,7 @@ export function AiWorkspacePage() {
                           setGenGoal(preset.goal);
                           setGenTech(preset.tech);
                         }}
-                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-blue-500/60 dark:hover:bg-blue-500/15"
+                        className="rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--rc-text)] transition hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-primary)]"
                       >
                         {preset.label}
                       </button>
@@ -996,7 +990,7 @@ export function AiWorkspacePage() {
                   variant="gradient"
                   loading={generateMutation.isPending}
                   disabled={genPrompt.trim().length < 8}
-                  className="w-full rounded-xl"
+                  className="w-full rounded-lg"
                 >
                   <Sparkles className="h-4 w-4" />
                   Generate Roadmap
@@ -1018,11 +1012,11 @@ export function AiWorkspacePage() {
                 regenerating={generateMutation.isPending}
               />
             ) : (
-              <Card className="flex h-full min-h-[460px] flex-col justify-between border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
-                <CardHeader className="border-b border-slate-100 pb-4 dark:border-slate-800">
+              <Card className="flex h-full min-h-[460px] flex-col justify-between border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-[var(--rc-shadow)]">
+                <CardHeader className="border-b border-[var(--rc-border)] pb-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <Sparkles className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                      <Sparkles className="h-4 w-4 text-[var(--rc-primary)]" />
                       <CardTitle className="text-base">
                         2. Live Preview &amp; Interactive Roadmap
                       </CardTitle>
@@ -1034,13 +1028,7 @@ export function AiWorkspacePage() {
                     here for review before saving.
                   </CardDescription>
                 </CardHeader>
-                <CardContent
-                  className="flex flex-1 flex-col items-center justify-center p-8 text-center"
-                  style={{
-                    backgroundImage: 'radial-gradient(rgba(148,163,184,0.35) 1px, transparent 1px)',
-                    backgroundSize: '18px 18px',
-                  }}
-                >
+                <CardContent className="roadcode-dot-canvas flex flex-1 flex-col items-center justify-center rounded-b-xl p-8 text-center">
                   <div className="flex w-full max-w-md flex-col items-center">
                     {[
                       { phase: 'Phase 1', label: 'Foundations & Core Mental Models' },
@@ -1048,32 +1036,32 @@ export function AiWorkspacePage() {
                       { phase: 'Phase 3', label: 'Capstone & Interview Readiness' },
                     ].map((node, idx) => (
                       <div key={node.phase} className="flex w-full flex-col items-center">
-                        <div className="flex w-full items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 bg-white/95 px-4 py-3.5 text-left shadow-2xs backdrop-blur-xs dark:border-slate-700 dark:bg-[#0F172A]/95">
+                        <div className="flex w-full items-center justify-between gap-3 rounded-xl border border-dashed border-[var(--rc-border)] bg-[var(--rc-surface)] px-4 py-3.5 text-left shadow-sm">
                           <div className="min-w-0">
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--rc-primary)]">
                               {node.phase}
                             </p>
-                            <p className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100">
+                            <p className="truncate text-sm font-semibold text-[var(--rc-text)]">
                               {node.label}
                             </p>
                           </div>
                           <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
-                            <span className="h-2 w-8 rounded-full bg-blue-100 dark:bg-blue-500/20" />
-                            <span className="h-2 w-5 rounded-full bg-slate-200 dark:bg-slate-700" />
+                            <span className="h-2 w-8 rounded-full bg-[var(--rc-wash)]" />
+                            <span className="h-2 w-5 rounded-full bg-[var(--rc-bg-secondary)]" />
                           </div>
                         </div>
                         {idx < 2 && (
                           <div
                             aria-hidden="true"
-                            className="h-5 w-px border-l-2 border-dashed border-slate-300 dark:border-slate-700"
+                            className="h-5 w-px border-l-2 border-dashed border-[var(--rc-border)]"
                           />
                         )}
                       </div>
                     ))}
                   </div>
-                  <p className="mt-6 max-w-md text-xs text-slate-500 dark:text-slate-400">
+                  <p className="mt-6 max-w-md text-xs text-[var(--rc-text-secondary)]">
                     Pick a quick template or describe your goal on the left, then click{' '}
-                    <strong className="text-navy-900 dark:text-slate-200">Generate Roadmap</strong>{' '}
+                    <strong className="text-[var(--rc-text)]">Generate Roadmap</strong>{' '}
                     to preview and edit before saving.
                   </p>
                 </CardContent>
@@ -1155,14 +1143,14 @@ export function AiWorkspacePage() {
 
           {improveProposal && (
             <div className="space-y-4">
-              <Card className="border-violet-200 bg-violet-50/40">
+              <Card className="border-[var(--rc-border)] bg-[var(--rc-wash)]">
                 <CardContent className="p-5">
-                  <p className="text-sm font-bold text-navy-900">
+                  <p className="text-sm font-bold text-[var(--rc-text)]">
                     AI Improvement Summary
                   </p>
-                  <p className="mt-1 text-sm text-slate-700">{improveProposal.summary}</p>
+                  <p className="mt-1 text-sm text-[var(--rc-text-secondary)]">{improveProposal.summary}</p>
                   {improveProposal.rationale.length > 0 && (
-                    <ul className="mt-3 list-disc pl-5 text-xs text-slate-600 space-y-1">
+                    <ul className="mt-3 list-disc pl-5 text-xs text-[var(--rc-text-secondary)] space-y-1">
                       {improveProposal.rationale.map((r, i) => (
                         <li key={i}>{r}</li>
                       ))}
@@ -1247,30 +1235,30 @@ export function AiWorkspacePage() {
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-5 text-sm">
-                  <p className="text-slate-700 leading-relaxed">
+                  <p className="text-[var(--rc-text-secondary)] leading-relaxed">
                     {analysisResult.analysis.summary}
                   </p>
-                  <div className="rounded-xl bg-slate-50 p-4">
-                    <p className="font-semibold text-navy-900">Weekly Summary</p>
-                    <p className="mt-1 text-slate-600">
+                  <div className="rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-4">
+                    <p className="font-semibold text-[var(--rc-text)]">Weekly Summary</p>
+                    <p className="mt-1 text-[var(--rc-text-secondary)]">
                       {analysisResult.analysis.weeklySummary}
                     </p>
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <p className="font-semibold text-emerald-700">Strengths</p>
-                      <ul className="mt-2 list-disc pl-4 space-y-1 text-slate-600">
+                      <p className="font-semibold text-[var(--rc-success-text)]">Strengths</p>
+                      <ul className="mt-2 list-disc pl-4 space-y-1 text-[var(--rc-text-secondary)]">
                         {analysisResult.analysis.strengths.map((s, i) => (
                           <li key={i}>{s}</li>
                         ))}
                       </ul>
                     </div>
                     <div>
-                      <p className="font-semibold text-amber-700">
+                      <p className="font-semibold text-[var(--rc-warning-text)]">
                         Delayed / Weak Areas
                       </p>
-                      <ul className="mt-2 list-disc pl-4 space-y-1 text-slate-600">
+                      <ul className="mt-2 list-disc pl-4 space-y-1 text-[var(--rc-text-secondary)]">
                         {analysisResult.analysis.delayedOrWeakAreas.map((w, i) => (
                           <li key={i}>{w}</li>
                         ))}
@@ -1286,12 +1274,12 @@ export function AiWorkspacePage() {
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {analysisResult.analysis.recommendations.map((rec, i) => (
-                    <div key={i} className="rounded-xl border border-slate-200 p-3">
+                    <div key={i} className="rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] p-3">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-sm font-semibold text-navy-900">{rec.title}</p>
+                        <p className="text-sm font-semibold text-[var(--rc-text)]">{rec.title}</p>
                         <Badge variant="violet">{rec.priority}</Badge>
                       </div>
-                      <p className="mt-1 text-xs text-slate-600">{rec.action}</p>
+                      <p className="mt-1 text-xs text-[var(--rc-text-secondary)]">{rec.action}</p>
                     </div>
                   ))}
                 </CardContent>
@@ -1375,7 +1363,7 @@ export function AiWorkspacePage() {
           </Card>
 
           {planDraft && (
-            <Card className="border-blue-200">
+            <Card className="border-[var(--rc-primary)]">
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
@@ -1395,17 +1383,17 @@ export function AiWorkspacePage() {
                 {planDraft.items.map((item, idx) => (
                   <div
                     key={idx}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3.5"
                   >
                     <div>
-                      <span className="text-xs font-bold text-blue-600">
+                      <span className="text-xs font-bold text-[var(--rc-primary)]">
                         Day {item.dayOffset + 1}
                       </span>
-                      <p className="text-sm font-semibold text-navy-900">
+                      <p className="text-sm font-semibold text-[var(--rc-text)]">
                         {item.topicTitle}
                       </p>
                       {item.focusNotes && (
-                        <p className="text-xs text-slate-500">{item.focusNotes}</p>
+                        <p className="text-xs text-[var(--rc-text-secondary)]">{item.focusNotes}</p>
                       )}
                     </div>
                     <Badge variant="slate">{item.plannedMinutes} mins</Badge>
@@ -1442,12 +1430,12 @@ export function AiWorkspacePage() {
                     placeholder="e.g. React Hooks & Reconciliation, SQL Indexes"
                   />
                   {quizTopicId && (
-                    <div className="mt-1.5 flex items-center gap-2 text-xs text-blue-600 dark:text-blue-400">
+                    <div className="mt-1.5 flex items-center gap-2 text-xs text-[var(--rc-primary)]">
                       <span>Using selected roadmap topic</span>
                       <button
                         type="button"
                         onClick={() => setQuizTopicId('')}
-                        className="underline hover:text-blue-800 dark:hover:text-blue-300"
+                        className="underline hover:text-[var(--rc-primary-hover)]"
                       >
                         Clear
                       </button>
@@ -1515,7 +1503,7 @@ export function AiWorkspacePage() {
           </Card>
 
           {activeQuiz && (
-            <Card className="border-blue-200">
+            <Card className="border-[var(--rc-primary)]">
               <CardHeader>
                 <CardTitle>{activeQuiz.title}</CardTitle>
               </CardHeader>
@@ -1523,27 +1511,28 @@ export function AiWorkspacePage() {
                 {activeQuiz.questions.map((q, idx) => (
                   <div
                     key={q.id}
-                    className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4 space-y-3"
+                    className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-4 space-y-3"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-blue-600">
+                      <span className="text-xs font-bold text-[var(--rc-primary)]">
                         Question {idx + 1} · {q.questionType.replace('_', ' ')}
                       </span>
                     </div>
-                    <p className="text-sm font-semibold text-navy-900">{q.prompt}</p>
+                    <p className="text-sm font-semibold text-[var(--rc-text)]">{q.prompt}</p>
 
                     {q.options && q.options.length > 0 ? (
                       <div className="space-y-2">
                         {q.options.map((opt) => (
                           <label
                             key={opt}
-                            className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm hover:border-blue-300"
+                            className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-3.5 py-2.5 text-sm text-[var(--rc-text)] hover:border-[var(--rc-primary)]"
                           >
                             <input
                               type="radio"
                               name={q.id}
                               value={opt}
                               checked={quizAnswers[q.id] === opt}
+                              className="accent-[var(--rc-primary)]"
                               onChange={(e) =>
                                 setQuizAnswers((prev) => ({
                                   ...prev,
@@ -1565,7 +1554,6 @@ export function AiWorkspacePage() {
                           }))
                         }
                         placeholder="Type your concise answer..."
-                        className="bg-white"
                       />
                     )}
                   </div>
@@ -1585,7 +1573,7 @@ export function AiWorkspacePage() {
           )}
 
           {quizResult && (
-            <Card className="border-emerald-200">
+            <Card className="border-[var(--rc-success-border)]">
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <CardTitle>
@@ -1605,25 +1593,25 @@ export function AiWorkspacePage() {
                   <div
                     key={ev.questionId}
                     className={cn(
-                      'rounded-xl border p-4 text-sm',
+                      'rounded-lg border p-4 text-sm',
                       ev.isCorrect
-                        ? 'border-emerald-200 bg-emerald-50/50'
-                        : 'border-red-200 bg-red-50/50',
+                        ? 'border-[var(--rc-success-border)] bg-[var(--rc-success-bg)]'
+                        : 'border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)]',
                     )}
                   >
-                    <div className="flex items-center gap-2 font-semibold text-navy-900">
+                    <div className="flex items-center gap-2 font-semibold text-[var(--rc-text)]">
                       {ev.isCorrect ? (
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                        <CheckCircle2 className="h-4 w-4 text-[var(--rc-success)]" />
                       ) : (
-                        <XCircle className="h-4 w-4 text-red-600" />
+                        <XCircle className="h-4 w-4 text-[var(--rc-error)]" />
                       )}
                       <span>{ev.prompt}</span>
                     </div>
-                    <p className="mt-1 text-xs text-slate-600">
+                    <p className="mt-1 text-xs text-[var(--rc-text-secondary)]">
                       Your answer: <strong>{ev.userAnswer || '(blank)'}</strong> ·
                       Expected: <strong>{ev.correctAnswer}</strong>
                     </p>
-                    <p className="mt-1.5 text-xs text-slate-700">{ev.explanation}</p>
+                    <p className="mt-1.5 text-xs text-[var(--rc-text)]">{ev.explanation}</p>
                   </div>
                 ))}
               </CardContent>
@@ -1639,11 +1627,11 @@ export function AiWorkspacePage() {
                 {quizzesQuery.data.map((qz) => (
                   <div
                     key={qz.id}
-                    className="flex items-center justify-between rounded-xl border border-slate-200 p-3 text-sm"
+                    className="flex items-center justify-between rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] p-3 text-sm"
                   >
                     <div>
-                      <p className="font-semibold text-navy-900">{qz.title}</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="font-semibold text-[var(--rc-text)]">{qz.title}</p>
+                      <p className="text-xs text-[var(--rc-text-secondary)]">
                         {qz.questions.length} questions ·{' '}
                         {qz.attempts[0]
                           ? `Last score: ${qz.attempts[0].percentage}%`
@@ -1687,16 +1675,16 @@ export function AiWorkspacePage() {
             </CardHeader>
             <CardContent className="space-y-2">
               {(conversationsQuery.data || []).length === 0 ? (
-                <p className="text-xs text-slate-500">No saved conversations yet.</p>
+                <p className="text-xs text-[var(--rc-text-secondary)]">No saved conversations yet.</p>
               ) : (
                 conversationsQuery.data?.map((conv) => (
                   <div
                     key={conv.id}
                     className={cn(
-                      'flex items-center justify-between rounded-xl border px-3 py-2 text-xs transition',
+                      'flex items-center justify-between rounded-lg border px-3 py-2 text-xs transition',
                       selectedConvId === conv.id
-                        ? 'border-blue-300 bg-blue-50 text-blue-800'
-                        : 'border-slate-200 hover:bg-slate-50',
+                        ? 'border-[var(--rc-primary)] bg-[var(--rc-wash)] text-[var(--rc-primary)]'
+                        : 'border-[var(--rc-border)] text-[var(--rc-text)] hover:bg-[var(--rc-bg-secondary)]',
                     )}
                   >
                     <button
@@ -1710,7 +1698,7 @@ export function AiWorkspacePage() {
                       type="button"
                       onClick={() => deleteConvMutation.mutate(conv.id)}
                       aria-label="Delete conversation"
-                      className="ml-2 text-slate-400 hover:text-red-600"
+                      className="ml-2 text-[var(--rc-placeholder)] hover:text-[var(--rc-error)]"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -1721,7 +1709,7 @@ export function AiWorkspacePage() {
           </Card>
 
           <Card className="flex flex-col lg:col-span-3 min-h-[520px]">
-            <CardHeader className="border-b border-slate-100">
+            <CardHeader className="border-b border-[var(--rc-border)]">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <CardTitle className="text-base">Zuno AI Learning Mentor</CardTitle>
@@ -1749,10 +1737,10 @@ export function AiWorkspacePage() {
               <div className="flex-1 space-y-4 overflow-y-auto max-h-[400px] pr-1">
                 {!activeConvQuery.data?.messages?.length ? (
                   <div className="flex flex-col items-center justify-center space-y-4 py-10 text-center">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--rc-wash)] text-[var(--rc-primary)]">
                       <MessageSquare className="h-5 w-5" />
                     </div>
-                    <p className="max-w-md text-sm text-slate-500 dark:text-slate-400">
+                    <p className="max-w-md text-sm text-[var(--rc-text-secondary)]">
                       Start a conversation below—Zuno AI uses your selected roadmap context
                       to tailor every response.
                     </p>
@@ -1762,7 +1750,7 @@ export function AiWorkspacePage() {
                           key={starter}
                           type="button"
                           onClick={() => setChatInput(starter)}
-                          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-blue-400 hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-blue-500/60"
+                          className="rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--rc-text)] transition hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)]"
                         >
                           {starter}
                         </button>
@@ -1774,16 +1762,16 @@ export function AiWorkspacePage() {
                     <div
                       key={m.id}
                       className={cn(
-                        'rounded-2xl px-4 py-3 text-sm leading-relaxed',
+                        'rounded-xl px-4 py-3 text-sm leading-relaxed',
                         m.role === 'USER'
-                          ? 'ml-12 whitespace-pre-wrap bg-blue-600 text-white'
-                          : 'mr-12 border border-slate-200 bg-slate-50 text-navy-900 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100',
+                          ? 'ml-12 whitespace-pre-wrap bg-[var(--rc-button)] text-[var(--rc-button-text)]'
+                          : 'mr-12 border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] text-[var(--rc-text)]',
                       )}
                     >
                       {m.role === 'ASSISTANT' ? (
                         <div className="space-y-2">
                           <MarkdownRenderer content={m.content} />
-                          <div className="flex justify-end border-t border-slate-200/70 pt-1.5 dark:border-slate-700/70">
+                          <div className="flex justify-end border-t border-[var(--rc-border)] pt-1.5">
                             <button
                               type="button"
                               onClick={async () => {
@@ -1794,7 +1782,7 @@ export function AiWorkspacePage() {
                                   // Clipboard unavailable
                                 }
                               }}
-                              className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium text-slate-500 transition hover:bg-slate-200/60 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100"
+                              className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium text-[var(--rc-text-secondary)] transition hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
                             >
                               <Copy className="h-3 w-3" />
                               Copy
@@ -1814,7 +1802,7 @@ export function AiWorkspacePage() {
                   e.preventDefault();
                   if (chatInput.trim()) chatMutation.mutate();
                 }}
-                className="mt-4 flex gap-2 border-t border-slate-100 pt-4"
+                className="mt-4 flex gap-2 border-t border-[var(--rc-border)] pt-4"
               >
                 <Input
                   value={chatInput}
@@ -1879,13 +1867,13 @@ export function AiWorkspacePage() {
           {foundResources && (
             <div className="space-y-4">
               {foundResources.resources.some((r) => r.verified) ? (
-                <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-200">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <div className="flex items-start gap-2.5 rounded-xl border border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] p-4 text-xs text-[var(--rc-success-text)]">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--rc-success)]" />
                   <span>{foundResources.verificationNotice}</span>
                 </div>
               ) : (
-                <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <div className="flex items-start gap-2.5 rounded-xl border border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] p-4 text-xs text-[var(--rc-warning-text)]">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--rc-warning)]" />
                   <span>{foundResources.verificationNotice}</span>
                 </div>
               )}
@@ -1906,24 +1894,24 @@ export function AiWorkspacePage() {
                           <Badge variant="amber">Unverified AI Suggestion</Badge>
                         )}
                       </div>
-                      <h4 className="font-bold text-navy-900 dark:text-white">{res.title}</h4>
-                      <p className="text-xs text-slate-600 dark:text-slate-300">{res.description}</p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        <strong>Why useful:</strong> {res.whyUseful}
+                      <h4 className="font-bold text-[var(--rc-text)]">{res.title}</h4>
+                      <p className="text-xs text-[var(--rc-text-secondary)]">{res.description}</p>
+                      <p className="text-xs text-[var(--rc-text-secondary)]">
+                        <strong className="text-[var(--rc-text)]">Why useful:</strong> {res.whyUseful}
                       </p>
                       {safeUrl ? (
                         <a
                           href={safeUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 break-all text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                          className="inline-flex items-center gap-1.5 break-all text-xs font-medium text-[var(--rc-primary)] hover:text-[var(--rc-primary-hover)] hover:underline"
                         >
                           <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                           <span>{safeUrl}</span>
                         </a>
                       ) : (
-                        <p className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
-                          <strong>Search hint:</strong> {res.searchHint}
+                        <p className="rounded-lg bg-[var(--rc-bg-secondary)] px-2.5 py-1.5 text-xs text-[var(--rc-text-secondary)]">
+                          <strong className="text-[var(--rc-text)]">Search hint:</strong> {res.searchHint}
                         </p>
                       )}
                       <div className="flex flex-wrap gap-2 pt-2">
@@ -1940,7 +1928,7 @@ export function AiWorkspacePage() {
                             href={safeUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-navy-900 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-[#11192C] dark:text-slate-100 dark:hover:bg-slate-800"
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-3 text-xs font-semibold text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-wash)]"
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
                             Open Link

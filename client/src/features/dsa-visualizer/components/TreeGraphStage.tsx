@@ -12,9 +12,9 @@ export function TreeGraphStage({ data }: { data: TreeGraphVisualData }) {
       {data.arrayStrip && <ArrayStrip strip={data.arrayStrip} />}
 
       <div className={cn('grid w-full gap-4', hasSide && 'lg:grid-cols-[1fr_210px]')}>
-        <div className="overflow-x-auto rounded-xl border border-slate-200/80 bg-white/85 p-2 dark:border-slate-800 dark:bg-[#141916]/90">
+        <div className="overflow-x-auto rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-2">
           {data.nodes.length === 0 ? (
-            <div className="flex h-[200px] items-center justify-center font-mono text-xs text-slate-400">
+            <div className="flex h-[200px] items-center justify-center font-mono text-xs text-[var(--rc-placeholder)]">
               Structure is empty — step forward to insert nodes
             </div>
           ) : (
@@ -33,7 +33,7 @@ export function TreeGraphStage({ data }: { data: TreeGraphVisualData }) {
                   refY="3.5"
                   orient="auto"
                 >
-                  <path d="M0,0 L7,3.5 L0,7 Z" fill="#64748B" />
+                  <path d="M0,0 L7,3.5 L0,7 Z" fill="var(--rc-text-secondary)" />
                 </marker>
               </defs>
 
@@ -141,8 +141,8 @@ export function TreeGraphStage({ data }: { data: TreeGraphVisualData }) {
         {hasSide && (
           <div className="flex flex-col gap-3">
             {data.auxLabel && (
-              <div className="rounded-xl border border-slate-200 bg-white/90 p-3 dark:border-slate-800 dark:bg-[#141916]">
-                <p className="mb-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-3">
+                <p className="mb-2 text-xs font-semibold text-[var(--rc-text-secondary)]">
                   {data.auxLabel}
                 </p>
                 <div
@@ -152,12 +152,12 @@ export function TreeGraphStage({ data }: { data: TreeGraphVisualData }) {
                   )}
                 >
                   {(data.auxItems ?? []).length === 0 ? (
-                    <span className="font-mono text-xs text-slate-400">empty</span>
+                    <span className="font-mono text-xs text-[var(--rc-placeholder)]">empty</span>
                   ) : (
                     (data.auxItems ?? []).map((item, i) => (
                       <span
                         key={`${item}-${i}`}
-                        className="rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-center font-mono text-xs font-bold text-blue-800 dark:border-[#6FA37A]/40 dark:bg-[#6FA37A]/15 dark:text-[#E5F2E8]"
+                        className="rounded-md border border-blue-300 bg-blue-50 px-2 py-1 text-center font-mono text-xs font-bold text-blue-800 dark:border-blue-400/50 dark:bg-blue-500/20 dark:text-blue-200"
                       >
                         {item}
                       </span>
@@ -168,18 +168,18 @@ export function TreeGraphStage({ data }: { data: TreeGraphVisualData }) {
             )}
 
             {data.secondaryLabel && (
-              <div className="rounded-xl border border-slate-200 bg-white/90 p-3 dark:border-slate-800 dark:bg-[#141916]">
-                <p className="mb-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-3">
+                <p className="mb-2 text-xs font-semibold text-[var(--rc-text-secondary)]">
                   {data.secondaryLabel}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {(data.secondaryItems ?? []).length === 0 ? (
-                    <span className="font-mono text-xs text-slate-400">none yet</span>
+                    <span className="font-mono text-xs text-[var(--rc-placeholder)]">none yet</span>
                   ) : (
                     (data.secondaryItems ?? []).map((item, i) => (
                       <span
                         key={`${item}-${i}`}
-                        className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 font-mono text-xs font-bold text-emerald-800 dark:border-[#6FA37A]/40 dark:bg-[#4D7C5A]/25 dark:text-[#E5F2E8]"
+                        className="rounded-md border border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] px-2 py-1 font-mono text-xs font-bold text-[var(--rc-success-text)]"
                       >
                         {item}
                       </span>
@@ -190,8 +190,8 @@ export function TreeGraphStage({ data }: { data: TreeGraphVisualData }) {
             )}
 
             {data.distanceTable && (
-              <div className="rounded-xl border border-slate-200 bg-white/90 p-3 dark:border-slate-800 dark:bg-[#141916]">
-                <p className="mb-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-3">
+                <p className="mb-2 text-xs font-semibold text-[var(--rc-text-secondary)]">
                   Distance table
                 </p>
                 <div className="grid grid-cols-3 gap-1.5">

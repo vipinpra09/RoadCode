@@ -65,7 +65,7 @@ export function AdminSettingsPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <Card className="border-slate-200 dark:border-slate-800">
+      <Card className="border-[var(--rc-border)]">
         <CardHeader>
           <CardTitle>Platform Configuration & Feature Controls</CardTitle>
           <CardDescription>
@@ -105,17 +105,17 @@ export function AdminSettingsPage() {
           ).map((item) => (
             <label
               key={item.key}
-              className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200 p-4 dark:border-slate-800"
+              className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4 transition hover:bg-[var(--rc-bg-secondary)]"
             >
               <div>
-                <p className="text-sm font-semibold">{item.title}</p>
-                <p className="text-xs text-slate-500">{item.desc}</p>
+                <p className="text-sm font-semibold text-[var(--rc-text)]">{item.title}</p>
+                <p className="text-xs text-[var(--rc-text-secondary)]">{item.desc}</p>
               </div>
               <input
                 type="checkbox"
                 checked={form[item.key]}
                 onChange={(e) => setForm((f) => ({ ...f, [item.key]: e.target.checked }))}
-                className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                className="h-4 w-4 rounded border-[var(--rc-border)] accent-[var(--rc-primary)] focus:ring-[var(--rc-primary)]"
               />
             </label>
           ))}

@@ -34,7 +34,7 @@ type ActiveRegisterField =
   | null;
 
 const authInputClass =
-  'h-11 rounded-xl border-slate-200/90 bg-white/95 shadow-sm transition-[border-color,box-shadow,background-color] duration-150 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-slate-700/80 dark:bg-[#0B0F14] dark:focus:border-emerald-400 dark:focus:ring-emerald-400/20';
+  'h-11';
 
 export function RegisterPage() {
   const { setUser } = useAuth();
@@ -260,44 +260,44 @@ export function RegisterPage() {
       {recoveryCode ? (
         <div className="space-y-5">
           <div>
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--rc-success-bg)] text-[var(--rc-success-text)]">
               <ShieldCheck className="h-6 w-6" aria-hidden="true" />
             </div>
-            <h1 className="mt-4 font-display text-2xl font-bold leading-tight tracking-tight text-slate-900 dark:text-white">
+            <h1 className="mt-4 font-display text-2xl font-bold leading-tight tracking-tight text-[var(--rc-text)]">
               Save Your Recovery Code
             </h1>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+            <p className="mt-1.5 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
               Welcome,{' '}
-              <span className="font-semibold text-slate-900 dark:text-white">
+              <span className="font-semibold text-[var(--rc-text)]">
                 {registeredUser?.name || registeredUser?.username}
               </span>
               ! This code is shown only once and only its cryptographic hash is stored.
             </p>
           </div>
 
-          <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-4 text-center dark:border-emerald-800/50 dark:bg-emerald-950/30">
-            <code className="font-mono text-base font-bold tracking-wider text-slate-900 dark:text-emerald-200">
+          <div className="rounded-xl border border-[var(--rc-success-border)] bg-[var(--rc-wash)] p-4 text-center">
+            <code className="font-mono text-base font-bold tracking-wider text-[var(--rc-text)]">
               {recoveryCode}
             </code>
           </div>
 
           <div className="flex gap-2.5">
-            <Button variant="outline" className="flex-1 rounded-xl" onClick={handleCopy}>
+            <Button variant="outline" className="flex-1" onClick={handleCopy}>
               {copied ? (
-                <Check className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                <Check className="h-4 w-4 text-[var(--rc-success-text)]" aria-hidden="true" />
               ) : (
                 <Copy className="h-4 w-4" aria-hidden="true" />
               )}
               {copied ? 'Copied' : 'Copy Code'}
             </Button>
-            <Button variant="outline" className="flex-1 rounded-xl" onClick={handleDownload}>
+            <Button variant="outline" className="flex-1" onClick={handleDownload}>
               <Download className="h-4 w-4" aria-hidden="true" />
               Download .txt
             </Button>
           </div>
 
-          <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+          <div className="flex items-start gap-2.5 rounded-xl border border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] p-3 text-xs text-[var(--rc-warning-text)]">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--rc-warning)]" aria-hidden="true" />
             <p>
               Because RoadCode does not collect an email address or phone number, password
               recovery cannot be guaranteed if you lose this recovery code.
@@ -305,7 +305,7 @@ export function RegisterPage() {
           </div>
 
           <Button
-            className="h-11 w-full rounded-xl bg-emerald-700 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-emerald-800 hover:shadow-md focus-visible:ring-emerald-600 active:scale-[0.985] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+            className="h-11 w-full font-semibold"
             onClick={finishRegistration}
           >
             I&apos;ve Saved My Code — Enter Dashboard
@@ -314,14 +314,14 @@ export function RegisterPage() {
       ) : (
         <>
           <div className="mb-5">
-            <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/90 px-3 py-1 text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+            <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] px-3 py-1 text-xs font-medium text-[var(--rc-success-text)]">
               <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
               No email or phone number required
             </div>
-            <h1 className="font-display text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:text-[1.75rem] dark:text-white">
+            <h1 className="font-display text-2xl font-bold leading-tight tracking-tight text-[var(--rc-text)] sm:text-[1.75rem]">
               Create your account
             </h1>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+            <p className="mt-1.5 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
               Choose a unique username and a strong password to start building your learning
               roadmaps.
             </p>
@@ -331,7 +331,7 @@ export function RegisterPage() {
             {serverError && (
               <div
                 role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700 dark:border-red-500/35 dark:bg-red-500/15 dark:text-red-300"
+                className="rounded-xl border border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] px-3.5 py-2.5 text-sm text-[var(--rc-danger-text)]"
               >
                 {serverError}
               </div>
@@ -352,7 +352,7 @@ export function RegisterPage() {
                 }}
               />
               {errors.name && (
-                <p role="alert" className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
+                <p role="alert" className="mt-1 text-xs font-medium text-[var(--rc-danger-text)]">
                   {errors.name.message}
                 </p>
               )}
@@ -361,7 +361,7 @@ export function RegisterPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <Label htmlFor="reg-course">
-                  Course <span className="font-normal text-slate-400">(optional)</span>
+                  Course <span className="font-normal text-[var(--rc-text-secondary)]">(optional)</span>
                 </Label>
                 <Input
                   id="reg-course"
@@ -375,7 +375,7 @@ export function RegisterPage() {
                   }}
                 />
                 {errors.course && (
-                  <p role="alert" className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
+                  <p role="alert" className="mt-1 text-xs font-medium text-[var(--rc-danger-text)]">
                     {errors.course.message}
                   </p>
                 )}
@@ -383,7 +383,7 @@ export function RegisterPage() {
 
               <div>
                 <Label htmlFor="reg-department">
-                  Department <span className="font-normal text-slate-400">(optional)</span>
+                  Department <span className="font-normal text-[var(--rc-text-secondary)]">(optional)</span>
                 </Label>
                 <Input
                   id="reg-department"
@@ -397,7 +397,7 @@ export function RegisterPage() {
                   }}
                 />
                 {errors.department && (
-                  <p role="alert" className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
+                  <p role="alert" className="mt-1 text-xs font-medium text-[var(--rc-danger-text)]">
                     {errors.department.message}
                   </p>
                 )}
@@ -419,11 +419,11 @@ export function RegisterPage() {
                   setActiveField((current) => (current === 'username' ? null : current));
                 }}
               />
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-[var(--rc-text-secondary)]">
                 3–20 characters: letters, numbers, and underscores only.
               </p>
               {errors.username && (
-                <p role="alert" className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
+                <p role="alert" className="mt-1 text-xs font-medium text-[var(--rc-danger-text)]">
                   {errors.username.message}
                 </p>
               )}
@@ -453,8 +453,8 @@ export function RegisterPage() {
                     key={c.label}
                     className={`flex items-center gap-1.5 text-[11px] ${
                       c.ok
-                        ? 'font-medium text-emerald-700 dark:text-emerald-400'
-                        : 'text-slate-400 dark:text-slate-500'
+                        ? 'font-medium text-[var(--rc-success-text)]'
+                        : 'text-[var(--rc-text-secondary)]'
                     }`}
                   >
                     <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -463,7 +463,7 @@ export function RegisterPage() {
                 ))}
               </div>
               {errors.password && (
-                <p role="alert" className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
+                <p role="alert" className="mt-1 text-xs font-medium text-[var(--rc-danger-text)]">
                   {errors.password.message}
                 </p>
               )}
@@ -488,26 +488,26 @@ export function RegisterPage() {
                 }}
               />
               {errors.confirmPassword && (
-                <p role="alert" className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
+                <p role="alert" className="mt-1 text-xs font-medium text-[var(--rc-danger-text)]">
                   {errors.confirmPassword.message}
                 </p>
               )}
             </div>
 
             {/* DPDP Section 5 Just-in-Time Notice & Section 6/9 Unchecked Affirmative Consents */}
-            <div className="space-y-2 rounded-2xl border border-slate-200/80 bg-slate-50/75 p-3.5 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-300">
-              <p className="font-semibold text-slate-900 dark:text-slate-100">
+            <div className="space-y-2 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3.5 text-xs text-[var(--rc-text-secondary)]">
+              <p className="font-semibold text-[var(--rc-text)]">
                 Privacy Notice (DPDP Act 2023 — Section 5)
               </p>
               <p className="leading-relaxed">
-                We collect only your <strong>username</strong>, hashed password, learning
+                We collect only your <strong className="text-[var(--rc-text)]">username</strong>, hashed password, learning
                 progress, and any optional Course/Department you choose to share. You can export
                 or erase all data anytime in Settings.{' '}
                 <Link
                   to="/privacy"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-semibold text-emerald-700 underline dark:text-emerald-400"
+                  className="font-semibold text-[var(--rc-primary)] underline hover:text-[var(--rc-primary-hover)]"
                 >
                   Read full English / हिन्दी Privacy Notice
                 </Link>
@@ -517,7 +517,7 @@ export function RegisterPage() {
               <label className="flex cursor-pointer items-start gap-2 pt-1">
                 <input
                   type="checkbox"
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600"
+                  className="mt-0.5 h-4 w-4 rounded border-[var(--rc-border)] accent-[var(--rc-primary)] focus:ring-[var(--rc-primary)]"
                   {...register('isAdultConfirmed')}
                 />
                 <span>I confirm I am 18 years or older (Section 9 DPDP Act).</span>
@@ -526,7 +526,7 @@ export function RegisterPage() {
               <label className="flex cursor-pointer items-start gap-2">
                 <input
                   type="checkbox"
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600"
+                  className="mt-0.5 h-4 w-4 rounded border-[var(--rc-border)] accent-[var(--rc-primary)] focus:ring-[var(--rc-primary)]"
                   {...register('consentAccepted')}
                 />
                 <span>
@@ -537,11 +537,11 @@ export function RegisterPage() {
               <label className="flex cursor-pointer items-start gap-2">
                 <input
                   type="checkbox"
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600"
+                  className="mt-0.5 h-4 w-4 rounded border-[var(--rc-border)] accent-[var(--rc-primary)] focus:ring-[var(--rc-primary)]"
                   {...register('aiConsent')}
                 />
                 <span>
-                  <strong>Optional:</strong> I consent to sending my AI prompts to Google Gemini
+                  <strong className="text-[var(--rc-text)]">Optional:</strong> I consent to sending my AI prompts to Google Gemini
                   (with Indian PII automatically masked). You can toggle this anytime in Settings.
                 </span>
               </label>
@@ -551,18 +551,18 @@ export function RegisterPage() {
               type="submit"
               loading={isSubmitting}
               disabled={!consentAccepted || !isAdultConfirmed}
-              className="h-11 w-full rounded-xl bg-emerald-700 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-emerald-800 hover:shadow-md focus-visible:ring-emerald-600 active:scale-[0.985] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+              className="h-11 w-full font-semibold"
             >
               <Lock className="h-4 w-4" aria-hidden="true" />
               Create Account
             </Button>
           </form>
 
-          <p className="mt-5 text-center text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-5 text-center text-sm text-[var(--rc-text-secondary)]">
             Already have an account?{' '}
             <Link
               to="/login"
-              className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+              className="font-semibold text-[var(--rc-primary)] hover:text-[var(--rc-primary-hover)] hover:underline"
             >
               Log in
             </Link>

@@ -9,7 +9,7 @@ export function ArrayStrip({ strip }: { strip: ArrayStripVisual }) {
   return (
     <div className="space-y-2">
       {strip.label && (
-        <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">{strip.label}</p>
+        <p className="text-xs font-semibold text-[var(--rc-text-secondary)]">{strip.label}</p>
       )}
       <div className="overflow-x-auto pb-1">
         <div className="inline-flex min-w-full flex-wrap items-end justify-center gap-1.5 sm:gap-2">
@@ -42,15 +42,15 @@ export function ArrayStrip({ strip }: { strip: ArrayStripVisual }) {
                   className={cn(
                     'relative flex h-12 min-w-[44px] items-center justify-center rounded-lg border-2 px-2.5 font-mono text-sm font-bold shadow-sm transition-colors sm:h-14 sm:min-w-[52px] sm:text-base',
                     TONE_BOX_CLASS[tone],
-                    inWindow && 'ring-2 ring-amber-400/50 dark:ring-[#D6A85E]/50',
-                    isSwapEndpoint && 'ring-2 ring-blue-500/50 dark:ring-[#6FA37A]/60',
+                    inWindow && 'ring-2 ring-amber-400/60',
+                    isSwapEndpoint && 'ring-2 ring-blue-500/60',
                   )}
                 >
                   {val === '' ? '·' : String(val)}
                 </motion.div>
 
                 {strip.showIndices && (
-                  <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                  <span className="font-mono text-[10px] text-[var(--rc-text-secondary)]">
                     {idx}
                   </span>
                 )}
@@ -60,7 +60,7 @@ export function ArrayStrip({ strip }: { strip: ArrayStripVisual }) {
         </div>
       </div>
       {strip.swapArc && (
-        <p className="text-center font-mono text-[11px] font-medium text-blue-700 dark:text-[#9AC6A4]">
+        <p className="text-center font-mono text-[11px] font-medium text-[var(--rc-primary)]">
           ⇄ swapping index {strip.swapArc[0]} and index {strip.swapArc[1]}
         </p>
       )}
@@ -78,18 +78,18 @@ export function ArrayStage({ data }: { data: ArrayVisualData }) {
           <ArrayStrip key={idx} strip={strip} />
         ))}
         {data.listOutput && (
-          <div className="space-y-2 border-t border-slate-200/70 pt-3 dark:border-slate-800/70">
-            <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+          <div className="space-y-2 border-t border-[var(--rc-border)] pt-3">
+            <p className="text-xs font-semibold text-[var(--rc-text-secondary)]">
               {data.listOutput.title}
             </p>
             <div className="flex flex-wrap gap-1.5">
               {data.listOutput.items.length === 0 ? (
-                <span className="font-mono text-xs text-slate-400">empty</span>
+                <span className="font-mono text-xs text-[var(--rc-placeholder)]">empty</span>
               ) : (
                 data.listOutput.items.map((item, i) => (
                   <span
                     key={i}
-                    className="rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1 font-mono text-xs font-bold text-emerald-800 dark:border-[#6FA37A]/50 dark:bg-[#4D7C5A]/25 dark:text-[#E5F2E8]"
+                    className="rounded-md border border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] px-2.5 py-1 font-mono text-xs font-bold text-[var(--rc-success-text)]"
                   >
                     {item}
                   </span>
@@ -103,13 +103,13 @@ export function ArrayStage({ data }: { data: ArrayVisualData }) {
       {hasAux && (data.stack || data.mapEntries) && (
         <div className="flex flex-col gap-4">
           {data.stack && (
-            <div className="rounded-xl border border-slate-200 bg-white/90 p-3 dark:border-slate-800 dark:bg-[#141916]">
-              <p className="mb-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-3">
+              <p className="mb-2 text-xs font-semibold text-[var(--rc-text-secondary)]">
                 {data.stack.title}
               </p>
               <div className="flex flex-col-reverse gap-1.5">
                 {data.stack.items.length === 0 ? (
-                  <p className="py-2 text-center font-mono text-xs text-slate-400">[ empty ]</p>
+                  <p className="py-2 text-center font-mono text-xs text-[var(--rc-placeholder)]">[ empty ]</p>
                 ) : (
                   data.stack.items.map((item, i) => (
                     <div
@@ -128,12 +128,12 @@ export function ArrayStage({ data }: { data: ArrayVisualData }) {
           )}
 
           {data.mapEntries && (
-            <div className="rounded-xl border border-slate-200 bg-white/90 p-3 dark:border-slate-800 dark:bg-[#141916]">
-              <p className="mb-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-3">
+              <p className="mb-2 text-xs font-semibold text-[var(--rc-text-secondary)]">
                 {data.mapEntries.title}
               </p>
               {data.mapEntries.entries.length === 0 ? (
-                <p className="py-2 text-center font-mono text-xs text-slate-400">{'{ empty }'}</p>
+                <p className="py-2 text-center font-mono text-xs text-[var(--rc-placeholder)]">{'{ empty }'}</p>
               ) : (
                 <div className="grid grid-cols-3 gap-1.5">
                   {data.mapEntries.entries.map((entry) => (

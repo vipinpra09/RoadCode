@@ -212,9 +212,9 @@ export function DashboardPage() {
   return (
     <div className="space-y-8">
       {hasDashboardError && (
-        <Card className="border-red-200 bg-red-50/70 dark:border-red-900/50 dark:bg-red-950/30">
+        <Card className="border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)]">
           <CardContent className="flex flex-col items-center justify-between gap-3 p-4 sm:flex-row">
-            <p className="text-sm font-medium text-red-800 dark:text-red-200">
+            <p className="text-sm font-medium text-[var(--rc-danger-text)]">
               Some dashboard data could not be loaded.
             </p>
             <Button
@@ -236,20 +236,20 @@ export function DashboardPage() {
         {/* Left Main Column */}
         <div className="space-y-6 xl:col-span-8">
           {/* Calm Workspace Welcome Strip */}
-          <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800/80 dark:bg-[#0B0D12] sm:flex-row sm:items-center sm:p-6">
+          <div className="flex flex-col justify-between gap-4 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-5 shadow-[var(--rc-shadow)] sm:flex-row sm:items-center sm:p-6">
             <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="font-display text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+                <h2 className="font-display text-xl font-bold tracking-tight text-[var(--rc-text)] sm:text-2xl">
                   Welcome back, {user?.name || user?.username}
                 </h2>
-                <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300">
-                  <Flame className="size-3.5 text-amber-500" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[var(--rc-warning-text)]">
+                  <Flame className="size-3.5 text-[var(--rc-warning)]" aria-hidden="true" />
                   {overview?.currentStreakDays
                     ? `${overview.currentStreakDays}-day streak`
                     : 'Start streak'}
                 </span>
               </div>
-              <p className="text-sm text-slate-600 dark:text-slate-400">
+              <p className="text-sm text-[var(--rc-text-secondary)]">
                 {overview?.currentStreakDays
                   ? 'Keep your momentum going with a focused study session today.'
                   : 'Complete a topic or study session today to start your learning streak.'}
@@ -262,7 +262,7 @@ export function DashboardPage() {
                 size="sm"
                 onClick={() => navigate('/roadmaps/builder')}
               >
-                <GitFork className="size-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                <GitFork className="size-3.5 text-[var(--rc-text-secondary)]" aria-hidden="true" />
                 Visual Builder
               </Button>
               <Button
@@ -280,8 +280,8 @@ export function DashboardPage() {
           <section>
             <div className="mb-4 flex items-center justify-between">
               <div>
-                <h3 className="text-xl font-bold text-navy-900 dark:text-white">My Roadmaps</h3>
-                <p className="text-sm text-slate-500 dark:text-slate-400">
+                <h3 className="text-xl font-bold text-[var(--rc-text)]">My Roadmaps</h3>
+                <p className="text-sm text-[var(--rc-text-secondary)]">
                   Jump back into your active learning paths.
                 </p>
               </div>
@@ -304,7 +304,7 @@ export function DashboardPage() {
               <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
                 <div className="relative flex-1">
                   <Search
-                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--rc-placeholder)]"
                     aria-hidden="true"
                   />
                   <Input
@@ -322,10 +322,10 @@ export function DashboardPage() {
                       type="button"
                       onClick={() => setRoadmapStatusFilter(status)}
                       className={cn(
-                        'h-9 rounded-xl border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
+                        'h-9 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]',
                         roadmapStatusFilter === status
-                          ? 'border-blue-600 bg-blue-600 text-white'
-                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700/80 dark:bg-[#11192C] dark:text-slate-300 dark:hover:bg-slate-800',
+                          ? 'border-[var(--rc-button)] bg-[var(--rc-button)] text-[var(--rc-button-text)]'
+                          : 'border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]',
                       )}
                     >
                       {status === 'ALL' ? 'All' : status === 'ACTIVE' ? 'In Progress' : 'Completed'}
@@ -342,13 +342,13 @@ export function DashboardPage() {
                 ))}
               </div>
             ) : roadmapsQuery.isError ? (
-              <Card className="border-red-200 bg-red-50/70 dark:border-red-900/50 dark:bg-red-950/30">
+              <Card className="border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)]">
                 <CardContent className="flex flex-col items-center justify-between gap-3 p-6 text-center sm:flex-row sm:text-left">
                   <div>
-                    <p className="font-semibold text-red-900 dark:text-red-200">
+                    <p className="font-semibold text-[var(--rc-danger-text)]">
                       Could not load your roadmaps
                     </p>
-                    <p className="text-sm text-red-700 dark:text-red-300">
+                    <p className="text-sm text-[var(--rc-danger-text)]">
                       {roadmapsQuery.error instanceof Error
                         ? roadmapsQuery.error.message
                         : 'Please try again.'}
@@ -408,11 +408,11 @@ export function DashboardPage() {
         {/* Right Sidebar Rail: Streak Calendar, Quick Study Stats */}
         <aside className="space-y-5 xl:col-span-4">
           {/* Streak Calendar */}
-          <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+          <Card className="border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-[var(--rc-shadow)]">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Flame className="h-4 w-4 text-orange-500" />
+                  <Flame className="h-4 w-4 text-[var(--rc-warning)]" />
                   <CardTitle className="text-base">Streak Calendar</CardTitle>
                 </div>
                 <div className="flex items-center gap-1">
@@ -424,7 +424,7 @@ export function DashboardPage() {
                         (d) => new Date(d.getFullYear(), d.getMonth() - 1, 1),
                       )
                     }
-                    className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="rounded-lg p-1 text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
@@ -436,7 +436,7 @@ export function DashboardPage() {
                         (d) => new Date(d.getFullYear(), d.getMonth() + 1, 1),
                       )
                     }
-                    className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="rounded-lg p-1 text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>
@@ -445,7 +445,7 @@ export function DashboardPage() {
               <CardDescription className="text-xs">{monthLabel}</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+              <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[var(--rc-text-secondary)]">
                 {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
                   <span key={d} className="py-1">
                     {d}
@@ -465,9 +465,9 @@ export function DashboardPage() {
                       className={cn(
                         'flex h-8 items-center justify-center rounded-lg font-medium tabular-nums transition',
                         activeLevel > 0
-                          ? 'bg-blue-100 font-bold text-blue-700 dark:bg-blue-500/25 dark:text-blue-300'
-                          : 'text-slate-700 dark:text-slate-300',
-                        isToday && 'ring-2 ring-blue-600 dark:ring-blue-400',
+                          ? 'bg-[var(--rc-wash)] font-bold text-[var(--rc-primary)]'
+                          : 'text-[var(--rc-text-secondary)]',
+                        isToday && 'ring-2 ring-[var(--rc-primary)]',
                       )}
                     >
                       {cell.day}
@@ -479,16 +479,16 @@ export function DashboardPage() {
           </Card>
 
           {/* Quick Study Stats */}
-          <Card className="border-slate-200/90 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
+          <Card className="border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-[var(--rc-shadow)]">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4 text-emerald-600" />
+                  <TrendingUp className="h-4 w-4 text-[var(--rc-success)]" />
                   <CardTitle className="text-base">Quick Study Stats</CardTitle>
                 </div>
                 <Link
                   to="/analytics"
-                  className="text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                  className="text-xs font-semibold text-[var(--rc-primary)] hover:text-[var(--rc-primary-hover)] hover:underline"
                 >
                   Full Analytics
                 </Link>
@@ -500,42 +500,42 @@ export function DashboardPage() {
                   label: 'Total Hours',
                   value: `${overview?.totalLearningHours ?? 0}h`,
                   icon: Clock,
-                  accent: 'text-violet-600 bg-violet-50 dark:bg-violet-500/15 dark:text-violet-300',
+                  accent: 'border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-cyan)]',
                 },
                 {
                   label: 'Topics Done',
                   value: overview?.completedTopics ?? 0,
                   icon: CheckCircle2,
-                  accent: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-500/15 dark:text-emerald-300',
+                  accent: 'bg-[var(--rc-success-bg)] text-[var(--rc-success-text)]',
                 },
                 {
                   label: 'Active Maps',
                   value: overview?.activeRoadmaps ?? 0,
                   icon: Layers,
-                  accent: 'text-blue-600 bg-blue-50 dark:bg-blue-500/15 dark:text-blue-300',
+                  accent: 'bg-[var(--rc-wash)] text-[var(--rc-primary)]',
                 },
                 {
                   label: 'In Progress',
                   value: overview?.inProgressTopics ?? 0,
                   icon: BookOpen,
-                  accent: 'text-amber-600 bg-amber-50 dark:bg-amber-500/15 dark:text-amber-300',
+                  accent: 'bg-[var(--rc-warning-bg)] text-[var(--rc-warning-text)]',
                 },
               ].map((stat) => {
                 const Icon = stat.icon;
                 return (
                   <div
                     key={stat.label}
-                    className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/60"
+                    className="rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      <span className="text-[11px] font-medium text-[var(--rc-text-secondary)]">
                         {stat.label}
                       </span>
                       <span className={`rounded-lg p-1 ${stat.accent}`}>
                         <Icon className="h-3.5 w-3.5" />
                       </span>
                     </div>
-                    <p className="mt-1.5 font-display text-xl font-extrabold tabular-nums text-navy-900 dark:text-white">
+                    <p className="mt-1.5 font-display text-xl font-extrabold tabular-nums text-[var(--rc-text)]">
                       {stat.value}
                     </p>
                   </div>
@@ -551,10 +551,10 @@ export function DashboardPage() {
         <section>
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <h3 className="text-xl font-bold text-navy-900 dark:text-white">
+              <h3 className="text-xl font-bold text-[var(--rc-text)]">
                 Explore Computer Science Roadmaps
               </h3>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-[var(--rc-text-secondary)]">
                 Curated public CS learning paths—inspect the visual node graph or clone any into
                 your workspace.
               </p>
@@ -606,20 +606,34 @@ export function DashboardPage() {
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={weeklyData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#64748B' }} />
-                  <YAxis tick={{ fontSize: 12, fill: '#64748B' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--rc-border)" vertical={false} />
+                  <XAxis
+                    dataKey="label"
+                    tick={{ fontSize: 12, fill: 'var(--rc-text-secondary)' }}
+                    axisLine={{ stroke: 'var(--rc-border)' }}
+                    tickLine={{ stroke: 'var(--rc-border)' }}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 12, fill: 'var(--rc-text-secondary)' }}
+                    axisLine={{ stroke: 'var(--rc-border)' }}
+                    tickLine={{ stroke: 'var(--rc-border)' }}
+                  />
                   <Tooltip
+                    cursor={{ fill: 'var(--rc-wash)', opacity: 0.55 }}
                     contentStyle={{
-                      borderRadius: 12,
-                      border: '1px solid #E2E8F0',
+                      borderRadius: 10,
+                      border: '1px solid var(--rc-border)',
+                      backgroundColor: 'var(--rc-surface)',
+                      color: 'var(--rc-text)',
                       fontSize: 12,
                     }}
+                    labelStyle={{ color: 'var(--rc-text)', fontWeight: 600 }}
+                    itemStyle={{ color: 'var(--rc-text-secondary)' }}
                   />
                   <Bar
                     dataKey="completed"
                     name="Topics Completed"
-                    fill="#2563EB"
+                    fill="var(--rc-primary)"
                     radius={[6, 6, 0, 0]}
                   />
                 </BarChart>
@@ -630,10 +644,10 @@ export function DashboardPage() {
 
         {/* Zuno AI Widget & Recently Completed */}
         <div className="space-y-6">
-          <Card className="border-slate-200/90 dark:border-slate-800/80">
+          <Card className="border-[var(--rc-border)]">
             <CardHeader>
               <div className="flex items-center gap-2.5">
-                <div className="flex size-8 items-center justify-center rounded-lg bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300">
+                <div className="flex size-8 items-center justify-center rounded-lg bg-[var(--rc-wash)] text-[var(--rc-primary)]">
                   <Sparkles className="size-4" aria-hidden="true" />
                 </div>
                 <div>
@@ -665,10 +679,10 @@ export function DashboardPage() {
                   key={action.label}
                   type="button"
                   onClick={() => navigate(action.to)}
-                  className="flex w-full items-center justify-between rounded-lg border border-slate-200/90 bg-slate-50/70 px-3.5 py-2.5 text-left text-sm font-medium text-slate-900 transition-colors hover:border-blue-300 hover:bg-blue-50/40 dark:border-slate-800 dark:bg-white/[0.03] dark:text-slate-100 dark:hover:border-blue-500/40 dark:hover:bg-blue-500/10"
+                  className="flex w-full items-center justify-between rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3.5 py-2.5 text-left text-sm font-medium text-[var(--rc-text)] transition-colors hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)]"
                 >
                   <span>{action.label}</span>
-                  <ArrowRight className="size-4 text-slate-400" aria-hidden="true" />
+                  <ArrowRight className="size-4 text-[var(--rc-placeholder)]" aria-hidden="true" />
                 </button>
               ))}
             </CardContent>
@@ -677,7 +691,7 @@ export function DashboardPage() {
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
-                <TrendingUp className="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                <TrendingUp className="size-4 text-[var(--rc-success)]" aria-hidden="true" />
                 <CardTitle className="text-base">Recently Completed</CardTitle>
               </div>
             </CardHeader>
@@ -687,22 +701,22 @@ export function DashboardPage() {
                   {overview.recentCompletedTopics.map((item) => (
                     <li
                       key={item.id}
-                      className="rounded-lg border border-slate-100 bg-slate-50/80 p-3 dark:border-slate-800/80 dark:bg-white/[0.03]"
+                      className="rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3"
                     >
                       <Link
                         to={`/roadmaps/${item.roadmapId}`}
-                        className="text-sm font-semibold text-slate-900 transition-colors hover:text-blue-600 dark:text-slate-100 dark:hover:text-blue-400"
+                        className="text-sm font-semibold text-[var(--rc-text)] transition-colors hover:text-[var(--rc-primary)]"
                       >
                         {item.title}
                       </Link>
-                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      <p className="mt-0.5 text-xs text-[var(--rc-text-secondary)]">
                         {item.roadmapTitle} · {formatRelativeDate(item.completedAt)}
                       </p>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-slate-500 dark:text-slate-400">
+                <p className="text-sm text-[var(--rc-text-secondary)]">
                   Complete your first topic to see your learning milestones here.
                 </p>
               )}
@@ -715,10 +729,10 @@ export function DashboardPage() {
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-xl font-bold text-navy-900 dark:text-white">
+            <h3 className="text-xl font-bold text-[var(--rc-text)]">
               GitHub &amp; LeetCode Heatmaps
             </h3>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-[var(--rc-text-secondary)]">
               Dedicated contribution and submission heatmaps tracked separately on your dashboard.
             </p>
           </div>

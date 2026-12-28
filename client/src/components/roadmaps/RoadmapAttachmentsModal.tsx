@@ -276,10 +276,10 @@ export function RoadmapAttachmentsModal({
                 handleSelectedFile(e.dataTransfer.files?.[0]);
               }}
               className={cn(
-                'rounded-2xl border-2 border-dashed p-5 text-center transition-colors',
+                'rounded-xl border-2 border-dashed p-5 text-center transition-colors',
                 isDragging
-                  ? 'border-blue-500 bg-blue-50/70 dark:border-blue-400 dark:bg-blue-950/30'
-                  : 'border-slate-200 bg-slate-50/70 dark:border-slate-700 dark:bg-[#11192C]',
+                  ? 'border-[var(--rc-primary)] bg-[var(--rc-wash)]'
+                  : 'border-[var(--rc-border)] bg-[var(--rc-bg-secondary)]',
                 limitReached && 'opacity-65',
               )}
             >
@@ -292,14 +292,14 @@ export function RoadmapAttachmentsModal({
                 onChange={(e) => handleSelectedFile(e.target.files?.[0])}
               />
 
-              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-950/80 dark:text-blue-400">
+              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--rc-wash)] text-[var(--rc-primary)]">
                 <Upload className="h-5 w-5" />
               </div>
 
-              <p className="mt-2.5 text-sm font-semibold text-navy-900 dark:text-slate-100">
+              <p className="mt-2.5 text-sm font-semibold text-[var(--rc-text)]">
                 Upload a sheet (.xlsx only)
               </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-xs text-[var(--rc-text-secondary)]">
                 Drag and drop here or click to browse · Up to {ATTACHMENT_MAX_PER_ROADMAP} files,
                 each up to {Math.round(ATTACHMENT_MAX_FILE_SIZE_BYTES / (1024 * 1024))} MB
               </p>
@@ -320,20 +320,20 @@ export function RoadmapAttachmentsModal({
 
               {uploadProgress !== null && (
                 <div className="mx-auto mt-3 max-w-xs">
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--rc-border)]">
                     <div
-                      className="h-full rounded-full bg-blue-600 transition-all duration-150"
+                      className="h-full rounded-full bg-[var(--rc-primary)] transition-all duration-150"
                       style={{ width: `${uploadProgress}%` }}
                     />
                   </div>
-                  <p className="mt-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  <p className="mt-1 text-[11px] font-medium text-[var(--rc-text-secondary)]">
                     Uploading... {uploadProgress}%
                   </p>
                 </div>
               )}
 
               {uploadError && (
-                <p className="mt-2.5 text-xs font-medium text-rose-600 dark:text-rose-400">
+                <p className="mt-2.5 text-xs font-medium text-[var(--rc-error)]">
                   {uploadError}
                 </p>
               )}
@@ -341,12 +341,12 @@ export function RoadmapAttachmentsModal({
           )}
 
           {attachments.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-slate-50/50 px-5 py-8 text-center dark:border-slate-800 dark:bg-[#0B1120]">
-              <Paperclip className="mx-auto h-6 w-6 text-slate-400" />
-              <p className="mt-2 text-sm font-medium text-slate-700 dark:text-slate-200">
+            <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-5 py-8 text-center">
+              <Paperclip className="mx-auto h-6 w-6 text-[var(--rc-text-secondary)]" />
+              <p className="mt-2 text-sm font-medium text-[var(--rc-text)]">
                 No attachments yet
               </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-xs text-[var(--rc-text-secondary)]">
                 {isOwner
                   ? 'Upload reference PDFs or Excel (.xlsx) sheets to keep them right with this flowchart.'
                   : 'The owner has not attached any PDF or Excel files to this flowchart yet.'}
@@ -359,15 +359,15 @@ export function RoadmapAttachmentsModal({
                 return (
                   <div
                     key={att.id}
-                    className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 transition hover:border-slate-300 dark:border-slate-700/80 dark:bg-[#11192C] dark:hover:border-slate-600 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-3.5 transition hover:border-[var(--rc-primary)] sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <div
                         className={cn(
-                          'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
+                          'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg',
                           isPdf
-                            ? 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400'
-                            : 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400',
+                            ? 'bg-[var(--rc-danger-bg)] text-[var(--rc-danger-text)]'
+                            : 'bg-[var(--rc-success-bg)] text-[var(--rc-success-text)]',
                         )}
                       >
                         {isPdf ? (
@@ -379,12 +379,12 @@ export function RoadmapAttachmentsModal({
 
                       <div className="min-w-0">
                         <p
-                          className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100"
+                          className="truncate text-sm font-semibold text-[var(--rc-text)]"
                           title={att.fileName}
                         >
                           {att.fileName}
                         </p>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[var(--rc-text-secondary)]">
                           <Badge
                             variant={isPdf ? 'red' : 'green'}
                             className="px-1.5 py-0 text-[10px] uppercase"
@@ -401,7 +401,7 @@ export function RoadmapAttachmentsModal({
                       <button
                         type="button"
                         onClick={() => onOpenFile(att)}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-500/25"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-wash)] px-2.5 text-xs font-semibold text-[var(--rc-primary)] transition hover:border-[var(--rc-primary)]"
                       >
                         <Eye className="h-3.5 w-3.5" />
                         <span>View</span>
@@ -411,7 +411,7 @@ export function RoadmapAttachmentsModal({
                           type="button"
                           onClick={() => setPendingDelete(att)}
                           aria-label={`Delete ${att.fileName}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-400 dark:hover:border-rose-900 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--rc-border)] text-[var(--rc-text-secondary)] transition hover:border-[var(--rc-danger-border)] hover:bg-[var(--rc-danger-bg)] hover:text-[var(--rc-danger-text)]"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -424,9 +424,9 @@ export function RoadmapAttachmentsModal({
           )}
 
           {/* All Study Material Excel Sheets */}
-          <div className="space-y-2.5 border-t border-slate-200 pt-4 dark:border-slate-800">
+          <div className="space-y-2.5 border-t border-[var(--rc-border)] pt-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <p className="text-xs font-bold uppercase tracking-wider text-[var(--rc-text-secondary)]">
                 All Sheets (Study Material)
               </p>
               <Badge variant="green" className="text-[10px]">
@@ -435,27 +435,27 @@ export function RoadmapAttachmentsModal({
             </div>
 
             <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--rc-text-secondary)]" />
               <input
                 type="search"
                 value={sheetSearch}
                 onChange={(e) => setSheetSearch(e.target.value)}
                 placeholder="Search sheets (Striver, NeetCode, Blind 75, SQL...)"
-                className="h-8 w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs text-slate-800 outline-none focus:border-emerald-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                className="h-8 w-full rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] pl-8 pr-3 text-xs text-[var(--rc-text)] placeholder:text-[var(--rc-placeholder)] outline-none focus:border-[var(--rc-primary)] focus:bg-[var(--rc-surface)]"
               />
             </div>
 
             {studySheetsQuery.isLoading ? (
-              <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 py-6 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
+              <div className="flex items-center justify-center gap-2 rounded-xl border border-[var(--rc-border)] py-6 text-xs text-[var(--rc-text-secondary)]">
+                <Loader2 className="h-4 w-4 animate-spin text-[var(--rc-primary)]" />
                 Loading sheets…
               </div>
             ) : studySheetsQuery.isError ? (
-              <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/30 dark:text-rose-300">
+              <p className="rounded-xl border border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] px-3 py-2 text-xs text-[var(--rc-danger-text)]">
                 Could not load Study Material sheets. Please try reopening this modal.
               </p>
             ) : studySheets.length === 0 ? (
-              <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-4 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-[#0B1120] dark:text-slate-400">
+              <p className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3 py-4 text-center text-xs text-[var(--rc-text-secondary)]">
                 No matching .xlsx sheets found.
               </p>
             ) : (
@@ -463,20 +463,20 @@ export function RoadmapAttachmentsModal({
                 {studySheets.map((sheet) => (
                   <div
                     key={sheet.id}
-                    className="flex flex-col gap-2.5 rounded-2xl border border-slate-200 bg-slate-50/60 p-3 transition hover:border-emerald-300 dark:border-slate-700/80 dark:bg-[#0B1120] dark:hover:border-emerald-500/40 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-2.5 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3 transition hover:border-[var(--rc-success-border)] sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--rc-success-bg)] text-[var(--rc-success-text)]">
                         <FileSpreadsheet className="h-4 w-4" />
                       </div>
                       <div className="min-w-0">
                         <p
-                          className="truncate text-sm font-semibold text-navy-900 dark:text-slate-100"
+                          className="truncate text-sm font-semibold text-[var(--rc-text)]"
                           title={sheet.fileName}
                         >
                           {sheet.fileName}
                         </p>
-                        <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                        <div className="mt-0.5 flex items-center gap-2 text-[11px] text-[var(--rc-text-secondary)]">
                           <Badge variant="green" className="px-1.5 py-0 text-[10px] uppercase">
                             XLSX
                           </Badge>
@@ -487,7 +487,7 @@ export function RoadmapAttachmentsModal({
                     <button
                       type="button"
                       onClick={() => onOpenFile(sheet)}
-                      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
+                      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] px-2.5 text-xs font-semibold text-[var(--rc-success-text)] transition hover:opacity-90"
                     >
                       <Eye className="h-3.5 w-3.5" />
                       <span>View Sheet</span>

@@ -273,16 +273,16 @@ export function DpdpRightsCenter() {
     <div id="dpdp-rights" className="space-y-6 pt-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-xl font-bold text-navy-900 dark:text-slate-100">
+          <h3 className="text-xl font-bold text-[var(--rc-text)]">
             Privacy &amp; DPDP Act 2023 Rights Center
           </h3>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-[var(--rc-text-secondary)]">
             Manage your consents, download your data, nominate a representative, or file a grievance.
           </p>
         </div>
         <Link to="/privacy">
           <Button variant="outline" size="sm">
-            <ShieldCheck className="h-4 w-4 text-blue-600" />
+            <ShieldCheck className="h-4 w-4 text-[var(--rc-primary)]" />
             Privacy Notice (EN / हिन्दी)
           </Button>
         </Link>
@@ -292,7 +292,7 @@ export function DpdpRightsCenter() {
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-blue-600" />
+            <ShieldCheck className="h-5 w-5 text-[var(--rc-primary)]" />
             <CardTitle>Consent Management &amp; Data Access (Sec 6 &amp; Sec 11)</CardTitle>
           </div>
           <CardDescription>
@@ -300,10 +300,10 @@ export function DpdpRightsCenter() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex flex-col gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700/80 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-semibold">Zuno AI Processing (Google Gemini)</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-sm font-semibold text-[var(--rc-text)]">Zuno AI Processing (Google Gemini)</p>
+              <p className="text-xs text-[var(--rc-text-secondary)]">
                 Allows sending roadmap/study prompts to Gemini with Indian PII automatically masked.
               </p>
             </div>
@@ -320,10 +320,10 @@ export function DpdpRightsCenter() {
             </Button>
           </div>
 
-          <div className="flex flex-col gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700/80 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-semibold">External Activity Sync (GitHub / LeetCode)</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-sm font-semibold text-[var(--rc-text)]">External Activity Sync (GitHub / LeetCode)</p>
+              <p className="text-xs text-[var(--rc-text-secondary)]">
                 Allows fetching public coding heatmaps from your connected GitHub or LeetCode handle.
               </p>
             </div>
@@ -343,10 +343,10 @@ export function DpdpRightsCenter() {
             </Button>
           </div>
 
-          <div className="flex flex-col gap-3 rounded-xl border border-blue-200/80 bg-blue-50/50 p-4 dark:border-blue-500/30 dark:bg-blue-500/10 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-wash)] p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-semibold">Right to Access Information (Section 11)</p>
-              <p className="text-xs text-slate-600 dark:text-slate-300">
+              <p className="text-sm font-semibold text-[var(--rc-text)]">Right to Access Information (Section 11)</p>
+              <p className="text-xs text-[var(--rc-text-secondary)]">
                 Download a complete JSON archive of your account, roadmaps, sessions, and consent history.
               </p>
             </div>
@@ -368,7 +368,7 @@ export function DpdpRightsCenter() {
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <UserPlus className="h-5 w-5 text-violet-600" />
+            <UserPlus className="h-5 w-5 text-[var(--rc-primary)]" />
             <CardTitle>Nominate a Representative (Section 14)</CardTitle>
           </div>
           <CardDescription>
@@ -436,7 +436,7 @@ export function DpdpRightsCenter() {
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <FileWarning className="h-5 w-5 text-amber-600" />
+            <FileWarning className="h-5 w-5 text-[var(--rc-warning-text)]" />
             <CardTitle>Grievance Redressal (Section 13 &amp; Rule 9)</CardTitle>
           </div>
           <CardDescription>
@@ -488,7 +488,7 @@ export function DpdpRightsCenter() {
                 value={grievanceDescription}
                 onChange={(e) => setGrievanceDescription(e.target.value)}
                 placeholder="Describe your grievance (at least 10 characters)..."
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-navy-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                className="w-full rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-3.5 py-2.5 text-sm text-[var(--rc-text)] placeholder:text-[var(--rc-placeholder)] focus:border-[var(--rc-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
               />
             </div>
             <div className="flex justify-end">
@@ -499,21 +499,21 @@ export function DpdpRightsCenter() {
           </form>
 
           {grievanceQuery.data && grievanceQuery.data.tickets.length > 0 && (
-            <div className="space-y-2 border-t border-slate-200 pt-4 dark:border-slate-700">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <div className="space-y-2 border-t border-[var(--rc-border)] pt-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--rc-text-secondary)]">
                 Your Grievance Tickets
               </p>
               {grievanceQuery.data.tickets.map((t) => (
                 <div
                   key={t.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs dark:border-slate-700"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--rc-border)] px-3.5 py-2.5 text-xs"
                 >
                   <div>
-                    <span className="font-mono font-semibold text-blue-600">{t.referenceCode}</span>
-                    <span className="mx-2 text-slate-400">•</span>
-                    <span className="font-medium">{t.subject}</span>
+                    <span className="font-mono font-semibold text-[var(--rc-primary)]">{t.referenceCode}</span>
+                    <span className="mx-2 text-[var(--rc-text-secondary)]">•</span>
+                    <span className="font-medium text-[var(--rc-text)]">{t.subject}</span>
                   </div>
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                  <span className="rounded-full border border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] px-2.5 py-0.5 font-semibold text-[var(--rc-success-text)]">
                     {t.status}
                   </span>
                 </div>
@@ -524,9 +524,9 @@ export function DpdpRightsCenter() {
       </Card>
 
       {/* 4. Right to Erasure / Delete Account (Sec 12) */}
-      <Card className="border-red-200 dark:border-red-500/30">
+      <Card className="border-[var(--rc-danger-border)]">
         <CardHeader>
-          <div className="flex items-center gap-2 text-red-600 dark:text-red-400">
+          <div className="flex items-center gap-2 text-[var(--rc-danger-text)]">
             <Trash2 className="h-5 w-5" />
             <CardTitle>Right to Erasure — Delete Account (Section 12)</CardTitle>
           </div>
@@ -565,8 +565,7 @@ export function DpdpRightsCenter() {
             <div className="sm:col-span-2 flex justify-end">
               <Button
                 type="submit"
-                variant="outline"
-                className="border-red-300 text-red-600 hover:bg-red-50 dark:border-red-500/40 dark:text-red-400 dark:hover:bg-red-950/40"
+                variant="danger"
                 loading={eraseMutation.isPending}
                 disabled={deleteConfirmText !== 'DELETE' || !deletePassword}
               >
