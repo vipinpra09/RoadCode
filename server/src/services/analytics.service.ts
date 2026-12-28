@@ -452,8 +452,10 @@ export async function getAnalyticsStudyTime(
       completed: true,
       ...(queryStartDate ? { startedAt: { gte: queryStartDate } } : {}),
     },
-    include: {
-      roadmap: { select: { id: true, title: true, category: true } },
+    select: {
+      startedAt: true,
+      durationMinutes: true,
+      roadmap: { select: { category: true } },
       topic: { select: { id: true, title: true } },
     },
     orderBy: { startedAt: 'asc' },
