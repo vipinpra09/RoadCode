@@ -1,6 +1,8 @@
+import { useAuth as useClerkAuth, useClerk } from '@clerk/react';
 import type { AuthUser } from '@roadcode/shared';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { apiRequest, setCsrfToken } from '../lib/api';
+import { CLERK_AUTH_ENABLED, savePendingChallengeMeta } from '../lib/clerkConfig';
 import { queryClient } from '../lib/queryClient';
 
 interface AuthContextValue {
@@ -9,13 +11,43 @@ interface AuthContextValue {
   refreshUser: () => Promise<void>;
   setUser: (user: AuthUser | null) => void;
   logout: () => Promise<void>;
+  getClerkToken: () => Promise<string | null>;
+  clearClerkSession: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function ClerkBridge({
+  signOutRef,
+  getTokenRef,
+}: {
+  signOutRef: React.MutableRefObject<(() => Promise<void>) | null>;
+  getTokenRef: React.MutableRefObject<(() => Promise<string | null>) | null>;
+}) {
+  const { signOut } = useClerk();
+  const { getToken } = useClerkAuth();
+
+  useEffect(() => {
+    signOutRef.current = async () => {
+      await signOut().catch(() => undefined);
+    };
+    getTokenRef.current = async () => {
+      return (await getToken().catch(() => null)) ?? null;
+    };
+    return () => {
+      signOutRef.current = null;
+      getTokenRef.current = null;
+    };
+  }, [signOut, getToken, signOutRef, getTokenRef]);
+
+  return null;
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const clerkSignOutRef = React.useRef<(() => Promise<void>) | null>(null);
+  const clerkGetTokenRef = React.useRef<(() => Promise<string | null>) | null>(null);
 
   const refreshUser = useCallback(async () => {
     try {
@@ -33,15 +65,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refreshUser();
   }, [refreshUser]);
 
+  const getClerkToken = useCallback(async (): Promise<string | null> => {
+    if (!clerkGetTokenRef.current) return null;
+    return clerkGetTokenRef.current();
+  }, []);
+
+  const clearClerkSession = useCallback(async (): Promise<void> => {
+    if (clerkSignOutRef.current) {
+      await clerkSignOutRef.current();
+    }
+  }, []);
+
   const logout = useCallback(async () => {
     await apiRequest('/auth/logout', { method: 'POST' });
+    await clearClerkSession();
+    savePendingChallengeMeta(null);
     setUser(null);
     setCsrfToken(null);
     queryClient.clear();
-  }, []);
+  }, [clearClerkSession]);
 
   return (
-    <AuthContext.Provider value={{ user, loading, refreshUser, setUser, logout }}>
+    <AuthContext.Provider
+      value={{ user, loading, refreshUser, setUser, logout, getClerkToken, clearClerkSession }}
+    >
+      {CLERK_AUTH_ENABLED && (
+        <ClerkBridge signOutRef={clerkSignOutRef} getTokenRef={clerkGetTokenRef} />
+      )}
       {children}
     </AuthContext.Provider>
   );

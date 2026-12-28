@@ -13,6 +13,7 @@ import {
   updateUsername,
   updateUserPreferences,
 } from '../services/settings.service.js';
+import { verifyClerkRequestHeader } from '../services/clerk.service.js';
 
 export const settingsRouter = Router();
 
@@ -45,7 +46,12 @@ settingsRouter.put(
   validateBody(updateUsernameSchema),
   async (req: AuthenticatedRequest, res, next) => {
     try {
-      const user = await updateUsername(req.user!.id, req.body);
+      let verifiedClerkUserId: string | null = null;
+      if (req.body.reauthMethod === 'clerk') {
+        const verified = await verifyClerkRequestHeader(req);
+        verifiedClerkUserId = verified.clerkUserId;
+      }
+      const user = await updateUsername(req.user!.id, req.body, verifiedClerkUserId);
       res.json({ success: true, data: { user } });
     } catch (err) {
       next(err);

@@ -14,6 +14,7 @@ import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { AuthLayout } from '../components/auth/AuthLayout';
+import { OAuthButtons } from '../components/auth/OAuthButtons';
 import type { PandaState } from '../components/auth/PandaMascot';
 import { PasswordInput } from '../components/auth/PasswordInput';
 import { markOnboardingPending } from '../components/onboarding/OnboardingGuideModal';
@@ -23,6 +24,7 @@ import { Input, Label } from '../components/ui/input';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { apiRequest, setCsrfToken } from '../lib/api';
+import { CLERK_AUTH_ENABLED } from '../lib/clerkConfig';
 
 type ActiveRegisterField =
   | 'name'
@@ -322,10 +324,28 @@ export function RegisterPage() {
               Create your account
             </h1>
             <p className="mt-1.5 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
-              Choose a unique username and a strong password to start building your learning
-              roadmaps.
+              Sign up quickly with Google or GitHub, or create a username and password account.
             </p>
           </div>
+
+          {CLERK_AUTH_ENABLED && (
+            <div className="mb-4 space-y-3.5">
+              <OAuthButtons
+                redirectUrl="/onboarding"
+                onError={(message) => {
+                  setServerError(message);
+                  triggerErrorState();
+                }}
+              />
+              <div className="relative flex items-center">
+                <div className="w-full border-t border-[var(--rc-border)]" />
+                <span className="shrink-0 bg-[var(--rc-surface)] px-3 text-[11px] font-medium uppercase tracking-wider text-[var(--rc-text-secondary)]">
+                  Or username &amp; password
+                </span>
+                <div className="w-full border-t border-[var(--rc-border)]" />
+              </div>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit(onSubmit, onInvalidSubmit)} className="space-y-3.5" noValidate>
             {serverError && (

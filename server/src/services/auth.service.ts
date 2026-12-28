@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import { DPDP_NOTICE_VERSION, type AuthUser } from '@roadcode/shared';
+import { DPDP_NOTICE_VERSION, type AuthProvider, type AuthUser } from '@roadcode/shared';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import {
@@ -10,7 +10,7 @@ import {
   hashSessionToken,
   verifySecretArgon2id,
 } from '../utils/crypto.js';
-import { ConflictError, ForbiddenError, UnauthorizedError } from '../utils/errors.js';
+import { AppError, ConflictError, ForbiddenError, UnauthorizedError } from '../utils/errors.js';
 import { RESERVED_CURATOR_USERNAME } from '../utils/quotas.js';
 import { recordAdminAuditLog } from './admin/audit.service.js';
 import { consumeParentalConsentToken } from './privacy.service.js';
@@ -32,6 +32,9 @@ function toAuthUser(user: {
   username: string;
   role?: 'USER' | 'ADMIN' | null;
   status?: 'ACTIVE' | 'SUSPENDED' | null;
+  authProvider?: string | null;
+  clerkUserId?: string | null;
+  passwordHash?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }): AuthUser {
@@ -43,6 +46,9 @@ function toAuthUser(user: {
     username: user.username,
     role: user.role ?? 'USER',
     status: user.status ?? 'ACTIVE',
+    authProvider: (user.authProvider ?? 'LEGACY') as AuthProvider,
+    clerkLinked: Boolean(user.clerkUserId),
+    hasPassword: user.passwordHash === undefined ? true : Boolean(user.passwordHash),
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),
   };
@@ -202,11 +208,9 @@ export async function registerUser(input: {
   };
 }
 
-export async function loginUser(input: {
+export async function verifyLegacyCredentials(input: {
   username: string;
   password: string;
-  userAgent?: string;
-  ipAddress?: string;
 }) {
   const usernameLower = input.username.trim().toLowerCase();
 
@@ -219,6 +223,8 @@ export async function loginUser(input: {
       department: true,
       username: true,
       passwordHash: true,
+      clerkUserId: true,
+      authProvider: true,
       role: true,
       status: true,
       createdAt: true,
@@ -226,10 +232,10 @@ export async function loginUser(input: {
     },
   });
 
-  const hashToCheck = user ? user.passwordHash : await getDummyArgon2Hash();
+  const hashToCheck = user?.passwordHash ?? (await getDummyArgon2Hash());
   const isValid = await verifySecretArgon2id(input.password, hashToCheck);
 
-  if (!user || !isValid) {
+  if (!user || !user.passwordHash || !isValid) {
     throw new UnauthorizedError('Invalid username or password');
   }
 
@@ -247,6 +253,20 @@ export async function loginUser(input: {
       data: { passwordHash: upgradedPasswordHash },
     });
   }
+
+  return user;
+}
+
+export async function loginUser(input: {
+  username: string;
+  password: string;
+  userAgent?: string;
+  ipAddress?: string;
+}) {
+  const user = await verifyLegacyCredentials({
+    username: input.username,
+    password: input.password,
+  });
 
   const rawToken = generateOpaqueToken(32);
   const tokenHash = hashSessionToken(rawToken);
@@ -318,10 +338,22 @@ export async function changePassword(input: {
 }): Promise<void> {
   const user = await prisma.user.findUnique({
     where: { id: input.userId },
-    select: { id: true, passwordHash: true },
+    select: { id: true, passwordHash: true, authProvider: true },
   });
 
-  if (!user || !(await verifySecretArgon2id(input.currentPassword, user.passwordHash))) {
+  if (!user) {
+    throw new UnauthorizedError('Account not found');
+  }
+
+  if (!user.passwordHash) {
+    throw new AppError(
+      'This account uses OAuth sign-in and does not have a RoadCode password to change.',
+      400,
+      'PASSWORD_AUTH_NOT_ENABLED',
+    );
+  }
+
+  if (!(await verifySecretArgon2id(input.currentPassword, user.passwordHash))) {
     throw new UnauthorizedError('Current password is incorrect');
   }
 
@@ -364,7 +396,7 @@ export async function recoverAccount(input: {
     },
   });
 
-  if (!user || user.recoveryCodes.length === 0) {
+  if (!user || !user.passwordHash || user.recoveryCodes.length === 0) {
     // Perform dummy hash verify to keep timing uniform
     await verifySecretArgon2id(normalizedCode, await getDummyArgon2Hash());
     throw new UnauthorizedError('Invalid username or recovery code');

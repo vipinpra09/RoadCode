@@ -32,11 +32,17 @@ vi.mock('../hooks/useAuth', () => ({
       username: 'testuser',
       role: 'USER',
       status: 'ACTIVE',
+      authProvider: 'LEGACY',
+      clerkLinked: false,
+      hasPassword: true,
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
     },
     setUser: mocks.setUser,
+    refreshUser: vi.fn().mockResolvedValue(undefined),
     logout: mocks.logout,
+    getClerkToken: vi.fn().mockResolvedValue(null),
+    clearClerkSession: vi.fn().mockResolvedValue(undefined),
   }),
 }));
 

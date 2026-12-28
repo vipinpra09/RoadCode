@@ -22,6 +22,15 @@ const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default:
 const RegisterPage = lazy(() =>
   import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })),
 );
+const SsoCallbackPage = lazy(() =>
+  import('./pages/SsoCallbackPage').then((m) => ({ default: m.SsoCallbackPage })),
+);
+const VerifyClerkPage = lazy(() =>
+  import('./pages/VerifyClerkPage').then((m) => ({ default: m.VerifyClerkPage })),
+);
+const OnboardingPage = lazy(() =>
+  import('./pages/OnboardingPage').then((m) => ({ default: m.OnboardingPage })),
+);
 const RoadmapsPage = lazy(() =>
   import('./pages/RoadmapsPage').then((m) => ({ default: m.RoadmapsPage })),
 );
@@ -364,6 +373,9 @@ export function App() {
               </PublicAuthRoute>
             }
           />
+          <Route path="/sso-callback" element={<SsoCallbackPage />} />
+          <Route path="/verify-clerk" element={<VerifyClerkPage />} />
+          <Route path="/onboarding" element={<OnboardingPage />} />
 
           <Route
             element={

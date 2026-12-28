@@ -92,7 +92,10 @@ model User {
   department      String        @default("") @db.VarChar(120)
   username        String        @db.VarChar(20)
   usernameLower   String        @unique @db.VarChar(20)
-  passwordHash    String
+  passwordHash    String?
+  clerkUserId     String?       @unique @db.VarChar(128)
+  authProvider    String        @default("LEGACY") @db.VarChar(24)
+  clerkLinkedAt   DateTime?
   ageAttestation  String?       @db.VarChar(8)
   role            UserRole      @default(USER)
   status          AccountStatus @default(ACTIVE)
@@ -125,26 +128,75 @@ model User {
   roadmapFeedbacks   RoadmapFeedback[]
   companyPacks       CompanyPack[]
   guardianConsentGrants GuardianConsentGrant[]
+  authChallenges     AuthChallenge[]
+  securityAuditEvents SecurityAuditEvent[]
 
   @@index([createdAt])
   @@index([role, status])
 }
 
 model Session {
-  id        String    @id @default(uuid()) @db.Uuid
-  userId    String    @db.Uuid
-  tokenHash String    @unique
-  csrfToken String
-  userAgent String?   @db.VarChar(500)
-  ipAddress String?   @db.VarChar(100)
-  expiresAt DateTime
-  revokedAt DateTime?
-  createdAt DateTime  @default(now())
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @db.Uuid
+  tokenHash      String    @unique
+  csrfToken      String
+  clerkUserId    String?   @db.VarChar(128)
+  clerkSessionId String?   @db.VarChar(128)
+  authMethod     String    @default("LEGACY") @db.VarChar(24)
+  userAgent      String?   @db.VarChar(500)
+  ipAddress      String?   @db.VarChar(100)
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  createdAt      DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([expiresAt])
+  @@index([clerkSessionId])
+}
+
+model AuthChallenge {
+  id                 String    @id @default(uuid()) @db.Uuid
+  tokenHash          String    @unique @db.VarChar(64)
+  userId             String    @db.Uuid
+  browserBindingHash String    @db.VarChar(64)
+  purpose            String    @default("LEGACY_CLERK_VERIFY") @db.VarChar(32)
+  clerkUserId        String?   @db.VarChar(128)
+  expiresAt          DateTime
+  consumedAt         DateTime?
+  failedAttempts     Int       @default(0)
+  ipAddress          String?   @db.VarChar(100)
+  userAgent          String?   @db.VarChar(500)
+  createdAt          DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model ClerkWebhookEvent {
+  eventId     String   @id @db.VarChar(128)
+  eventType   String   @db.VarChar(80)
+  processedAt DateTime @default(now())
+}
+
+model SecurityAuditEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String?  @db.Uuid
+  eventType   String   @db.VarChar(64)
+  clerkUserId String?  @db.VarChar(128)
+  ipAddress   String?  @db.VarChar(100)
+  userAgent   String?  @db.VarChar(500)
+  metadata    Json     @default("{}")
+  createdAt   DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([eventType, createdAt])
+  @@index([createdAt])
 }
 
 model RecoveryCode {

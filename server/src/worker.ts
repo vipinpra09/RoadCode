@@ -38,6 +38,11 @@ const AUTH_LIMITED_PATHS = new Set([
   '/api/v1/auth/login',
   '/api/v1/auth/recover',
   '/api/v1/auth/change-password',
+  '/api/v1/auth/clerk/verify-challenge',
+  '/api/v1/auth/clerk/session',
+  '/api/v1/auth/clerk/link-existing',
+  '/api/v1/auth/clerk/onboarding',
+  '/api/v1/auth/clerk/unlink',
 ]);
 
 const AI_LIMITED_PATHS = new Set([
@@ -377,7 +382,7 @@ async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null>
 }
 
 const SECURITY_CSP =
-  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; frame-src 'self' blob: https://www.youtube-nocookie.com https://www.youtube.com; connect-src 'self' https://*.ufs.sh https://roadcode.xyz https://roadcode.zunoweb.workers.dev; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests";
+  "default-src 'self'; script-src 'self' https://*.clerk.accounts.dev https://clerk.roadcode.xyz https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; frame-src 'self' blob: https://www.youtube-nocookie.com https://www.youtube.com https://challenges.cloudflare.com https://*.clerk.accounts.dev https://clerk.roadcode.xyz; connect-src 'self' https://*.ufs.sh https://*.clerk.accounts.dev https://clerk.roadcode.xyz https://api.clerk.com https://clerk-telemetry.com https://roadcode.xyz https://roadcode.zunoweb.workers.dev; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests";
 
 function applySecurityHeaders(headers: Headers): void {
   headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');

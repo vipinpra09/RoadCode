@@ -138,6 +138,9 @@ export function createMockPrisma() {
   const db: Record<string, AnyRecord[]> = {
     user: [],
     session: [],
+    authChallenge: [],
+    clerkWebhookEvent: [],
+    securityAuditEvent: [],
     recoveryCode: [],
     userPreferences: [],
     roadmap: [],
@@ -583,6 +586,7 @@ export function createMockPrisma() {
           const uid = removed.id;
           for (const table of [
             'session',
+            'authChallenge',
             'recoveryCode',
             'userPreferences',
             'roadmap',

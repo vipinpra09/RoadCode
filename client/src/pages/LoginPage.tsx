@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthLayout } from '../components/auth/AuthLayout';
+import { OAuthButtons } from '../components/auth/OAuthButtons';
 import type { PandaState } from '../components/auth/PandaMascot';
 import { PasswordInput } from '../components/auth/PasswordInput';
 import { SeoHead } from '../components/seo/SeoHead';
@@ -20,6 +21,7 @@ import { Input, Label } from '../components/ui/input';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { apiRequest, setCsrfToken } from '../lib/api';
+import { CLERK_AUTH_ENABLED, savePendingChallengeMeta } from '../lib/clerkConfig';
 
 const authInputClass =
   'h-11';
@@ -98,18 +100,43 @@ export function LoginPage() {
     setServerError(null);
     setStatusOverride(null);
     try {
-      const data = await apiRequest<{ user: AuthUser; csrfToken: string }>('/auth/login', {
+      const data = await apiRequest<{
+        status?: 'CLERK_VERIFICATION_REQUIRED';
+        challengeExpiresAt?: string;
+        maskedUsername?: string;
+        alreadyLinked?: boolean;
+        user?: AuthUser;
+        csrfToken?: string;
+      }>('/auth/login', {
         method: 'POST',
         body: JSON.stringify(values),
       });
-      setCsrfToken(data.csrfToken);
+
+      if (data.status === 'CLERK_VERIFICATION_REQUIRED' && data.challengeExpiresAt && data.maskedUsername) {
+        savePendingChallengeMeta({
+          challengeExpiresAt: data.challengeExpiresAt,
+          maskedUsername: data.maskedUsername,
+          alreadyLinked: Boolean(data.alreadyLinked),
+        });
+        toast({
+          title: 'Password verified',
+          description: 'Complete identity verification with Google or GitHub to continue.',
+        });
+        navigate('/verify-clerk');
+        return;
+      }
+
+      if (data.csrfToken) setCsrfToken(data.csrfToken);
       setStatusOverride('success');
-      toast({ variant: 'success', title: `Welcome back, ${data.user.name || data.user.username}!` });
-      // Allow the celebratory panda animation to play briefly after auth succeeds
-      successTimerRef.current = setTimeout(() => {
-        setUser(data.user);
-        navigate('/dashboard');
-      }, 950);
+      if (data.user) {
+        toast({ variant: 'success', title: `Welcome back, ${data.user.name || data.user.username}!` });
+        // Allow the celebratory panda animation to play briefly after auth succeeds
+        const authedUser = data.user;
+        successTimerRef.current = setTimeout(() => {
+          setUser(authedUser);
+          navigate('/dashboard');
+        }, 950);
+      }
     } catch (err) {
       setServerError(err instanceof Error ? err.message : 'Login failed');
       triggerErrorState();
@@ -166,9 +193,28 @@ export function LoginPage() {
           Welcome back
         </h1>
         <p className="mt-1.5 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
-          Sign in with your RoadCode username and password to continue your learning roadmaps.
+          Sign in with Google, GitHub, or your existing RoadCode username and password.
         </p>
       </div>
+
+      {CLERK_AUTH_ENABLED && (
+        <div className="mb-5 space-y-4">
+          <OAuthButtons
+            redirectUrl="/onboarding"
+            onError={(message) => {
+              setServerError(message);
+              triggerErrorState();
+            }}
+          />
+          <div className="relative flex items-center">
+            <div className="w-full border-t border-[var(--rc-border)]" />
+            <span className="shrink-0 bg-[var(--rc-surface)] px-3 text-[11px] font-medium uppercase tracking-wider text-[var(--rc-text-secondary)]">
+              Or existing account
+            </span>
+            <div className="w-full border-t border-[var(--rc-border)]" />
+          </div>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit(onLogin, onInvalidSubmit)} className="space-y-4" noValidate>
         {serverError && (

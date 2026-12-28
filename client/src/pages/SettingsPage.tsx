@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Clock,
   KeyRound,
+  Link2Off,
   LogOut,
   Moon,
   Palette,
@@ -48,7 +49,7 @@ function getInitials(name?: string | null, username?: string | null) {
 }
 
 export function SettingsPage() {
-  const { user, setUser, logout } = useAuth();
+  const { user, setUser, refreshUser, logout, getClerkToken } = useAuth();
   const { theme, setTheme } = useTheme();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -71,6 +72,9 @@ export function SettingsPage() {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
+
+  // Clerk unlink state
+  const [unlinkPassword, setUnlinkPassword] = useState('');
 
   const prefsQuery = useQuery({
     queryKey: ['users', 'preferences'],
@@ -138,14 +142,26 @@ export function SettingsPage() {
   });
 
   const usernameMutation = useMutation({
-    mutationFn: () =>
-      apiRequest<{ user: AuthUser }>('/users/username', {
+    mutationFn: async () => {
+      const isOAuthOnly = user?.hasPassword === false;
+      const headers: Record<string, string> = {};
+      if (isOAuthOnly) {
+        const token = await getClerkToken();
+        if (!token) {
+          throw new Error('Could not verify your Clerk session. Please sign out and sign back in.');
+        }
+        headers.Authorization = `Bearer ${token}`;
+      }
+      return apiRequest<{ user: AuthUser }>('/users/username', {
         method: 'PUT',
-        body: JSON.stringify({
-          username: newUsername,
-          currentPassword: usernamePassword,
-        }),
-      }),
+        headers,
+        body: JSON.stringify(
+          isOAuthOnly
+            ? { username: newUsername, reauthMethod: 'clerk' }
+            : { username: newUsername, currentPassword: usernamePassword },
+        ),
+      });
+    },
     onSuccess: (res) => {
       setUser(res.user);
       setUsernamePassword('');
@@ -155,6 +171,29 @@ export function SettingsPage() {
       toast({
         variant: 'error',
         title: 'Could not update username',
+        description: err instanceof Error ? err.message : undefined,
+      }),
+  });
+
+  const unlinkClerkMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<{ unlinked: boolean }>('/auth/clerk/unlink', {
+        method: 'POST',
+        body: JSON.stringify({ currentPassword: unlinkPassword }),
+      }),
+    onSuccess: async () => {
+      setUnlinkPassword('');
+      await refreshUser();
+      toast({
+        variant: 'success',
+        title: 'Clerk account unlinked',
+        description: 'Your account now uses legacy password sign-in only.',
+      });
+    },
+    onError: (err) =>
+      toast({
+        variant: 'error',
+        title: 'Could not unlink Clerk account',
         description: err instanceof Error ? err.message : undefined,
       }),
   });
@@ -236,7 +275,11 @@ export function SettingsPage() {
                 </h2>
                 <span className="inline-flex items-center gap-1 rounded-full border border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--rc-success-text)]">
                   <ShieldCheck className="h-3 w-3" />
-                  Zero-PII Account
+                  {user?.clerkLinked
+                    ? user?.hasPassword
+                      ? 'Clerk Linked + Password'
+                      : 'Clerk OAuth'
+                    : 'Zero-PII Account'}
                 </span>
               </div>
               <p className="mt-1 text-sm text-[var(--rc-text-secondary)]">
@@ -458,6 +501,55 @@ export function SettingsPage() {
               </div>
             </CardContent>
           </Card>
+
+          {/* Linked Sign-In Provider */}
+          {user?.clerkLinked && user?.hasPassword !== false && (
+            <Card className="border-[var(--rc-border)] shadow-soft lg:col-span-2">
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--rc-wash)] text-[var(--rc-primary)]">
+                    <Link2Off className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <CardTitle>Linked Clerk Identity</CardTitle>
+                    <CardDescription>
+                      Your legacy account is linked to Google/GitHub via Clerk. Enter your RoadCode password to unlink it (revokes active Clerk-bound sessions).
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    unlinkClerkMutation.mutate();
+                  }}
+                  className="flex flex-col gap-3 sm:flex-row sm:items-end"
+                >
+                  <div className="flex-1">
+                    <Label htmlFor="unlink-pass">Current RoadCode Password</Label>
+                    <Input
+                      id="unlink-pass"
+                      type="password"
+                      required
+                      value={unlinkPassword}
+                      onChange={(e) => setUnlinkPassword(e.target.value)}
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    variant="outline"
+                    loading={unlinkClerkMutation.isPending}
+                    disabled={!unlinkPassword}
+                    className="border-[var(--rc-danger-border)] text-[var(--rc-danger-text)] hover:border-[var(--rc-error)] hover:bg-[var(--rc-danger-bg)]"
+                  >
+                    <Link2Off className="h-4 w-4" />
+                    Unlink Clerk
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          )}
         </div>
       )}
 
@@ -607,16 +699,22 @@ export function SettingsPage() {
                     onChange={(e) => setNewUsername(e.target.value)}
                   />
                 </div>
-                <div>
-                  <Label htmlFor="set-user-pass">Confirm Current Password</Label>
-                  <Input
-                    id="set-user-pass"
-                    type="password"
-                    required
-                    value={usernamePassword}
-                    onChange={(e) => setUsernamePassword(e.target.value)}
-                  />
-                </div>
+                {user?.hasPassword === false ? (
+                  <p className="rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3 py-2 text-xs text-[var(--rc-text-secondary)]">
+                    Identity will be re-verified automatically with your active Clerk session.
+                  </p>
+                ) : (
+                  <div>
+                    <Label htmlFor="set-user-pass">Confirm Current Password</Label>
+                    <Input
+                      id="set-user-pass"
+                      type="password"
+                      required
+                      value={usernamePassword}
+                      onChange={(e) => setUsernamePassword(e.target.value)}
+                    />
+                  </div>
+                )}
                 <div className="flex justify-end pt-1">
                   <Button type="submit" variant="outline" loading={usernameMutation.isPending}>
                     Update Username
@@ -642,13 +740,20 @@ export function SettingsPage() {
               </div>
             </CardHeader>
             <CardContent>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  passwordMutation.mutate();
-                }}
-                className="space-y-4"
-              >
+              {user?.hasPassword === false ? (
+                <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-4 text-sm text-[var(--rc-text-secondary)]">
+                  This account signs in using{' '}
+                  <strong className="text-[var(--rc-text)]">Clerk OAuth (Google / GitHub)</strong>{' '}
+                  and does not have a RoadCode password. Manage your sign-in providers directly in your connected identity account.
+                </div>
+              ) : (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    passwordMutation.mutate();
+                  }}
+                  className="space-y-4"
+                >
                 <div>
                   <Label htmlFor="cp-cur">Current Password</Label>
                   <Input
@@ -684,15 +789,65 @@ export function SettingsPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <span className="flex items-center gap-1.5 text-xs text-[var(--rc-text-secondary)]">
                     <Shield className="h-3.5 w-3.5 text-[var(--rc-success)]" />
-                    No email or phone linked.
+                    {user?.clerkLinked ? 'Linked with Clerk OAuth.' : 'No email or phone linked.'}
                   </span>
                   <Button type="submit" variant="primary" loading={passwordMutation.isPending}>
                     Update Password
                   </Button>
                 </div>
-              </form>
+                </form>
+              )}
             </CardContent>
           </Card>
+
+          {/* Linked Sign-In Provider */}
+          {user?.clerkLinked && user?.hasPassword !== false && (
+            <Card className="border-[var(--rc-border)] shadow-soft lg:col-span-2">
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--rc-wash)] text-[var(--rc-primary)]">
+                    <Link2Off className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <CardTitle>Linked Clerk Identity</CardTitle>
+                    <CardDescription>
+                      Your legacy account is linked to Google/GitHub via Clerk. Enter your RoadCode password to unlink it (revokes active Clerk-bound sessions).
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    unlinkClerkMutation.mutate();
+                  }}
+                  className="flex flex-col gap-3 sm:flex-row sm:items-end"
+                >
+                  <div className="flex-1">
+                    <Label htmlFor="unlink-pass">Current RoadCode Password</Label>
+                    <Input
+                      id="unlink-pass"
+                      type="password"
+                      required
+                      value={unlinkPassword}
+                      onChange={(e) => setUnlinkPassword(e.target.value)}
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    variant="outline"
+                    loading={unlinkClerkMutation.isPending}
+                    disabled={!unlinkPassword}
+                    className="border-[var(--rc-danger-border)] text-[var(--rc-danger-text)] hover:border-[var(--rc-error)] hover:bg-[var(--rc-danger-bg)]"
+                  >
+                    <Link2Off className="h-4 w-4" />
+                    Unlink Clerk
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          )}
         </div>
       )}
 

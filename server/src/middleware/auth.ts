@@ -15,6 +15,10 @@ export interface AuthenticatedRequest extends Request {
     username: string;
     role: 'USER' | 'ADMIN';
     status: 'ACTIVE' | 'SUSPENDED';
+    authProvider: 'LEGACY' | 'LEGACY_LINKED' | 'CLERK';
+    clerkLinked: boolean;
+    hasPassword: boolean;
+    clerkUserId?: string | null;
     createdAt: Date;
     updatedAt: Date;
   };
@@ -22,6 +26,8 @@ export interface AuthenticatedRequest extends Request {
     id: string;
     csrfToken: string;
     expiresAt: Date;
+    clerkSessionId?: string | null;
+    authMethod?: string;
   };
 }
 
@@ -62,6 +68,8 @@ export async function requireAuth(
       csrfToken: string;
       expiresAt: Date;
       revokedAt: Date | null;
+      clerkSessionId?: string | null;
+      authMethod?: string;
       user: {
         id: string;
         name: string;
@@ -70,6 +78,10 @@ export async function requireAuth(
         username: string;
         role: string;
         status: string;
+        authProvider?: string;
+        clerkUserId?: string | null;
+        hasPassword?: boolean;
+        passwordHash?: string | null;
         createdAt: Date;
         updatedAt: Date;
       };
@@ -81,6 +93,8 @@ export async function requireAuth(
         csrfToken: string;
         expiresAt: Date;
         revokedAt: Date | null;
+        clerkSessionId: string | null;
+        authMethod: string;
         userId: string;
         name: string;
         course: string;
@@ -88,6 +102,9 @@ export async function requireAuth(
         username: string;
         role: string;
         status: string;
+        authProvider: string;
+        clerkUserId: string | null;
+        hasPassword: boolean;
         createdAt: Date;
         updatedAt: Date;
       };
@@ -97,6 +114,8 @@ export async function requireAuth(
           s."csrfToken",
           s."expiresAt",
           s."revokedAt",
+          s."clerkSessionId",
+          s."authMethod",
           u."id" AS "userId",
           u."name",
           u."course",
@@ -104,6 +123,9 @@ export async function requireAuth(
           u."username",
           u."role"::text AS "role",
           u."status"::text AS "status",
+          u."authProvider",
+          u."clerkUserId",
+          (u."passwordHash" IS NOT NULL) AS "hasPassword",
           u."createdAt",
           u."updatedAt"
         FROM "Session" s
@@ -122,6 +144,8 @@ export async function requireAuth(
               ? row.revokedAt
               : new Date(row.revokedAt)
             : null,
+          clerkSessionId: row.clerkSessionId,
+          authMethod: row.authMethod,
           user: {
             id: row.userId,
             name: row.name,
@@ -130,6 +154,9 @@ export async function requireAuth(
             username: row.username,
             role: row.role,
             status: row.status,
+            authProvider: row.authProvider,
+            clerkUserId: row.clerkUserId,
+            hasPassword: Boolean(row.hasPassword),
             createdAt: row.createdAt instanceof Date ? row.createdAt : new Date(row.createdAt),
             updatedAt: row.updatedAt instanceof Date ? row.updatedAt : new Date(row.updatedAt),
           },
@@ -148,6 +175,9 @@ export async function requireAuth(
               username: true,
               role: true,
               status: true,
+              authProvider: true,
+              clerkUserId: true,
+              passwordHash: true,
               createdAt: true,
               updatedAt: true,
             },
@@ -168,16 +198,32 @@ export async function requireAuth(
     }
 
     req.user = {
-      ...session.user,
+      id: session.user.id,
+      name: session.user.name,
       course: session.user.course ?? '',
       department: session.user.department ?? '',
+      username: session.user.username,
       role: (session.user.role ?? 'USER') as 'USER' | 'ADMIN',
       status: (session.user.status ?? 'ACTIVE') as 'ACTIVE' | 'SUSPENDED',
+      authProvider: (session.user.authProvider ?? 'LEGACY') as
+        | 'LEGACY'
+        | 'LEGACY_LINKED'
+        | 'CLERK',
+      clerkLinked: Boolean(session.user.clerkUserId),
+      hasPassword:
+        session.user.hasPassword !== undefined
+          ? Boolean(session.user.hasPassword)
+          : Boolean(session.user.passwordHash),
+      clerkUserId: session.user.clerkUserId ?? null,
+      createdAt: session.user.createdAt,
+      updatedAt: session.user.updatedAt,
     };
     req.sessionRecord = {
       id: session.id,
       csrfToken: session.csrfToken,
       expiresAt: session.expiresAt,
+      clerkSessionId: session.clerkSessionId ?? null,
+      authMethod: session.authMethod ?? 'LEGACY',
     };
 
     touchUserActivity(session.user.id);

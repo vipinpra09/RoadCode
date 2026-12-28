@@ -45,4 +45,11 @@ export const env = {
   uploadthingToken: process.env.UPLOADTHING_TOKEN || '',
   maxRoadmapsPerUser: Math.max(1, Number(process.env.MAX_ROADMAPS_PER_USER || 5)),
   maxResourcesPerUser: Math.max(1, Number(process.env.MAX_RESOURCES_PER_USER || 5)),
+  clerkAuthEnabled: process.env.CLERK_AUTH_ENABLED === 'true',
+  clerkPublishableKey: process.env.CLERK_PUBLISHABLE_KEY || '',
+  clerkSecretKey: process.env.CLERK_SECRET_KEY || '',
+  clerkJwtKey: process.env.CLERK_JWT_KEY || '',
+  clerkIssuer: process.env.CLERK_ISSUER || '',
+  clerkAuthorizedParties: process.env.CLERK_AUTHORIZED_PARTIES || '',
+  clerkWebhookSigningSecret: process.env.CLERK_WEBHOOK_SIGNING_SECRET || '',
 };

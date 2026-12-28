@@ -58,7 +58,10 @@
       "/privacy",
       "/roadmaps/public/*",
       "/login",
-      "/register"
+      "/register",
+      "/sso-callback",
+      "/onboarding",
+      "/verify-clerk"
     ]
   },
   "vars": {
@@ -73,7 +76,10 @@
     "AI_DAILY_REQUEST_LIMIT": "5",
     "TINYFISH_USER_LIMIT": "5",
     "MAX_ROADMAPS_PER_USER": "5",
-    "MAX_RESOURCES_PER_USER": "5"
+    "MAX_RESOURCES_PER_USER": "5",
+    "CLERK_AUTH_ENABLED": "true",
+    "CLERK_ISSUER": "https://clerk.roadcode.xyz",
+    "CLERK_AUTHORIZED_PARTIES": "https://roadcode.xyz,https://roadcode.zunoweb.workers.dev"
   },
   "observability": {
     "enabled": true

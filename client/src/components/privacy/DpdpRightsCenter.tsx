@@ -68,7 +68,7 @@ interface GrievanceListResponse {
 }
 
 export function DpdpRightsCenter() {
-  const { user, setUser } = useAuth();
+  const { user, setUser, getClerkToken, clearClerkSession } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -210,15 +210,28 @@ export function DpdpRightsCenter() {
   });
 
   const eraseMutation = useMutation({
-    mutationFn: () =>
-      apiRequest('/privacy/account', {
+    mutationFn: async () => {
+      const isOAuthOnly = user?.hasPassword === false;
+      const headers: Record<string, string> = {};
+      if (isOAuthOnly) {
+        const token = await getClerkToken();
+        if (!token) {
+          throw new Error('Could not verify your Clerk session. Please sign out and sign back in.');
+        }
+        headers.Authorization = `Bearer ${token}`;
+      }
+      return apiRequest('/privacy/account', {
         method: 'DELETE',
-        body: JSON.stringify({
-          currentPassword: deletePassword,
-          confirmationText: deleteConfirmText,
-        }),
-      }),
-    onSuccess: () => {
+        headers,
+        body: JSON.stringify(
+          isOAuthOnly
+            ? { reauthMethod: 'clerk', confirmationText: deleteConfirmText }
+            : { currentPassword: deletePassword, confirmationText: deleteConfirmText },
+        ),
+      });
+    },
+    onSuccess: async () => {
+      await clearClerkSession();
       setCsrfToken(null);
       queryClient.clear();
       setUser(null);
@@ -542,16 +555,22 @@ export function DpdpRightsCenter() {
             }}
             className="grid gap-4 sm:grid-cols-2"
           >
-            <div>
-              <Label htmlFor="del-pass">Current Password</Label>
-              <Input
-                id="del-pass"
-                type="password"
-                required
-                value={deletePassword}
-                onChange={(e) => setDeletePassword(e.target.value)}
-              />
-            </div>
+            {user?.hasPassword === false ? (
+              <div className="flex items-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3.5 py-2.5 text-xs text-[var(--rc-text-secondary)]">
+                Your identity will be re-verified automatically with your active Clerk session before deletion.
+              </div>
+            ) : (
+              <div>
+                <Label htmlFor="del-pass">Current Password</Label>
+                <Input
+                  id="del-pass"
+                  type="password"
+                  required
+                  value={deletePassword}
+                  onChange={(e) => setDeletePassword(e.target.value)}
+                />
+              </div>
+            )}
             <div>
               <Label htmlFor="del-confirm">Type DELETE to confirm</Label>
               <Input
@@ -567,7 +586,10 @@ export function DpdpRightsCenter() {
                 type="submit"
                 variant="danger"
                 loading={eraseMutation.isPending}
-                disabled={deleteConfirmText !== 'DELETE' || !deletePassword}
+                disabled={
+                  deleteConfirmText !== 'DELETE' ||
+                  (user?.hasPassword !== false && !deletePassword)
+                }
               >
                 <Trash2 className="h-4 w-4" />
                 Permanently Erase My Data

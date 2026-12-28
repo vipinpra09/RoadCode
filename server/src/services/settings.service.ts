@@ -59,13 +59,30 @@ export async function updateUserPreferences(
   });
 }
 
-export async function updateUsername(userId: string, input: UpdateUsernameInput) {
+export async function updateUsername(
+  userId: string,
+  input: UpdateUsernameInput,
+  verifiedClerkUserId?: string | null,
+) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, passwordHash: true, usernameLower: true },
+    select: { id: true, passwordHash: true, clerkUserId: true, usernameLower: true },
   });
 
-  if (!user || !(await verifySecretArgon2id(input.currentPassword, user.passwordHash))) {
+  if (!user) {
+    throw new UnauthorizedError('Account not found');
+  }
+
+  if (input.reauthMethod === 'clerk' || (!user.passwordHash && verifiedClerkUserId)) {
+    if (!user.clerkUserId || !verifiedClerkUserId || user.clerkUserId !== verifiedClerkUserId) {
+      throw new UnauthorizedError('Verified Clerk reauthentication is required');
+    }
+  } else if (!user.passwordHash) {
+    throw new UnauthorizedError('Verified Clerk reauthentication is required for OAuth-only accounts');
+  } else if (
+    !input.currentPassword ||
+    !(await verifySecretArgon2id(input.currentPassword, user.passwordHash))
+  ) {
     throw new UnauthorizedError('Current password is incorrect');
   }
 

@@ -1,5 +1,8 @@
 import {
   changePasswordSchema,
+  clerkLinkExistingSchema,
+  clerkOnboardingSchema,
+  clerkUnlinkSchema,
   loginSchema,
   recoverAccountSchema,
   registerSchema,
@@ -21,8 +24,27 @@ import {
   logoutSession,
   recoverAccount,
   registerUser,
+  verifyLegacyCredentials,
 } from '../services/auth.service.js';
-
+import {
+  assertClerkReady,
+  isClerkAuthEnabled,
+  isClerkConfigured,
+  verifyClerkRequestHeader,
+  verifyClerkWebhookSignature,
+} from '../services/clerk.service.js';
+import {
+  PREAUTH_BIND_COOKIE_NAME,
+  PREAUTH_COOKIE_NAME,
+  cancelPreAuthChallenge,
+  completeClerkOnboarding,
+  createPreAuthChallenge,
+  linkExistingAccountWithClerk,
+  loginWithClerkSession,
+  processClerkWebhookEvent,
+  unlinkClerkAccount,
+  verifyLegacyChallengeAndIssueSession,
+} from '../services/clerkAuth.service.js';
 import { AppError } from '../utils/errors.js';
 
 export const authRouter = Router();
@@ -64,6 +86,58 @@ function clearAuthCookies(res: Response): void {
     path: '/',
   });
 }
+
+function setPreAuthCookies(
+  res: Response,
+  rawChallenge: string,
+  browserNonce: string,
+  expiresAt: Date,
+): void {
+  res.cookie(PREAUTH_COOKIE_NAME, rawChallenge, {
+    httpOnly: true,
+    secure: env.isProd,
+    sameSite: 'lax',
+    path: '/api/v1/auth',
+    expires: expiresAt,
+  });
+  res.cookie(PREAUTH_BIND_COOKIE_NAME, browserNonce, {
+    httpOnly: true,
+    secure: env.isProd,
+    sameSite: 'lax',
+    path: '/api/v1/auth',
+    expires: expiresAt,
+  });
+}
+
+function clearPreAuthCookies(res: Response): void {
+  res.clearCookie(PREAUTH_COOKIE_NAME, {
+    httpOnly: true,
+    secure: env.isProd,
+    sameSite: 'lax',
+    path: '/api/v1/auth',
+  });
+  res.clearCookie(PREAUTH_BIND_COOKIE_NAME, {
+    httpOnly: true,
+    secure: env.isProd,
+    sameSite: 'lax',
+    path: '/api/v1/auth',
+  });
+}
+
+function maskUsername(username: string): string {
+  if (username.length <= 2) return `${username[0] ?? '*'}*`;
+  return `${username.slice(0, 2)}${'*'.repeat(Math.max(2, username.length - 3))}${username.slice(-1)}`;
+}
+
+authRouter.get('/config', (_req, res) => {
+  res.json({
+    success: true,
+    data: {
+      clerkAuthEnabled: isClerkAuthEnabled(),
+      clerkConfigured: isClerkConfigured(),
+    },
+  });
+});
 
 authRouter.post(
   '/register',
@@ -109,6 +183,36 @@ authRouter.post(
   validateBody(loginSchema),
   async (req, res, next) => {
     try {
+      // When Clerk dual-auth is enabled, password validation alone NEVER issues a RoadCode session.
+      // Fail closed if Clerk is enabled without server keys.
+      if (isClerkAuthEnabled()) {
+        assertClerkReady();
+        const user = await verifyLegacyCredentials({
+          username: req.body.username,
+          password: req.body.password,
+        });
+
+        const challenge = await createPreAuthChallenge({
+          userId: user.id,
+          purpose: 'LEGACY_CLERK_VERIFY',
+          userAgent: req.get('user-agent'),
+          ipAddress: req.ip,
+        });
+
+        setPreAuthCookies(res, challenge.rawChallenge, challenge.browserNonce, challenge.expiresAt);
+
+        res.json({
+          success: true,
+          data: {
+            status: 'CLERK_VERIFICATION_REQUIRED',
+            challengeExpiresAt: challenge.expiresAt.toISOString(),
+            maskedUsername: maskUsername(user.username),
+            alreadyLinked: Boolean(user.clerkUserId),
+          },
+        });
+        return;
+      }
+
       const result = await loginUser({
         username: req.body.username,
         password: req.body.password,
@@ -131,21 +235,216 @@ authRouter.post(
   },
 );
 
+authRouter.post(
+  '/clerk/verify-challenge',
+  requireTrustedOrigin,
+  authRateLimiter,
+  async (req, res, next) => {
+    try {
+      const verifiedClerk = await verifyClerkRequestHeader(req);
+      const result = await verifyLegacyChallengeAndIssueSession({
+        rawChallenge: req.cookies?.[PREAUTH_COOKIE_NAME],
+        browserNonce: req.cookies?.[PREAUTH_BIND_COOKIE_NAME],
+        verifiedClerk,
+        ipAddress: req.ip,
+        userAgent: req.get('user-agent'),
+      });
+
+      clearPreAuthCookies(res);
+      setAuthCookies(res, result.rawToken, result.csrfToken, result.expiresAt);
+
+      res.json({
+        success: true,
+        data: {
+          user: result.user,
+          linkedNow: result.linkedNow,
+          csrfToken: result.csrfToken,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+authRouter.post(
+  '/clerk/cancel-challenge',
+  requireTrustedOrigin,
+  authRateLimiter,
+  async (req, res, next) => {
+    try {
+      await cancelPreAuthChallenge(req.cookies?.[PREAUTH_COOKIE_NAME]);
+      clearPreAuthCookies(res);
+      res.json({ success: true, data: { cancelled: true } });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+authRouter.post(
+  '/clerk/session',
+  requireTrustedOrigin,
+  authRateLimiter,
+  async (req, res, next) => {
+    try {
+      const verifiedClerk = await verifyClerkRequestHeader(req);
+      const result = await loginWithClerkSession({
+        verifiedClerk,
+        ipAddress: req.ip,
+        userAgent: req.get('user-agent'),
+      });
+
+      if (result.status === 'ONBOARDING_REQUIRED') {
+        res.json({
+          success: true,
+          data: { status: 'ONBOARDING_REQUIRED' },
+        });
+        return;
+      }
+
+      setAuthCookies(res, result.rawToken, result.csrfToken, result.expiresAt);
+      res.json({
+        success: true,
+        data: {
+          status: 'AUTHENTICATED',
+          user: result.user,
+          csrfToken: result.csrfToken,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+authRouter.post(
+  '/clerk/link-existing',
+  requireTrustedOrigin,
+  authRateLimiter,
+  validateBody(clerkLinkExistingSchema),
+  async (req, res, next) => {
+    try {
+      const verifiedClerk = await verifyClerkRequestHeader(req);
+      const result = await linkExistingAccountWithClerk({
+        verifiedClerk,
+        username: req.body.username,
+        password: req.body.password,
+        ipAddress: req.ip,
+        userAgent: req.get('user-agent'),
+      });
+
+      setAuthCookies(res, result.rawToken, result.csrfToken, result.expiresAt);
+      res.json({
+        success: true,
+        data: {
+          user: result.user,
+          csrfToken: result.csrfToken,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+authRouter.post(
+  '/clerk/onboarding',
+  requireTrustedOrigin,
+  authRateLimiter,
+  validateBody(clerkOnboardingSchema),
+  async (req, res, next) => {
+    try {
+      const verifiedClerk = await verifyClerkRequestHeader(req);
+      const result = await completeClerkOnboarding({
+        verifiedClerk,
+        data: req.body,
+        ipAddress: req.ip,
+        userAgent: req.get('user-agent'),
+      });
+
+      setAuthCookies(res, result.rawToken, result.csrfToken, result.expiresAt);
+      res.status(result.created ? 201 : 200).json({
+        success: true,
+        data: {
+          user: result.user,
+          created: result.created,
+          csrfToken: result.csrfToken,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+authRouter.post(
+  '/clerk/unlink',
+  requireTrustedOrigin,
+  authRateLimiter,
+  requireAuth,
+  requireCsrf,
+  validateBody(clerkUnlinkSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      await unlinkClerkAccount({
+        userId: req.user!.id,
+        currentPassword: req.body.currentPassword,
+        ipAddress: req.ip,
+        userAgent: req.get('user-agent'),
+      });
+      res.json({
+        success: true,
+        data: { unlinked: true },
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+authRouter.post('/clerk/webhook', async (req, res, next) => {
+  try {
+    const rawBody = (req as unknown as { rawBody?: Buffer }).rawBody ?? '';
+    const { eventId } = verifyClerkWebhookSignature(rawBody, {
+      svixId: req.get('svix-id'),
+      svixTimestamp: req.get('svix-timestamp'),
+      svixSignature: req.get('svix-signature'),
+    });
+
+    const payload = (req.body ?? {}) as { type?: unknown; data?: Record<string, unknown> };
+    const eventType = typeof payload.type === 'string' ? payload.type : '';
+    const data = payload.data && typeof payload.data === 'object' ? payload.data : {};
+
+    const result = await processClerkWebhookEvent({
+      eventId,
+      eventType,
+      data,
+    });
+
+    res.json({ success: true, data: result });
+  } catch (err) {
+    next(err);
+  }
+});
+
 function finishLogout(res: Response) {
   clearAuthCookies(res);
+  clearPreAuthCookies(res);
   res.json({ success: true, data: { message: 'Logged out successfully' } });
 }
 
 authRouter.post(
   '/logout',
   requireTrustedOrigin,
-  (req, res, next) => requireAuth(req, res, (error) => {
-    if (error instanceof AppError && error.code === 'UNAUTHORIZED') {
-      finishLogout(res);
-      return;
-    }
-    next(error);
-  }),
+  (req, res, next) =>
+    requireAuth(req, res, (error) => {
+      if (error instanceof AppError && error.code === 'UNAUTHORIZED') {
+        finishLogout(res);
+        return;
+      }
+      next(error);
+    }),
   requireCsrf,
   async (req: AuthenticatedRequest, res, next) => {
     try {
@@ -185,6 +484,9 @@ authRouter.get('/me', requireAuth, (req: AuthenticatedRequest, res) => {
         username: req.user!.username,
         role: req.user!.role ?? 'USER',
         status: req.user!.status ?? 'ACTIVE',
+        authProvider: req.user!.authProvider ?? 'LEGACY',
+        clerkLinked: Boolean(req.user!.clerkLinked),
+        hasPassword: Boolean(req.user!.hasPassword),
         createdAt: req.user!.createdAt.toISOString(),
         updatedAt: req.user!.updatedAt.toISOString(),
       },

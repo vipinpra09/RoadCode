@@ -46,7 +46,8 @@ export const createGrievanceSchema = z.object({
 });
 
 export const eraseAccountSchema = z.object({
-  currentPassword: z.string().min(1, 'Current password is required to delete your account'),
+  currentPassword: z.string().min(1).optional(),
+  reauthMethod: z.enum(['password', 'clerk']).optional(),
   confirmationText: z
     .string()
     .trim()

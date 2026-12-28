@@ -339,6 +339,9 @@ const PRIVATE_SPA_EXACT_ROUTES = new Set([
   '/plans',
   '/settings',
   '/admin',
+  '/sso-callback',
+  '/onboarding',
+  '/verify-clerk',
 ]);
 
 export function isKnownSpaRoute(pathname: string): boolean {

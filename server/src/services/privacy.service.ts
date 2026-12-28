@@ -436,13 +436,30 @@ export async function createGrievance(userId: string, input: CreateGrievanceInpu
   };
 }
 
-export async function eraseUserAccount(userId: string, input: EraseAccountInput) {
+export async function eraseUserAccount(
+  userId: string,
+  input: EraseAccountInput,
+  verifiedClerkUserId?: string | null,
+) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, passwordHash: true, username: true },
+    select: { id: true, passwordHash: true, clerkUserId: true, username: true },
   });
 
-  if (!user || !(await verifySecretArgon2id(input.currentPassword, user.passwordHash))) {
+  if (!user) {
+    throw new UnauthorizedError('Account not found');
+  }
+
+  if (input.reauthMethod === 'clerk' || (!user.passwordHash && verifiedClerkUserId)) {
+    if (!user.clerkUserId || !verifiedClerkUserId || user.clerkUserId !== verifiedClerkUserId) {
+      throw new UnauthorizedError('Verified Clerk reauthentication is required to delete your account');
+    }
+  } else if (!user.passwordHash) {
+    throw new UnauthorizedError('Verified Clerk reauthentication is required for OAuth-only accounts');
+  } else if (
+    !input.currentPassword ||
+    !(await verifySecretArgon2id(input.currentPassword, user.passwordHash))
+  ) {
     throw new UnauthorizedError('Current password is incorrect');
   }
 

@@ -39,7 +39,12 @@ export function createApp() {
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          scriptSrc: ["'self'"],
+          scriptSrc: [
+            "'self'",
+            'https://*.clerk.accounts.dev',
+            'https://clerk.roadcode.xyz',
+            'https://challenges.cloudflare.com',
+          ],
           styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
           fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
           imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
@@ -48,8 +53,20 @@ export function createApp() {
             'blob:',
             'https://www.youtube-nocookie.com',
             'https://www.youtube.com',
+            'https://challenges.cloudflare.com',
+            'https://*.clerk.accounts.dev',
+            'https://clerk.roadcode.xyz',
           ],
-          connectSrc: ["'self'", 'https://*.ufs.sh', ...Array.from(allowedOrigins)],
+          connectSrc: [
+            "'self'",
+            'https://*.ufs.sh',
+            'https://*.clerk.accounts.dev',
+            'https://clerk.roadcode.xyz',
+            'https://api.clerk.com',
+            'https://clerk-telemetry.com',
+            ...Array.from(allowedOrigins),
+          ],
+          workerSrc: ["'self'", 'blob:'],
           objectSrc: ["'none'"],
           frameAncestors: ["'none'"],
           baseUri: ["'self'"],
@@ -83,11 +100,20 @@ export function createApp() {
       },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'X-CSRF-Token'],
+      allowedHeaders: ['Content-Type', 'X-CSRF-Token', 'Authorization'],
     }),
   );
 
-  app.use(express.json({ limit: '1mb' }));
+  app.use(
+    express.json({
+      limit: '1mb',
+      verify: (req, _res, buf) => {
+        if (req.url && req.url.startsWith('/api/v1/auth/clerk/webhook')) {
+          (req as unknown as { rawBody?: Buffer }).rawBody = Buffer.from(buf);
+        }
+      },
+    }),
+  );
   app.use(express.urlencoded({ extended: false, limit: '1mb' }));
   app.use(cookieParser());
   if (isWorkersRuntime()) {
@@ -177,7 +203,16 @@ export function createApp() {
   app.use('/api/v1', async (req, res, next) => {
     const isHealthRoute = req.path === '/health' || req.path.startsWith('/health/');
     const isAdminRoute = req.path === '/admin' || req.path.startsWith('/admin/');
-    const isAuthSessionRoute = ['/auth/login', '/auth/logout', '/auth/me'].includes(req.path);
+    const isAuthSessionRoute = [
+      '/auth/config',
+      '/auth/login',
+      '/auth/logout',
+      '/auth/me',
+      '/auth/clerk/verify-challenge',
+      '/auth/clerk/cancel-challenge',
+      '/auth/clerk/session',
+      '/auth/clerk/webhook',
+    ].includes(req.path);
     if (!isHealthRoute && !isAdminRoute && !isAuthSessionRoute) {
       try {
         const { settings } = await getPlatformSettings();

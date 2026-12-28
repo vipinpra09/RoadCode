@@ -29,6 +29,7 @@ import {
   updateConsentPreference,
   upsertNominee,
 } from '../services/privacy.service.js';
+import { verifyClerkRequestHeader } from '../services/clerk.service.js';
 
 export const privacyRouter = Router();
 
@@ -153,7 +154,12 @@ privacyRouter.delete(
   validateBody(eraseAccountSchema),
   async (req: AuthenticatedRequest, res, next) => {
     try {
-      const result = await eraseUserAccount(req.user!.id, req.body);
+      let verifiedClerkUserId: string | null = null;
+      if (req.body.reauthMethod === 'clerk') {
+        const verified = await verifyClerkRequestHeader(req);
+        verifiedClerkUserId = verified.clerkUserId;
+      }
+      const result = await eraseUserAccount(req.user!.id, req.body, verifiedClerkUserId);
       res.clearCookie(SESSION_COOKIE_NAME, {
         httpOnly: true,
         secure: env.isProd,
