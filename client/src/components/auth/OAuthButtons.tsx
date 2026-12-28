@@ -1,5 +1,5 @@
-import { useSignIn } from '@clerk/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAuth, useClerk } from '@clerk/react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '../ui/button';
 
 type OAuthStrategy = 'oauth_google' | 'oauth_github';
@@ -48,92 +48,75 @@ export function OAuthButtons({
   onError,
   labelPrefix = 'Continue',
 }: OAuthButtonsProps) {
-  const { signIn } = useSignIn();
+  const clerk = useClerk();
+  const { isLoaded } = useAuth();
   const [loadingProvider, setLoadingProvider] = useState<OAuthStrategy | null>(null);
-  const [pendingAfterReset, setPendingAfterReset] = useState<OAuthStrategy | null>(null);
-  const resetSafetyRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const activeAttempt = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const clearSafetyTimer = useCallback(() => {
-    if (resetSafetyRef.current) {
-      clearTimeout(resetSafetyRef.current);
-      resetSafetyRef.current = null;
-    }
+  useEffect(() => {
+    const resetButtons = () => {
+      if (activeAttempt.current !== null) clearTimeout(activeAttempt.current);
+      activeAttempt.current = null;
+      setLoadingProvider(null);
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) resetButtons();
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      window.removeEventListener('pageshow', onPageShow);
+      if (activeAttempt.current !== null) clearTimeout(activeAttempt.current);
+      activeAttempt.current = null;
+    };
   }, []);
 
-  useEffect(() => {
-    return () => clearSafetyTimer();
-  }, [clearSafetyTimer]);
-
-  const scheduleSafetyReset = useCallback(() => {
-    clearSafetyTimer();
-    resetSafetyRef.current = setTimeout(() => {
-      setPendingAfterReset(null);
-      setLoadingProvider(null);
-      onError?.('Sign-in redirect did not start. Please try again.');
-    }, 10_000);
-  }, [clearSafetyTimer, onError]);
-
-  const runSso = useCallback(
-    async (strategy: OAuthStrategy) => {
-      if (!signIn) {
-        clearSafetyTimer();
-        setLoadingProvider(null);
-        onError?.('Authentication provider is still loading. Please try again.');
-        return;
-      }
-      try {
-        const origin = window.location.origin;
-        const { error } = await signIn.sso({
-          strategy,
-          redirectCallbackUrl: new URL('/sso-callback', origin).toString(),
-          redirectUrl: new URL(redirectUrl, origin).toString(),
-        });
-        if (error) {
-          clearSafetyTimer();
-          onError?.(error.message || 'Could not start OAuth sign-in. Please try again.');
-          setLoadingProvider(null);
-        }
-      } catch (err) {
-        clearSafetyTimer();
-        onError?.(err instanceof Error ? err.message : 'OAuth sign-in failed.');
-        setLoadingProvider(null);
-      }
-    },
-    [clearSafetyTimer, onError, redirectUrl, signIn],
-  );
-
-  // After signIn.reset() replaces the expired/cancelled attempt with a fresh one, kick off SSO.
-  useEffect(() => {
-    if (!pendingAfterReset || !signIn) return;
-    if (signIn.id) return;
-    const strategy = pendingAfterReset;
-    setPendingAfterReset(null);
-    void runSso(strategy);
-  }, [pendingAfterReset, runSso, signIn]);
-
   const startOAuth = async (strategy: OAuthStrategy) => {
+    if (activeAttempt.current !== null) return;
+    const signIn = clerk.client?.signIn.__internal_future;
     if (!signIn) {
       onError?.('Authentication provider is still loading. Please try again.');
       return;
     }
+
     setLoadingProvider(strategy);
-    scheduleSafetyReset();
+    const timeout = setTimeout(() => {
+      activeAttempt.current = null;
+      setLoadingProvider(null);
+      onError?.('Google or GitHub did not open. Please try again.');
+    }, 15_000);
+    activeAttempt.current = timeout;
 
-    // Work around @clerk/clerk-js leaving expired/cancelled OAuth attempts in `client.signIn`:
-    // when `signIn.id` already exists with no redirect URL, `signIn.sso()` silently no-ops.
-    if (signIn.id) {
-      setPendingAfterReset(strategy);
-      try {
-        await signIn.reset();
-      } catch {
-        // If reset throws, clear pending state and fall back to running SSO directly
-        setPendingAfterReset(null);
-        await runSso(strategy);
+    try {
+      if (signIn.id) {
+        const { error } = await signIn.reset();
+        if (error) throw error;
       }
-      return;
-    }
+      if (activeAttempt.current !== timeout) return;
 
-    await runSso(strategy);
+      // Clerk replaces client.signIn on reset. Read it directly so this click
+      // can continue with the replacement even before React receives the update.
+      const freshSignIn = clerk.client?.signIn.__internal_future;
+      if (!freshSignIn || freshSignIn.id) {
+        throw new Error('Could not start a fresh sign-in. Please try again.');
+      }
+
+      const origin = window.location.origin;
+      const { error } = await freshSignIn.sso({
+        strategy,
+        redirectCallbackUrl: new URL('/sso-callback', origin).toString(),
+        redirectUrl: new URL(redirectUrl, origin).toString(),
+      });
+      if (error) throw error;
+    } catch (error) {
+      if (activeAttempt.current !== timeout) return;
+      clearTimeout(timeout);
+      activeAttempt.current = null;
+      setLoadingProvider(null);
+      const message = typeof error === 'object' && error !== null && 'message' in error
+        ? error.message
+        : null;
+      onError?.(typeof message === 'string' && message ? message : 'Could not start OAuth sign-in. Please try again.');
+    }
   };
 
   return (
@@ -141,7 +124,7 @@ export function OAuthButtons({
       <Button
         type="button"
         variant="outline"
-        disabled={disabled || loadingProvider !== null}
+        disabled={disabled || !isLoaded || loadingProvider !== null}
         loading={loadingProvider === 'oauth_google'}
         onClick={() => void startOAuth('oauth_google')}
         className="h-11 w-full font-medium"
@@ -152,7 +135,7 @@ export function OAuthButtons({
       <Button
         type="button"
         variant="outline"
-        disabled={disabled || loadingProvider !== null}
+        disabled={disabled || !isLoaded || loadingProvider !== null}
         loading={loadingProvider === 'oauth_github'}
         onClick={() => void startOAuth('oauth_github')}
         className="h-11 w-full font-medium"
