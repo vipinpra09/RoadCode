@@ -1,0 +1,27 @@
+import { useEffect, useRef, useState } from 'react';
+
+export function useNearViewport<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [nearby, setNearby] = useState(false);
+
+  useEffect(() => {
+    if (!ref.current) return;
+    if (!('IntersectionObserver' in window)) {
+      setNearby(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setNearby(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '400px' },
+    );
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+
+  return { ref, nearby };
+}
