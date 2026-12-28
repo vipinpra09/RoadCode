@@ -72,6 +72,10 @@ interface YouTubeLearningSectionProps {
   resources?: YouTubeRoadmapResource[];
   externalSelection?: YouTubeExternalSelection | null;
   compact?: boolean;
+  inResourcePanel?: boolean;
+  showVideoTools?: boolean;
+  initialTopicId?: string;
+  onClosePreview?: () => void;
   playlistContainer?: HTMLElement | null;
   aiContainer?: HTMLElement | null;
 }
@@ -107,6 +111,10 @@ export function YouTubeLearningSection({
   resources = [],
   externalSelection = null,
   compact = false,
+  inResourcePanel = false,
+  showVideoTools = false,
+  initialTopicId,
+  onClosePreview,
   playlistContainer = null,
   aiContainer = null,
 }: YouTubeLearningSectionProps) {
@@ -122,6 +130,8 @@ export function YouTubeLearningSection({
   const [isAddingQuickPlaylist, setIsAddingQuickPlaylist] = useState(false);
   const [activePreview, setActivePreview] = useState<ActivePreview | null>(null);
   const [isPlayerLoaded, setIsPlayerLoaded] = useState(false);
+  const [embedReady, setEmbedReady] = useState(false);
+  const [embedError, setEmbedError] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<'playlist' | 'saved'>('saved');
 
   const activePlaylistId = activePreview?.parsed.playlistId ?? null;
@@ -169,6 +179,7 @@ export function YouTubeLearningSection({
     trackStudyTime,
     isPlayerLoaded,
     activePreview,
+    initialTopicId,
   });
 
   const suggestions = useMemo(() => {
@@ -483,6 +494,8 @@ export function YouTubeLearningSection({
   };
 
   const handleUnloadPlayer = () => {
+    setEmbedReady(false);
+    setEmbedError(false);
     setIsPlaying(false);
     setIsPlayerLoaded(false);
     if (unsyncedSecondsRef.current >= 30) {
@@ -493,6 +506,7 @@ export function YouTubeLearningSection({
   const handleClearPreview = () => {
     handleUnloadPlayer();
     setActivePreview(null);
+    onClosePreview?.();
   };
 
   useEffect(() => {
@@ -512,6 +526,8 @@ export function YouTubeLearningSection({
     );
     setUrlError(null);
     setUrlInput(parsed.canonicalWatchUrl);
+    setEmbedReady(false);
+    setEmbedError(false);
     setIsPlaying(false);
     setActivePreview({
       title:
@@ -524,10 +540,10 @@ export function YouTubeLearningSection({
     });
     setIsPlayerLoaded(true);
 
-    requestAnimationFrame(() => {
-      sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
-  }, [externalSelection, flushStudyTime, roadmapTitle, savedVideos]);
+    if (!inResourcePanel) {
+      requestAnimationFrame(() => sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    }
+  }, [externalSelection, flushStudyTime, roadmapTitle, savedVideos, inResourcePanel]);
 
   return (
     <Card
@@ -571,8 +587,8 @@ export function YouTubeLearningSection({
         )}
 
         {/* Search + Paste URL Grid */}
-        {!compact && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        {(!compact || showVideoTools) && (
+        <div className={cn('grid gap-4', !inResourcePanel && 'lg:grid-cols-2', inResourcePanel && 'mb-3')}>
           {/* Search YouTube Panel */}
           <form
             onSubmit={handleSearchSubmit}
@@ -594,7 +610,7 @@ export function YouTubeLearningSection({
                 </div>
               )}
 
-              <div className="flex flex-col gap-2 sm:flex-row">
+              <div className={cn("flex flex-col gap-2", !inResourcePanel && "sm:flex-row")}>
                 <Input
                   id="yt-search-input"
                   type="search"
@@ -659,7 +675,7 @@ export function YouTubeLearningSection({
                 </div>
               )}
 
-              <div className="flex flex-col gap-2 sm:flex-row">
+              <div className={cn("flex flex-col gap-2", !inResourcePanel && "sm:flex-row")}>
                 <Input
                   id="yt-url-input"
                   type="url"
@@ -710,13 +726,16 @@ export function YouTubeLearningSection({
         </div>
         )}
 
+        {showVideoTools && !savedVideos.length && !activePreview && (
+          <p className="text-sm text-slate-600 dark:text-slate-300">No videos are attached to this roadmap yet.</p>
+        )}
         {/* Saved YouTube Resources from Roadmap (shown as grid until player opens) */}
         {savedVideos.length > 0 && !activePreview && (
           <div className="space-y-2.5">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Attached Roadmap Videos ({savedVideos.length})
             </p>
-            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className={cn("grid gap-2.5", !inResourcePanel && "sm:grid-cols-2 lg:grid-cols-3")}>
               {savedVideos.map((item) => (
                 <div
                   key={item.id}
@@ -760,12 +779,12 @@ export function YouTubeLearningSection({
 
         {/* Lazy-Loaded Official YouTube Embed Area (+ Side Playlist & Zuno AI) */}
         {activePreview && (
-          <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
+          <div className={cn("grid grid-cols-1 items-stretch gap-4", !inResourcePanel && "lg:grid-cols-12")}>
           <div
             className={cn(
               'flex flex-col overflow-hidden bg-white dark:bg-slate-950/95',
               compact ? 'rounded-none border-0' : 'rounded-2xl border border-slate-200 shadow-soft dark:border-slate-700/80',
-              playlistContainer || aiContainer ? 'lg:col-span-12' : 'lg:col-span-8',
+              !inResourcePanel && (playlistContainer || aiContainer ? 'lg:col-span-12' : 'lg:col-span-8'),
             )}
           >
             {/* Player Header Bar */}
@@ -777,7 +796,7 @@ export function YouTubeLearningSection({
                 >
                   {activePreview.parsed.kind}
                 </Badge>
-                <p className="truncate text-sm font-semibold">{activePreview.title}</p>
+                <p className={cn("text-sm font-semibold", inResourcePanel ? "min-w-0 break-words" : "truncate")}>{activePreview.title}</p>
               </div>
               <div className="flex items-center gap-2">
                 {isOwner && !activePreview.isSaved && (
@@ -807,17 +826,33 @@ export function YouTubeLearningSection({
             {/* Facade Placeholder vs Mounted Official IFrame */}
             <div className="relative aspect-video w-full bg-[#060A14]">
               {isPlayerLoaded ? (
+                <>
+                {inResourcePanel && !embedReady && !embedError && (
+                  <span role="status" className="pointer-events-none absolute left-2 top-2 rounded bg-slate-950/90 px-2 py-1 text-xs text-white">Loading video…</span>
+                )}
+                {inResourcePanel && embedError && (
+                  <p role="alert" className="absolute inset-x-2 top-2 rounded bg-red-950 p-2 text-xs text-white">The embedded video could not load. Use the YouTube link below.</p>
+                )}
                 <iframe
                   ref={iframeRef}
                   src={trackedEmbedUrl ?? activePreview.parsed.embedUrl}
                   title={activePreview.title}
-                  onLoad={handleIframeLoad}
+                  onLoad={() => {
+                    setEmbedReady(true);
+                    handleIframeLoad();
+                  }}
+                  onError={() => setEmbedError(true)}
                   className="h-full w-full border-0"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen
                   referrerPolicy="strict-origin-when-cross-origin"
                   loading="lazy"
                 />
+                </>
+              ) : inResourcePanel ? (
+                <div className="flex h-full items-center justify-center p-2">
+                  <Button type="button" onClick={() => setIsPlayerLoaded(true)}><Play size={16} /> Load player</Button>
+                </div>
               ) : (
                 <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-gradient-to-br from-slate-900 via-[#0F172A] to-slate-950 px-6 text-center text-white">
                   <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-red-500/30 bg-red-500/15 text-red-400 shadow-lg">
@@ -919,7 +954,7 @@ export function YouTubeLearningSection({
                 </div>
 
                 {isOwner && topics.length > 0 && trackingEnabled && (
-                  <div className="flex items-center gap-2">
+                  <div className={cn("flex items-center gap-2", inResourcePanel && "min-w-0 w-full")}>
                     <label htmlFor="yt-topic-select" className="text-[11px] text-slate-400">
                       Topic:
                     </label>
@@ -927,7 +962,7 @@ export function YouTubeLearningSection({
                       id="yt-topic-select"
                       value={selectedTopicId}
                       onChange={(e) => setSelectedTopicId(e.target.value)}
-                      className="h-8 w-auto max-w-[200px] border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-100"
+                      className={cn("h-8 w-auto max-w-[200px] border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-100", inResourcePanel && "min-w-0 flex-1")}
                     >
                       <option value="">General roadmap time</option>
                       {topics.map((t) => (
@@ -941,7 +976,7 @@ export function YouTubeLearningSection({
               </div>
             )}
 
-            {!compact && (
+            {(!compact || inResourcePanel) && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 bg-slate-900/95 px-4 py-2.5 text-xs text-slate-300">
               <p>
                 If playback is unavailable due to embedding or age restrictions, open it directly
@@ -1275,6 +1310,8 @@ export function YouTubeLearningSection({
                 </>
               );
             }
+
+            if (inResourcePanel) return playlistEl;
 
             return (
               <div className="relative flex flex-col gap-3 lg:col-span-4 lg:min-h-0">

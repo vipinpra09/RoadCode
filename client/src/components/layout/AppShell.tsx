@@ -67,6 +67,9 @@ export function AppShell() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
+  const isRoadmapWorkspace = /^\/roadmaps\/[^/]+\/?$/i.test(location.pathname) &&
+    !/^\/roadmaps\/import\/?$/i.test(location.pathname);
+  const PageLabel = isRoadmapWorkspace ? 'span' : 'h1';
   const [bambooMode] = useBambooJungleMode();
   const showHeaderBamboo = bambooMode === 'header' || bambooMode === 'auto';
   const showEdgeBamboo = bambooMode === 'edge';
@@ -355,9 +358,9 @@ export function AppShell() {
             >
               <Menu className="size-5" aria-hidden="true" />
             </button>
-            <h1 className="truncate text-base font-bold text-slate-900 dark:text-white sm:text-lg">
+            <PageLabel className="truncate text-base font-bold text-slate-900 dark:text-white sm:text-lg">
               {currentPage}
-            </h1>
+            </PageLabel>
           </div>
 
           {/* Ctrl+K Quick Search */}
@@ -470,7 +473,13 @@ export function AppShell() {
         </header>
 
         <div className="flex flex-1">
-          <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
+          <main
+            id="main-content"
+            className={cn(
+              'mx-auto w-full min-w-0 flex-1',
+              !isRoadmapWorkspace && 'max-w-7xl p-4 sm:p-6 lg:p-8',
+            )}
+          >
             <Outlet />
           </main>
 

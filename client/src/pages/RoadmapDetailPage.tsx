@@ -10,7 +10,6 @@ import type {
   TopicStatus,
 } from '@roadcode/shared';
 import {
-  ArrowLeft,
   Bookmark,
   ChevronDown,
   Copy,
@@ -20,31 +19,35 @@ import {
   GitFork,
   Heart,
   MessageSquare,
+  Ellipsis,
   Printer,
   RefreshCw,
   Share2,
   Sparkles,
-  Youtube,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { usePandaMascot } from '../components/panda';
 import { RoadmapFeedbackModal } from '../components/roadmaps/RoadmapFeedbackModal';
-import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
+import { RoadmapWorkspace } from '../components/roadmaps/RoadmapWorkspace';
 import { ShareProgressModal } from '../components/roadmaps/ShareProgressModal';
 import {
   YouTubeLearningSection,
   type YouTubeExternalSelection,
 } from '../components/roadmaps/YouTubeLearningSection';
-import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
-import { Progress } from '../components/ui/progress';
 import { Skeleton } from '../components/ui/skeleton';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
 import { exportRoadmapAsPrintablePdf } from '../lib/roadmapPdfExport';
+
+const RoadmapVisualizer = lazy(() =>
+  import('../components/roadmaps/RoadmapVisualizer').then((module) => ({
+    default: module.RoadmapVisualizer,
+  })),
+);
 
 export interface TopicDetail {
   id: string;
@@ -173,9 +176,7 @@ function patchTopicInRoadmap(
 ): RoadmapFull {
   const nextSections = roadmap.sections.map((section) => ({
     ...section,
-    topics: section.topics.map((topic) =>
-      topic.id === topicId ? { ...topic, ...patch } : topic,
-    ),
+    topics: section.topics.map((topic) => (topic.id === topicId ? { ...topic, ...patch } : topic)),
   }));
   return recomputeRoadmapProgress(roadmap, nextSections);
 }
@@ -188,20 +189,32 @@ export function RoadmapDetailPage() {
   const [externalYouTube, setExternalYouTube] = useState<YouTubeExternalSelection | null>(null);
   const [mainMode, setMainMode] = useState<'roadmap' | 'youtube'>('roadmap');
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!exportMenuOpen) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
-        setExportMenuOpen(false);
-      }
+    if (!actionsOpen) return;
+    const close = () => {
+      setActionsOpen(false);
+      setExportMenuOpen(false);
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [exportMenuOpen]);
+    const handleClickOutside = (event: PointerEvent) => {
+      if (!exportMenuRef.current?.contains(event.target as Node)) close();
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      close();
+      exportMenuRef.current?.querySelector('button')?.focus();
+    };
+    document.addEventListener('pointerdown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('pointerdown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [actionsOpen]);
 
   const handleOpenYouTube = useCallback((url: string, title?: string) => {
     setMainMode('youtube');
@@ -300,13 +313,7 @@ export function RoadmapDetailPage() {
   });
 
   const updateTopicMutation = useMutation({
-    mutationFn: ({
-      topicId,
-      body,
-    }: {
-      topicId: string;
-      body: Record<string, unknown>;
-    }) =>
+    mutationFn: ({ topicId, body }: { topicId: string; body: Record<string, unknown> }) =>
       apiRequest<TopicDetail>(`/topics/${topicId}`, {
         method: 'PUT',
         body: JSON.stringify(body),
@@ -345,8 +352,7 @@ export function RoadmapDetailPage() {
   });
 
   const cloneMutation = useMutation({
-    mutationFn: () =>
-      apiRequest<{ id: string }>(`/roadmaps/${id}/clone`, { method: 'POST' }),
+    mutationFn: () => apiRequest<{ id: string }>(`/roadmaps/${id}/clone`, { method: 'POST' }),
     onSuccess: (cloned) => {
       toast({ variant: 'success', title: 'Cloned to your roadmaps' });
       triggerPandaEvent({
@@ -367,10 +373,9 @@ export function RoadmapDetailPage() {
 
   const syncUpstreamMutation = useMutation({
     mutationFn: () =>
-      apiRequest<{ addedSections: number; addedTopics: number }>(
-        `/roadmaps/${id}/sync-upstream`,
-        { method: 'POST' },
-      ),
+      apiRequest<{ addedSections: number; addedTopics: number }>(`/roadmaps/${id}/sync-upstream`, {
+        method: 'POST',
+      }),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['roadmap', id] });
       toast({
@@ -392,7 +397,8 @@ export function RoadmapDetailPage() {
   });
 
   const likeMutation = useMutation({
-    mutationFn: () => apiRequest<RoadmapCommunitySummary>(`/roadmaps/${id}/like`, { method: 'POST' }),
+    mutationFn: () =>
+      apiRequest<RoadmapCommunitySummary>(`/roadmaps/${id}/like`, { method: 'POST' }),
     onSuccess: (community) => {
       queryClient.setQueryData<RoadmapFull | undefined>(['roadmap', id], (prev) =>
         prev ? { ...prev, community } : prev,
@@ -414,7 +420,7 @@ export function RoadmapDetailPage() {
 
   if (query.isLoading) {
     return (
-      <div className="space-y-4">
+      <div role="status" aria-label="Loading roadmap" className="space-y-4 p-4">
         <Skeleton className="h-36 w-full" />
         <Skeleton className="h-64 w-full" />
       </div>
@@ -424,7 +430,7 @@ export function RoadmapDetailPage() {
   if (query.isError) {
     return (
       <div className="text-center py-12 space-y-3">
-        <p className="text-slate-700 font-medium">
+        <p className="text-slate-700 font-medium dark:text-slate-200">
           {query.error instanceof Error ? query.error.message : 'Unable to load roadmap.'}
         </p>
         <div className="flex items-center justify-center gap-3">
@@ -443,7 +449,7 @@ export function RoadmapDetailPage() {
   if (!roadmap) {
     return (
       <div className="text-center py-12">
-        <p className="text-slate-600">Roadmap not found.</p>
+        <p className="text-slate-600 dark:text-slate-300">Roadmap not found.</p>
         <Link to="/roadmaps" className="mt-3 inline-block text-blue-600 underline">
           Back to My Roadmaps
         </Link>
@@ -452,7 +458,7 @@ export function RoadmapDetailPage() {
   }
 
   const toggleSubtopic = (topic: TopicDetail, subtopicId: string) => {
-    if (!roadmap.isOwner) return;
+    if (!roadmap.isOwner || statusMutation.isPending || updateTopicMutation.isPending) return;
     const nextSubtopics = (topic.subtopics || []).map((st) =>
       st.id === subtopicId ? { ...st, completed: !st.completed } : st,
     );
@@ -463,9 +469,7 @@ export function RoadmapDetailPage() {
   };
 
   const isClonedTitle = /\s*\(Copy\)$/i.test(roadmap.title);
-  const displayTitle = isClonedTitle
-    ? roadmap.title.replace(/\s*\(Copy\)$/i, '')
-    : roadmap.title;
+  const displayTitle = isClonedTitle ? roadmap.title.replace(/\s*\(Copy\)$/i, '') : roadmap.title;
 
   const handleExportJson = () => {
     const payload = {
@@ -516,303 +520,293 @@ export function RoadmapDetailPage() {
     setExportMenuOpen(false);
   };
 
+  const savingProgress = statusMutation.isPending || updateTopicMutation.isPending;
+  const statusChange = (topicId: string, status: TopicStatus) => {
+    if (!savingProgress) statusMutation.mutate({ topicId, status });
+  };
+  const openQuiz = (topicId: string) => navigate(`/ai?tab=quiz&topicId=${topicId}`);
+
   return (
-    <div className="space-y-3">
-      {/* Ultra-Compact Header Strip */}
-      <Card>
-        <CardContent className="px-3.5 py-2 sm:px-4">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-              <Link
-                to={roadmap.isOwner ? '/roadmaps' : '/explore'}
-                title={roadmap.isOwner ? 'Back to My Roadmaps' : 'Back to Explore'}
-                aria-label={roadmap.isOwner ? 'Back to My Roadmaps' : 'Back to Explore'}
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 transition-colors hover:bg-slate-100 hover:text-navy-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:text-white"
+    <>
+      <RoadmapWorkspace
+        key={roadmap.id}
+        roadmap={roadmap}
+        title={displayTitle}
+        cloned={isClonedTitle}
+        actions={{
+          savingProgress,
+          onStatusChange: statusChange,
+          onToggleSubtopic: toggleSubtopic,
+          onSaveNotes: (topicId, notes) =>
+            updateTopicMutation.mutateAsync({ topicId, body: { notes } }),
+          onQuizTopic: openQuiz,
+        }}
+        menu={
+          <div ref={exportMenuRef} className="relative shrink-0">
+            <Button
+              variant="outline"
+              className="size-11"
+              size="icon"
+              aria-label="Roadmap actions"
+              aria-expanded={actionsOpen}
+              onClick={() => {
+                setActionsOpen(!actionsOpen);
+                setExportMenuOpen(false);
+              }}
+            >
+              <Ellipsis size={19} />
+            </Button>
+            {actionsOpen && (
+              <div
+                role="group"
+                aria-label="Roadmap actions"
+                className="absolute right-0 z-30 mt-1.5 flex w-64 flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white p-2.5 shadow-elevated dark:border-slate-700 dark:bg-[#0F172A] [&_button]:min-h-11 lg:[&_button]:min-h-8"
               >
-                <ArrowLeft className="h-3.5 w-3.5" />
-              </Link>
-              <h2
-                className="truncate font-display text-base font-extrabold text-navy-900 dark:text-white sm:text-lg"
-                title={roadmap.description || displayTitle}
-              >
-                {displayTitle}
-              </h2>
-              <Badge variant="blue" className="hidden sm:inline-flex">
-                {roadmap.category}
-              </Badge>
-              {isClonedTitle && <Badge variant="slate">Cloned</Badge>}
+                <div className="relative">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setExportMenuOpen((v) => !v)}
+                    aria-expanded={exportMenuOpen}
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Export
+                    <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+                  </Button>
+                  {exportMenuOpen && (
+                    <div className="absolute left-0 z-30 mt-1.5 w-40 rounded-xl border border-slate-200 bg-white p-1 shadow-elevated dark:border-slate-700 dark:bg-[#0F172A]">
+                      <button
+                        type="button"
+                        onClick={handleExportJson}
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        Export JSON
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleExportMd}
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                      >
+                        <FileText className="h-3.5 w-3.5" />
+                        Export Markdown
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExportMenuOpen(false);
+                          const opened = exportRoadmapAsPrintablePdf(roadmap);
+                          if (!opened) {
+                            toast({
+                              variant: 'error',
+                              title: 'Popup blocked',
+                              description: 'Allow popups to open the printable PDF view.',
+                            });
+                          }
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                      >
+                        <Printer className="h-3.5 w-3.5" />
+                        Export PDF
+                      </button>
+                    </div>
+                  )}
+                </div>
 
-              <div className="flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-1 text-xs dark:bg-[#0B1221]">
-                <Progress value={roadmap.progress.percentage} className="h-1.5 w-14" />
-                <span className="font-bold text-navy-900 dark:text-white">
-                  {roadmap.progress.percentage}%
-                </span>
-                <span className="text-slate-300 dark:text-slate-700">·</span>
-                <span className="text-slate-600 dark:text-slate-300">
-                  <strong className="font-semibold text-navy-900 dark:text-white">
-                    {roadmap.progress.completedTopics}/{roadmap.progress.totalTopics}
-                  </strong>
-                </span>
-              </div>
-            </div>
+                {roadmap.isOwner && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setActionsOpen(false);
+                      setShareModalOpen(true);
+                    }}
+                  >
+                    <Share2 className="h-3.5 w-3.5 text-blue-600" />
+                    Share
+                  </Button>
+                )}
 
-            <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-              <Button
-                variant={mainMode === 'youtube' ? 'primary' : 'outline'}
-                size="sm"
-                onClick={() =>
-                  setMainMode((prev) => (prev === 'youtube' ? 'roadmap' : 'youtube'))
-                }
-                className={
-                  mainMode === 'youtube'
-                    ? 'border-red-600 bg-red-600 text-white hover:bg-red-700'
-                    : 'border-red-200 text-red-600 hover:bg-red-50 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-950/30'
-                }
-              >
-                {mainMode === 'youtube' ? (
+                {(roadmap.visibility === 'PUBLIC' || roadmap.community) && (
                   <>
-                    <GitFork className="h-3.5 w-3.5" />
-                    Roadmap
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => likeMutation.mutate()}
+                      className={
+                        roadmap.community?.userLiked
+                          ? 'border-rose-300 bg-rose-50 text-rose-600 dark:border-rose-500/40 dark:bg-rose-950/30 dark:text-rose-300'
+                          : ''
+                      }
+                      aria-label="Like roadmap"
+                    >
+                      <Heart
+                        className={`h-3.5 w-3.5 ${roadmap.community?.userLiked ? 'fill-current' : ''}`}
+                      />
+                      {roadmap.community?.likeCount ?? 0}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => bookmarkMutation.mutate()}
+                      className={
+                        roadmap.community?.userBookmarked
+                          ? 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-500/40 dark:bg-amber-950/30 dark:text-amber-300'
+                          : ''
+                      }
+                      aria-label="Bookmark roadmap"
+                    >
+                      <Bookmark
+                        className={`h-3.5 w-3.5 ${roadmap.community?.userBookmarked ? 'fill-current' : ''}`}
+                      />
+                      {roadmap.community?.bookmarkCount ?? 0}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label="Roadmap feedback"
+                      onClick={() => {
+                        setActionsOpen(false);
+                        setFeedbackModalOpen(true);
+                      }}
+                    >
+                      <MessageSquare className="h-3.5 w-3.5" />
+                      {roadmap.community?.feedbackCount ?? 0}
+                    </Button>
+                  </>
+                )}
+
+                {roadmap.isOwner ? (
+                  <>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => navigate(`/roadmaps/${roadmap.id}/builder`)}
+                    >
+                      <GitFork className="h-3.5 w-3.5 text-blue-600" />
+                      Graph builder
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => navigate(`/ai?tab=improve&roadmapId=${roadmap.id}`)}
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-violet-600" />
+                      AI Improve
+                    </Button>
+                    <Button
+                      variant="gradient"
+                      size="sm"
+                      onClick={() => navigate(`/roadmaps/${roadmap.id}/edit`)}
+                    >
+                      <Edit3 className="h-3.5 w-3.5" />
+                      Edit
+                    </Button>
                   </>
                 ) : (
-                  <>
-                    <Youtube className="h-3.5 w-3.5" />
-                    YouTube
-                  </>
-                )}
-              </Button>
-
-              <div ref={exportMenuRef} className="relative">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setExportMenuOpen((v) => !v)}
-                  aria-expanded={exportMenuOpen}
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Export
-                  <ChevronDown className="h-3.5 w-3.5 opacity-70" />
-                </Button>
-                {exportMenuOpen && (
-                  <div className="absolute right-0 z-30 mt-1.5 w-40 rounded-xl border border-slate-200 bg-white p-1 shadow-elevated dark:border-slate-700 dark:bg-[#0F172A]">
-                    <button
-                      type="button"
-                      onClick={handleExportJson}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      Export JSON
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleExportMd}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
-                    >
-                      <FileText className="h-3.5 w-3.5" />
-                      Export Markdown
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setExportMenuOpen(false);
-                        const opened = exportRoadmapAsPrintablePdf(roadmap);
-                        if (!opened) {
-                          toast({
-                            variant: 'error',
-                            title: 'Popup blocked',
-                            description: 'Allow popups to open the printable PDF view.',
-                          });
-                        }
-                      }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
-                    >
-                      <Printer className="h-3.5 w-3.5" />
-                      Export PDF
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {roadmap.isOwner && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShareModalOpen(true)}
-                >
-                  <Share2 className="h-3.5 w-3.5 text-blue-600" />
-                  Share
-                </Button>
-              )}
-
-              {(roadmap.visibility === 'PUBLIC' || roadmap.community) && (
-                <>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => likeMutation.mutate()}
-                    className={
-                      roadmap.community?.userLiked
-                        ? 'border-rose-300 bg-rose-50 text-rose-600 dark:border-rose-500/40 dark:bg-rose-950/30 dark:text-rose-300'
-                        : ''
-                    }
-                    aria-label="Like roadmap"
-                  >
-                    <Heart
-                      className={`h-3.5 w-3.5 ${roadmap.community?.userLiked ? 'fill-current' : ''}`}
-                    />
-                    {roadmap.community?.likeCount ?? 0}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => bookmarkMutation.mutate()}
-                    className={
-                      roadmap.community?.userBookmarked
-                        ? 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-500/40 dark:bg-amber-950/30 dark:text-amber-300'
-                        : ''
-                    }
-                    aria-label="Bookmark roadmap"
-                  >
-                    <Bookmark
-                      className={`h-3.5 w-3.5 ${roadmap.community?.userBookmarked ? 'fill-current' : ''}`}
-                    />
-                    {roadmap.community?.bookmarkCount ?? 0}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setFeedbackModalOpen(true)}
-                  >
-                    <MessageSquare className="h-3.5 w-3.5" />
-                    {roadmap.community?.feedbackCount ?? 0}
-                  </Button>
-                </>
-              )}
-
-              {roadmap.isOwner ? (
-                <>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => navigate(`/roadmaps/${roadmap.id}/builder`)}
-                  >
-                    <GitFork className="h-3.5 w-3.5 text-blue-600" />
-                    Graph
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => navigate(`/ai?tab=improve&roadmapId=${roadmap.id}`)}
-                  >
-                    <Sparkles className="h-3.5 w-3.5 text-violet-600" />
-                    AI Improve
-                  </Button>
                   <Button
                     variant="gradient"
                     size="sm"
-                    onClick={() => navigate(`/roadmaps/${roadmap.id}/edit`)}
+                    loading={cloneMutation.isPending}
+                    onClick={() => cloneMutation.mutate()}
                   >
-                    <Edit3 className="h-3.5 w-3.5" />
-                    Edit
+                    <Copy className="h-3.5 w-3.5" />
+                    Clone
                   </Button>
-                </>
-              ) : (
+                )}
+              </div>
+            )}
+          </div>
+        }
+        notice={
+          roadmap.isOwner &&
+          roadmap.upstreamUpdate?.available && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50/80 px-4 py-3 text-sm dark:border-blue-500/40 dark:bg-blue-950/35">
+              <div className="min-w-0">
+                <p className="font-semibold text-blue-900 dark:text-blue-200">
+                  Update available from &ldquo;{roadmap.upstreamUpdate.sourceTitle}&rdquo;
+                </p>
+                <p className="text-xs text-blue-700/90 dark:text-blue-300/90">
+                  {roadmap.upstreamUpdate.newTopicsCount} new topic
+                  {roadmap.upstreamUpdate.newTopicsCount === 1 ? '' : 's'}
+                  {roadmap.upstreamUpdate.addedSectionTitles.length > 0
+                    ? ` across ${roadmap.upstreamUpdate.addedSectionTitles.length} new section(s)`
+                    : ''}
+                  . Syncing only adds new items and keeps your existing progress intact.
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="primary"
+                loading={syncUpstreamMutation.isPending}
+                onClick={() => syncUpstreamMutation.mutate()}
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Sync Updates
+              </Button>
+            </div>
+          )
+        }
+        emptyState={
+          <Card className="m-3">
+            <CardContent className="p-10 text-center">
+              <p className="text-sm text-slate-600 dark:text-slate-300">
+                This roadmap doesn&apos;t have any sections yet.
+              </p>
+              {roadmap.isOwner && (
                 <Button
                   variant="gradient"
-                  size="sm"
-                  loading={cloneMutation.isPending}
-                  onClick={() => cloneMutation.mutate()}
+                  className="mt-4"
+                  onClick={() => navigate(`/roadmaps/${roadmap.id}/edit`)}
                 >
-                  <Copy className="h-3.5 w-3.5" />
-                  Clone
+                  Open Roadmap Editor
                 </Button>
               )}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {roadmap.isOwner && roadmap.upstreamUpdate?.available && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50/80 px-4 py-3 text-sm dark:border-blue-500/40 dark:bg-blue-950/35">
-          <div className="min-w-0">
-            <p className="font-semibold text-blue-900 dark:text-blue-200">
-              Update available from &ldquo;{roadmap.upstreamUpdate.sourceTitle}&rdquo;
-            </p>
-            <p className="text-xs text-blue-700/90 dark:text-blue-300/90">
-              {roadmap.upstreamUpdate.newTopicsCount} new topic
-              {roadmap.upstreamUpdate.newTopicsCount === 1 ? '' : 's'}
-              {roadmap.upstreamUpdate.addedSectionTitles.length > 0
-                ? ` across ${roadmap.upstreamUpdate.addedSectionTitles.length} new section(s)`
-                : ''}
-              . Syncing only adds new items and keeps your existing progress intact.
-            </p>
-          </div>
-          <Button
-            size="sm"
-            variant="primary"
-            loading={syncUpstreamMutation.isPending}
-            onClick={() => syncUpstreamMutation.mutate()}
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Sync Updates
-          </Button>
-        </div>
-      )}
-
-      {roadmap.sections.length === 0 ? (
-        <Card>
-          <CardContent className="p-10 text-center">
-            <p className="text-sm text-slate-600">
-              This roadmap doesn&apos;t have any sections yet.
-            </p>
-            {roadmap.isOwner && (
-              <Button
-                variant="gradient"
-                className="mt-4"
-                onClick={() => navigate(`/roadmaps/${roadmap.id}/edit`)}
-              >
-                Open Roadmap Editor
-              </Button>
-            )}
-          </CardContent>
-        </Card>
-      ) : (
-        <RoadmapVisualizer
-          roadmap={roadmap}
-          savingNotes={updateTopicMutation.isPending}
-          onStatusChange={(topicId, status) =>
-            statusMutation.mutate({ topicId, status })
-          }
-          onToggleSubtopic={toggleSubtopic}
-          onSaveNotes={(topicId, notes) =>
-            updateTopicMutation.mutate({ topicId, body: { notes } })
-          }
-          onQuizTopic={(topicId) => navigate(`/ai?tab=quiz&topicId=${topicId}`)}
-          onOpenYouTube={handleOpenYouTube}
-          mainMode={mainMode}
-          onMainModeChange={setMainMode}
-          renderYoutubePlayer={({ playlistContainer, aiContainer }) => (
-            <YouTubeLearningSection
-              compact
-              roadmapId={roadmap.id}
-              roadmapTitle={roadmap.title}
-              isOwner={roadmap.isOwner}
-              trackStudyTime={true}
-              externalSelection={externalYouTube}
-              playlistContainer={playlistContainer}
-              aiContainer={aiContainer}
-              topicTitles={roadmap.sections.flatMap((s) => s.topics.map((t) => t.title))}
-              topics={roadmap.sections.flatMap((s) =>
-                s.topics.map((t) => ({ id: t.id, title: t.title })),
-              )}
-              resources={[
-                ...(roadmap.resources || []),
-                ...roadmap.sections.flatMap((s) => s.topics.flatMap((t) => t.resources || [])),
-              ]}
-            />
-          )}
-        />
-      )}
+            </CardContent>
+          </Card>
+        }
+        classic={
+          roadmap.sections.length > 0 && (
+            <Suspense fallback={<Skeleton className="h-72 w-full" />}>
+              <RoadmapVisualizer
+                roadmap={roadmap}
+                savingNotes={updateTopicMutation.isPending}
+                onStatusChange={statusChange}
+                onToggleSubtopic={toggleSubtopic}
+                onSaveNotes={(topicId, notes) =>
+                  updateTopicMutation.mutate({ topicId, body: { notes } })
+                }
+                onQuizTopic={openQuiz}
+                onOpenYouTube={handleOpenYouTube}
+                mainMode={mainMode}
+                onMainModeChange={setMainMode}
+                renderYoutubePlayer={({ playlistContainer, aiContainer }) => (
+                  <YouTubeLearningSection
+                    compact
+                    roadmapId={roadmap.id}
+                    roadmapTitle={roadmap.title}
+                    isOwner={roadmap.isOwner}
+                    trackStudyTime={true}
+                    externalSelection={externalYouTube}
+                    playlistContainer={playlistContainer}
+                    aiContainer={aiContainer}
+                    topicTitles={roadmap.sections.flatMap((s) => s.topics.map((t) => t.title))}
+                    topics={roadmap.sections.flatMap((s) =>
+                      s.topics.map((t) => ({ id: t.id, title: t.title })),
+                    )}
+                    resources={[
+                      ...(roadmap.resources || []),
+                      ...roadmap.sections.flatMap((s) =>
+                        s.topics.flatMap((t) => t.resources || []),
+                      ),
+                    ]}
+                  />
+                )}
+              />
+            </Suspense>
+          )
+        }
+      />
 
       {roadmap.isOwner && (
         <ShareProgressModal
@@ -837,6 +831,6 @@ export function RoadmapDetailPage() {
         roadmapId={roadmap.id}
         roadmapTitle={displayTitle}
       />
-    </div>
+    </>
   );
 }

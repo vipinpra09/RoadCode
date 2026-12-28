@@ -22,6 +22,7 @@ interface UseYouTubePlaybackTrackerOptions {
   trackStudyTime: boolean;
   isPlayerLoaded: boolean;
   activePreview: ActiveYouTubePreview | null;
+  initialTopicId?: string;
 }
 
 export function useYouTubePlaybackTracker({
@@ -31,9 +32,10 @@ export function useYouTubePlaybackTracker({
   trackStudyTime,
   isPlayerLoaded,
   activePreview,
+  initialTopicId = '',
 }: UseYouTubePlaybackTrackerOptions) {
   const [trackingEnabled, setTrackingEnabled] = useState(true);
-  const [selectedTopicId, setSelectedTopicId] = useState('');
+  const [selectedTopicId, setSelectedTopicId] = useState(initialTopicId);
   const [isPlaying, setIsPlaying] = useState(false);
   const [sessionSeconds, setSessionSeconds] = useState(0);
   const [unsyncedSeconds, setUnsyncedSeconds] = useState(0);
@@ -104,6 +106,7 @@ export function useYouTubePlaybackTracker({
         queryClient.invalidateQueries({ queryKey: ['analytics'] });
         if (isOwner) {
           queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
+          queryClient.invalidateQueries({ queryKey: ['roadmap', roadmapId] });
         }
       } catch {
         // Restore unsynced seconds so playback time can retry on the next sync
