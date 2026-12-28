@@ -44,6 +44,7 @@ export function ClerkConfigProvider({ children }: { children: React.ReactNode })
               clerkAuthEnabled?: boolean;
               clerkConfigured?: boolean;
               clerkPublishableKey?: string | null;
+              restrictedPasswordLogin?: boolean;
             };
           } | null,
         ) => {
@@ -55,7 +56,7 @@ export function ClerkConfigProvider({ children }: { children: React.ReactNode })
               payload.data?.clerkConfigured &&
               pk.startsWith('pk_'),
           );
-          const next = { enabled, publishableKey: enabled ? pk : '' };
+          const next = { enabled, publishableKey: enabled ? pk : '', restrictedPasswordLogin: payload?.data?.restrictedPasswordLogin === true };
           saveRuntimeClerkConfig(next);
           setConfig({ ...next, ready: true });
         },

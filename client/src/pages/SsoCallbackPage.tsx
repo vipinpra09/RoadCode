@@ -8,7 +8,7 @@ import { hasActivePendingChallenge } from '../lib/clerkConfig';
 
 export function SsoCallbackPage() {
   const navigate = useNavigate();
-  const { enabled: clerkEnabled, ready } = useClerkConfig();
+  const { enabled: clerkEnabled, ready, restrictedPasswordLogin } = useClerkConfig();
   const [timedOut, setTimedOut] = useState(false);
 
   useEffect(() => {
@@ -18,7 +18,7 @@ export function SsoCallbackPage() {
   }, [ready, clerkEnabled]);
 
   const handleAfterAuth = () => {
-    const pending = hasActivePendingChallenge();
+    const pending = !restrictedPasswordLogin && hasActivePendingChallenge();
     if (pending) {
       navigate('/verify-clerk', { replace: true });
       return;

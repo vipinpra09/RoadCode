@@ -14,6 +14,7 @@ import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { AuthLayout } from '../components/auth/AuthLayout';
+import { ClerkEntryPage } from '../components/auth/ClerkEntryPage';
 import { OAuthButtons } from '../components/auth/OAuthButtons';
 import type { PandaState } from '../components/auth/PandaMascot';
 import { PasswordInput } from '../components/auth/PasswordInput';
@@ -39,6 +40,12 @@ const authInputClass =
   'h-11';
 
 export function RegisterPage() {
+  const { ready, restrictedPasswordLogin } = useClerkConfig();
+  if (!ready || restrictedPasswordLogin) return <ClerkEntryPage signup />;
+  return <PasswordRegisterPage />;
+}
+
+function PasswordRegisterPage() {
   const { setUser } = useAuth();
   const { enabled: clerkEnabled } = useClerkConfig();
   const { toast } = useToast();

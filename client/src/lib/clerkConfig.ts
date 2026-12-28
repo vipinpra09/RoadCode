@@ -1,6 +1,7 @@
 export interface ClerkRuntimeConfig {
   enabled: boolean;
   publishableKey: string;
+  restrictedPasswordLogin?: boolean;
 }
 
 const RUNTIME_CONFIG_STORAGE_KEY = 'roadcode_clerk_runtime_config';
@@ -27,25 +28,24 @@ function readEdgeMetaConfig(): ClerkRuntimeConfig | null {
 }
 
 export function readInitialClerkConfig(): ClerkRuntimeConfig {
-  const buildTime = readBuildTimeConfig();
-  if (buildTime) return buildTime;
-
-  const edgeMeta = readEdgeMetaConfig();
-  if (edgeMeta) return edgeMeta;
+  const restrictedPasswordLogin = typeof document !== 'undefined' &&
+    document.querySelector<HTMLMetaElement>('meta[name="roadcode-restricted-password-login"]')?.content === 'true';
+  const synchronous = readEdgeMetaConfig() ?? readBuildTimeConfig();
+  if (synchronous) return { ...synchronous, restrictedPasswordLogin };
 
   try {
     const raw = sessionStorage.getItem(RUNTIME_CONFIG_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<ClerkRuntimeConfig>;
       if (parsed.enabled && typeof parsed.publishableKey === 'string' && parsed.publishableKey.startsWith('pk_')) {
-        return { enabled: true, publishableKey: parsed.publishableKey };
+        return { enabled: true, publishableKey: parsed.publishableKey, restrictedPasswordLogin: restrictedPasswordLogin || parsed.restrictedPasswordLogin === true };
       }
     }
   } catch {
     // Ignore storage unavailability
   }
 
-  return { enabled: false, publishableKey: '' };
+  return { enabled: false, publishableKey: '', restrictedPasswordLogin };
 }
 
 export function saveRuntimeClerkConfig(config: ClerkRuntimeConfig): void {

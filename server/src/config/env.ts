@@ -45,6 +45,8 @@ export const env = {
   uploadthingToken: process.env.UPLOADTHING_TOKEN || '',
   maxRoadmapsPerUser: Math.max(1, Number(process.env.MAX_ROADMAPS_PER_USER || 5)),
   maxResourcesPerUser: Math.max(1, Number(process.env.MAX_RESOURCES_PER_USER || 5)),
+  restrictedPasswordLogin: process.env.RESTRICTED_PASSWORD_LOGIN === 'true',
+  passwordLoginUserIds: (process.env.PASSWORD_LOGIN_USER_IDS || '').split(',').map((id) => id.trim()).filter(Boolean),
   clerkAuthEnabled: process.env.CLERK_AUTH_ENABLED === 'true',
   clerkPublishableKey: process.env.CLERK_PUBLISHABLE_KEY || '',
   clerkSecretKey: process.env.CLERK_SECRET_KEY || '',

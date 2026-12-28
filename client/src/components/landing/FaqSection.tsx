@@ -3,12 +3,12 @@ import { UPCOMING_PLANS_NOTICE } from '../../config/plans';
 
 export const FAQS = [
   {
-    q: 'Why does RoadCode only ask for a username and password?',
-    a: 'RoadCode is built for distraction-free, privacy-respecting learning. No email address, phone number, OTP, or social OAuth account is required to create roadmaps or track your study progress.',
+    q: 'How do I sign in to RoadCode?',
+    a: 'Continue with Google or GitHub through Clerk, then choose a username for your RoadCode profile.',
   },
   {
-    q: 'How can I recover my account without an email address?',
-    a: 'During registration, RoadCode generates a one-time recovery code that you can copy or download. Only its cryptographic hash is stored on the server. If you lose both your password and recovery code, account recovery cannot be guaranteed.',
+    q: 'How do I regain access to my RoadCode account?',
+    a: 'Use the same Google or GitHub account you used to join RoadCode. If you have lost access to it, use that provider’s account recovery process first.',
   },
   {
     q: 'Does Zuno AI overwrite my custom roadmaps?',

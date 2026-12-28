@@ -244,9 +244,9 @@ const STEPS: OnboardingStep[] = [
       },
       {
         icon: ShieldCheck,
-        title: 'Keep Your Recovery Code Safe',
+        title: 'Use the Same Sign-In Account',
         description:
-          'RoadCode collects no email or phone number, so store your recovery code securely.',
+          'Use the same Google or GitHub account when you return to RoadCode.',
         tone: 'text-[var(--rc-success-text)]',
       },
     ],

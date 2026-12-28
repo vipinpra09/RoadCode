@@ -28,6 +28,7 @@ type Mode = 'checking' | 'check_failed' | 'clerk_complete' | 'choose' | 'new' | 
 
 function OnboardingInner() {
   const { isLoaded, isSignedIn, getToken } = useClerkAuth();
+  const { restrictedPasswordLogin } = useClerkConfig();
   const { signUp } = useSignUp();
   const { user: clerkUser } = useUser();
   const clerk = useClerk();
@@ -96,17 +97,17 @@ function OnboardingInner() {
         return;
       }
 
-      if (clerkUser?.fullName) {
+      if (!restrictedPasswordLogin && clerkUser?.fullName) {
         onboardingForm.setValue('name', clerkUser.fullName.slice(0, 80));
       }
-      setMode('choose');
+      setMode(restrictedPasswordLogin ? 'new' : 'choose');
     } catch (err) {
       setServerError(
         err instanceof Error ? err.message : 'Could not verify your Clerk session.',
       );
       setMode('check_failed');
     }
-  }, [clerkUser?.fullName, getToken, navigate, onboardingForm, setUser, toast]);
+  }, [clerkUser?.fullName, getToken, navigate, onboardingForm, restrictedPasswordLogin, setUser, toast]);
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -124,7 +125,7 @@ function OnboardingInner() {
       navigate('/login', { replace: true });
       return;
     }
-    if (hasActivePendingChallenge()) {
+    if (!restrictedPasswordLogin && hasActivePendingChallenge()) {
       navigate('/verify-clerk', { replace: true });
       return;
     }
@@ -132,9 +133,11 @@ function OnboardingInner() {
       checkedRef.current = true;
       void checkSession();
     }
-  }, [isLoaded, isSignedIn, signUp, signUp?.status, navigate, checkSession]);
+  }, [isLoaded, isSignedIn, signUp, signUp?.status, navigate, checkSession, restrictedPasswordLogin]);
 
   const missingFields = signUp?.missingFields ?? [];
+  const clerkCredentialsRequired = restrictedPasswordLogin &&
+    (missingFields.includes('username') || missingFields.includes('password'));
 
   const handleCompleteClerkSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -167,7 +170,7 @@ function OnboardingInner() {
           setClerkCompleting(false);
           return;
         }
-        if (hasActivePendingChallenge()) {
+        if (!restrictedPasswordLogin && hasActivePendingChallenge()) {
           navigate('/verify-clerk', { replace: true });
           return;
         }
@@ -312,7 +315,13 @@ function OnboardingInner() {
             </div>
           )}
 
-          {mode === 'clerk_complete' && (
+          {mode === 'clerk_complete' && clerkCredentialsRequired && (
+            <p role="alert" className="text-sm text-[var(--rc-text-secondary)]">
+              Google or GitHub sign-up is temporarily unavailable. Please try again later.
+            </p>
+          )}
+
+          {mode === 'clerk_complete' && !clerkCredentialsRequired && (
             <>
               <div>
                 <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] px-3 py-1 text-xs font-medium text-[var(--rc-success-text)]">
@@ -524,26 +533,31 @@ function OnboardingInner() {
                   )}
                 </div>
 
-                <div>
-                  <Label htmlFor="ob-name">Full Name</Label>
-                  <Input
-                    id="ob-name"
-                    placeholder="e.g. Ananya Sharma"
-                    className="h-11"
-                    {...onboardingForm.register('name')}
-                  />
-                </div>
+                {!restrictedPasswordLogin && (
+                  <>
+                    <div>
+                      <Label htmlFor="ob-name">Full Name</Label>
+                      <Input
+                        id="ob-name"
+                        placeholder="e.g. Ananya Sharma"
+                        className="h-11"
+                        {...onboardingForm.register('name')}
+                      />
+                    </div>
 
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <Label htmlFor="ob-course">Course (optional)</Label>
-                    <Input id="ob-course" className="h-11" {...onboardingForm.register('course')} />
-                  </div>
-                  <div>
-                    <Label htmlFor="ob-dept">Department (optional)</Label>
-                    <Input id="ob-dept" className="h-11" {...onboardingForm.register('department')} />
-                  </div>
-                </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <Label htmlFor="ob-course">Course (optional)</Label>
+                        <Input id="ob-course" className="h-11" {...onboardingForm.register('course')} />
+                      </div>
+                      <div>
+                        <Label htmlFor="ob-dept">Department (optional)</Label>
+                        <Input id="ob-dept" className="h-11" {...onboardingForm.register('department')} />
+                      </div>
+                    </div>
+
+                  </>
+                )}
 
                 <div className="space-y-2 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3.5 text-xs text-[var(--rc-text-secondary)]">
                   <p className="font-semibold text-[var(--rc-text)]">
@@ -618,17 +632,19 @@ function OnboardingInner() {
                 >
                   Create RoadCode Account
                 </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="w-full text-xs"
-                  onClick={() => {
-                    setServerError(null);
-                    setMode('choose');
-                  }}
-                >
-                  Back to options
-                </Button>
+                {!restrictedPasswordLogin && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="w-full text-xs"
+                    onClick={() => {
+                      setServerError(null);
+                      setMode('choose');
+                    }}
+                  >
+                    Back to options
+                  </Button>
+                )}
               </form>
             </>
           )}

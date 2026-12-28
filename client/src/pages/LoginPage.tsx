@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthLayout } from '../components/auth/AuthLayout';
+import { ClerkEntryPage } from '../components/auth/ClerkEntryPage';
 import { OAuthButtons } from '../components/auth/OAuthButtons';
 import type { PandaState } from '../components/auth/PandaMascot';
 import { PasswordInput } from '../components/auth/PasswordInput';
@@ -27,7 +28,13 @@ import { savePendingChallengeMeta } from '../lib/clerkConfig';
 const authInputClass =
   'h-11';
 
-export function LoginPage() {
+export function LoginPage({ adminEntry = false }: { adminEntry?: boolean }) {
+  const { ready, restrictedPasswordLogin } = useClerkConfig();
+  if (!adminEntry && (!ready || restrictedPasswordLogin)) return <ClerkEntryPage />;
+  return <PasswordLoginPage adminEntry={adminEntry} />;
+}
+
+function PasswordLoginPage({ adminEntry }: { adminEntry: boolean }) {
   const { setUser } = useAuth();
   const { enabled: clerkEnabled } = useClerkConfig();
   const { toast } = useToast();
@@ -110,7 +117,7 @@ export function LoginPage() {
         alreadyLinked?: boolean;
         user?: AuthUser;
         csrfToken?: string;
-      }>('/auth/login', {
+      }>(adminEntry ? '/auth/admin/login' : '/auth/login', {
         method: 'POST',
         body: JSON.stringify(values),
       });
@@ -137,7 +144,11 @@ export function LoginPage() {
         const authedUser = data.user;
         successTimerRef.current = setTimeout(() => {
           setUser(authedUser);
-          navigate('/dashboard');
+          if (adminEntry) {
+            navigate(authedUser.role === 'ADMIN' ? '/admin' : '/dashboard', { replace: true });
+          } else {
+            navigate('/dashboard');
+          }
         }, 950);
       }
     } catch (err) {
@@ -190,9 +201,9 @@ export function LoginPage() {
       showcaseSubtitle="Pick up right where you left off with your roadmaps, notes, and daily streak."
     >
       <SeoHead
-        title="Login · RoadCode"
+        title={adminEntry ? "Password Sign In · RoadCode" : "Login · RoadCode"}
         description="Sign in to your RoadCode workspace with your username and password to track roadmaps and download study resources."
-        canonicalPath="/login"
+        canonicalPath={adminEntry ? "/admin" : "/login"}
         robots="noindex, follow"
       />
 
@@ -202,14 +213,14 @@ export function LoginPage() {
           Username &amp; password only — no email required
         </div>
         <h1 className="font-display text-2xl font-bold leading-tight tracking-tight text-[var(--rc-text)] sm:text-[1.75rem]">
-          Welcome back
+          {adminEntry ? "Password sign-in" : "Welcome back"}
         </h1>
         <p className="mt-1.5 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
-          Sign in with Google, GitHub, or your existing RoadCode username and password.
+          {adminEntry ? "Enter your RoadCode username and password." : "Sign in with Google, GitHub, or your existing RoadCode username and password."}
         </p>
       </div>
 
-      {clerkEnabled && (
+      {clerkEnabled && !adminEntry && (
         <div className="mb-5 space-y-4">
           <OAuthButtons
             redirectUrl="/onboarding"
@@ -312,12 +323,12 @@ export function LoginPage() {
       </form>
 
       <p className="mt-6 text-center text-sm text-[var(--rc-text-secondary)]">
-        New to RoadCode?{' '}
+        {adminEntry ? '' : 'New to RoadCode? '}
         <Link
-          to="/register"
+          to={adminEntry ? '/login' : '/register'}
           className="font-semibold text-[var(--rc-primary)] hover:text-[var(--rc-primary-hover)] hover:underline"
         >
-          Create an account
+          {adminEntry ? "Sign in with Google or GitHub" : "Create an account"}
         </Link>
         {' · '}
         <Link

@@ -211,6 +211,7 @@ export async function registerUser(input: {
 export async function verifyLegacyCredentials(input: {
   username: string;
   password: string;
+  allowedUserIds?: readonly string[];
 }) {
   const usernameLower = input.username.trim().toLowerCase();
 
@@ -232,10 +233,11 @@ export async function verifyLegacyCredentials(input: {
     },
   });
 
-  const hashToCheck = user?.passwordHash ?? (await getDummyArgon2Hash());
+  const eligible = user && (!input.allowedUserIds || input.allowedUserIds.includes(user.id)) ? user : null;
+  const hashToCheck = eligible?.passwordHash ?? (await getDummyArgon2Hash());
   const isValid = await verifySecretArgon2id(input.password, hashToCheck);
 
-  if (!user || !user.passwordHash || !isValid) {
+  if (!user || !eligible || !user.passwordHash || !isValid) {
     throw new UnauthorizedError('Invalid username or password');
   }
 
@@ -260,12 +262,14 @@ export async function verifyLegacyCredentials(input: {
 export async function loginUser(input: {
   username: string;
   password: string;
+  allowedUserIds?: readonly string[];
   userAgent?: string;
   ipAddress?: string;
 }) {
   const user = await verifyLegacyCredentials({
     username: input.username,
     password: input.password,
+    allowedUserIds: input.allowedUserIds,
   });
 
   const rawToken = generateOpaqueToken(32);
@@ -384,6 +388,7 @@ export async function recoverAccount(input: {
   userAgent?: string;
   ipAddress?: string;
   requireClerkVerification?: boolean;
+  allowedUserIds?: readonly string[];
 }) {
   const usernameLower = input.username.trim().toLowerCase();
   const normalizedCode = input.recoveryCode.trim().toUpperCase();
@@ -397,7 +402,8 @@ export async function recoverAccount(input: {
     },
   });
 
-  if (!user || !user.passwordHash || user.recoveryCodes.length === 0) {
+  if (!user || (input.allowedUserIds && !input.allowedUserIds.includes(user.id)) ||
+      !user.passwordHash || user.recoveryCodes.length === 0) {
     // Perform dummy hash verify to keep timing uniform
     await verifySecretArgon2id(normalizedCode, await getDummyArgon2Hash());
     throw new UnauthorizedError('Invalid username or recovery code');

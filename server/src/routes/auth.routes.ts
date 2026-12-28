@@ -7,7 +7,7 @@ import {
   recoverAccountSchema,
   registerSchema,
 } from '@roadcode/shared';
-import { Router, type Response } from 'express';
+import { Router, type RequestHandler, type Response } from 'express';
 import { env } from '../config/env.js';
 import {
   CSRF_COOKIE_NAME,
@@ -45,9 +45,27 @@ import {
   unlinkClerkAccount,
   verifyLegacyChallengeAndIssueSession,
 } from '../services/clerkAuth.service.js';
-import { AppError } from '../utils/errors.js';
+import { AppError, ForbiddenError, NotFoundError, ServiceUnavailableError } from '../utils/errors.js';
 
 export const authRouter = Router();
+
+const requirePublicPasswordFlow: RequestHandler = (_req, _res, next) => {
+  if (env.restrictedPasswordLogin) {
+    next(new ForbiddenError('Sign in with Google or GitHub to continue.', 'CLERK_SIGN_IN_REQUIRED'));
+    return;
+  }
+  next();
+};
+
+function getRestrictedPasswordAccountIds(): readonly string[] {
+  const ids = env.passwordLoginUserIds;
+  if (new Set(ids).size !== 2 || ids.length !== 2 || !ids.every((id) =>
+    /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id),
+  )) {
+    throw new ServiceUnavailableError('Password sign-in is temporarily unavailable.', 'PASSWORD_LOGIN_UNAVAILABLE');
+  }
+  return ids;
+}
 
 function setAuthCookies(
   res: Response,
@@ -137,6 +155,7 @@ authRouter.get('/config', (_req, res) => {
     data: {
       clerkAuthEnabled: enabled,
       clerkConfigured: configured,
+      ...(env.restrictedPasswordLogin ? { restrictedPasswordLogin: true } : {}),
       // Publishable keys (pk_*) are intentionally public; secret keys are never exposed here.
       clerkPublishableKey:
         enabled && configured && env.clerkPublishableKey.startsWith('pk_')
@@ -150,6 +169,7 @@ authRouter.post(
   '/register',
   requireTrustedOrigin,
   authRateLimiter,
+  requirePublicPasswordFlow,
   validateBody(registerSchema),
   async (req, res, next) => {
     try {
@@ -187,6 +207,7 @@ authRouter.post(
   '/login',
   requireTrustedOrigin,
   authRateLimiter,
+  requirePublicPasswordFlow,
   validateBody(loginSchema),
   async (req, res, next) => {
     try {
@@ -243,9 +264,34 @@ authRouter.post(
 );
 
 authRouter.post(
+  '/admin/login',
+  requireTrustedOrigin,
+  authRateLimiter,
+  validateBody(loginSchema),
+  async (req, res, next) => {
+    try {
+      if (!env.restrictedPasswordLogin) throw new NotFoundError();
+      const result = await loginUser({
+        username: req.body.username,
+        password: req.body.password,
+        allowedUserIds: getRestrictedPasswordAccountIds(),
+        userAgent: req.get('user-agent'),
+        ipAddress: req.ip,
+      });
+      clearPreAuthCookies(res);
+      setAuthCookies(res, result.rawToken, result.csrfToken, result.expiresAt);
+      res.json({ success: true, data: { user: result.user, csrfToken: result.csrfToken } });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+authRouter.post(
   '/clerk/verify-challenge',
   requireTrustedOrigin,
   authRateLimiter,
+  requirePublicPasswordFlow,
   async (req, res, next) => {
     try {
       const verifiedClerk = await verifyClerkRequestHeader(req);
@@ -329,6 +375,7 @@ authRouter.post(
   '/clerk/link-existing',
   requireTrustedOrigin,
   authRateLimiter,
+  requirePublicPasswordFlow,
   validateBody(clerkLinkExistingSchema),
   async (req, res, next) => {
     try {
@@ -365,7 +412,7 @@ authRouter.post(
       const verifiedClerk = await verifyClerkRequestHeader(req);
       const result = await completeClerkOnboarding({
         verifiedClerk,
-        data: req.body,
+        data: env.restrictedPasswordLogin ? { ...req.body, name: '', course: '', department: '' } : req.body,
         ipAddress: req.ip,
         userAgent: req.get('user-agent'),
       });
@@ -511,6 +558,9 @@ authRouter.post(
   validateBody(changePasswordSchema),
   async (req: AuthenticatedRequest, res, next) => {
     try {
+      if (env.restrictedPasswordLogin && !env.passwordLoginUserIds.includes(req.user!.id)) {
+        throw new ForbiddenError('This account signs in through Clerk.', 'CLERK_SIGN_IN_REQUIRED');
+      }
       await changePassword({
         userId: req.user!.id,
         currentSessionId: req.sessionRecord!.id,
@@ -541,7 +591,8 @@ authRouter.post(
         newPassword: req.body.newPassword,
         userAgent: req.get('user-agent'),
         ipAddress: req.ip,
-        requireClerkVerification: isClerkAuthEnabled(),
+        requireClerkVerification: env.restrictedPasswordLogin || isClerkAuthEnabled(),
+        allowedUserIds: env.restrictedPasswordLogin ? getRestrictedPasswordAccountIds() : undefined,
       });
 
       clearPreAuthCookies(res);

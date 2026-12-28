@@ -23,6 +23,7 @@ type WorkerEnv = {
   DOWNLOAD_RATE_LIMITER?: RateLimiterBinding;
   AI_RATE_LIMITER?: RateLimiterBinding;
   YOUTUBE_RATE_LIMITER?: RateLimiterBinding;
+  RESTRICTED_PASSWORD_LOGIN?: string;
   CLERK_AUTH_ENABLED?: string;
   CLERK_PUBLISHABLE_KEY?: string;
 };
@@ -38,6 +39,7 @@ type WorkerCacheStorage = {
 const AUTH_LIMITED_PATHS = new Set([
   '/api/v1/auth/register',
   '/api/v1/auth/login',
+  '/api/v1/auth/admin/login',
   '/api/v1/auth/recover',
   '/api/v1/auth/change-password',
   '/api/v1/auth/clerk/verify-challenge',
@@ -395,13 +397,16 @@ function escapeMetaAttr(value: string): string {
 }
 
 function injectClerkMetaIntoHtml(html: string, env: WorkerEnv): string {
-  if (env.CLERK_AUTH_ENABLED !== 'true') return html;
+  const metaTags: string[] = [];
+  if (env.RESTRICTED_PASSWORD_LOGIN === 'true') {
+    metaTags.push('<meta name="roadcode-restricted-password-login" content="true" />');
+  }
   const pk = (env.CLERK_PUBLISHABLE_KEY ?? '').trim();
-  // Only inject public publishable keys (pk_*), never secret keys.
-  if (!pk.startsWith('pk_')) return html;
-  const metaTag = `<meta name="roadcode-clerk-pk" content="${escapeMetaAttr(pk)}" />`;
-  if (html.includes('name="roadcode-clerk-pk"')) return html;
-  return html.replace(/<\/head>/i, `  ${metaTag}\n  </head>`);
+  if (env.CLERK_AUTH_ENABLED === 'true' && pk.startsWith('pk_') && !html.includes('name="roadcode-clerk-pk"')) {
+    metaTags.push(`<meta name="roadcode-clerk-pk" content="${escapeMetaAttr(pk)}" />`);
+  }
+  if (metaTags.length === 0) return html;
+  return html.replace(/<\/head>/i, `  ${metaTags.join('\n  ')}\n  </head>`);
 }
 
 function applySecurityHeaders(headers: Headers): void {

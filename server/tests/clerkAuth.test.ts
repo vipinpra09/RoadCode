@@ -75,6 +75,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  envModule.env.restrictedPasswordLogin = false;
+  envModule.env.passwordLoginUserIds = [];
   envModule.env.clerkAuthEnabled = false;
   envModule.env.clerkPublishableKey = '';
   envModule.env.clerkSecretKey = '';
@@ -350,6 +352,63 @@ describe('Clerk Dual Authentication', () => {
     } finally {
       clock.mockRestore();
     }
+  });
+
+  it('limits local password sign-in to two account IDs without changing their roles', async () => {
+    const password = 'StrongPass123!';
+    const register = (username: string) => request(app).post('/api/v1/auth/register').send({
+      username, password, confirmPassword: password, consentAccepted: true, isAdultConfirmed: true,
+    });
+    const admin = await register('KeepAdmin');
+    const member = await register('KeepMember');
+    const other = await register('OtherMember');
+    const adminId = admin.body.data.user.id;
+    await mockPrisma.user.update({ where: { id: adminId }, data: { role: 'ADMIN' } });
+    envModule.env.restrictedPasswordLogin = true;
+    envModule.env.passwordLoginUserIds = [adminId, member.body.data.user.id];
+
+    const adminLogin = (username: string, suppliedPassword = password) =>
+      request(app).post('/api/v1/auth/admin/login').send({ username, password: suppliedPassword });
+
+    expect((await adminLogin('KeepAdmin', 'bad-password')).status).toBe(401);
+    expect((await adminLogin('OtherMember')).status).toBe(401);
+    const adminResult = await adminLogin('KeepAdmin');
+    const memberResult = await adminLogin('KeepMember');
+    expect(adminResult.body.data.user.role).toBe('ADMIN');
+    expect(memberResult.body.data.user.role).toBe('USER');
+    expect(mockVerifyToken).not.toHaveBeenCalled();
+
+    const memberCookies = memberResult.headers['set-cookie'] as unknown as string[];
+    const protectedAdmin = await request(app).get('/api/v1/admin/users').set('Cookie', memberCookies);
+    expect(protectedAdmin.status).toBe(403);
+    expect(protectedAdmin.body.error.code).toBe('ADMIN_REQUIRED');
+
+    const oldCookies = other.headers['set-cookie'] as unknown as string[];
+    expect((await request(app).get('/api/v1/auth/me').set('Cookie', oldCookies)).status).toBe(401);
+    expect((await register('NewLegacyAccount')).status).toBe(403);
+    expect((await request(app).post('/api/v1/auth/login').send({ username: 'KeepAdmin', password })).status).toBe(403);
+    expect((await request(app).post('/api/v1/auth/clerk/verify-challenge')).status).toBe(403);
+    expect((await request(app).post('/api/v1/auth/clerk/link-existing').send({ username: 'OtherMember', password })).status).toBe(403);
+
+    const recovery = (username: string, recoveryCode: string) =>
+      request(app).post('/api/v1/auth/recover').send({
+        username, recoveryCode, newPassword: 'ReplacementPass123!', confirmNewPassword: 'ReplacementPass123!',
+      });
+    expect((await recovery('OtherMember', other.body.data.recoveryCode)).status).toBe(401);
+    const recovered = await recovery('KeepMember', member.body.data.recoveryCode);
+    expect(recovered.body.data.status).toBe('SIGN_IN_REQUIRED');
+
+    const token = mockClerkJwt('user_restricted_public', 'sess_restricted_public');
+    const onboarded = await request(app).post('/api/v1/auth/clerk/onboarding')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ username: 'NewClerkAccount', name: 'Optional Name', consentAccepted: true });
+    expect(onboarded.status).toBe(201);
+    expect(onboarded.body.data.user).toMatchObject({
+      username: 'NewClerkAccount', role: 'USER', hasPassword: false, name: '',
+    });
+
+    envModule.env.passwordLoginUserIds = [adminId];
+    expect((await adminLogin('KeepAdmin')).status).toBe(503);
   });
 
   it('guides unmapped Clerk users through onboarding, enforces DPDP consent, assigns USER role, and is idempotent on retry', async () => {

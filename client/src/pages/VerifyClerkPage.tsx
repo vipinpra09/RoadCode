@@ -2,7 +2,7 @@ import { useAuth as useClerkAuth, useClerk } from '@clerk/react';
 import type { AuthUser } from '@roadcode/shared';
 import { AlertTriangle, Clock, ShieldCheck, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { AuthLayout } from '../components/auth/AuthLayout';
 import { OAuthButtons } from '../components/auth/OAuthButtons';
 import { SeoHead } from '../components/seo/SeoHead';
@@ -237,7 +237,7 @@ function VerifyClerkInner() {
 }
 
 export function VerifyClerkPage() {
-  const { enabled: clerkEnabled, ready } = useClerkConfig();
+  const { enabled: clerkEnabled, ready, restrictedPasswordLogin } = useClerkConfig();
   if (!ready) {
     return (
       <AuthLayout pandaState="idle" compactForm>
@@ -248,6 +248,7 @@ export function VerifyClerkPage() {
       </AuthLayout>
     );
   }
+  if (restrictedPasswordLogin) return <Navigate to="/login" replace />;
   if (!clerkEnabled) {
     return (
       <AuthLayout pandaState="idle" compactForm>

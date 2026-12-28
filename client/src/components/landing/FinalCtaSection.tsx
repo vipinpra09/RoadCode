@@ -20,8 +20,7 @@ export function FinalCtaSection({ isAuthenticated }: { isAuthenticated: boolean 
             Ready to build your learning workspace?
           </h2>
           <p className="mx-auto mt-3.5 max-w-xl text-base leading-relaxed text-slate-300">
-            Create an account in seconds with just a username and password — no email or phone
-            number needed.
+            Continue with Google or GitHub and choose your RoadCode username.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link to={isAuthenticated ? '/dashboard' : '/register'}>

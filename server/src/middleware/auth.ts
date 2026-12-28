@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import { assertActiveClerkSession } from '../services/clerk.service.js';
 import { hashSessionToken } from '../utils/crypto.js';
@@ -193,6 +194,14 @@ export async function requireAuth(
 
     if (!session || session.revokedAt || session.expiresAt <= new Date()) {
       throw new UnauthorizedError('Session expired or invalid');
+    }
+
+    if (
+      env.restrictedPasswordLogin &&
+      (session.authMethod ?? 'LEGACY') === 'LEGACY' &&
+      !env.passwordLoginUserIds.includes(session.user.id)
+    ) {
+      throw new UnauthorizedError('Sign in with Google or GitHub to continue.');
     }
 
     if (session.user.status === 'SUSPENDED') {

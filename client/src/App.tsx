@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, matchPath, useLocation } from 'react-router-do
 import { PandaMascot } from './components/panda';
 import { ConsentBanner } from './components/privacy/ConsentBanner';
 import { useAuth } from './hooks/useAuth';
+import { useClerkConfig } from './hooks/useClerkConfig';
 
 const AppShell = lazy(() =>
   import('./components/layout/AppShell').then((m) => ({ default: m.AppShell })),
@@ -158,8 +159,9 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
 function AdminRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
-  if (loading) return <FullScreenLoader />;
-  if (!user) return <Navigate to="/login" replace />;
+  const { ready, restrictedPasswordLogin } = useClerkConfig();
+  if (loading || (!ready && !restrictedPasswordLogin)) return <FullScreenLoader />;
+  if (!user) return restrictedPasswordLogin ? <LoginPage adminEntry /> : <Navigate to="/login" replace />;
   if (user.role !== 'ADMIN') return <UnauthorizedPage />;
   return <>{children}</>;
 }
