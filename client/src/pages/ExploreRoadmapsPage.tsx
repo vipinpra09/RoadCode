@@ -1,35 +1,20 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-  Bookmark,
-  Clock,
-  Copy,
-  GitFork,
-  Heart,
-  LayoutGrid,
-  List,
-  MessageSquare,
-  Moon,
-  Search,
-  Sun,
-} from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
+import type { RoadmapCommunitySummary } from '@roadcode/shared';
+import { GitFork, LayoutGrid, List, Moon, Search, SlidersHorizontal, Sun } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
-import { RoadmapCard, type RoadmapListItem } from '../components/roadmaps/RoadmapCard';
-import { RoadmapFeedbackModal } from '../components/roadmaps/RoadmapFeedbackModal';
-import { RoadmapSubjectIllustration } from '../components/roadmaps/RoadmapSubjectIllustration';
-import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
 import {
-  YouTubeLearningSection,
-  type YouTubeExternalSelection,
-} from '../components/roadmaps/YouTubeLearningSection';
+  DiscoveryRoadmapCard,
+  publicRoadmapPath,
+} from '../components/roadmaps/DiscoveryRoadmapCard';
+import { DiscoveryRoadmapPreview } from '../components/roadmaps/DiscoveryRoadmapPreview';
+import type { RoadmapListItem } from '../components/roadmaps/RoadmapCard';
+import { RoadmapFeedbackModal } from '../components/roadmaps/RoadmapFeedbackModal';
 import { SeoHead } from '../components/seo/SeoHead';
-import { Badge } from '../components/ui/badge';
-import { Button } from '../components/ui/button';
-import { Card, CardContent } from '../components/ui/card';
+import { Button, buttonVariants } from '../components/ui/button';
 import { Dialog } from '../components/ui/dialog';
-import { PandaEmptyState } from '../components/empty-state';
-import { Input } from '../components/ui/input';
+import { Input, Select } from '../components/ui/input';
 import { Skeleton } from '../components/ui/skeleton';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
@@ -37,550 +22,569 @@ import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
 import { SITE_URL } from '../lib/seo';
-import { DIFFICULTY_LABELS, cn } from '../lib/utils';
-import type { RoadmapFull } from './RoadmapDetailPage';
+import { cn, DIFFICULTY_LABELS } from '../lib/utils';
 
-type ExploreLayout = 'grid' | 'grouped' | 'directory';
+const layouts = [
+  { id: 'grid', label: 'Cards', icon: LayoutGrid },
+  { id: 'directory', label: 'Index List', icon: List },
+  { id: 'grouped', label: 'By Domain', icon: GitFork },
+] as const;
+const publishDate = (item: RoadmapListItem) => Date.parse(item.createdAt ?? '') || 0;
+const popularity = (item: RoadmapListItem) => {
+  const community = item.community;
+  return community ? community.cloneCount + community.bookmarkCount + community.likeCount : 0;
+};
+const pageSize = 18;
+const cardGrid = 'grid min-w-0 gap-3 sm:grid-cols-2 2xl:grid-cols-3';
+const borders = 'border-slate-200 dark:border-slate-800';
+const description =
+  'Browse free structured roadmaps for Data Structures & Algorithms (DSA), Computer Organization & Architecture (COA), OS, DBMS, AI/ML, and System Design on RoadCode.';
+const exploreJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'Explore Public Computer Science & Tech Roadmaps',
+  description,
+  url: `${SITE_URL}/explore`,
+  isPartOf: { '@type': 'WebSite', name: 'RoadCode', url: `${SITE_URL}/` },
+};
+
+interface CatalogPage {
+  items: RoadmapListItem[];
+  pagination: { total: number; page: number; totalPages: number };
+}
+
+function score(item: RoadmapListItem, term: string) {
+  if (!term) return 1;
+  const title = item.title.toLowerCase();
+  if (title === term) return 5;
+  if (title.includes(term)) return 4;
+  if (item.category.toLowerCase().includes(term)) return 3;
+  if (
+    item.sectionPreviews?.some(
+      (phase) =>
+        phase.title.toLowerCase().includes(term) ||
+        phase.topics.some((topic) => topic.title.toLowerCase().includes(term)),
+    )
+  )
+    return 2;
+  return item.description?.toLowerCase().includes(term) ? 1 : 0;
+}
 
 export function ExploreRoadmapsPage({ standalone = false }: { standalone?: boolean }) {
   const { user } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const { toast } = useToast();
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const search = searchParams.get('q') ?? '';
-  const setSearch = useCallback(
-    (value: string) => {
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          if (value) {
-            next.set('q', value);
-          } else {
-            next.delete('q');
-          }
-          return next;
-        },
-        { replace: true },
-      );
-    },
-    [setSearchParams],
-  );
-  const [category, setCategory] = useState('ALL');
-  const [layout, setLayout] = useState<ExploreLayout>('directory');
-  const [cloningId, setCloningId] = useState<string | null>(null);
-  const [previewRoadmapId, setPreviewRoadmapId] = useState<string | null>(null);
-  const [feedbackTarget, setFeedbackTarget] = useState<{ id: string; title: string } | null>(null);
-  const [externalYouTube, setExternalYouTube] = useState<YouTubeExternalSelection | null>(null);
+  const [params, setParams] = useSearchParams();
+  const search = params.get('q') ?? '';
+  const term = search.trim().toLowerCase();
+  const category = params.get('category') ?? '';
+  const difficulty = params.get('difficulty') ?? '';
+  const duration = params.get('duration') ?? '';
+  const sort = params.get('sort') ?? 'relevance';
+  const layout = layouts.find((option) => option.id === params.get('layout'))?.id ?? 'grid';
+  const [shown, setShown] = useState(pageSize);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [preview, setPreview] = useState<RoadmapListItem>();
+  const [feedback, setFeedback] = useState<RoadmapListItem>();
+  const [share, setShare] = useState<RoadmapListItem>();
 
-  const handleOpenYouTube = useCallback((url: string, title?: string) => {
-    setExternalYouTube({ url, title, nonce: Date.now() });
-  }, []);
+  function updateParams(values: Record<string, string>, replace = false) {
+    setShown(pageSize);
+    setParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        for (const [key, value] of Object.entries(values)) {
+          if (value) next.set(key, value);
+          else next.delete(key);
+        }
+        return next;
+      },
+      { replace },
+    );
+  }
 
-  const query = useQuery({
-    queryKey: ['roadmaps', 'public'],
-    queryFn: () =>
-      apiRequest<{ items: RoadmapListItem[]; pagination?: { total: number; totalPages: number } }>(
-        '/roadmaps/public?limit=100',
+  const reset = () => updateParams({ q: '', category: '', difficulty: '', duration: '', sort: '' });
+  const catalogKey = ['roadmaps', 'explore-catalog', user?.id ?? 'guest'] as const;
+  const catalog = useInfiniteQuery({
+    queryKey: catalogKey,
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) =>
+      apiRequest<CatalogPage>(
+        `/roadmaps${user ? '?scope=public&' : '/public?'}limit=40&page=${pageParam}`,
+        { signal },
       ),
+    getNextPageParam: ({ pagination }) =>
+      pagination.page < pagination.totalPages ? pagination.page + 1 : undefined,
+    staleTime: 60_000,
   });
+  const { fetchNextPage, hasNextPage, isFetching, isError } = catalog;
+  useEffect(() => {
+    if (hasNextPage && !isFetching && !isError) void fetchNextPage();
+  }, [fetchNextPage, hasNextPage, isFetching, isError]);
 
-  const previewQuery = useQuery({
-    queryKey: ['roadmap', previewRoadmapId],
-    queryFn: () => apiRequest<RoadmapFull>(`/roadmaps/public/${previewRoadmapId}`),
-    enabled: Boolean(previewRoadmapId),
-  });
+  const items = useMemo(
+    () => [
+      ...new Map(
+        catalog.data?.pages.flatMap((page) => page.items.map((item) => [item.id, item] as const)),
+      ).values(),
+    ],
+    [catalog.data],
+  );
+  const categories = useMemo(
+    () =>
+      [...new Set(items.map((item) => item.category).filter(Boolean))].sort((a, b) =>
+        a.localeCompare(b),
+      ),
+    [items],
+  );
+  const durationsAvailable = items.some((item) => item.progress.totalEstimatedMinutes > 0);
+  const matches = useMemo(() => {
+    const maxMinutes = Number(duration);
+    return items
+      .flatMap((item) => {
+        if (category && item.category !== category) return [];
+        if (difficulty && item.difficulty !== difficulty) return [];
+        const minutes = item.progress.totalEstimatedMinutes;
+        if (maxMinutes > 0 && (!(minutes > 0) || minutes > maxMinutes)) return [];
+        const relevance = score(item, term);
+        return relevance ? [{ item, relevance }] : [];
+      })
+      .sort((a, b) => {
+        if (sort === 'newest') return publishDate(b.item) - publishDate(a.item);
+        if (sort === 'popularity') return popularity(b.item) - popularity(a.item);
+        return b.relevance - a.relevance;
+      })
+      .map(({ item }) => item);
+  }, [items, category, difficulty, duration, term, sort]);
 
-  const cloneMutation = useMutation({
+  const clone = useMutation({
     mutationFn: (id: string) =>
       apiRequest<{ id: string }>(`/roadmaps/${id}/clone`, { method: 'POST' }),
-    onSuccess: (cloned) => {
+    onSuccess: (result) => {
       toast({
         variant: 'success',
         title: 'Roadmap cloned',
         description: 'Added to your private workspace.',
       });
-      setCloningId(null);
-      setPreviewRoadmapId(null);
       queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
-      navigate(`/roadmaps/${cloned.id}`);
+      navigate(`/roadmaps/${result.id}`);
     },
-    onError: (err) => {
-      setCloningId(null);
-      toast({
-        variant: 'error',
-        title: 'Clone failed',
-        description: err instanceof Error ? err.message : undefined,
-      });
-    },
+    onError: (error) =>
+      toast({ variant: 'error', title: 'Clone failed', description: error.message }),
   });
-
-  const handleClone = useCallback(
-    (id: string) => {
-      if (!user) {
-        toast({
-          title: 'Create a free account to clone roadmaps',
-          description: 'Sign up to save and track your progress on this roadmap.',
-        });
-        navigate('/register');
-        return;
-      }
-      setCloningId(id);
-      cloneMutation.mutate(id);
+  const bookmark = useMutation({
+    mutationFn: (id: string) =>
+      apiRequest<RoadmapCommunitySummary>(`/roadmaps/${id}/bookmark`, { method: 'POST' }),
+    onSuccess: (summary) => {
+      toast({ title: summary.userBookmarked ? 'Roadmap bookmarked' : 'Bookmark removed' });
+      queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
     },
-    [user, toast, navigate, cloneMutation],
+    onError: (error) =>
+      toast({ variant: 'error', title: 'Could not update bookmark', description: error.message }),
+  });
+  function startLearning(id: string) {
+    if (clone.isPending) return;
+    if (!user) {
+      toast({
+        title: 'Create a free account to start learning',
+        description: 'Sign up to save and track your progress on this roadmap.',
+      });
+      navigate('/register');
+      return;
+    }
+    clone.mutate(id);
+  }
+  function bookmarkRoadmap(id: string) {
+    if (bookmark.isPending) return;
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    bookmark.mutate(id);
+  }
+
+  const visible = matches.slice(0, shown);
+  const groups = new Map<string, RoadmapListItem[]>();
+  if (layout === 'grouped') {
+    for (const item of visible) {
+      const group = groups.get(item.category) ?? [];
+      group.push(item);
+      groups.set(item.category, group);
+    }
+  }
+  const renderCard = (item: RoadmapListItem) => (
+    <DiscoveryRoadmapCard
+      key={item.id}
+      roadmap={item}
+      row={layout === 'directory'}
+      cloning={clone.isPending && clone.variables === item.id}
+      bookmarkPending={bookmark.isPending && bookmark.variables === item.id}
+      onStart={() => startLearning(item.id)}
+      onPreview={() => setPreview(item)}
+      onBookmark={() => bookmarkRoadmap(item.id)}
+      onFeedback={() => setFeedback(item)}
+      onShare={() => setShare(item)}
+    />
   );
 
-  const allItems = query.data?.items || [];
-
-  const categories = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const item of allItems) {
-      counts.set(item.category, (counts.get(item.category) || 0) + 1);
-    }
-    return Array.from(counts.entries());
-  }, [allItems]);
-
-  const filteredItems = useMemo(() => {
-    return allItems.filter((item) => {
-      if (category !== 'ALL' && item.category !== category) return false;
-      if (search.trim()) {
-        const q = search.trim().toLowerCase();
-        const inTopics = (item.sectionPreviews || [])
-          .flatMap((s) => s.topics)
-          .some((t) => t.title.toLowerCase().includes(q));
-        return (
-          item.title.toLowerCase().includes(q) ||
-          item.description.toLowerCase().includes(q) ||
-          item.category.toLowerCase().includes(q) ||
-          inTopics
-        );
-      }
-      return true;
-    });
-  }, [allItems, category, search]);
-
-  const groupedByCategory = useMemo(() => {
-    const map = new Map<string, RoadmapListItem[]>();
-    for (const item of filteredItems) {
-      const list = map.get(item.category) || [];
-      list.push(item);
-      map.set(item.category, list);
-    }
-    return Array.from(map.entries());
-  }, [filteredItems]);
-
-  const exploreJsonLd = useMemo(
-    () => ({
-      '@context': 'https://schema.org',
-      '@type': 'CollectionPage',
-      name: 'Explore Public Computer Science & Tech Roadmaps',
-      description:
-        'Browse free public learning roadmaps for Data Structures & Algorithms (DSA), Computer Organization & Architecture (COA), Operating Systems, AI/ML, and System Design.',
-      url: `${SITE_URL}/explore`,
-      isPartOf: {
-        '@type': 'WebSite',
-        name: 'RoadCode',
-        url: `${SITE_URL}/`,
-      },
-    }),
-    [],
-  );
-
-  const content = (
-    <div className="space-y-6">
-      <SeoHead
-        title="Explore CS, DSA, COA & Tech Roadmaps | RoadCode"
-        description="Browse free structured roadmaps for Data Structures & Algorithms (DSA), Computer Organization & Architecture (COA), OS, DBMS, AI/ML, and System Design on RoadCode."
-        canonicalPath="/explore"
-        jsonLd={exploreJsonLd}
-      />
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-navy-900 dark:text-slate-100">
-            Explore Public Computer Science &amp; Tech Roadmaps
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Browse {query.isLoading ? 'curated' : allItems.length} public roadmaps across CS
-            foundations, systems, algorithms, AI, and engineering—preview any node graph or clone in
-            one click.
-          </p>
-        </div>
-
-        {/* Display Method Switcher */}
-        <div className="flex rounded-xl border border-slate-200 bg-white p-1 self-start dark:border-slate-800 dark:bg-[#0F172A]">
-          {(
-            [
-              { id: 'directory', label: 'Index List', icon: List },
-              { id: 'grid', label: 'Cards', icon: LayoutGrid },
-              { id: 'grouped', label: 'By Domain', icon: GitFork },
-            ] as Array<{ id: ExploreLayout; label: string; icon: typeof LayoutGrid }>
-          ).map((tab) => {
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setLayout(tab.id)}
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition',
-                  layout === tab.id
-                    ? 'roadcode-gradient-bg text-white'
-                    : 'text-slate-600 hover:text-navy-900 dark:text-slate-300 dark:hover:text-white',
-                )}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Search + Category Pill Strip */}
-      <div className="space-y-3 rounded-2xl border border-[#E4E4E7] bg-[#FAFAFA] p-4 shadow-2xs dark:border-slate-800 dark:bg-[#0F172A]">
-        <div className="relative">
-          <Search className="absolute left-3.5 top-3 h-4 w-4 text-zinc-400" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search roadmaps, CS domains, or specific topics (e.g. Raft, Compilers, PyTorch, B-Tree)..."
-            className="pl-10"
-          />
-        </div>
-
-        {categories.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onClick={() => setCategory('ALL')}
-              className={cn(
-                'rounded-full border px-3 py-1 text-xs font-semibold transition',
-                category === 'ALL'
-                  ? 'border-blue-600 bg-blue-600 text-white'
-                  : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800',
-              )}
-            >
-              All ({allItems.length})
-            </button>
-            {categories.map(([cat, count]) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCategory(cat)}
-                className={cn(
-                  'rounded-full border px-3 py-1 text-xs font-semibold transition',
-                  category === cat
-                    ? 'border-blue-600 bg-blue-600 text-white'
-                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800',
-                )}
-              >
-                {cat} ({count})
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {query.isLoading ? (
-        layout === 'directory' ? (
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="p-5">
-                  <Skeleton className="h-16 w-full" />
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="grid gap-6 lg:grid-cols-2">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton key={i} className="h-72 w-full" />
-            ))}
-          </div>
-        )
-      ) : query.isError ? (
-        <Card className="border-red-200 bg-red-50/70 dark:border-red-900/50 dark:bg-red-950/30">
-          <CardContent className="flex flex-col items-center justify-between gap-3 p-6 text-center sm:flex-row sm:text-left">
-            <div>
-              <p className="font-semibold text-red-900 dark:text-red-200">
-                Could not load public roadmaps
-              </p>
-              <p className="text-sm text-red-700 dark:text-red-300">
-                {query.error instanceof Error ? query.error.message : 'Please try again.'}
-              </p>
-            </div>
-            <Button variant="outline" size="sm" onClick={() => query.refetch()}>
-              Retry
-            </Button>
-          </CardContent>
-        </Card>
-      ) : filteredItems.length === 0 ? (
-        <PandaEmptyState
-          type="search"
-          title="No matching public roadmaps"
-          description="Try clearing your search or selecting another Computer Science category."
-        />
-      ) : layout === 'grid' ? (
-        <div className="grid gap-6 lg:grid-cols-2">
-          {filteredItems.map((rm) => (
-            <RoadmapCard
-              key={rm.id}
-              roadmap={rm}
-              isOwner={false}
-              cloning={cloningId === rm.id}
-              onPreview={(target) => setPreviewRoadmapId(target.id)}
-              onClone={(target) => handleClone(target.id)}
-            />
+  const filterControls = (
+    <div className="space-y-4">
+      <label className="block space-y-1.5 text-sm font-medium">
+        <span>Category</span>
+        <Select
+          value={category}
+          onChange={(event) => updateParams({ category: event.target.value })}
+          className="min-h-11"
+        >
+          <option value="">All categories</option>
+          {category && !categories.includes(category) && (
+            <option value={category}>{category}</option>
+          )}
+          {categories.map((value) => (
+            <option key={value} value={value}>
+              {value}
+            </option>
           ))}
-        </div>
-      ) : layout === 'grouped' ? (
-        <div className="space-y-8">
-          {groupedByCategory.map(([cat, catItems]) => (
-            <section key={cat} className="space-y-3">
-              <div className="flex items-center gap-2">
-                <h3 className="font-display text-lg font-bold text-[#09090B] dark:text-slate-100">{cat}</h3>
-                <Badge variant="blue">{catItems.length}</Badge>
-              </div>
-              <div className="grid gap-6 lg:grid-cols-2">
-                {catItems.map((rm) => (
-                  <RoadmapCard
-                    key={rm.id}
-                    roadmap={rm}
-                    isOwner={false}
-                    cloning={cloningId === rm.id}
-                    onPreview={(target) => setPreviewRoadmapId(target.id)}
-                    onClone={(target) => handleClone(target.id)}
-                  />
-                ))}
-              </div>
-            </section>
+        </Select>
+      </label>
+      <label className="block space-y-1.5 text-sm font-medium">
+        <span>Difficulty</span>
+        <Select
+          value={difficulty}
+          onChange={(event) => updateParams({ difficulty: event.target.value })}
+          className="min-h-11"
+        >
+          <option value="">All levels</option>
+          {Object.entries(DIFFICULTY_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
           ))}
-        </div>
-      ) : (
-        /* Directory / Index View */
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft dark:border-slate-800 dark:bg-[#0F172A]">
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {filteredItems.map((rm) => (
-              <div
-                key={rm.id}
-                className="flex flex-col justify-between gap-4 p-5 transition hover:bg-slate-50/70 dark:hover:bg-slate-800/50 md:flex-row md:items-center"
-              >
-                <div className="flex min-w-0 flex-1 items-center gap-4">
-                  <RoadmapSubjectIllustration
-                    category={rm.category}
-                    title={rm.title}
-                    className="hidden h-16 w-20 sm:flex"
-                  />
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="blue">{rm.category}</Badge>
-                    <Badge variant="slate">
-                      {DIFFICULTY_LABELS[rm.difficulty] || rm.difficulty}
-                    </Badge>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">
-                      {rm.sectionCount || 0} phases · {rm.progress.totalTopics} topics
-                    </span>
-                  </div>
-                  <Link
-                    to={`/roadmaps/${rm.id}`}
-                    className="block font-display text-base font-bold text-navy-900 hover:text-blue-600 dark:text-slate-100 dark:hover:text-blue-400"
-                  >
-                    {rm.title}
-                  </Link>
-                  <p className="text-xs text-slate-600 line-clamp-1 dark:text-slate-300">{rm.description}</p>
-                  {rm.community && (
-                    <div className="flex flex-wrap items-center gap-3 pt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                      <span className="inline-flex items-center gap-1">
-                        <Heart className={cn('h-3 w-3', rm.community.userLiked && 'fill-rose-500 text-rose-500')} />
-                        {rm.community.likeCount}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Bookmark className={cn('h-3 w-3', rm.community.userBookmarked && 'fill-amber-500 text-amber-500')} />
-                        {rm.community.bookmarkCount}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Copy className="h-3 w-3" />
-                        {rm.community.cloneCount} clones
-                      </span>
-                      {rm.community.avgHoursSpent && (
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3 w-3" />
-                          ~{rm.community.avgHoursSpent}h avg
-                        </span>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setFeedbackTarget({ id: rm.id, title: rm.title })}
-                        className="inline-flex items-center gap-1 text-blue-600 hover:underline dark:text-blue-400"
-                      >
-                        <MessageSquare className="h-3 w-3" />
-                        {rm.community.feedbackCount} feedback
-                      </button>
-                    </div>
-                  )}
-                  </div>
-                </div>
-
-                <div className="flex shrink-0 items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setPreviewRoadmapId(rm.id)}
-                  >
-                    Visual Map
-                  </Button>
-                  <Link to={`/roadmaps/public/${rm.id}`}>
-                    <Button variant="ghost" size="sm">
-                      Open Page
-                    </Button>
-                  </Link>
-                  <Button
-                    variant="gradient"
-                    size="sm"
-                    loading={cloningId === rm.id}
-                    onClick={() => handleClone(rm.id)}
-                  >
-                    <Copy className="h-3.5 w-3.5" />
-                    Clone
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        </Select>
+      </label>
+      {(durationsAvailable || duration) && (
+        <label className="block space-y-1.5 text-sm font-medium">
+          <span>Estimated study time</span>
+          <Select
+            value={duration}
+            onChange={(event) => updateParams({ duration: event.target.value })}
+            className="min-h-11"
+          >
+            <option value="">Any duration</option>
+            <option value="300">Up to 5 hours</option>
+            <option value="1200">Up to 20 hours</option>
+            <option value="3000">Up to 50 hours</option>
+          </Select>
+        </label>
       )}
-
-      {/* Full Visual Roadmap Preview Modal */}
-      <Dialog
-        open={Boolean(previewRoadmapId)}
-        onClose={() => {
-          setPreviewRoadmapId(null);
-          setExternalYouTube(null);
-        }}
-        title={previewQuery.data?.title || 'Roadmap Preview'}
-        description={previewQuery.data?.description}
-        maxWidth="max-w-5xl"
-      >
-        {previewQuery.isLoading ? (
-          <Skeleton className="h-72 w-full" />
-        ) : previewQuery.isError ? (
-          <div className="flex flex-col items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50/70 p-6 text-center dark:border-red-900/50 dark:bg-red-950/30 sm:flex-row sm:text-left">
-            <div>
-              <p className="font-semibold text-red-900 dark:text-red-200">
-                Could not load roadmap preview
-              </p>
-              <p className="text-sm text-red-700 dark:text-red-300">
-                {previewQuery.error instanceof Error
-                  ? previewQuery.error.message
-                  : 'Please try again.'}
-              </p>
-            </div>
-            <Button variant="outline" size="sm" onClick={() => previewQuery.refetch()}>
-              Retry
-            </Button>
-          </div>
-        ) : previewQuery.data ? (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex gap-2">
-                <Badge variant="blue">{previewQuery.data.category}</Badge>
-                <Badge variant="slate">
-                  {previewQuery.data.progress.totalTopics} topics
-                </Badge>
-              </div>
-              <Button
-                variant="gradient"
-                size="sm"
-                loading={cloneMutation.isPending}
-                onClick={() => handleClone(previewQuery.data!.id)}
-              >
-                <Copy className="h-3.5 w-3.5" />
-                Clone to My Roadmaps
-              </Button>
-            </div>
-
-            <RoadmapVisualizer
-              roadmap={previewQuery.data}
-              onStatusChange={() => {}}
-              onToggleSubtopic={() => {}}
-              onSaveNotes={() => {}}
-              onStudyTopic={() => {}}
-              onQuizTopic={() => {}}
-              onOpenYouTube={handleOpenYouTube}
-            />
-
-            <YouTubeLearningSection
-              roadmapId={previewQuery.data.id}
-              roadmapTitle={previewQuery.data.title}
-              isOwner={false}
-              trackStudyTime={Boolean(user)}
-              externalSelection={externalYouTube}
-              topicTitles={previewQuery.data.sections.flatMap((s) =>
-                s.topics.map((t) => t.title),
-              )}
-              resources={[
-                ...(previewQuery.data.resources || []),
-                ...previewQuery.data.sections.flatMap((s) =>
-                  s.topics.flatMap((t) => t.resources || []),
-                ),
-              ]}
-            />
-          </div>
-        ) : null}
-      </Dialog>
-
-      {feedbackTarget && (
-        <RoadmapFeedbackModal
-          open={Boolean(feedbackTarget)}
-          onClose={() => setFeedbackTarget(null)}
-          roadmapId={feedbackTarget.id}
-          roadmapTitle={feedbackTarget.title}
-        />
-      )}
+      <label className="block space-y-1.5 text-sm font-medium">
+        <span>Sort by</span>
+        <Select
+          value={sort}
+          onChange={(event) =>
+            updateParams({ sort: event.target.value === 'relevance' ? '' : event.target.value })
+          }
+          className="min-h-11"
+        >
+          <option value="relevance">Relevance</option>
+          <option value="popularity">Popularity</option>
+          <option value="newest">Newest</option>
+        </Select>
+      </label>
+      <Button variant="outline" onClick={reset} className="w-full">
+        Clear filters
+      </Button>
     </div>
   );
 
-  if (!standalone) {
-    return content;
-  }
+  const total = catalog.data?.pages[0]?.pagination.total;
+  const isPartial = Boolean(total !== undefined && (hasNextPage || items.length < total));
+  const hasFilters = Boolean(term || category || difficulty || duration);
+  const resultTotal = isPartial ? total : matches.length;
+  const resultCount = catalog.isPending
+    ? 'Loading roadmaps…'
+    : !catalog.data
+      ? 'Catalog unavailable'
+      : isPartial && hasFilters
+        ? `${matches.length} matches across ${items.length} of ${total} roadmaps checked`
+        : `${resultTotal} ${hasFilters ? 'matching ' : 'public '}${resultTotal === 1 ? 'roadmap' : 'roadmaps'}`;
+
+  const content = (
+    <div className="min-w-0 space-y-5 text-slate-900 dark:text-slate-100">
+      <SeoHead
+        title="Explore CS, DSA, COA & Tech Roadmaps | RoadCode"
+        description={description}
+        canonicalPath="/explore"
+        jsonLd={exploreJsonLd}
+      />
+      <section className="rounded-2xl border border-blue-100 bg-gradient-to-br from-white to-blue-50 p-4 dark:border-slate-800 dark:from-[#101827] dark:to-[#111e36] sm:p-6">
+        <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
+          Explore Roadmaps
+        </h1>
+        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
+          Find a learning path, preview the syllabus, and start at your own pace.
+        </p>
+        <div className="relative mt-4 max-w-2xl">
+          <Search
+            size={18}
+            className="pointer-events-none absolute left-3.5 top-3.5 text-slate-500"
+            aria-hidden="true"
+          />
+          <Input
+            type="search"
+            aria-label="Search roadmaps"
+            value={search}
+            onChange={(event) => updateParams({ q: event.target.value }, true)}
+            placeholder="Search roadmaps, domains, or topics"
+            className="h-12 pl-10 text-base"
+          />
+        </div>
+        <p
+          role="status"
+          className="mt-2 text-sm font-medium tabular-nums text-slate-600 dark:text-slate-300"
+        >
+          {resultCount}
+        </p>
+      </section>
+
+      {categories.length > 0 && (
+        <nav
+          aria-label="Roadmap categories"
+          className="flex min-w-0 gap-2 overflow-x-auto px-1 py-1.5"
+        >
+          {['', ...categories].map((value) => (
+            <Button
+              key={value}
+              size="sm"
+              variant={category === value ? 'primary' : 'outline'}
+              aria-pressed={category === value}
+              onClick={() => updateParams({ category: value })}
+              className="h-11 shrink-0 rounded-full"
+            >
+              {value || 'All categories'}
+            </Button>
+          ))}
+        </nav>
+      )}
+
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[12.5rem_minmax(0,1fr)]">
+        <aside
+          aria-label="Roadmap filters"
+          className={cn(
+            'hidden self-start rounded-2xl border bg-white p-4 dark:bg-[#0F172A] lg:block',
+            borders,
+          )}
+        >
+          <h2 className="mb-4 flex items-center gap-2 font-bold">
+            <SlidersHorizontal size={17} /> Filters
+          </h2>
+          {filterControls}
+        </aside>
+        <section aria-label="Roadmap results" className="min-w-0 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-bold">Learning paths</h2>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-11 lg:hidden"
+                onClick={() => setFiltersOpen(true)}
+              >
+                <SlidersHorizontal size={15} /> Filters
+              </Button>
+              <div role="group" aria-label="Results layout" className="flex flex-wrap gap-1">
+                {layouts.map(({ id, label, icon: Icon }) => (
+                  <Button
+                    key={id}
+                    size="sm"
+                    variant={layout === id ? 'secondary' : 'ghost'}
+                    className="h-11 gap-1 px-1.5 sm:px-2.5"
+                    aria-pressed={layout === id}
+                    onClick={() => updateParams({ layout: id === 'grid' ? '' : id })}
+                  >
+                    <Icon size={15} aria-hidden="true" />
+                    {label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {catalog.isPending ? (
+            <div
+              role="status"
+              aria-label="Loading roadmaps"
+              className={layout === 'directory' ? 'space-y-3' : cardGrid}
+            >
+              {Array.from({ length: 6 }, (_, index) => (
+                <Skeleton key={index} className={layout === 'directory' ? 'h-24' : 'h-56'} />
+              ))}
+            </div>
+          ) : visible.length > 0 ? (
+            layout === 'grouped' ? (
+              <div className="space-y-5">
+                {[...groups].map(([domain, group]) => (
+                  <section key={domain} className="space-y-2">
+                    <h3 className="font-bold">{domain}</h3>
+                    <div className={cardGrid}>{group.map(renderCard)}</div>
+                  </section>
+                ))}
+              </div>
+            ) : (
+              <div className={layout === 'directory' ? 'space-y-3' : cardGrid}>
+                {visible.map(renderCard)}
+              </div>
+            )
+          ) : (
+            !catalog.isError &&
+            !hasNextPage && (
+              <div
+                className={cn(
+                  'space-y-3 rounded-2xl border bg-white p-6 text-center dark:bg-[#0F172A]',
+                  borders,
+                )}
+              >
+                <h3 className="font-bold">
+                  {hasFilters ? 'No matching roadmaps' : 'No public roadmaps yet'}
+                </h3>
+                {hasFilters && (
+                  <Button variant="outline" onClick={reset}>
+                    Clear filters
+                  </Button>
+                )}
+              </div>
+            )
+          )}
+          {catalog.isError && (
+            <div
+              role="alert"
+              className="space-y-2 rounded-xl border border-red-200 p-4 dark:border-red-900"
+            >
+              <p className="text-sm font-semibold">
+                {catalog.data
+                  ? 'Could not load the rest of the catalog'
+                  : 'Could not load public roadmaps'}
+              </p>
+              <p className="text-sm">{catalog.error.message}</p>
+              <Button
+                variant="outline"
+                onClick={() => (catalog.isFetchNextPageError ? fetchNextPage() : catalog.refetch())}
+              >
+                Retry catalog
+              </Button>
+            </div>
+          )}
+          {hasNextPage && !isError && (
+            <p className="py-1 text-sm text-slate-600 dark:text-slate-300">
+              Checking more roadmaps…
+            </p>
+          )}
+          {matches.length > visible.length && (
+            <div className="flex justify-center">
+              <Button variant="outline" onClick={() => setShown((count) => count + pageSize)}>
+                Show more roadmaps
+              </Button>
+            </div>
+          )}
+        </section>
+      </div>
+      <Dialog
+        open={filtersOpen}
+        title="Filter roadmaps"
+        sidePanel
+        maxWidth="max-w-none sm:max-w-sm"
+        onClose={() => setFiltersOpen(false)}
+      >
+        {filterControls}
+        <Button className="mt-4 w-full" onClick={() => setFiltersOpen(false)}>
+          Show results
+        </Button>
+      </Dialog>
+      {preview && (
+        <DiscoveryRoadmapPreview
+          key={preview.id}
+          item={preview}
+          onClose={() => setPreview(undefined)}
+          onStart={() => startLearning(preview.id)}
+          cloning={clone.isPending && clone.variables === preview.id}
+        />
+      )}
+      {feedback && (
+        <RoadmapFeedbackModal
+          key={feedback.id}
+          open
+          roadmapId={feedback.id}
+          roadmapTitle={feedback.title}
+          onClose={() => setFeedback(undefined)}
+        />
+      )}
+      {share && (
+        <Dialog open title="Share roadmap" onClose={() => setShare(undefined)}>
+          <Input
+            readOnly
+            aria-label="Public roadmap link"
+            value={`${SITE_URL}${publicRoadmapPath(share.id)}`}
+            onFocus={(event) => event.target.select()}
+          />
+          <Button
+            className="mt-3"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(`${SITE_URL}${publicRoadmapPath(share.id)}`);
+                toast({ title: 'Link copied' });
+              } catch {
+                toast({ title: 'Select the link to copy it manually' });
+              }
+            }}
+          >
+            Copy link
+          </Button>
+        </Dialog>
+      )}
+    </div>
+  );
+  if (!standalone) return content;
 
   return (
-    <div className="min-h-screen bg-[#F7F9FC] text-navy-900 dark:bg-[#060A14] dark:text-slate-100">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800 dark:bg-[#0B101D]/90">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-          <Link to="/" className="flex items-center">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#060A14]">
+      <header className={cn('sticky top-0 z-30 border-b bg-white/95 dark:bg-[#0B101D]', borders)}>
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6">
+          <Link to="/" aria-label="RoadCode home">
             <RoadcodeLogo />
           </Link>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
+          <div className="flex flex-wrap items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-11"
               onClick={toggleTheme}
               aria-label={isDark ? 'Switch to Day Mode' : 'Switch to Night Mode'}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#11192C] dark:text-slate-300"
             >
-              {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
-            </button>
-            <Link to="/study-material">
-              <Button variant="ghost" size="sm">
-                Study Material
-              </Button>
+              {isDark ? <Sun size={17} /> : <Moon size={17} />}
+            </Button>
+            <Link
+              className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'h-11 px-1.5')}
+              to="/study-material"
+            >
+              Study Material
             </Link>
-            <Link to="/docs">
-              <Button variant="ghost" size="sm">
-                Docs
-              </Button>
+            <Link
+              className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'h-11 px-1.5')}
+              to="/docs"
+            >
+              Docs
             </Link>
-            <Link to="/login">
-              <Button variant="outline" size="sm">
-                Sign In
-              </Button>
+            <Link
+              className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'h-11')}
+              to="/login"
+            >
+              Sign In
             </Link>
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">{content}</main>
+      <main className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6">{content}</main>
     </div>
   );
 }

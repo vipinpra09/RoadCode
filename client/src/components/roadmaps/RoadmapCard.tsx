@@ -48,6 +48,7 @@ export interface RoadmapListItem {
   isFeatured?: boolean;
   status: string;
   lastActivityAt: string;
+  createdAt?: string;
   sectionCount?: number;
   resourceCount?: number;
   community?: RoadmapCommunitySummary;
@@ -146,7 +147,7 @@ export function RoadmapCard({
           </div>
 
           {/* Title + Description */}
-          <Link to={`/roadmaps/${roadmap.id}`} className="group mt-3.5 block">
+          <Link to={`/roadmaps/${isOwner ? '' : 'public/'}${roadmap.id}`} className="group mt-3.5 block">
             <h3 className="line-clamp-2 font-display text-lg font-bold leading-snug text-slate-900 transition-colors group-hover:text-blue-600 dark:text-slate-100 dark:group-hover:text-blue-400">
               {roadmap.title}
             </h3>
@@ -237,7 +238,7 @@ export function RoadmapCard({
 
         {/* Bottom Interactive Action Row */}
         <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3.5 dark:border-slate-800/80">
-          <Link to={`/roadmaps/${roadmap.id}`} className="flex-1">
+          <Link to={`/roadmaps/${isOwner ? '' : 'public/'}${roadmap.id}`} className="flex-1">
             <Button variant="primary" size="sm" className="w-full">
               {!isOwner ? 'Explore Map' : hasStarted ? 'Resume Learning' : 'Start Learning'}
               <ArrowRight className="size-3.5" aria-hidden="true" />

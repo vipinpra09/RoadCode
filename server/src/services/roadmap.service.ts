@@ -123,7 +123,7 @@ export async function listRoadmaps(
     const whereSql = Prisma.join(conditions, ' AND ');
     const orderBySql =
       scope === 'public'
-        ? Prisma.sql`r."isFeatured" DESC, r."lastActivityAt" DESC, r."updatedAt" DESC`
+        ? Prisma.sql`r."isFeatured" DESC, r."lastActivityAt" DESC, r."updatedAt" DESC, r."id" ASC`
         : Prisma.sql`r."lastActivityAt" DESC, r."updatedAt" DESC`;
 
     type RoadmapSummaryRow = {
@@ -324,7 +324,7 @@ export async function listRoadmaps(
       take: limit,
       orderBy:
         scope === 'public'
-          ? [{ isFeatured: 'desc' }, { lastActivityAt: 'desc' }, { updatedAt: 'desc' }]
+          ? [{ isFeatured: 'desc' }, { lastActivityAt: 'desc' }, { updatedAt: 'desc' }, { id: 'asc' }]
           : [{ lastActivityAt: 'desc' }, { updatedAt: 'desc' }],
       select: {
         id: true,

@@ -12,6 +12,7 @@ export function Dialog({
   children,
   maxWidth = 'max-w-lg',
   fullHeight = false,
+  sidePanel = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -20,6 +21,7 @@ export function Dialog({
   children: React.ReactNode;
   maxWidth?: string;
   fullHeight?: boolean;
+  sidePanel?: boolean;
 }) {
   const titleId = useId();
   const descriptionId = useId();
@@ -85,7 +87,8 @@ export function Dialog({
     <div
       className={cn(
         'fixed inset-0 z-50 flex items-center justify-center bg-navy-950/50 backdrop-blur-xs',
-        !fullHeight && 'p-4',
+        !fullHeight && !sidePanel && 'p-4',
+        sidePanel && 'justify-end',
       )}
       role="dialog"
       aria-modal="true"
@@ -102,6 +105,7 @@ export function Dialog({
           'rc-dialog-in relative max-h-[90dvh] w-full overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-6 shadow-elevated focus:outline-none dark:border-slate-800 dark:bg-[#0F172A] dark:text-slate-100',
           maxWidth,
           fullHeight && 'h-dvh max-h-none rounded-none border-0 p-4',
+          sidePanel && 'h-dvh max-h-none rounded-none border-0 p-4 sm:border-l sm:p-6',
         )}
       >
         <div className="flex items-start justify-between gap-4">
@@ -127,7 +131,7 @@ export function Dialog({
             aria-label="Close modal"
             className={cn(
               'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:bg-slate-800 dark:hover:text-slate-200',
-              fullHeight && 'size-11',
+              (fullHeight || sidePanel) && 'size-11',
             )}
           >
             <X className="h-5 w-5" aria-hidden="true" />
