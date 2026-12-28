@@ -6,8 +6,8 @@ import { ServiceUnavailableError, UnauthorizedError } from '../utils/errors.js';
 
 export interface VerifiedClerkToken {
   clerkUserId: string;
-  clerkSessionId: string | null;
-  issuer: string | null;
+  clerkSessionId: string;
+  issuer: string;
 }
 
 export function isClerkAuthEnabled(): boolean {
@@ -36,13 +36,13 @@ export function assertClerkReady(): void {
 }
 
 export function getAuthorizedParties(): string[] {
-  const raw = [env.clerkAuthorizedParties, env.clientUrl, env.allowedOrigins]
-    .join(',')
+  const explicit = env.clerkAuthorizedParties.trim();
+  const raw = (explicit || [env.clientUrl, env.allowedOrigins].join(','))
     .split(',')
     .map((o) => o.trim().replace(/\/+$/, ''))
     .filter(Boolean);
 
-  if (!env.isProd) {
+  if (!explicit && !env.isProd) {
     raw.push('http://localhost:5173', 'http://127.0.0.1:5173');
   }
 
@@ -56,6 +56,17 @@ export function extractBearerToken(req: Request): string | null {
   if (!match) return null;
   const token = match[1].trim();
   return token.length > 0 ? token : null;
+}
+
+function getClerkIssuer(): string {
+  if (env.clerkIssuer) return env.clerkIssuer;
+  // Clerk publishable keys encode the Frontend API hostname followed by "$".
+  const encodedHost = env.clerkPublishableKey.replace(/^pk_(live|test)_/, '');
+  const host = Buffer.from(encodedHost, 'base64').toString('utf8');
+  if (!/^[a-z0-9.-]+\$$/i.test(host)) {
+    throw new ServiceUnavailableError('Clerk issuer is not configured.', 'CLERK_NOT_CONFIGURED');
+  }
+  return `https://${host.slice(0, -1)}`;
 }
 
 /**
@@ -73,13 +84,14 @@ export async function verifyClerkSessionToken(
   }
 
   const authorizedParties = getAuthorizedParties();
+  const issuer = getClerkIssuer();
 
   try {
     const payload = await verifyToken(token, {
       ...(env.clerkSecretKey ? { secretKey: env.clerkSecretKey } : {}),
       ...(env.clerkJwtKey ? { jwtKey: env.clerkJwtKey } : {}),
-      ...(authorizedParties.length > 0 ? { authorizedParties } : {}),
-      ...(env.clerkIssuer ? { issuer: env.clerkIssuer } : {}),
+      authorizedParties,
+      issuer,
       clockSkewInMs: 10_000,
     });
 
@@ -88,24 +100,20 @@ export async function verifyClerkSessionToken(
       throw new UnauthorizedError('Invalid Clerk subject claim');
     }
 
-    const sid =
-      typeof payload.sid === 'string' && payload.sid.trim().length > 0
-        ? payload.sid.trim()
-        : null;
-    const issuer =
-      typeof payload.iss === 'string' && payload.iss.trim().length > 0
-        ? payload.iss.trim()
-        : null;
-
-    if (env.clerkIssuer && issuer !== env.clerkIssuer) {
-      throw new UnauthorizedError('Invalid Clerk token issuer');
+    const sid = payload.sid;
+    if (typeof sid !== 'string' || !/^sess_[\w-]+$/.test(sid) || sid.length > 128) {
+      throw new UnauthorizedError('Invalid Clerk session claim');
     }
 
-    return {
-      clerkUserId: sub,
-      clerkSessionId: sid,
-      issuer,
-    };
+    if (payload.iss !== issuer || !payload.azp || !authorizedParties.includes(payload.azp)) {
+      throw new UnauthorizedError('Invalid Clerk token origin or issuer');
+    }
+
+    if (payload.sts && payload.sts !== 'active') {
+      throw new UnauthorizedError('Clerk session is not active');
+    }
+
+    return { clerkUserId: sub, clerkSessionId: sid, issuer };
   } catch (err) {
     if (err instanceof UnauthorizedError || err instanceof ServiceUnavailableError) {
       throw err;
@@ -119,26 +127,36 @@ export async function verifyClerkRequestHeader(req: Request): Promise<VerifiedCl
   if (!token) {
     throw new UnauthorizedError('Missing Clerk authorization token');
   }
-  return verifyClerkSessionToken(token);
+  const verified = await verifyClerkSessionToken(token);
+  await assertActiveClerkSession(verified.clerkSessionId, verified.clerkUserId);
+  return verified;
 }
 
-/**
- * Checks whether a Clerk session is still active via the Backend API.
- * Used when Clerk secret key is configured and strict revocation checks are needed.
- */
-export async function checkClerkSessionRevoked(clerkSessionId: string): Promise<boolean> {
-  if (!env.clerkSecretKey || !clerkSessionId) return false;
-  try {
-    const client = createClerkClient({
-      secretKey: env.clerkSecretKey,
-      ...(env.clerkPublishableKey ? { publishableKey: env.clerkPublishableKey } : {}),
-    });
-    const session = await client.sessions.getSession(clerkSessionId);
-    return session.status !== 'active';
-  } catch {
-    // Treat unreachable/deleted session conservatively as revoked
-    return true;
+const activeSessions = new Map<string, number>();
+
+export async function assertActiveClerkSession(sessionId: string, userId: string): Promise<void> {
+  // JWT-key-only installs use signed lifecycle webhooks for local session revocation.
+  if (!env.clerkSecretKey) return;
+
+  const cacheKey = `${getClerkIssuer()}:${sessionId}:${userId}`;
+  const now = Date.now();
+  if ((activeSessions.get(cacheKey) ?? 0) > now) return;
+
+  const client = createClerkClient({ secretKey: env.clerkSecretKey });
+  const session = await client.sessions.getSession(sessionId).catch((err: unknown) => {
+    if (typeof err === 'object' && err !== null && 'status' in err && err.status === 404) {
+      throw new UnauthorizedError('Clerk session has ended');
+    }
+    throw new ServiceUnavailableError('Could not contact Clerk. Please try again.', 'CLERK_UNAVAILABLE');
+  });
+  if (session.status !== 'active' || session.userId !== userId) {
+    throw new UnauthorizedError('Clerk session has ended');
   }
+
+  activeSessions.delete(cacheKey);
+  const oldest = activeSessions.keys().next().value;
+  if (activeSessions.size >= 1000 && oldest !== undefined) activeSessions.delete(oldest);
+  activeSessions.set(cacheKey, now + 60_000);
 }
 
 const WEBHOOK_TOLERANCE_SECONDS = 5 * 60;

@@ -383,6 +383,7 @@ export async function recoverAccount(input: {
   newPassword: string;
   userAgent?: string;
   ipAddress?: string;
+  requireClerkVerification?: boolean;
 }) {
   const usernameLower = input.username.trim().toLowerCase();
   const normalizedCode = input.recoveryCode.trim().toUpperCase();
@@ -426,10 +427,13 @@ export async function recoverAccount(input: {
     hashSecretArgon2id(input.newPassword),
     hashSecretArgon2id(newRecoveryCode),
   ]);
-  const rawToken = generateOpaqueToken(32);
-  const tokenHash = hashSessionToken(rawToken);
-  const csrfToken = generateOpaqueToken(24);
-  const expiresAt = buildSessionExpiry();
+  const session = input.requireClerkVerification
+    ? null
+    : {
+        rawToken: generateOpaqueToken(32),
+        csrfToken: generateOpaqueToken(24),
+        expiresAt: buildSessionExpiry(),
+      };
 
   await prisma.$transaction(async (tx) => {
     const consumed = await tx.recoveryCode.updateMany({
@@ -457,23 +461,28 @@ export async function recoverAccount(input: {
       data: { revokedAt: new Date() },
     });
 
-    await tx.session.create({
-      data: {
-        userId: user.id,
-        tokenHash,
-        csrfToken,
-        userAgent: input.userAgent?.slice(0, 500),
-        ipAddress: input.ipAddress?.slice(0, 100),
-        expiresAt,
-      },
+    await tx.authChallenge.updateMany({
+      where: { userId: user.id, consumedAt: null },
+      data: { consumedAt: new Date() },
     });
+
+    if (session) {
+      await tx.session.create({
+        data: {
+          userId: user.id,
+          tokenHash: hashSessionToken(session.rawToken),
+          csrfToken: session.csrfToken,
+          userAgent: input.userAgent?.slice(0, 500),
+          ipAddress: input.ipAddress?.slice(0, 100),
+          expiresAt: session.expiresAt,
+        },
+      });
+    }
   });
 
   return {
     user: toAuthUser(user),
-    rawToken,
-    csrfToken,
-    expiresAt,
+    session,
     newRecoveryCode,
   };
 }

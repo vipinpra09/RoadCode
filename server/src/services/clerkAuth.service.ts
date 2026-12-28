@@ -189,7 +189,7 @@ export async function verifyLegacyChallengeAndIssueSession(input: {
     where: { tokenHash },
   });
 
-  if (!challenge || challenge.consumedAt || challenge.expiresAt <= now) {
+  if (!challenge || challenge.purpose !== 'LEGACY_CLERK_VERIFY' || challenge.consumedAt || challenge.expiresAt <= now) {
     throw new UnauthorizedError('Verification challenge expired or already used. Please sign in again.');
   }
 
@@ -204,9 +204,16 @@ export async function verifyLegacyChallengeAndIssueSession(input: {
     );
   }
 
+  const availableChallenge = {
+    id: challenge.id,
+    consumedAt: null,
+    expiresAt: { gt: now },
+    failedAttempts: { lt: MAX_CHALLENGE_ATTEMPTS },
+  };
+
   if (!safeEqualHex(challenge.browserBindingHash, browserBindingHash)) {
-    await prisma.authChallenge.update({
-      where: { id: challenge.id },
+    await prisma.authChallenge.updateMany({
+      where: availableChallenge,
       data: { failedAttempts: { increment: 1 } },
     });
     await recordSecurityAuditEvent({
@@ -250,49 +257,57 @@ export async function verifyLegacyChallengeAndIssueSession(input: {
 
     if (user.status === 'SUSPENDED') {
       await tx.authChallenge.updateMany({
-        where: { id: challenge.id, consumedAt: null },
+        where: availableChallenge,
         data: { consumedAt: now },
       });
-      throw new ForbiddenError(
-        'This account has been suspended by an administrator.',
-        'ACCOUNT_SUSPENDED',
-      );
+      return {
+        error: new ForbiddenError(
+          'This account has been suspended by an administrator.',
+          'ACCOUNT_SUSPENDED',
+        ),
+      };
     }
 
-    let linkedNow = false;
+    const clerkUserId = input.verifiedClerk.clerkUserId;
+    const existingOwner = user.clerkUserId
+      ? null
+      : await tx.user.findUnique({ where: { clerkUserId }, select: { id: true } });
+    const linkedElsewhere = existingOwner !== null && existingOwner.id !== user.id;
+    const differentIdentity = Boolean(user.clerkUserId && user.clerkUserId !== clerkUserId);
 
-    if (!user.clerkUserId) {
-      // Ensure this Clerk identity isn't already linked to a different RoadCode account
-      const existingOwner = await tx.user.findUnique({
-        where: { clerkUserId: input.verifiedClerk.clerkUserId },
-        select: { id: true },
+    if (linkedElsewhere || differentIdentity) {
+      await tx.authChallenge.updateMany({
+        where: availableChallenge,
+        data: { failedAttempts: { increment: 1 } },
       });
-      if (existingOwner && existingOwner.id !== user.id) {
-        await tx.authChallenge.update({
-          where: { id: challenge.id },
-          data: { failedAttempts: { increment: 1 } },
-        });
-        await recordSecurityAuditEvent(
-          {
-            userId: user.id,
-            eventType: 'CLERK_LINK_MISMATCH',
-            clerkUserId: input.verifiedClerk.clerkUserId,
-            ipAddress: input.ipAddress ?? null,
-            userAgent: input.userAgent ?? null,
-            metadata: { reason: 'clerk_id_already_linked_elsewhere' },
-          },
-          tx,
-        );
-        throw new ConflictError(
-          'This Clerk identity is already linked to a different RoadCode account.',
-        );
-      }
+      await recordSecurityAuditEvent(
+        {
+          userId: user.id,
+          eventType: 'CLERK_LINK_MISMATCH',
+          clerkUserId,
+          ipAddress: input.ipAddress ?? null,
+          userAgent: input.userAgent ?? null,
+          metadata: { reason: linkedElsewhere ? 'clerk_id_already_linked_elsewhere' : 'different_clerk_identity' },
+        },
+        tx,
+      );
+      // Commit failure counters and audit records before returning an HTTP error.
+      return {
+        error: linkedElsewhere
+          ? new ConflictError('This Clerk identity is already linked to a different RoadCode account.')
+          : new ForbiddenError(
+              'This RoadCode account is linked to a different verified account. Please sign in with the matching provider.',
+              'CLERK_IDENTITY_MISMATCH',
+            ),
+      };
+    }
 
-      // Atomic first-time link: fails if a concurrent request already linked this user
+    const linkedNow = !user.clerkUserId;
+    if (linkedNow) {
       const linked = await tx.user.updateMany({
         where: { id: user.id, clerkUserId: null },
         data: {
-          clerkUserId: input.verifiedClerk.clerkUserId,
+          clerkUserId,
           clerkLinkedAt: now,
           authProvider: user.passwordHash ? 'LEGACY_LINKED' : 'CLERK',
         },
@@ -300,36 +315,11 @@ export async function verifyLegacyChallengeAndIssueSession(input: {
       if (linked.count !== 1) {
         throw new ConflictError('Account link state changed concurrently. Please try again.');
       }
-      linkedNow = true;
-    } else if (user.clerkUserId !== input.verifiedClerk.clerkUserId) {
-      await tx.authChallenge.update({
-        where: { id: challenge.id },
-        data: { failedAttempts: { increment: 1 } },
-      });
-      await recordSecurityAuditEvent(
-        {
-          userId: user.id,
-          eventType: 'CLERK_LINK_MISMATCH',
-          clerkUserId: input.verifiedClerk.clerkUserId,
-          ipAddress: input.ipAddress ?? null,
-          userAgent: input.userAgent ?? null,
-          metadata: { reason: 'different_clerk_identity' },
-        },
-        tx,
-      );
-      throw new ForbiddenError(
-        'This RoadCode account is linked to a different verified account. Please sign in with the matching provider.',
-        'CLERK_IDENTITY_MISMATCH',
-      );
     }
 
     // Consume the challenge atomically to prevent replay
     const consumed = await tx.authChallenge.updateMany({
-      where: {
-        id: challenge.id,
-        consumedAt: null,
-        expiresAt: { gt: now },
-      },
+      where: { ...availableChallenge, expiresAt: { gt: new Date() } },
       data: {
         consumedAt: now,
         clerkUserId: input.verifiedClerk.clerkUserId,
@@ -379,7 +369,21 @@ export async function verifyLegacyChallengeAndIssueSession(input: {
       }),
       linkedNow,
     };
-  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }).catch(async (err: unknown) => {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2034') {
+      const current = await prisma.authChallenge.findUnique({ where: { id: challenge.id } });
+      if (!current || current.consumedAt) {
+        throw new UnauthorizedError('Verification challenge already used or expired.');
+      }
+      throw new ConflictError('Verification state changed. Please try again.');
+    }
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      throw new ConflictError('This Clerk identity is already linked to a RoadCode account.');
+    }
+    throw err;
+  });
+
+  if (result.error) throw result.error;
 
   if (result.user.role === 'ADMIN') {
     await recordAdminAuditLog({
@@ -498,17 +502,6 @@ export async function linkExistingAccountWithClerk(input: {
 }) {
   const usernameLower = input.username.trim().toLowerCase();
 
-  // Check if this Clerk user is already linked to any account
-  const alreadyLinked = await prisma.user.findUnique({
-    where: { clerkUserId: input.verifiedClerk.clerkUserId },
-    select: { id: true },
-  });
-  if (alreadyLinked) {
-    throw new ConflictError(
-      'This verified account is already linked to an existing RoadCode account.',
-    );
-  }
-
   const user = await prisma.user.findUnique({
     where: { usernameLower },
     select: {
@@ -554,6 +547,12 @@ export async function linkExistingAccountWithClerk(input: {
       'This RoadCode account is already linked to a different verified account.',
       'CLERK_IDENTITY_MISMATCH',
     );
+  }
+
+  if (user.clerkUserId === input.verifiedClerk.clerkUserId) {
+    const session = await loginWithClerkSession(input);
+    if (session.status === 'AUTHENTICATED' && session.user.id === user.id) return session;
+    throw new ConflictError('The account link changed. Please try signing in again.');
   }
 
   const rawToken = generateOpaqueToken(32);
@@ -602,7 +601,12 @@ export async function linkExistingAccountWithClerk(input: {
       },
       tx,
     );
-  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }).catch((err: unknown) => {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && ['P2002', 'P2034'].includes(err.code)) {
+      throw new ConflictError('The account is already linked or changed concurrently. Please try signing in.');
+    }
+    throw err;
+  });
 
   return {
     user: toAuthUser({
@@ -622,56 +626,8 @@ export async function completeClerkOnboarding(input: {
   ipAddress?: string;
   userAgent?: string;
 }) {
-  // Idempotency: if this Clerk user already completed onboarding (e.g. network retry), sign them in.
-  const existingForClerk = await prisma.user.findUnique({
-    where: { clerkUserId: input.verifiedClerk.clerkUserId },
-    select: {
-      id: true,
-      name: true,
-      course: true,
-      department: true,
-      username: true,
-      role: true,
-      status: true,
-      passwordHash: true,
-      clerkUserId: true,
-      authProvider: true,
-      createdAt: true,
-      updatedAt: true,
-    },
-  });
-
-  if (existingForClerk) {
-    if (existingForClerk.status === 'SUSPENDED') {
-      throw new ForbiddenError(
-        'This account has been suspended by an administrator.',
-        'ACCOUNT_SUSPENDED',
-      );
-    }
-    const rawToken = generateOpaqueToken(32);
-    const csrfToken = generateOpaqueToken(24);
-    const expiresAt = buildSessionExpiry();
-    await prisma.session.create({
-      data: {
-        userId: existingForClerk.id,
-        tokenHash: hashSessionToken(rawToken),
-        csrfToken,
-        clerkUserId: input.verifiedClerk.clerkUserId,
-        clerkSessionId: input.verifiedClerk.clerkSessionId,
-        authMethod: 'CLERK_OAUTH',
-        userAgent: input.userAgent?.slice(0, 500),
-        ipAddress: input.ipAddress?.slice(0, 100),
-        expiresAt,
-      },
-    });
-    return {
-      user: toAuthUser(existingForClerk),
-      rawToken,
-      csrfToken,
-      expiresAt,
-      created: false,
-    };
-  }
+  const existing = await loginWithClerkSession(input);
+  if (existing.status === 'AUTHENTICATED') return { ...existing, created: false };
 
   const name = (input.data.name ?? '').trim();
   const course = (input.data.course ?? '').trim();
@@ -828,54 +784,17 @@ export async function completeClerkOnboarding(input: {
       created: true,
     };
   } catch (err) {
-    // Handle concurrent signup race condition gracefully
     if (
       err instanceof Prisma.PrismaClientKnownRequestError &&
-      err.code === 'P2002'
+      ['P2002', 'P2034'].includes(err.code)
     ) {
-      const target = String((err.meta as { target?: unknown } | undefined)?.target ?? '');
-      if (target.includes('clerkUserId')) {
-        const raced = await prisma.user.findUnique({
-          where: { clerkUserId: input.verifiedClerk.clerkUserId },
-          select: {
-            id: true,
-            name: true,
-            course: true,
-            department: true,
-            username: true,
-            role: true,
-            status: true,
-            passwordHash: true,
-            clerkUserId: true,
-            authProvider: true,
-            createdAt: true,
-            updatedAt: true,
-          },
-        });
-        if (raced && raced.status === 'ACTIVE') {
-          await prisma.session.create({
-            data: {
-              userId: raced.id,
-              tokenHash,
-              csrfToken,
-              clerkUserId: input.verifiedClerk.clerkUserId,
-              clerkSessionId: input.verifiedClerk.clerkSessionId,
-              authMethod: 'CLERK_OAUTH',
-              userAgent: input.userAgent?.slice(0, 500),
-              ipAddress: input.ipAddress?.slice(0, 100),
-              expiresAt,
-            },
-          });
-          return {
-            user: toAuthUser(raced),
-            rawToken,
-            csrfToken,
-            expiresAt,
-            created: false,
-          };
-        }
-      }
-      throw new ConflictError('That username or account is already registered.');
+      const raced = await loginWithClerkSession(input);
+      if (raced.status === 'AUTHENTICATED') return { ...raced, created: false };
+      throw new ConflictError(
+        err.code === 'P2002'
+          ? 'That username or account is already registered.'
+          : 'The account changed concurrently. Please retry onboarding.',
+      );
     }
     throw err;
   }
@@ -909,14 +828,18 @@ export async function unlinkClerkAccount(input: {
   }
 
   await prisma.$transaction(async (tx) => {
-    await tx.user.update({
-      where: { id: user.id },
+    const unlinked = await tx.user.updateMany({
+      where: { id: user.id, clerkUserId: user.clerkUserId, passwordHash: user.passwordHash, status: 'ACTIVE' },
       data: {
         clerkUserId: null,
         clerkLinkedAt: null,
         authProvider: 'LEGACY',
       },
     });
+
+    if (unlinked.count !== 1) {
+      throw new ConflictError('The account link changed. Please reload and try again.');
+    }
 
     await tx.session.updateMany({
       where: {
@@ -945,23 +868,17 @@ export async function processClerkWebhookEvent(input: {
   eventType: string;
   data: Record<string, unknown>;
 }): Promise<{ processed: boolean; duplicate?: boolean }> {
-  const existing = await prisma.clerkWebhookEvent.findUnique({
-    where: { eventId: input.eventId },
-    select: { eventId: true },
-  });
-  if (existing) {
-    return { processed: false, duplicate: true };
-  }
-
   const now = new Date();
-  await prisma.$transaction(async (tx) => {
-    await tx.clerkWebhookEvent.create({
+  return prisma.$transaction(async (tx) => {
+    const inserted = await tx.clerkWebhookEvent.createMany({
       data: {
         eventId: input.eventId,
         eventType: input.eventType.slice(0, 80),
         processedAt: now,
       },
+      skipDuplicates: true,
     });
+    if (inserted.count === 0) return { processed: false, duplicate: true };
 
     // Only handle lifecycle revocations — NEVER grant access or modify roles from webhooks.
     if (
@@ -1008,7 +925,6 @@ export async function processClerkWebhookEvent(input: {
         }
       }
     }
+    return { processed: true };
   });
-
-  return { processed: true };
 }

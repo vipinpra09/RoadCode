@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { prisma } from '../db/prisma.js';
+import { assertActiveClerkSession } from '../services/clerk.service.js';
 import { hashSessionToken } from '../utils/crypto.js';
 import { ForbiddenError, UnauthorizedError } from '../utils/errors.js';
 
@@ -69,6 +70,7 @@ export async function requireAuth(
       expiresAt: Date;
       revokedAt: Date | null;
       clerkSessionId?: string | null;
+      clerkUserId?: string | null;
       authMethod?: string;
       user: {
         id: string;
@@ -94,6 +96,7 @@ export async function requireAuth(
         expiresAt: Date;
         revokedAt: Date | null;
         clerkSessionId: string | null;
+        sessionClerkUserId: string | null;
         authMethod: string;
         userId: string;
         name: string;
@@ -115,6 +118,7 @@ export async function requireAuth(
           s."expiresAt",
           s."revokedAt",
           s."clerkSessionId",
+          s."clerkUserId" AS "sessionClerkUserId",
           s."authMethod",
           u."id" AS "userId",
           u."name",
@@ -145,6 +149,7 @@ export async function requireAuth(
               : new Date(row.revokedAt)
             : null,
           clerkSessionId: row.clerkSessionId,
+          clerkUserId: row.sessionClerkUserId,
           authMethod: row.authMethod,
           user: {
             id: row.userId,
@@ -195,6 +200,16 @@ export async function requireAuth(
         'This account has been suspended by an administrator.',
         'ACCOUNT_SUSPENDED',
       );
+    }
+
+    if (session.authMethod === 'CLERK_OAUTH' || session.authMethod === 'LEGACY_CLERK') {
+      if (!session.clerkSessionId || !session.clerkUserId || session.clerkUserId !== session.user.clerkUserId) {
+        throw new UnauthorizedError('Session expired or invalid');
+      }
+      // Logout must remain available even if the identity provider is unreachable.
+      if (!(req.method === 'POST' && req.path.toLowerCase().replace(/\/+$/, '') === '/logout')) {
+        await assertActiveClerkSession(session.clerkSessionId, session.clerkUserId);
+      }
     }
 
     req.user = {

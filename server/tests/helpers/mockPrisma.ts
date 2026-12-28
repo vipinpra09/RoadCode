@@ -422,6 +422,17 @@ export function createMockPrisma() {
       async count(args: AnyRecord = {}) {
         return db[model].filter((r) => matchesModel(model, r, args.where)).length;
       },
+      async createMany(args: AnyRecord) {
+        const rows = Array.isArray(args.data) ? args.data : [args.data];
+        let count = 0;
+        for (const data of rows) {
+          if (model === 'clerkWebhookEvent' && args.skipDuplicates &&
+              db[model].some((row) => row.eventId === data.eventId)) continue;
+          db[model].push(clone(data));
+          count++;
+        }
+        return { count };
+      },
       async create(args: AnyRecord) {
         const now = new Date();
         const data = clone(args.data);
@@ -476,6 +487,10 @@ export function createMockPrisma() {
           defaults.compactSidebar = data.compactSidebar ?? false;
           defaults.aiRequestsToday = data.aiRequestsToday ?? 0;
           defaults.aiRequestsResetAt = data.aiRequestsResetAt ?? now;
+        }
+        if (model === 'authChallenge') {
+          defaults.purpose = 'LEGACY_CLERK_VERIFY';
+          defaults.failedAttempts = 0;
         }
         if (model === 'storageCleanupJob') defaults.attempts = 0;
         if (model === 'studySession') {

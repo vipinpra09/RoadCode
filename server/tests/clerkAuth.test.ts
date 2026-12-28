@@ -8,11 +8,12 @@ const mockPrisma = createMockPrisma();
 vi.mock('../src/db/prisma.js', () => ({ prisma: mockPrisma }));
 
 const mockVerifyToken = vi.fn();
+const mockGetSession = vi.fn();
 vi.mock('@clerk/backend', () => ({
   verifyToken: (...args: unknown[]) => mockVerifyToken(...args),
   createClerkClient: () => ({
     sessions: {
-      getSession: vi.fn().mockResolvedValue({ status: 'active' }),
+      getSession: (...args: unknown[]) => mockGetSession(...args),
     },
   }),
 }));
@@ -46,7 +47,10 @@ function mockClerkJwt(sub: string, sid = 'sess_clerk_1') {
     sub,
     sid,
     iss: 'https://clerk.roadcode.test',
+    azp: 'http://localhost:5173',
+    sts: 'active',
   });
+  mockGetSession.mockResolvedValue({ status: 'active', userId: sub });
   return 'header.payload.signature';
 }
 
@@ -60,10 +64,13 @@ beforeAll(async () => {
 beforeEach(() => {
   mockPrisma.reset();
   mockVerifyToken.mockReset();
+  mockGetSession.mockReset();
   envModule.env.clerkAuthEnabled = true;
   envModule.env.clerkPublishableKey = 'pk_test_fake';
   envModule.env.clerkSecretKey = 'sk_test_fake';
-  envModule.env.clerkIssuer = '';
+  envModule.env.clerkIssuer = 'https://clerk.roadcode.test';
+  envModule.env.clerkAuthorizedParties = 'http://localhost:5173';
+  envModule.env.clerkJwtKey = '';
   envModule.env.clerkWebhookSigningSecret = WEBHOOK_SECRET;
 });
 
@@ -174,6 +181,23 @@ describe('Clerk Dual Authentication', () => {
     expect(mismatchRes.status).toBe(403);
     expect(mismatchRes.body.error.code).toBe('CLERK_IDENTITY_MISMATCH');
 
+    for (let attempts = 1; attempts < 5; attempts++) {
+      const mismatch = await request(app)
+        .post('/api/v1/auth/clerk/verify-challenge')
+        .set('Cookie', secondCookies)
+        .set('Authorization', `Bearer ${mockClerkJwt('user_clerk_attacker', 'sess_attacker')}`);
+      expect(mismatch.body.error.code).toBe('CLERK_IDENTITY_MISMATCH');
+    }
+    expect(await mockPrisma.securityAuditEvent.count({
+      where: { userId: originalUserId, eventType: 'CLERK_LINK_MISMATCH' },
+    })).toBe(5);
+    const locked = await request(app)
+      .post('/api/v1/auth/clerk/verify-challenge')
+      .set('Cookie', secondCookies)
+      .set('Authorization', `Bearer ${mockClerkJwt('user_clerk_legacy_1', 'sess_legacy_3')}`);
+    expect(locked.status).toBe(403);
+    expect(locked.body.error.code).toBe('CHALLENGE_LOCKED');
+
     // Direct Clerk login with the linked Clerk ID restores original UUID
     const directToken = mockClerkJwt('user_clerk_legacy_1', 'sess_direct_1');
     const directRes = await request(app)
@@ -214,6 +238,118 @@ describe('Clerk Dual Authentication', () => {
       .post('/api/v1/auth/clerk/verify-challenge')
       .set('Cookie', login.headers['set-cookie'] as unknown as string[]);
     expect(noTokenRes.status).toBe(401);
+  });
+
+  it('rotates a recovery code without signing in and invalidates pending password verification', async () => {
+    const username = 'RecoverWithClerk';
+    const password = 'StrongPass123!';
+    const reg = await request(app).post('/api/v1/auth/register').send({
+      username, password, confirmPassword: password, consentAccepted: true, isAdultConfirmed: true,
+    });
+    expect(reg.status).toBe(201);
+
+    const login = await request(app).post('/api/v1/auth/login').send({ username, password });
+    expect(login.body.data.status).toBe('CLERK_VERIFICATION_REQUIRED');
+    const pendingCookies = login.headers['set-cookie'] as unknown as string[];
+
+    const newPassword = 'ReplacementPass123!';
+    const recovery = await request(app).post('/api/v1/auth/recover').send({
+      username, recoveryCode: reg.body.data.recoveryCode, newPassword, confirmNewPassword: newPassword,
+    });
+    expect(recovery.status).toBe(200);
+    expect(recovery.body.data).toEqual({
+      status: 'SIGN_IN_REQUIRED',
+      newRecoveryCode: expect.any(String),
+    });
+    expect(recovery.body.data.newRecoveryCode).not.toBe(reg.body.data.recoveryCode);
+    expect(await mockPrisma.session.count({
+      where: { userId: reg.body.data.user.id, revokedAt: null },
+    })).toBe(0);
+    const stale = await request(app)
+      .post('/api/v1/auth/clerk/verify-challenge')
+      .set('Cookie', pendingCookies)
+      .set('Authorization', `Bearer ${mockClerkJwt('user_recovered', 'sess_recovered')}`);
+    expect(stale.status).toBe(401);
+    const next = await request(app).post('/api/v1/auth/login').send({ username, password: newPassword });
+    expect(next.body.data.status).toBe('CLERK_VERIFICATION_REQUIRED');
+  });
+
+  it.each([
+    { sid: undefined },
+    { azp: 'https://different.example' },
+    { iss: 'https://different.example' },
+    { sts: 'pending' },
+  ])('rejects invalid session claims %j', async (claims) => {
+    mockVerifyToken.mockResolvedValueOnce({
+      sub: 'user_test', sid: 'sess_test', iss: envModule.env.clerkIssuer,
+      azp: envModule.env.clerkAuthorizedParties, ...claims,
+    });
+    const result = await request(app).post('/api/v1/auth/clerk/session')
+      .set('Authorization', 'Bearer header.payload.signature');
+    expect(result.status).toBe(401);
+    expect(mockGetSession).not.toHaveBeenCalled();
+  });
+
+  it('verifies signed session JWTs with the real Clerk SDK and rejects invalid signatures and claims', async () => {
+    const actual = await vi.importActual<typeof import('@clerk/backend')>('@clerk/backend');
+    const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+    envModule.env.clerkJwtKey = publicKey.export({ type: 'spki', format: 'pem' }).toString();
+    mockVerifyToken.mockImplementation(actual.verifyToken);
+    const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const header = { alg: 'RS256', typ: 'JWT', cat: 'cl_B7d4PD111AAA', kid: 'test_key' };
+    const now = Math.floor(Date.now() / 1000);
+    const claims = {
+      sub: 'user_real_jwt',
+      sid: 'sess_real_jwt',
+      iss: envModule.env.clerkIssuer,
+      azp: envModule.env.clerkAuthorizedParties,
+      iat: now,
+      nbf: now,
+      exp: now + 60,
+    };
+    const sign = (overrides: Partial<typeof claims> = {}) => {
+      const content = `${encode(header)}.${encode({ ...claims, ...overrides })}`;
+      const signature = crypto.sign('RSA-SHA256', Buffer.from(content), privateKey).toString('base64url');
+      return `${content}.${signature}`;
+    };
+    const exchange = (token: string) => request(app).post('/api/v1/auth/clerk/session')
+      .set('Authorization', `Bearer ${token}`);
+
+    const unsigned = `${encode({ ...header, alg: 'none' })}.${encode(claims)}.`;
+    expect((await exchange(unsigned)).status).toBe(401);
+    expect((await exchange(sign({ azp: 'https://wrong.example' }))).status).toBe(401);
+    expect((await exchange(sign({ iss: 'https://wrong.example' }))).status).toBe(401);
+    expect((await exchange(sign({ exp: now - 60 }))).status).toBe(401);
+    expect(mockGetSession).not.toHaveBeenCalled();
+
+    mockGetSession.mockResolvedValue({ status: 'active', userId: claims.sub });
+    const valid = await exchange(sign());
+    expect(valid.status).toBe(200);
+    expect(valid.body.data.status).toBe('ONBOARDING_REQUIRED');
+  });
+
+  it('denies revoked provider sessions at exchange and after the cached check expires', async () => {
+    const token = mockClerkJwt('user_revoked_provider', 'sess_revoked_provider');
+    mockGetSession.mockResolvedValueOnce({ status: 'revoked', userId: 'user_revoked_provider' });
+    const denied = await request(app).post('/api/v1/auth/clerk/session').set('Authorization', `Bearer ${token}`);
+    expect(denied.status).toBe(401);
+
+    const liveToken = mockClerkJwt('user_revoked_provider', 'sess_revoked_provider');
+    const onboard = await request(app).post('/api/v1/auth/clerk/onboarding')
+      .set('Authorization', `Bearer ${liveToken}`)
+      .send({ username: 'ProviderRevokes', consentAccepted: true });
+    expect(onboard.status).toBe(201);
+    const cookies = onboard.headers['set-cookie'] as unknown as string[];
+    const started = Date.now();
+    expect((await request(app).get('/api/v1/auth/me').set('Cookie', cookies)).status).toBe(200);
+
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(started + 61_000);
+    try {
+      mockGetSession.mockResolvedValueOnce({ status: 'revoked', userId: 'user_revoked_provider' });
+      expect((await request(app).get('/api/v1/auth/me').set('Cookie', cookies)).status).toBe(401);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it('guides unmapped Clerk users through onboarding, enforces DPDP consent, assigns USER role, and is idempotent on retry', async () => {
@@ -347,6 +483,24 @@ describe('Clerk Dual Authentication', () => {
     expect(okRes.status).toBe(200);
     expect(okRes.body.data.user.id).toBe(originalId);
     expect(okRes.body.data.user.clerkLinked).toBe(true);
+
+    const retry = await request(app)
+      .post('/api/v1/auth/clerk/link-existing')
+      .set('Authorization', `Bearer ${mockClerkJwt('user_clerk_link_1')}`)
+      .send({ username: 'OldAccount', password: 'StrongPass123!' });
+    expect(retry.status).toBe(200);
+    expect(retry.body.data.user.id).toBe(originalId);
+
+    const cookies = retry.headers['set-cookie'] as unknown as string[];
+    const withoutCsrf = await request(app).post('/api/v1/auth/clerk/unlink')
+      .set('Cookie', cookies).send({ currentPassword: 'StrongPass123!' });
+    expect(withoutCsrf.status).toBe(403);
+    const unlink = await request(app).post('/api/v1/auth/clerk/unlink')
+      .set('Cookie', cookies).set('X-CSRF-Token', retry.body.data.csrfToken)
+      .send({ currentPassword: 'StrongPass123!' });
+    expect(unlink.status).toBe(200);
+    expect((await request(app).get('/api/v1/auth/me').set('Cookie', cookies)).status).toBe(401);
+
   });
 
   it('blocks suspended users across both legacy and direct Clerk login', async () => {

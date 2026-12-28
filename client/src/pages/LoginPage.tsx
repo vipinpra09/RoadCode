@@ -37,6 +37,7 @@ export function LoginPage() {
   const [recoverOpen, setRecoverOpen] = useState(false);
   const [recoverError, setRecoverError] = useState<string | null>(null);
   const [newRecoveryCode, setNewRecoveryCode] = useState<string | null>(null);
+  const [recoveryNeedsSignIn, setRecoveryNeedsSignIn] = useState(false);
   const [copiedRecoveryCode, setCopiedRecoveryCode] = useState(false);
 
   // Interactive panda state drivers
@@ -153,15 +154,24 @@ export function LoginPage() {
     setRecoverError(null);
     try {
       const data = await apiRequest<{
-        user: AuthUser;
+        status?: 'SIGN_IN_REQUIRED';
+        user?: AuthUser;
         newRecoveryCode: string;
-        csrfToken: string;
+        csrfToken?: string;
       }>('/auth/recover', {
         method: 'POST',
         body: JSON.stringify(values),
       });
-      setCsrfToken(data.csrfToken);
-      setUser(data.user);
+      const needsSignIn = data.status === 'SIGN_IN_REQUIRED';
+      setRecoveryNeedsSignIn(needsSignIn);
+      setCsrfToken(data.csrfToken ?? null);
+      if (needsSignIn) {
+        savePendingChallengeMeta(null);
+        setUser(null);
+        recoverForm.reset();
+      } else if (data.user) {
+        setUser(data.user);
+      }
       setRecoverOpen(false);
       setNewRecoveryCode(data.newRecoveryCode);
       setCopiedRecoveryCode(false);
@@ -396,7 +406,7 @@ export function LoginPage() {
         open={Boolean(newRecoveryCode)}
         onClose={() => {
           setNewRecoveryCode(null);
-          navigate('/dashboard');
+          if (!recoveryNeedsSignIn) navigate('/dashboard');
         }}
         title="Save Your New Recovery Code"
       >
@@ -432,10 +442,10 @@ export function LoginPage() {
               variant="gradient"
               onClick={() => {
                 setNewRecoveryCode(null);
-                navigate('/dashboard');
+                if (!recoveryNeedsSignIn) navigate('/dashboard');
               }}
             >
-              Continue to Dashboard
+              {recoveryNeedsSignIn ? 'Return to Sign In' : 'Continue to Dashboard'}
             </Button>
           </div>
         </div>

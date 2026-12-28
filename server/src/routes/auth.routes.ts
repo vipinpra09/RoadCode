@@ -541,16 +541,23 @@ authRouter.post(
         newPassword: req.body.newPassword,
         userAgent: req.get('user-agent'),
         ipAddress: req.ip,
+        requireClerkVerification: isClerkAuthEnabled(),
       });
 
-      setAuthCookies(res, result.rawToken, result.csrfToken, result.expiresAt);
+      clearPreAuthCookies(res);
+      if (result.session) {
+        setAuthCookies(res, result.session.rawToken, result.session.csrfToken, result.session.expiresAt);
+      } else {
+        clearAuthCookies(res);
+      }
 
       res.json({
         success: true,
         data: {
-          user: result.user,
           newRecoveryCode: result.newRecoveryCode,
-          csrfToken: result.csrfToken,
+          ...(result.session
+            ? { user: result.user, csrfToken: result.session.csrfToken }
+            : { status: 'SIGN_IN_REQUIRED' }),
         },
       });
     } catch (err) {

@@ -22,9 +22,9 @@ import { useAuth } from '../hooks/useAuth';
 import { useClerkConfig } from '../hooks/useClerkConfig';
 import { useToast } from '../hooks/useToast';
 import { apiRequest, setCsrfToken } from '../lib/api';
-import { loadPendingChallengeMeta } from '../lib/clerkConfig';
+import { hasActivePendingChallenge } from '../lib/clerkConfig';
 
-type Mode = 'checking' | 'clerk_complete' | 'choose' | 'new' | 'link';
+type Mode = 'checking' | 'check_failed' | 'clerk_complete' | 'choose' | 'new' | 'link';
 
 function OnboardingInner() {
   const { isLoaded, isSignedIn, getToken } = useClerkAuth();
@@ -68,6 +68,8 @@ function OnboardingInner() {
   });
 
   const checkSession = useCallback(async () => {
+    setMode('checking');
+    setServerError(null);
     try {
       const token = await getToken();
       if (!token) {
@@ -102,7 +104,7 @@ function OnboardingInner() {
       setServerError(
         err instanceof Error ? err.message : 'Could not verify your Clerk session.',
       );
-      setMode('choose');
+      setMode('check_failed');
     }
   }, [clerkUser?.fullName, getToken, navigate, onboardingForm, setUser, toast]);
 
@@ -122,7 +124,7 @@ function OnboardingInner() {
       navigate('/login', { replace: true });
       return;
     }
-    if (loadPendingChallengeMeta()) {
+    if (hasActivePendingChallenge()) {
       navigate('/verify-clerk', { replace: true });
       return;
     }
@@ -165,7 +167,7 @@ function OnboardingInner() {
           setClerkCompleting(false);
           return;
         }
-        if (loadPendingChallengeMeta()) {
+        if (hasActivePendingChallenge()) {
           navigate('/verify-clerk', { replace: true });
           return;
         }
@@ -298,6 +300,15 @@ function OnboardingInner() {
               className="rounded-xl border border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] px-3.5 py-2.5 text-sm text-[var(--rc-danger-text)]"
             >
               {serverError}
+            </div>
+          )}
+
+          {mode === 'check_failed' && (
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" onClick={() => void checkSession()}>Retry account check</Button>
+              <Button type="button" variant="outline" onClick={() => void handleCancel()}>
+                Return to Sign In
+              </Button>
             </div>
           )}
 

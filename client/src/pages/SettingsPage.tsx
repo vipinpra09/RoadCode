@@ -49,7 +49,7 @@ function getInitials(name?: string | null, username?: string | null) {
 }
 
 export function SettingsPage() {
-  const { user, setUser, refreshUser, logout, getClerkToken } = useAuth();
+  const { user, setUser, logout, getClerkToken } = useAuth();
   const { theme, setTheme } = useTheme();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -183,12 +183,13 @@ export function SettingsPage() {
       }),
     onSuccess: async () => {
       setUnlinkPassword('');
-      await refreshUser();
+      await logout();
       toast({
         variant: 'success',
         title: 'Clerk account unlinked',
-        description: 'Your account now uses legacy password sign-in only.',
+        description: 'Use your RoadCode password to sign in again.',
       });
+      navigate('/login', { replace: true });
     },
     onError: (err) =>
       toast({
@@ -502,54 +503,6 @@ export function SettingsPage() {
             </CardContent>
           </Card>
 
-          {/* Linked Sign-In Provider */}
-          {user?.clerkLinked && user?.hasPassword !== false && (
-            <Card className="border-[var(--rc-border)] shadow-soft lg:col-span-2">
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--rc-wash)] text-[var(--rc-primary)]">
-                    <Link2Off className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <CardTitle>Linked Clerk Identity</CardTitle>
-                    <CardDescription>
-                      Your legacy account is linked to Google/GitHub via Clerk. Enter your RoadCode password to unlink it (revokes active Clerk-bound sessions).
-                    </CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    unlinkClerkMutation.mutate();
-                  }}
-                  className="flex flex-col gap-3 sm:flex-row sm:items-end"
-                >
-                  <div className="flex-1">
-                    <Label htmlFor="unlink-pass">Current RoadCode Password</Label>
-                    <Input
-                      id="unlink-pass"
-                      type="password"
-                      required
-                      value={unlinkPassword}
-                      onChange={(e) => setUnlinkPassword(e.target.value)}
-                    />
-                  </div>
-                  <Button
-                    type="submit"
-                    variant="outline"
-                    loading={unlinkClerkMutation.isPending}
-                    disabled={!unlinkPassword}
-                    className="border-[var(--rc-danger-border)] text-[var(--rc-danger-text)] hover:border-[var(--rc-error)] hover:bg-[var(--rc-danger-bg)]"
-                  >
-                    <Link2Off className="h-4 w-4" />
-                    Unlink Clerk
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
-          )}
         </div>
       )}
 

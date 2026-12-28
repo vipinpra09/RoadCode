@@ -85,7 +85,7 @@ function VerifyClerkInner() {
   }, [getToken, navigate, setUser, toast]);
 
   useEffect(() => {
-    if (!isLoaded || !isSignedIn || !meta || attemptedAutoRef.current) return;
+    if (!isLoaded || !isSignedIn || !meta || Date.parse(meta.challengeExpiresAt) <= Date.now() || attemptedAutoRef.current) return;
     attemptedAutoRef.current = true;
     void completeVerification();
   }, [isLoaded, isSignedIn, meta, completeVerification]);

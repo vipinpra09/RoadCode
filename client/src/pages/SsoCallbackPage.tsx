@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AuthLayout } from '../components/auth/AuthLayout';
 import { SeoHead } from '../components/seo/SeoHead';
 import { useClerkConfig } from '../hooks/useClerkConfig';
-import { loadPendingChallengeMeta } from '../lib/clerkConfig';
+import { hasActivePendingChallenge } from '../lib/clerkConfig';
 
 export function SsoCallbackPage() {
   const navigate = useNavigate();
@@ -18,7 +18,7 @@ export function SsoCallbackPage() {
   }, [ready, clerkEnabled]);
 
   const handleAfterAuth = () => {
-    const pending = loadPendingChallengeMeta();
+    const pending = hasActivePendingChallenge();
     if (pending) {
       navigate('/verify-clerk', { replace: true });
       return;

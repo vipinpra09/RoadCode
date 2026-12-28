@@ -91,7 +91,12 @@ export function loadPendingChallengeMeta(): PendingChallengeMeta | null {
     const raw = sessionStorage.getItem(PENDING_CHALLENGE_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<PendingChallengeMeta>;
-    if (!parsed.challengeExpiresAt || !parsed.maskedUsername) return null;
+    if (
+      typeof parsed.challengeExpiresAt !== 'string' ||
+      !Number.isFinite(Date.parse(parsed.challengeExpiresAt)) ||
+      typeof parsed.maskedUsername !== 'string' ||
+      !parsed.maskedUsername
+    ) return null;
     return {
       challengeExpiresAt: parsed.challengeExpiresAt,
       maskedUsername: parsed.maskedUsername,
@@ -100,4 +105,12 @@ export function loadPendingChallengeMeta(): PendingChallengeMeta | null {
   } catch {
     return null;
   }
+}
+
+export function hasActivePendingChallenge(): boolean {
+  const pending = loadPendingChallengeMeta();
+  if (!pending) return false;
+  if (Date.parse(pending.challengeExpiresAt) > Date.now()) return true;
+  savePendingChallengeMeta(null);
+  return false;
 }
