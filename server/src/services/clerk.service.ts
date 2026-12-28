@@ -80,6 +80,7 @@ export async function verifyClerkSessionToken(
       ...(env.clerkJwtKey ? { jwtKey: env.clerkJwtKey } : {}),
       ...(authorizedParties.length > 0 ? { authorizedParties } : {}),
       ...(env.clerkIssuer ? { issuer: env.clerkIssuer } : {}),
+      clockSkewInMs: 10_000,
     });
 
     const sub = typeof payload.sub === 'string' ? payload.sub.trim() : '';

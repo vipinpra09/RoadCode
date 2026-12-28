@@ -22,6 +22,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useClerkConfig } from '../hooks/useClerkConfig';
 import { useToast } from '../hooks/useToast';
 import { apiRequest, setCsrfToken } from '../lib/api';
+import { loadPendingChallengeMeta } from '../lib/clerkConfig';
 
 type Mode = 'checking' | 'clerk_complete' | 'choose' | 'new' | 'link';
 
@@ -29,7 +30,8 @@ function OnboardingInner() {
   const { isLoaded, isSignedIn, getToken } = useClerkAuth();
   const { signUp } = useSignUp();
   const { user: clerkUser } = useUser();
-  const { signOut } = useClerk();
+  const clerk = useClerk();
+  const { signOut } = clerk;
   const { setUser } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -110,14 +112,24 @@ function OnboardingInner() {
         setMode('clerk_complete');
         return;
       }
+      if (signUp?.status === 'complete') {
+        void signUp.finalize().catch(() => {
+          navigate('/login', { replace: true });
+        });
+        return;
+      }
       navigate('/login', { replace: true });
+      return;
+    }
+    if (loadPendingChallengeMeta()) {
+      navigate('/verify-clerk', { replace: true });
       return;
     }
     if (!checkedRef.current) {
       checkedRef.current = true;
       void checkSession();
     }
-  }, [isLoaded, isSignedIn, signUp?.status, navigate, checkSession]);
+  }, [isLoaded, isSignedIn, signUp, signUp?.status, navigate, checkSession]);
 
   const missingFields = signUp?.missingFields ?? [];
 
@@ -142,19 +154,31 @@ function OnboardingInner() {
           return;
         }
       }
-      if (signUp.status === 'complete') {
+      // Read the live status off clerk.client.signUp (not the pre-await closure snapshot).
+      const liveSignUp = clerk.client?.signUp;
+      const liveStatus = liveSignUp?.status ?? signUp.status;
+      if (liveStatus === 'complete') {
         const finRes = await signUp.finalize();
         if (finRes.error) {
           setServerError(finRes.error.message || 'Could not activate your session.');
           setClerkCompleting(false);
           return;
         }
-        // Check RoadCode onboarding once Clerk session becomes active.
+        if (loadPendingChallengeMeta()) {
+          navigate('/verify-clerk', { replace: true });
+          return;
+        }
         checkedRef.current = false;
         setMode('checking');
       } else {
+        const stillMissing = liveSignUp?.missingFields ?? signUp.missingFields;
+        const unverified = liveSignUp?.unverifiedFields ?? signUp.unverifiedFields;
         setServerError(
-          `Additional verification is still required (${signUp.missingFields.join(', ') || signUp.status}).`,
+          stillMissing.length > 0
+            ? `Additional details required: ${stillMissing.join(', ')}.`
+            : unverified.length > 0
+              ? `Verification required for: ${unverified.join(', ')}.`
+              : `Additional verification is still required (${liveStatus}).`,
         );
       }
     } catch (err) {

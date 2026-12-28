@@ -1,5 +1,5 @@
 import { useSignIn } from '@clerk/react';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../ui/button';
 
 type OAuthStrategy = 'oauth_google' | 'oauth_github';
@@ -50,6 +50,66 @@ export function OAuthButtons({
 }: OAuthButtonsProps) {
   const { signIn } = useSignIn();
   const [loadingProvider, setLoadingProvider] = useState<OAuthStrategy | null>(null);
+  const [pendingAfterReset, setPendingAfterReset] = useState<OAuthStrategy | null>(null);
+  const resetSafetyRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearSafetyTimer = useCallback(() => {
+    if (resetSafetyRef.current) {
+      clearTimeout(resetSafetyRef.current);
+      resetSafetyRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => clearSafetyTimer();
+  }, [clearSafetyTimer]);
+
+  const scheduleSafetyReset = useCallback(() => {
+    clearSafetyTimer();
+    resetSafetyRef.current = setTimeout(() => {
+      setPendingAfterReset(null);
+      setLoadingProvider(null);
+      onError?.('Sign-in redirect did not start. Please try again.');
+    }, 10_000);
+  }, [clearSafetyTimer, onError]);
+
+  const runSso = useCallback(
+    async (strategy: OAuthStrategy) => {
+      if (!signIn) {
+        clearSafetyTimer();
+        setLoadingProvider(null);
+        onError?.('Authentication provider is still loading. Please try again.');
+        return;
+      }
+      try {
+        const origin = window.location.origin;
+        const { error } = await signIn.sso({
+          strategy,
+          redirectCallbackUrl: new URL('/sso-callback', origin).toString(),
+          redirectUrl: new URL(redirectUrl, origin).toString(),
+        });
+        if (error) {
+          clearSafetyTimer();
+          onError?.(error.message || 'Could not start OAuth sign-in. Please try again.');
+          setLoadingProvider(null);
+        }
+      } catch (err) {
+        clearSafetyTimer();
+        onError?.(err instanceof Error ? err.message : 'OAuth sign-in failed.');
+        setLoadingProvider(null);
+      }
+    },
+    [clearSafetyTimer, onError, redirectUrl, signIn],
+  );
+
+  // After signIn.reset() replaces the expired/cancelled attempt with a fresh one, kick off SSO.
+  useEffect(() => {
+    if (!pendingAfterReset || !signIn) return;
+    if (signIn.id) return;
+    const strategy = pendingAfterReset;
+    setPendingAfterReset(null);
+    void runSso(strategy);
+  }, [pendingAfterReset, runSso, signIn]);
 
   const startOAuth = async (strategy: OAuthStrategy) => {
     if (!signIn) {
@@ -57,20 +117,23 @@ export function OAuthButtons({
       return;
     }
     setLoadingProvider(strategy);
-    try {
-      const { error } = await signIn.sso({
-        strategy,
-        redirectCallbackUrl: '/sso-callback',
-        redirectUrl,
-      });
-      if (error) {
-        onError?.(error.message || 'Could not start OAuth sign-in. Please try again.');
-        setLoadingProvider(null);
+    scheduleSafetyReset();
+
+    // Work around @clerk/clerk-js leaving expired/cancelled OAuth attempts in `client.signIn`:
+    // when `signIn.id` already exists with no redirect URL, `signIn.sso()` silently no-ops.
+    if (signIn.id) {
+      setPendingAfterReset(strategy);
+      try {
+        await signIn.reset();
+      } catch {
+        // If reset throws, clear pending state and fall back to running SSO directly
+        setPendingAfterReset(null);
+        await runSso(strategy);
       }
-    } catch (err) {
-      onError?.(err instanceof Error ? err.message : 'OAuth sign-in failed.');
-      setLoadingProvider(null);
+      return;
     }
+
+    await runSso(strategy);
   };
 
   return (
