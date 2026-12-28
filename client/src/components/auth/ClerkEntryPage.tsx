@@ -12,6 +12,7 @@ export function ClerkEntryPage({ signup = false }: { signup?: boolean }) {
   const navigate = useNavigate();
   const [oauthError, setOauthError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [sessionBlocked, setSessionBlocked] = useState(false);
   const [pandaState, setPandaState] = useState<PandaState>('idle');
   const [lookProgress, setLookProgress] = useState(0.5);
   const [lookY, setLookY] = useState(0);
@@ -82,18 +83,23 @@ export function ClerkEntryPage({ signup = false }: { signup?: boolean }) {
             onPandaStateChange={setPandaState}
             onLookChange={handleLookChange}
             onError={setFormError}
+            onSessionBlockedChange={setSessionBlocked}
           />
-          <div className="relative flex items-center py-1">
-            <div className="w-full border-t border-[var(--rc-border)]" />
-            <span className="shrink-0 bg-[var(--rc-surface)] px-3 text-[11px] font-medium uppercase tracking-wider text-[var(--rc-text-secondary)]">
-              Or continue with
-            </span>
-            <div className="w-full border-t border-[var(--rc-border)]" />
-          </div>
-          <OAuthButtons
-            redirectUrl="/onboarding"
-            onError={(message) => setOauthError(message)}
-          />
+          {!sessionBlocked && (
+            <>
+              <div className="relative flex items-center py-1">
+                <div className="w-full border-t border-[var(--rc-border)]" />
+                <span className="shrink-0 bg-[var(--rc-surface)] px-3 text-[11px] font-medium uppercase tracking-wider text-[var(--rc-text-secondary)]">
+                  Or continue with
+                </span>
+                <div className="w-full border-t border-[var(--rc-border)]" />
+              </div>
+              <OAuthButtons
+                redirectUrl="/onboarding"
+                onError={(message) => setOauthError(message)}
+              />
+            </>
+          )}
         </div>
       )}
       {ready && !enabled && (

@@ -12,11 +12,21 @@ const mocks = vi.hoisted(() => ({
   clerk: {
     __internal_environment: {
       userSettings: {
-        passwordSettings: { min_length: 15 },
+        passwordSettings: {
+          min_length: 8,
+          require_uppercase: true,
+          require_lowercase: true,
+          require_numbers: true,
+          require_special_char: true,
+        },
       },
     },
-    signOut: vi.fn(),
+    session: null as Record<string, unknown> | null,
+    user: null as Record<string, unknown> | null,
+    setActive: vi.fn().mockResolvedValue(undefined),
+    signOut: vi.fn().mockResolvedValue(undefined),
     client: {
+      signedInSessions: [] as Array<Record<string, unknown>>,
       signIn: { __internal_future: null as Record<string, unknown> | null },
       signUp: { __internal_future: null as Record<string, unknown> | null },
     },
@@ -82,6 +92,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.isLoaded = true;
   mocks.isSignedIn = false;
+  mocks.clerk.session = null;
+  mocks.clerk.user = null;
+  mocks.clerk.client.signedInSessions = [];
   mocks.clerk.client.signIn = { __internal_future: makeSignInAttempt() };
   mocks.clerk.client.signUp = { __internal_future: makeSignUpAttempt() };
 });
@@ -132,39 +145,46 @@ describe('ClerkEmailAuthForm', () => {
     expect(freshSignUp.create).toHaveBeenCalledWith({ emailAddress: 'learner@example.com' });
     expect(freshSignUp.verifications.sendEmailCode).toHaveBeenCalledTimes(1);
 
-    // Verify OTP moves to username & password step with Clerk's min length (15)
+    // Verify OTP moves to username & password step with Clerk's live complexity rules
     fireEvent.change(screen.getByLabelText(/verification code/i), { target: { value: '123456' } });
     fireEvent.click(screen.getByRole('button', { name: /verify email/i }));
 
     await waitFor(() => expect(screen.getByLabelText(/^password$/i)).toBeTruthy());
-    expect(screen.getByText(/at least 15 characters/i)).toBeTruthy();
+    expect(screen.getByText(/at least 8 characters/i)).toBeTruthy();
+    expect(screen.getByText(/uppercase & lowercase/i)).toBeTruthy();
+    expect(screen.getByText(/one special character/i)).toBeTruthy();
 
-    // Rejects short password before calling update
+    // Rejects password missing uppercase before calling update
     fireEvent.change(screen.getByLabelText(/^username$/i), { target: { value: 'alex_builds' } });
-    fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'ShortPass1!' } });
-    fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'ShortPass1!' } });
+    fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'weakpass1!' } });
+    fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'weakpass1!' } });
     fireEvent.click(screen.getByRole('button', { name: /complete sign-up/i }));
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('at least 15 characters'));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Uppercase & lowercase'));
     expect(freshSignUp.update).not.toHaveBeenCalled();
 
-    // Strong 15+ char password completes sign-up and routes to /onboarding
-    fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'VeryStrongPass!2026' } });
-    fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'VeryStrongPass!2026' } });
+    // Valid password completes sign-up and routes to /onboarding
+    fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'StrongPass!1' } });
+    fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'StrongPass!1' } });
     fireEvent.click(screen.getByRole('button', { name: /complete sign-up/i }));
 
     await waitFor(() => expect(freshSignUp.update).toHaveBeenCalledWith({
       username: 'alex_builds',
-      password: 'VeryStrongPass!2026',
+      password: 'StrongPass!1',
     }));
     await waitFor(() => expect(freshSignUp.finalize).toHaveBeenCalledTimes(1));
     expect(mocks.navigate).toHaveBeenCalledWith('/onboarding', { replace: true });
   });
 
-  it('offers switch to sign-in when email already exists', async () => {
+  it('offers switch to sign-in when email already exists inside ClerkAPIResponseError wrapper', async () => {
     const onModeChange = vi.fn();
     mocks.clerk.client.signUp = {
       __internal_future: makeSignUpAttempt({
-        create: vi.fn().mockResolvedValue({ error: { code: 'form_identifier_exists', message: 'Taken' } }),
+        create: vi.fn().mockResolvedValue({
+          error: {
+            code: 'api_response_error',
+            errors: [{ code: 'form_identifier_exists', message: 'That email address is taken.' }],
+          },
+        }),
       }),
     };
 
@@ -180,6 +200,56 @@ describe('ClerkEmailAuthForm', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /switch to sign in/i })).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: /switch to sign in/i }));
     expect(onModeChange).toHaveBeenCalledWith('signin', 'existing@example.com');
+  });
+
+  it('shows recovery card instead of dead-end error when ClerkAPIResponseError returns session_exists', async () => {
+    const onSessionBlockedChange = vi.fn();
+    mocks.clerk.client.signIn = {
+      __internal_future: makeSignInAttempt({
+        password: vi.fn().mockResolvedValue({
+          error: {
+            code: 'api_response_error',
+            message: "You're already signed in.",
+            errors: [{ code: 'session_exists', message: "You're already signed in." }],
+          },
+        }),
+      }),
+    };
+
+    render(
+      <MemoryRouter>
+        <ClerkEmailAuthForm mode="signin" onSessionBlockedChange={onSessionBlockedChange} />
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByLabelText(/email or username/i), { target: { value: 'roadcode' } });
+    fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'StrongPass!1' } });
+    fireEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
+
+    await waitFor(() => expect(screen.getByText(/you're already signed in/i)).toBeTruthy());
+    expect(onSessionBlockedChange).toHaveBeenLastCalledWith(true);
+
+    fireEvent.click(screen.getByRole('button', { name: /sign out & switch/i }));
+    await waitFor(() => expect(mocks.clerk.signOut).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByLabelText(/email or username/i)).toBeTruthy());
+    expect(onSessionBlockedChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it('activates a pending/existing Clerk session from client.signedInSessions when continuing', async () => {
+    mocks.clerk.client.signedInSessions = [
+      { id: 'sess_existing_1', status: 'pending', user: { username: 'roadcode' } },
+    ];
+
+    render(
+      <MemoryRouter>
+        <ClerkEmailAuthForm mode="signin" />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('roadcode')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /continue to roadcode/i }));
+    await waitFor(() => expect(mocks.clerk.setActive).toHaveBeenCalledWith({ session: 'sess_existing_1' }));
+    expect(mocks.navigate).toHaveBeenCalledWith('/onboarding', { replace: true });
   });
 
   it('signs in with password and handles Device Trust email OTP verification', async () => {
@@ -288,7 +358,7 @@ describe('ClerkEmailAuthForm', () => {
     await waitFor(() => expect(signIn.finalize).toHaveBeenCalledTimes(1));
   });
 
-  it('shows continue/switch prompt when Clerk session is already active', () => {
+  it('shows continue/switch prompt when Clerk session is already active', async () => {
     mocks.isSignedIn = true;
     render(
       <MemoryRouter>
@@ -296,8 +366,8 @@ describe('ClerkEmailAuthForm', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/already verified/i)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /continue setup/i }));
-    expect(mocks.navigate).toHaveBeenCalledWith('/onboarding', { replace: true });
+    expect(screen.getByText(/you're already signed in/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /continue to roadcode/i }));
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith('/onboarding', { replace: true }));
   });
 });

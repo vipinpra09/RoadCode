@@ -7,12 +7,17 @@ import { Button } from '../ui/button';
 import { Input, Label } from '../ui/input';
 import {
   extractClerkErrorMessage,
+  formatClerkFieldLabel,
   getClerkErrorCode,
+  getExistingClerkAccountLabel,
+  getExistingClerkSession,
   getFreshClerkSignIn,
   getFreshClerkSignUp,
+  getPasswordChecks,
+  isAlreadySignedInError,
   isValidEmailAddress,
   isValidRoadcodeUsername,
-  readClerkPasswordMinLength,
+  readClerkPasswordPolicy,
   readLiveSignIn,
   readLiveSignUp,
 } from './clerkAuthHelpers';
@@ -39,6 +44,7 @@ export interface ClerkEmailAuthFormProps {
   onPandaStateChange?: (state: PandaState) => void;
   onLookChange?: (progress: number, lookY: number) => void;
   onError?: (message: string | null) => void;
+  onSessionBlockedChange?: (blocked: boolean) => void;
 }
 
 const RESEND_COOLDOWN_SECONDS = 30;
@@ -53,6 +59,7 @@ export function ClerkEmailAuthForm({
   onPandaStateChange,
   onLookChange,
   onError,
+  onSessionBlockedChange,
 }: ClerkEmailAuthFormProps) {
   const clerk = useClerk();
   const { isLoaded, isSignedIn } = useClerkAuth();
@@ -67,6 +74,8 @@ export function ClerkEmailAuthForm({
   const [identifier, setIdentifier] = useState(prefilledEmail);
   const [email, setEmail] = useState(prefilledEmail);
   const [username, setUsername] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -76,6 +85,7 @@ export function ClerkEmailAuthForm({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [offerSwitchToSignIn, setOfferSwitchToSignIn] = useState(false);
+  const [sessionBlocked, setSessionBlocked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [finalizing, setFinalizing] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
@@ -83,10 +93,24 @@ export function ClerkEmailAuthForm({
   const [statusOverride, setStatusOverride] = useState<'error' | 'success' | null>(null);
   const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const passwordMinLength = useMemo(
-    () => (isLoaded ? readClerkPasswordMinLength(clerk) : 8),
+  const passwordPolicy = useMemo(
+    () => readClerkPasswordPolicy(isLoaded ? clerk : null),
     [clerk, isLoaded],
   );
+  const passwordChecks = useMemo(
+    () => getPasswordChecks(password, passwordPolicy),
+    [password, passwordPolicy],
+  );
+  const firstUnmetPasswordCheck = passwordChecks.find((check) => !check.ok) ?? null;
+
+  const existingClerkSession = isLoaded ? getExistingClerkSession(clerk) : null;
+  const activeAccountLabel = isLoaded ? getExistingClerkAccountLabel(clerk) : null;
+  const isSessionBlocked =
+    isLoaded && !finalizing && (isSignedIn || Boolean(existingClerkSession) || sessionBlocked);
+
+  useEffect(() => {
+    onSessionBlockedChange?.(isSessionBlocked);
+  }, [isSessionBlocked, onSessionBlockedChange]);
 
   useEffect(() => {
     setStep((prev) => {
@@ -207,11 +231,35 @@ export function ClerkEmailAuthForm({
     switchToStep(next);
   };
 
+  const handleAlreadySignedInContinue = async () => {
+    setSubmitting(true);
+    clearFeedback();
+    try {
+      if (!isSignedIn && existingClerkSession?.id && typeof clerk.setActive === 'function') {
+        await clerk.setActive({ session: existingClerkSession.id });
+      }
+      navigate('/onboarding', { replace: true });
+    } catch (err) {
+      showError(extractClerkErrorMessage(err, 'Could not continue your session. Please switch accounts and sign in again.'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleAlreadySignedInSignOut = async () => {
     setSubmitting(true);
     clearFeedback();
     try {
       await clerk.signOut();
+      const signIn = readLiveSignIn(clerk);
+      if (signIn?.id) await signIn.reset().catch(() => undefined);
+      const signUp = readLiveSignUp(clerk);
+      if (signUp?.id) await signUp.reset().catch(() => undefined);
+      setSessionBlocked(false);
+      setMissingFields([]);
+      setOtpCode('');
+      setPassword('');
+      setConfirmPassword('');
     } catch (err) {
       showError(extractClerkErrorMessage(err, 'Could not sign out. Please reload and try again.'));
     } finally {
@@ -264,12 +312,11 @@ export function ClerkEmailAuthForm({
       const freshSignUp = await getFreshClerkSignUp(clerk);
       const { error: createError } = await freshSignUp.create({ emailAddress: trimmedEmail });
       if (createError) {
-        const code = getClerkErrorCode(createError);
-        if (code === 'session_exists') {
-          navigate('/onboarding', { replace: true });
+        if (isAlreadySignedInError(createError)) {
+          setSessionBlocked(true);
           return;
         }
-        if (code === 'form_identifier_exists') {
+        if (getClerkErrorCode(createError) === 'form_identifier_exists') {
           setIdentifier(trimmedEmail);
           setOfferSwitchToSignIn(true);
           showError('An account with this email already exists. Sign in instead.');
@@ -328,7 +375,7 @@ export function ClerkEmailAuthForm({
       }
       const remaining = after.missingFields ?? [];
       if (remaining.length === 0) {
-        showError(`Additional verification is still required (${after.status}).`);
+        showError(`Additional verification is still required (${formatClerkFieldLabel(after.status)}).`);
         return;
       }
       setMissingFields(remaining);
@@ -343,6 +390,10 @@ export function ClerkEmailAuthForm({
             : 'Email verified! Complete the remaining details below.',
       );
     } catch (err) {
+      if (isAlreadySignedInError(err)) {
+        setSessionBlocked(true);
+        return;
+      }
       showError(extractClerkErrorMessage(err, 'Invalid or expired verification code.'));
     } finally {
       setSubmitting(false);
@@ -359,8 +410,30 @@ export function ClerkEmailAuthForm({
       return;
     }
 
-    const params: { username?: string; password?: string } = {};
-    if (missingFields.includes('username')) {
+    const requiredNow = Array.from(new Set([...missingFields, ...(live.missingFields ?? [])]));
+    const params: {
+      username?: string;
+      password?: string;
+      firstName?: string;
+      lastName?: string;
+    } = {};
+    if (requiredNow.includes('first_name')) {
+      const trimmedFirst = firstName.trim();
+      if (!trimmedFirst) {
+        showError('Please enter your first name.');
+        return;
+      }
+      params.firstName = trimmedFirst;
+    }
+    if (requiredNow.includes('last_name')) {
+      const trimmedLast = lastName.trim();
+      if (!trimmedLast) {
+        showError('Please enter your last name.');
+        return;
+      }
+      params.lastName = trimmedLast;
+    }
+    if (requiredNow.includes('username')) {
       const trimmedUser = username.trim();
       if (!isValidRoadcodeUsername(trimmedUser)) {
         showError('Username must be 3–20 characters (letters, numbers, and underscores only).');
@@ -368,9 +441,9 @@ export function ClerkEmailAuthForm({
       }
       params.username = trimmedUser;
     }
-    if (missingFields.includes('password')) {
-      if (password.length < passwordMinLength) {
-        showError(`Password must be at least ${passwordMinLength} characters.`);
+    if (requiredNow.includes('password')) {
+      if (firstUnmetPasswordCheck) {
+        showError(`Password requirement not met: ${firstUnmetPasswordCheck.label}.`);
         return;
       }
       if (password !== confirmPassword) {
@@ -383,7 +456,13 @@ export function ClerkEmailAuthForm({
     setSubmitting(true);
     try {
       const { error: updateError } = await live.update(params);
-      if (updateError) throw updateError;
+      if (updateError) {
+        if (isAlreadySignedInError(updateError)) {
+          setSessionBlocked(true);
+          return;
+        }
+        throw updateError;
+      }
 
       const after = readLiveSignUp(clerk);
       if (!after) throw new Error('Could not complete sign-up. Please try again.');
@@ -391,14 +470,22 @@ export function ClerkEmailAuthForm({
         await finalizeAttempt(after);
         return;
       }
+      if (after.unverifiedFields.includes('email_address')) {
+        switchToStep('signup_otp', 'Please verify your email address with the OTP code first.');
+        return;
+      }
       const remaining = after.missingFields ?? [];
       setMissingFields(remaining);
       showError(
         remaining.length > 0
-          ? `Additional details required: ${remaining.join(', ')}.`
-          : `Verification still pending (${after.status}).`,
+          ? `Please complete these required fields: ${remaining.map(formatClerkFieldLabel).join(', ')}.`
+          : `Verification is still pending (${formatClerkFieldLabel(after.status)}).`,
       );
     } catch (err) {
+      if (isAlreadySignedInError(err)) {
+        setSessionBlocked(true);
+        return;
+      }
       showError(extractClerkErrorMessage(err, 'Could not save your account details. Please try again.'));
     } finally {
       setSubmitting(false);
@@ -425,8 +512,8 @@ export function ClerkEmailAuthForm({
         password,
       });
       if (signInError) {
-        if (getClerkErrorCode(signInError) === 'session_exists') {
-          navigate('/onboarding', { replace: true });
+        if (isAlreadySignedInError(signInError)) {
+          setSessionBlocked(true);
           return;
         }
         throw signInError;
@@ -435,6 +522,10 @@ export function ClerkEmailAuthForm({
       if (!after) throw new Error('Could not complete sign-in. Please try again.');
       await handleSignInPostFactor(after);
     } catch (err) {
+      if (isAlreadySignedInError(err)) {
+        setSessionBlocked(true);
+        return;
+      }
       showError(extractClerkErrorMessage(err, 'Invalid email/username or password.'));
     } finally {
       setSubmitting(false);
@@ -454,8 +545,8 @@ export function ClerkEmailAuthForm({
       const freshSignIn = await getFreshClerkSignIn(clerk);
       const { error: sendError } = await freshSignIn.emailCode.sendCode({ emailAddress: trimmedEmail });
       if (sendError) {
-        if (getClerkErrorCode(sendError) === 'session_exists') {
-          navigate('/onboarding', { replace: true });
+        if (isAlreadySignedInError(sendError)) {
+          setSessionBlocked(true);
           return;
         }
         throw sendError;
@@ -464,6 +555,10 @@ export function ClerkEmailAuthForm({
       setResendCooldown(RESEND_COOLDOWN_SECONDS);
       switchToStep('signin_otp_verify', `We sent a 6-digit sign-in code to ${trimmedEmail}.`);
     } catch (err) {
+      if (isAlreadySignedInError(err)) {
+        setSessionBlocked(true);
+        return;
+      }
       showError(extractClerkErrorMessage(err, 'Could not send sign-in code. Please try again.'));
     } finally {
       setSubmitting(false);
@@ -542,7 +637,13 @@ export function ClerkEmailAuthForm({
     try {
       const freshSignIn = await getFreshClerkSignIn(clerk);
       const { error: createError } = await freshSignIn.create({ identifier: trimmedEmail });
-      if (createError) throw createError;
+      if (createError) {
+        if (isAlreadySignedInError(createError)) {
+          setSessionBlocked(true);
+          return;
+        }
+        throw createError;
+      }
 
       const live = readLiveSignIn(clerk);
       if (!live) throw new Error('Could not start password reset. Please try again.');
@@ -600,8 +701,8 @@ export function ClerkEmailAuthForm({
   const handleResetSubmitPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     clearFeedback();
-    if (password.length < passwordMinLength) {
-      showError(`Password must be at least ${passwordMinLength} characters.`);
+    if (firstUnmetPasswordCheck) {
+      showError(`Password requirement not met: ${firstUnmetPasswordCheck.label}.`);
       return;
     }
     if (password !== confirmPassword) {
@@ -666,21 +767,39 @@ export function ClerkEmailAuthForm({
     }
   };
 
-  if (isLoaded && isSignedIn && !finalizing) {
+  if (isSessionBlocked) {
     return (
       <div className="space-y-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-4">
         <div className="flex items-start gap-2.5">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--rc-success-text)]" aria-hidden="true" />
           <div className="text-sm">
-            <p className="font-semibold text-[var(--rc-text)]">Already verified</p>
+            <p className="font-semibold text-[var(--rc-text)]">You&apos;re already signed in</p>
             <p className="mt-0.5 text-xs text-[var(--rc-text-secondary)]">
-              Finish setting up your RoadCode profile, or sign out to use a different account.
+              {activeAccountLabel ? (
+                <>
+                  Active verification session for{' '}
+                  <strong className="text-[var(--rc-text)]">{activeAccountLabel}</strong>. Continue
+                  to RoadCode or sign out to use a different account.
+                </>
+              ) : (
+                'Continue setting up your RoadCode account, or sign out to use a different account.'
+              )}
             </p>
           </div>
         </div>
+        {error && (
+          <p role="alert" className="text-xs font-medium text-[var(--rc-danger-text)]">
+            {error}
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
-          <Button type="button" className="flex-1" onClick={() => navigate('/onboarding', { replace: true })}>
-            Continue setup
+          <Button
+            type="button"
+            className="flex-1"
+            loading={submitting}
+            onClick={() => void handleAlreadySignedInContinue()}
+          >
+            Continue to RoadCode
           </Button>
           <Button
             type="button"
@@ -688,7 +807,7 @@ export function ClerkEmailAuthForm({
             loading={submitting}
             onClick={() => void handleAlreadySignedInSignOut()}
           >
-            Switch account
+            Sign out &amp; switch
           </Button>
         </div>
       </div>
@@ -696,10 +815,6 @@ export function ClerkEmailAuthForm({
   }
 
   const isSignInTab = step === 'signin_password' || step === 'signin_otp_email';
-  const showPasswordRequirementHint = passwordMinLength > 8
-    ? `At least ${passwordMinLength} characters.`
-    : 'At least 8 characters.';
-  const passwordStrongEnough = password.length >= passwordMinLength;
 
   return (
     <div className="space-y-4">
@@ -861,6 +976,38 @@ export function ClerkEmailAuthForm({
           <p className="text-xs text-[var(--rc-text-secondary)]">
             Step 3 of 3: Create your credentials to finish setting up your login.
           </p>
+          {missingFields.includes('first_name') && (
+            <div>
+              <Label htmlFor="clerk-signup-first-name">First name</Label>
+              <Input
+                id="clerk-signup-first-name"
+                autoComplete="given-name"
+                placeholder="First name"
+                className="h-11"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                onFocus={() => setActiveField('text')}
+                onBlur={() => setActiveField((c) => (c === 'text' ? null : c))}
+                required
+              />
+            </div>
+          )}
+          {missingFields.includes('last_name') && (
+            <div>
+              <Label htmlFor="clerk-signup-last-name">Last name</Label>
+              <Input
+                id="clerk-signup-last-name"
+                autoComplete="family-name"
+                placeholder="Last name"
+                className="h-11"
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                onFocus={() => setActiveField('text')}
+                onBlur={() => setActiveField((c) => (c === 'text' ? null : c))}
+                required
+              />
+            </div>
+          )}
           {missingFields.includes('username') && (
             <div>
               <Label htmlFor="clerk-signup-username">Username</Label>
@@ -900,14 +1047,21 @@ export function ClerkEmailAuthForm({
                   onBlur={() => setActiveField((c) => (c === 'password' ? null : c))}
                   required
                 />
-                <p
-                  className={`mt-1 flex items-center gap-1 text-xs ${
-                    passwordStrongEnough ? 'text-[var(--rc-success-text)]' : 'text-[var(--rc-text-secondary)]'
-                  }`}
-                >
-                  <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  <span>{showPasswordRequirementHint}</span>
-                </p>
+                <div className="mt-2 grid grid-cols-2 gap-1.5">
+                  {passwordChecks.map((check) => (
+                    <div
+                      key={check.label}
+                      className={`flex items-center gap-1.5 text-[11px] ${
+                        check.ok
+                          ? 'font-medium text-[var(--rc-success-text)]'
+                          : 'text-[var(--rc-text-secondary)]'
+                      }`}
+                    >
+                      <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span>{check.label}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
               <div>
                 <Label htmlFor="clerk-signup-confirm">Confirm password</Label>
@@ -1183,14 +1337,21 @@ export function ClerkEmailAuthForm({
               onBlur={() => setActiveField((c) => (c === 'password' ? null : c))}
               required
             />
-            <p
-              className={`mt-1 flex items-center gap-1 text-xs ${
-                passwordStrongEnough ? 'text-[var(--rc-success-text)]' : 'text-[var(--rc-text-secondary)]'
-              }`}
-            >
-              <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
-              <span>{showPasswordRequirementHint}</span>
-            </p>
+            <div className="mt-2 grid grid-cols-2 gap-1.5">
+              {passwordChecks.map((check) => (
+                <div
+                  key={check.label}
+                  className={`flex items-center gap-1.5 text-[11px] ${
+                    check.ok
+                      ? 'font-medium text-[var(--rc-success-text)]'
+                      : 'text-[var(--rc-text-secondary)]'
+                  }`}
+                >
+                  <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span>{check.label}</span>
+                </div>
+              ))}
+            </div>
           </div>
           <div>
             <Label htmlFor="clerk-reset-confirm-password">Confirm new password</Label>

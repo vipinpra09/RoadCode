@@ -15,9 +15,12 @@ import { z } from 'zod';
 import { AuthLayout } from '../components/auth/AuthLayout';
 import {
   extractClerkErrorMessage,
+  formatClerkFieldLabel,
+  getExistingClerkSession,
+  getPasswordChecks,
   getSuggestedRoadcodeUsername,
   isValidRoadcodeUsername,
-  readClerkPasswordMinLength,
+  readClerkPasswordPolicy,
   readLiveSignUp,
 } from '../components/auth/clerkAuthHelpers';
 import { PasswordInput } from '../components/auth/PasswordInput';
@@ -125,6 +128,13 @@ function OnboardingInner() {
   useEffect(() => {
     if (!isLoaded) return;
     if (!isSignedIn) {
+      const existingSession = getExistingClerkSession(clerk);
+      if (existingSession?.id && typeof clerk.setActive === 'function') {
+        void clerk.setActive({ session: existingSession.id }).catch(() => {
+          navigate('/login', { replace: true });
+        });
+        return;
+      }
       if (signUp?.status === 'missing_requirements') {
         setMode('clerk_complete');
         return;
@@ -146,11 +156,13 @@ function OnboardingInner() {
       checkedRef.current = true;
       void checkSession();
     }
-  }, [isLoaded, isSignedIn, signUp, signUp?.status, navigate, checkSession, restrictedPasswordLogin]);
+  }, [clerk, isLoaded, isSignedIn, signUp, signUp?.status, navigate, checkSession, restrictedPasswordLogin]);
 
   const missingFields = signUp?.missingFields ?? [];
   const unverifiedFields = signUp?.unverifiedFields ?? [];
-  const passwordMinLength = isLoaded ? readClerkPasswordMinLength(clerk) : 8;
+  const passwordPolicy = readClerkPasswordPolicy(isLoaded ? clerk : null);
+  const passwordChecks = getPasswordChecks(clerkPassword, passwordPolicy);
+  const firstUnmetPasswordCheck = passwordChecks.find((check) => !check.ok) ?? null;
   const needsEmailOtp =
     unverifiedFields.includes('email_address') && !missingFields.includes('email_address');
 
@@ -205,8 +217,8 @@ function OnboardingInner() {
           params.username = trimmedUser;
         }
         if (missingFields.includes('password')) {
-          if (clerkPassword.length < passwordMinLength) {
-            setServerError(`Password must be at least ${passwordMinLength} characters.`);
+          if (firstUnmetPasswordCheck) {
+            setServerError(`Password requirement not met: ${firstUnmetPasswordCheck.label}.`);
             setClerkCompleting(false);
             return;
           }
@@ -252,10 +264,10 @@ function OnboardingInner() {
         }
         setServerError(
           stillMissing.length > 0
-            ? `Additional details required: ${stillMissing.join(', ')}.`
+            ? `Please complete these required fields: ${stillMissing.map(formatClerkFieldLabel).join(', ')}.`
             : stillUnverified.length > 0
-              ? `Verification required for: ${stillUnverified.join(', ')}.`
-              : `Additional verification is still required (${liveStatus}).`,
+              ? `Verification required for: ${stillUnverified.map(formatClerkFieldLabel).join(', ')}.`
+              : `Additional verification is still required (${formatClerkFieldLabel(liveStatus)}).`,
         );
       }
     } catch (err) {
@@ -436,7 +448,7 @@ function OnboardingInner() {
                       onChange={(e) => setClerkPassword(e.target.value)}
                     />
                     <p className="mt-1 text-xs text-[var(--rc-text-secondary)]">
-                      At least {passwordMinLength} characters.
+                      {passwordChecks.map((check) => check.label).join(' · ')}
                     </p>
                   </div>
                 )}

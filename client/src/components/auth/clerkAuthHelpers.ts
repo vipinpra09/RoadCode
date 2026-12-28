@@ -1,14 +1,53 @@
 import type { SignInFutureResource, SignUpFutureResource } from '@clerk/shared/types';
 
+export interface ClerkSessionLike {
+  id: string;
+  status?: string;
+  user?: {
+    username?: string | null;
+    primaryEmailAddress?: { emailAddress?: string | null } | null;
+  } | null;
+}
+
 export interface ClerkClientLike {
+  session?: ClerkSessionLike | null;
+  user?: {
+    username?: string | null;
+    primaryEmailAddress?: { emailAddress?: string | null } | null;
+  } | null;
+  setActive?: (params: { session: string }) => Promise<void>;
   client?: {
+    signedInSessions?: ClerkSessionLike[] | null;
     signIn?: { __internal_future?: SignInFutureResource | null } | null;
     signUp?: { __internal_future?: SignUpFutureResource | null } | null;
   } | null;
 }
 
+export interface ClerkPasswordPolicy {
+  minLength: number;
+  requireUppercase: boolean;
+  requireLowercase: boolean;
+  requireNumbers: boolean;
+  requireSpecialChar: boolean;
+}
+
 const ROADCODE_USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
 const SIMPLE_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const MISSING_FIELD_LABELS: Record<string, string> = {
+  email_address: 'email address',
+  username: 'username',
+  password: 'password',
+  first_name: 'first name',
+  last_name: 'last name',
+  phone_number: 'phone number',
+  legal_accepted: 'terms acceptance',
+  protect_check: 'security verification',
+};
+
+export function formatClerkFieldLabel(field: string): string {
+  return MISSING_FIELD_LABELS[field] ?? field.replace(/_/g, ' ');
+}
 
 export function isValidEmailAddress(value: string): boolean {
   const trimmed = value.trim();
@@ -25,12 +64,26 @@ export function getSuggestedRoadcodeUsername(raw?: string | null): string {
   return ROADCODE_USERNAME_RE.test(trimmed) ? trimmed : '';
 }
 
+/**
+ * Extracts the specific Clerk error code (preferring errors[0].code over the
+ * generic top-level "api_response_error" wrapper on ClerkAPIResponseError).
+ */
 export function getClerkErrorCode(error: unknown): string | null {
   if (!error || typeof error !== 'object') return null;
   const record = error as { code?: unknown; errors?: Array<{ code?: unknown }> };
-  if (typeof record.code === 'string' && record.code) return record.code;
   const firstCode = record.errors?.[0]?.code;
-  return typeof firstCode === 'string' && firstCode ? firstCode : null;
+  if (typeof firstCode === 'string' && firstCode) return firstCode;
+  if (typeof record.code === 'string' && record.code && record.code !== 'api_response_error') {
+    return record.code;
+  }
+  return typeof record.code === 'string' && record.code ? record.code : null;
+}
+
+export function isAlreadySignedInError(error: unknown): boolean {
+  const code = getClerkErrorCode(error);
+  if (code === 'session_exists' || code === 'identifier_already_signed_in') return true;
+  const message = extractClerkErrorMessage(error, '');
+  return /already signed in/i.test(message);
 }
 
 export function extractClerkErrorMessage(error: unknown, fallback: string): string {
@@ -50,25 +103,84 @@ export function extractClerkErrorMessage(error: unknown, fallback: string): stri
   return fallback;
 }
 
-/**
- * Reads the instance password minimum length from Clerk's loaded environment.
- * Falls back to 8 if unavailable.
- */
-export function readClerkPasswordMinLength(clerk: unknown): number {
-  if (!clerk || typeof clerk !== 'object') return 8;
-  const envRecord = (clerk as { __internal_environment?: unknown }).__internal_environment;
-  if (!envRecord || typeof envRecord !== 'object') return 8;
-  const userSettings = (envRecord as { userSettings?: unknown }).userSettings;
-  if (!userSettings || typeof userSettings !== 'object') return 8;
-  const passwordSettings = (userSettings as { passwordSettings?: unknown }).passwordSettings;
-  if (!passwordSettings || typeof passwordSettings !== 'object') return 8;
-  const raw =
-    (passwordSettings as { min_length?: unknown; minLength?: unknown }).min_length ??
-    (passwordSettings as { minLength?: unknown }).minLength;
-  if (typeof raw === 'number' && Number.isInteger(raw) && raw >= 8 && raw <= 128) {
-    return raw;
+export function getExistingClerkSession(clerk: ClerkClientLike): ClerkSessionLike | null {
+  if (clerk.session?.id) return clerk.session;
+  const sessions = clerk.client?.signedInSessions;
+  if (Array.isArray(sessions) && sessions.length > 0 && sessions[0]?.id) {
+    return sessions[0];
   }
-  return 8;
+  return null;
+}
+
+export function getExistingClerkAccountLabel(clerk: ClerkClientLike): string | null {
+  const session = getExistingClerkSession(clerk);
+  const candidate =
+    clerk.user?.primaryEmailAddress?.emailAddress ??
+    clerk.user?.username ??
+    session?.user?.primaryEmailAddress?.emailAddress ??
+    session?.user?.username;
+  return typeof candidate === 'string' && candidate.trim() ? candidate.trim() : null;
+}
+
+/**
+ * Reads the live password policy from Clerk's loaded environment.
+ * Falls back to 8-character minimum if unavailable.
+ */
+export function readClerkPasswordPolicy(clerk: unknown): ClerkPasswordPolicy {
+  const defaults: ClerkPasswordPolicy = {
+    minLength: 8,
+    requireUppercase: false,
+    requireLowercase: false,
+    requireNumbers: false,
+    requireSpecialChar: false,
+  };
+  if (!clerk || typeof clerk !== 'object') return defaults;
+  const envRecord = (clerk as { __internal_environment?: unknown }).__internal_environment;
+  if (!envRecord || typeof envRecord !== 'object') return defaults;
+  const userSettings = (envRecord as { userSettings?: unknown }).userSettings;
+  if (!userSettings || typeof userSettings !== 'object') return defaults;
+  const ps = (userSettings as { passwordSettings?: unknown }).passwordSettings;
+  if (!ps || typeof ps !== 'object') return defaults;
+  const record = ps as Record<string, unknown>;
+  const rawMin = record.min_length ?? record.minLength;
+  const minLength =
+    typeof rawMin === 'number' && Number.isInteger(rawMin) && rawMin >= 8 && rawMin <= 128
+      ? rawMin
+      : 8;
+  return {
+    minLength,
+    requireUppercase: Boolean(record.require_uppercase ?? record.requireUppercase),
+    requireLowercase: Boolean(record.require_lowercase ?? record.requireLowercase),
+    requireNumbers: Boolean(record.require_numbers ?? record.requireNumbers),
+    requireSpecialChar: Boolean(record.require_special_char ?? record.requireSpecialChar),
+  };
+}
+
+export function readClerkPasswordMinLength(clerk: unknown): number {
+  return readClerkPasswordPolicy(clerk).minLength;
+}
+
+export function getPasswordChecks(password: string, policy: ClerkPasswordPolicy) {
+  const checks = [
+    { label: `At least ${policy.minLength} characters`, ok: password.length >= policy.minLength },
+  ];
+  if (policy.requireUppercase && policy.requireLowercase) {
+    checks.push({
+      label: 'Uppercase & lowercase',
+      ok: /[A-Z]/.test(password) && /[a-z]/.test(password),
+    });
+  } else if (policy.requireUppercase) {
+    checks.push({ label: 'One uppercase letter', ok: /[A-Z]/.test(password) });
+  } else if (policy.requireLowercase) {
+    checks.push({ label: 'One lowercase letter', ok: /[a-z]/.test(password) });
+  }
+  if (policy.requireNumbers) {
+    checks.push({ label: 'At least one number', ok: /[0-9]/.test(password) });
+  }
+  if (policy.requireSpecialChar) {
+    checks.push({ label: 'One special character', ok: /[^A-Za-z0-9]/.test(password) });
+  }
+  return checks;
 }
 
 export function readLiveSignIn(clerk: ClerkClientLike): SignInFutureResource | null {
