@@ -13,6 +13,13 @@ import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { AuthLayout } from '../components/auth/AuthLayout';
+import {
+  extractClerkErrorMessage,
+  getSuggestedRoadcodeUsername,
+  isValidRoadcodeUsername,
+  readClerkPasswordMinLength,
+  readLiveSignUp,
+} from '../components/auth/clerkAuthHelpers';
 import { PasswordInput } from '../components/auth/PasswordInput';
 import { markOnboardingPending } from '../components/onboarding/OnboardingGuideModal';
 import { SeoHead } from '../components/seo/SeoHead';
@@ -42,6 +49,8 @@ function OnboardingInner() {
   const [showPassword, setShowPassword] = useState(false);
   const [clerkUsername, setClerkUsername] = useState('');
   const [clerkPassword, setClerkPassword] = useState('');
+  const [clerkOtpCode, setClerkOtpCode] = useState('');
+  const [clerkOtpSent, setClerkOtpSent] = useState(false);
   const [clerkCompleting, setClerkCompleting] = useState(false);
   const [showParentalConsent, setShowParentalConsent] = useState(false);
   const [parentalToken, setParentalToken] = useState('');
@@ -100,6 +109,10 @@ function OnboardingInner() {
       if (!restrictedPasswordLogin && clerkUser?.fullName) {
         onboardingForm.setValue('name', clerkUser.fullName.slice(0, 80));
       }
+      const suggestedUsername = getSuggestedRoadcodeUsername(clerkUser?.username);
+      if (suggestedUsername && !onboardingForm.getValues('username')) {
+        onboardingForm.setValue('username', suggestedUsername);
+      }
       setMode(restrictedPasswordLogin ? 'new' : 'choose');
     } catch (err) {
       setServerError(
@@ -107,7 +120,7 @@ function OnboardingInner() {
       );
       setMode('check_failed');
     }
-  }, [clerkUser?.fullName, getToken, navigate, onboardingForm, restrictedPasswordLogin, setUser, toast]);
+  }, [clerkUser?.fullName, clerkUser?.username, getToken, navigate, onboardingForm, restrictedPasswordLogin, setUser, toast]);
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -136,37 +149,85 @@ function OnboardingInner() {
   }, [isLoaded, isSignedIn, signUp, signUp?.status, navigate, checkSession, restrictedPasswordLogin]);
 
   const missingFields = signUp?.missingFields ?? [];
-  const clerkCredentialsRequired = restrictedPasswordLogin &&
-    (missingFields.includes('username') || missingFields.includes('password'));
+  const unverifiedFields = signUp?.unverifiedFields ?? [];
+  const passwordMinLength = isLoaded ? readClerkPasswordMinLength(clerk) : 8;
+  const needsEmailOtp =
+    unverifiedFields.includes('email_address') && !missingFields.includes('email_address');
 
-  const handleCompleteClerkSignUp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!signUp) return;
+  const handleSendClerkEmailCode = async () => {
+    const live = readLiveSignUp(clerk) ?? signUp;
+    if (!live) return;
     setServerError(null);
     setClerkCompleting(true);
     try {
-      const params: Record<string, string> = {};
-      if (missingFields.includes('username')) {
-        params.username = clerkUsername.trim();
+      const { error } = await live.verifications.sendEmailCode();
+      if (error) {
+        setServerError(extractClerkErrorMessage(error, 'Could not send verification code.'));
+        return;
       }
-      if (missingFields.includes('password')) {
-        params.password = clerkPassword;
-      }
-      if (Object.keys(params).length > 0) {
-        const updateRes = await signUp.update(params);
-        if (updateRes.error) {
-          setServerError(updateRes.error.message || 'Could not complete sign-up.');
+      setClerkOtpSent(true);
+    } catch (err) {
+      setServerError(extractClerkErrorMessage(err, 'Could not send verification code.'));
+    } finally {
+      setClerkCompleting(false);
+    }
+  };
+
+  const handleCompleteClerkSignUp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const live = readLiveSignUp(clerk) ?? signUp;
+    if (!live) return;
+    setServerError(null);
+    setClerkCompleting(true);
+    try {
+      if (needsEmailOtp && clerkOtpSent) {
+        const cleanCode = clerkOtpCode.replace(/\s+/g, '');
+        if (cleanCode.length < 4) {
+          setServerError('Enter the verification code sent to your email.');
           setClerkCompleting(false);
           return;
         }
+        const verifyRes = await live.verifications.verifyEmailCode({ code: cleanCode });
+        if (verifyRes.error) {
+          setServerError(extractClerkErrorMessage(verifyRes.error, 'Invalid or expired verification code.'));
+          setClerkCompleting(false);
+          return;
+        }
+      } else {
+        const params: Record<string, string> = {};
+        if (missingFields.includes('username')) {
+          const trimmedUser = clerkUsername.trim();
+          if (!isValidRoadcodeUsername(trimmedUser)) {
+            setServerError('Username must be 3–20 characters (letters, numbers, and underscores only).');
+            setClerkCompleting(false);
+            return;
+          }
+          params.username = trimmedUser;
+        }
+        if (missingFields.includes('password')) {
+          if (clerkPassword.length < passwordMinLength) {
+            setServerError(`Password must be at least ${passwordMinLength} characters.`);
+            setClerkCompleting(false);
+            return;
+          }
+          params.password = clerkPassword;
+        }
+        if (Object.keys(params).length > 0) {
+          const updateRes = await live.update(params);
+          if (updateRes.error) {
+            setServerError(extractClerkErrorMessage(updateRes.error, 'Could not complete sign-up.'));
+            setClerkCompleting(false);
+            return;
+          }
+        }
       }
       // Read the live status off clerk.client.signUp (not the pre-await closure snapshot).
-      const liveSignUp = clerk.client?.signUp;
-      const liveStatus = liveSignUp?.status ?? signUp.status;
+      const liveSignUp = readLiveSignUp(clerk) ?? live;
+      const liveStatus = liveSignUp.status;
       if (liveStatus === 'complete') {
-        const finRes = await signUp.finalize();
+        const finRes = await liveSignUp.finalize();
         if (finRes.error) {
-          setServerError(finRes.error.message || 'Could not activate your session.');
+          setServerError(extractClerkErrorMessage(finRes.error, 'Could not activate your session.'));
           setClerkCompleting(false);
           return;
         }
@@ -177,18 +238,28 @@ function OnboardingInner() {
         checkedRef.current = false;
         setMode('checking');
       } else {
-        const stillMissing = liveSignUp?.missingFields ?? signUp.missingFields;
-        const unverified = liveSignUp?.unverifiedFields ?? signUp.unverifiedFields;
+        const stillMissing = liveSignUp.missingFields ?? [];
+        const stillUnverified = liveSignUp.unverifiedFields ?? [];
+        if (stillMissing.length === 0 && stillUnverified.includes('email_address') && !clerkOtpSent) {
+          const sendRes = await liveSignUp.verifications.sendEmailCode();
+          if (sendRes.error) {
+            setServerError(extractClerkErrorMessage(sendRes.error, 'Could not send email verification code.'));
+          } else {
+            setClerkOtpSent(true);
+            setServerError(null);
+          }
+          return;
+        }
         setServerError(
           stillMissing.length > 0
             ? `Additional details required: ${stillMissing.join(', ')}.`
-            : unverified.length > 0
-              ? `Verification required for: ${unverified.join(', ')}.`
+            : stillUnverified.length > 0
+              ? `Verification required for: ${stillUnverified.join(', ')}.`
               : `Additional verification is still required (${liveStatus}).`,
         );
       }
     } catch (err) {
-      setServerError(err instanceof Error ? err.message : 'Could not complete Clerk verification.');
+      setServerError(extractClerkErrorMessage(err, 'Could not complete Clerk verification.'));
     } finally {
       setClerkCompleting(false);
     }
@@ -315,13 +386,7 @@ function OnboardingInner() {
             </div>
           )}
 
-          {mode === 'clerk_complete' && clerkCredentialsRequired && (
-            <p role="alert" className="text-sm text-[var(--rc-text-secondary)]">
-              Google or GitHub sign-up is temporarily unavailable. Please try again later.
-            </p>
-          )}
-
-          {mode === 'clerk_complete' && !clerkCredentialsRequired && (
+          {mode === 'clerk_complete' && (
             <>
               <div>
                 <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] px-3 py-1 text-xs font-medium text-[var(--rc-success-text)]">
@@ -332,7 +397,9 @@ function OnboardingInner() {
                   Complete your sign-up
                 </h1>
                 <p className="mt-1.5 text-sm text-[var(--rc-text-secondary)]">
-                  Our identity provider needs a couple of extra details before finishing your OAuth sign-up.
+                  {needsEmailOtp && clerkOtpSent
+                    ? 'Enter the verification code sent to your email address.'
+                    : 'Complete the remaining required details before entering RoadCode.'}
                 </p>
               </div>
               <form onSubmit={handleCompleteClerkSignUp} className="space-y-4">
@@ -351,6 +418,9 @@ function OnboardingInner() {
                         onboardingForm.setValue('username', e.target.value);
                       }}
                     />
+                    <p className="mt-1 text-xs text-[var(--rc-text-secondary)]">
+                      3–20 characters: letters, numbers, and underscores only.
+                    </p>
                   </div>
                 )}
                 {missingFields.includes('password') && (
@@ -365,15 +435,48 @@ function OnboardingInner() {
                       value={clerkPassword}
                       onChange={(e) => setClerkPassword(e.target.value)}
                     />
+                    <p className="mt-1 text-xs text-[var(--rc-text-secondary)]">
+                      At least {passwordMinLength} characters.
+                    </p>
                   </div>
                 )}
-                <Button
-                  type="submit"
-                  loading={clerkCompleting}
-                  className="h-11 w-full font-semibold"
-                >
-                  Continue
-                </Button>
+                {needsEmailOtp && missingFields.length === 0 && (
+                  clerkOtpSent ? (
+                    <div>
+                      <Label htmlFor="clerk-ob-otp">Email verification code</Label>
+                      <Input
+                        id="clerk-ob-otp"
+                        required
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        placeholder="Enter 6-digit code"
+                        maxLength={8}
+                        className="h-11 text-center font-mono text-base tracking-[0.25em]"
+                        value={clerkOtpCode}
+                        onChange={(e) => setClerkOtpCode(e.target.value.replace(/[^\d\s]/g, ''))}
+                      />
+                    </div>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      loading={clerkCompleting}
+                      className="h-11 w-full font-semibold"
+                      onClick={() => void handleSendClerkEmailCode()}
+                    >
+                      Send email verification code
+                    </Button>
+                  )
+                )}
+                {(!needsEmailOtp || missingFields.length > 0 || clerkOtpSent) && (
+                  <Button
+                    type="submit"
+                    loading={clerkCompleting}
+                    className="h-11 w-full font-semibold"
+                  >
+                    Continue
+                  </Button>
+                )}
               </form>
             </>
           )}

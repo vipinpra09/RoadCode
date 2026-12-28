@@ -177,8 +177,8 @@ export function DocsPage() {
                 1. Quick Start &amp; Account Setup
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
-                RoadCode uses Clerk to sign you in with Google or GitHub. Your RoadCode username
-                identifies your learning profile.
+                RoadCode uses Clerk for email verification (OTP code + password) as well as Google
+                and GitHub sign-in. Your RoadCode username identifies your learning profile.
               </p>
               <ol className="mt-4 space-y-2.5 text-sm text-[var(--rc-text-secondary)]">
                 <li className="flex items-start gap-2.5">
@@ -188,14 +188,15 @@ export function DocsPage() {
                     <Link to="/register" className="font-semibold text-[var(--rc-primary)] underline">
                       Register
                     </Link>{' '}
-                    and continue with Google or GitHub.
+                    and verify your email with a one-time code before setting a password, or
+                    continue with Google or GitHub.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--rc-primary)]" />
                   <span>
-                    Choose a unique RoadCode username and review the privacy notice. Use the same provider account
-                    each time you sign in.
+                    Confirm your RoadCode username and review the privacy notice. Use the same
+                    verified email or provider account each time you sign in.
                   </span>
                 </li>
               </ol>

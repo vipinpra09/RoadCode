@@ -175,6 +175,19 @@ export function PrivacyPolicyPage() {
                   </tr>
                   <tr>
                     <td className="py-3 pr-4 font-medium">
+                      {lang === 'en' ? 'Clerk Authentication Identity (Email / OAuth)' : 'Clerk प्रमाणीकरण पहचान (ईमेल / OAuth)'}
+                    </td>
+                    <td className="py-3 pr-4">
+                      {lang === 'en'
+                        ? 'Email OTP verification, password authentication, password resets, and Google/GitHub sign-in handled by Clerk. Email addresses are not stored in RoadCode’s learning database.'
+                        : 'Clerk द्वारा संचालित ईमेल OTP सत्यापन, पासवर्ड प्रमाणीकरण, पासवर्ड रीसेट और Google/GitHub साइन-इन। ईमेल पते RoadCode के मुख्य डेटाबेस में संग्रहीत नहीं होते।'}
+                    </td>
+                    <td className="py-3 text-xs">
+                      {lang === 'en' ? 'Consent (Sec 6) & User-requested service (Sec 7)' : 'सहमति (धारा 6) और सेवा अनुरोध (धारा 7)'}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-medium">
                       {lang === 'en' ? 'Roadmaps, Study Sessions, Quizzes & Notes' : 'रोडमैप, अध्ययन सत्र, क्विज़ और नोट्स'}
                     </td>
                     <td className="py-3 pr-4">

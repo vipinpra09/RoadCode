@@ -696,7 +696,7 @@ export function SettingsPage() {
               {user?.hasPassword === false ? (
                 <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-4 text-sm text-[var(--rc-text-secondary)]">
                   This account signs in using{' '}
-                  <strong className="text-[var(--rc-text)]">Clerk OAuth (Google / GitHub)</strong>{' '}
+                  <strong className="text-[var(--rc-text)]">Clerk (Email / Google / GitHub)</strong>{' '}
                   and does not have a RoadCode password. Manage your sign-in providers directly in your connected identity account.
                 </div>
               ) : (

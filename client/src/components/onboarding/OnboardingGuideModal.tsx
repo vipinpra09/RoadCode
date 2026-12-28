@@ -246,7 +246,7 @@ const STEPS: OnboardingStep[] = [
         icon: ShieldCheck,
         title: 'Use the Same Sign-In Account',
         description:
-          'Use the same Google or GitHub account when you return to RoadCode.',
+          'Use the same verified email, Google, or GitHub account when you return to RoadCode.',
         tone: 'text-[var(--rc-success-text)]',
       },
     ],

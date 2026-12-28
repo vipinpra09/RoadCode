@@ -4,11 +4,11 @@ import { UPCOMING_PLANS_NOTICE } from '../../config/plans';
 export const FAQS = [
   {
     q: 'How do I sign in to RoadCode?',
-    a: 'Continue with Google or GitHub through Clerk, then choose a username for your RoadCode profile.',
+    a: 'Verify your email with a one-time code and password, or continue with Google or GitHub through Clerk, then choose your RoadCode username.',
   },
   {
     q: 'How do I regain access to my RoadCode account?',
-    a: 'Use the same Google or GitHub account you used to join RoadCode. If you have lost access to it, use that provider’s account recovery process first.',
+    a: 'Use Forgot password on the sign-in page to receive a reset code by email, sign in with a one-time email code, or use the same Google or GitHub account you joined with.',
   },
   {
     q: 'Does Zuno AI overwrite my custom roadmaps?',
