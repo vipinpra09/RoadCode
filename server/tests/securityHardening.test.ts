@@ -56,18 +56,73 @@ describe('Security hardening regressions', () => {
 
   const file = { fileKey: 'valid-key', fileName: 'study.pdf', mimeType: 'application/pdf', sizeBytes: 4 };
 
-  it('rejects invalid storage URLs for note and company pack downloads', async () => {
+  async function registerTestUser(username: string) {
+    const reg = await request(app)
+      .post('/api/v1/auth/register')
+      .send({
+        name: `${username} Name`,
+        username,
+        password: 'StrongPass123!',
+        confirmPassword: 'StrongPass123!',
+        consentAccepted: true,
+        isAdultConfirmed: true,
+      });
+    return { cookies: reg.headers['set-cookie'] as unknown as string[] };
+  }
+
+  it('requires authentication on all resource and attachment downloads', async () => {
+    const endpoints = [
+      `/api/v1/notes/public/${sampleUuid}/download`,
+      `/api/v1/study-material/public/${sampleUuid}/download`,
+      `/api/v1/company-packs/public/${sampleUuid}/download`,
+      `/api/v1/roadmaps/public/${sampleUuid}/attachments/${sampleUuid}/download`,
+      '/resources/dsa/striver-a2z-dsa-sheet.xlsx',
+      '/resources/dsa/dsa-patterns-cheatsheet.md',
+    ];
+    for (const endpoint of endpoints) {
+      const res = await request(app).get(endpoint);
+      expect(res.status, endpoint).toBe(401);
+    }
+  });
+
+  it('serves embedded curated files to authenticated users and rejects unknown names', async () => {
+    const { cookies } = await registerTestUser('CuratedDownloader');
+    const ok = await request(app)
+      .get('/resources/dsa/striver-a2z-dsa-sheet.xlsx')
+      .set('Cookie', cookies);
+    expect(ok.status).toBe(200);
+    expect(ok.headers['cache-control']).toContain('no-store');
+    expect(ok.headers['content-disposition']).toContain('attachment');
+    expect(ok.headers['x-content-type-options']).toBe('nosniff');
+
+    const curatedViaApi = await request(app)
+      .get('/api/v1/notes/public/20000000-0000-4000-8000-000000000101/download')
+      .set('Cookie', cookies);
+    expect(curatedViaApi.status).toBe(200);
+    expect(curatedViaApi.headers['content-disposition']).toContain('striver-a2z-dsa-sheet.xlsx');
+
+    const missing = await request(app)
+      .get('/resources/dsa/does-not-exist.xlsx')
+      .set('Cookie', cookies);
+    expect(missing.status).toBe(404);
+  });
+
+  it('rejects invalid storage URLs for authenticated note and company pack downloads', async () => {
+    const { cookies } = await registerTestUser('InvalidUrlUser');
     mockSignedUrl.mockResolvedValue('https://evil.example/file.pdf');
     vi.spyOn(mockPrisma.note, 'findFirst').mockResolvedValue(file);
     vi.spyOn(mockPrisma.companyPack, 'findFirst').mockResolvedValue(file);
     for (const catalog of ['notes', 'company-packs']) {
-      const res = await request(app).get(`/api/v1/${catalog}/public/${sampleUuid}/download`);
+      const res = await request(app)
+        .get(`/api/v1/${catalog}/public/${sampleUuid}/download`)
+        .set('Cookie', cookies);
       expect(res.status).toBe(502);
       expect(res.body.error.code).toBe('INVALID_DOWNLOAD_URL');
     }
   });
 
-  it('records complete downloads and skips failed transfers and inline previews', async () => {
+  it('records complete downloads and skips failed transfers and inline previews for authenticated users', async () => {
+    const { cookies } = await registerTestUser('DownloadCounter');
     mockSignedUrl.mockResolvedValue('https://app.ufs.sh/f/valid-key');
     vi.spyOn(mockPrisma.note, 'findFirst').mockResolvedValue(file);
     const increment = vi.spyOn(mockPrisma.note, 'updateMany').mockResolvedValue({ count: 1 });
@@ -78,10 +133,10 @@ describe('Security hardening regressions', () => {
     vi.stubGlobal('fetch', storage);
 
     const path = `/api/v1/notes/public/${sampleUuid}/download`;
-    expect((await request(app).get(path)).status).toBe(502);
-    expect((await request(app).get(`${path}?inline=true`)).status).toBe(200);
+    expect((await request(app).get(path).set('Cookie', cookies)).status).toBe(502);
+    expect((await request(app).get(`${path}?inline=true`).set('Cookie', cookies)).status).toBe(200);
     expect(increment).not.toHaveBeenCalled();
-    const download = await request(app).get(path);
+    const download = await request(app).get(path).set('Cookie', cookies);
     expect(download.status).toBe(200);
     expect(download.headers['cache-control']).toContain('no-store');
     expect(download.headers['content-disposition']).toContain('attachment');

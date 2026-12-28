@@ -8,8 +8,10 @@ import { logger } from './config/logger.js';
 import { createPrismaClient } from './db/prisma.js';
 import { isWorkersRuntime, requestPrismaStorage } from './db/requestContext.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
-import { globalRateLimiter } from './middleware/rateLimit.js';
+import { requireAuth } from './middleware/auth.js';
+import { downloadCountRateLimiter, globalRateLimiter } from './middleware/rateLimit.js';
 import { getPlatformSettings } from './services/admin/settings.service.js';
+import { CURATED_RESOURCE_FILES } from './services/curatedResourceFiles.js';
 import { livenessHandler, readinessHandler } from './routes/health.routes.js';
 import { adminRouter } from './routes/admin/index.js';
 import { apiV1Router } from './routes/index.js';
@@ -199,6 +201,27 @@ export function createApp() {
 
   app.use('/api/v1', apiV1Router);
   app.use('/api/admin', adminRouter);
+
+  app.get('/resources/dsa/:fileName', requireAuth, downloadCountRateLimiter, (req, res) => {
+    const fileName = String(req.params.fileName || '');
+    const file = Object.prototype.hasOwnProperty.call(CURATED_RESOURCE_FILES, fileName)
+      ? CURATED_RESOURCE_FILES[fileName]
+      : undefined;
+    if (!file) {
+      res.status(404).json({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Resource not found' },
+      });
+      return;
+    }
+    const bytes = Buffer.from(file.base64, 'base64');
+    res.setHeader('Content-Type', file.mimeType);
+    res.setHeader('Content-Length', String(bytes.length));
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.attachment(file.fileName);
+    res.send(bytes);
+  });
 
   app.use(notFoundHandler);
   app.use(errorHandler);

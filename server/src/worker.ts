@@ -54,7 +54,9 @@ const AI_LIMITED_PATHS = new Set([
 function isPublicDownload(method: string, pathname: string): boolean {
   if (method !== 'GET' && method !== 'HEAD') return false;
   return (
-    /^\/api\/v1\/(notes|study-material|company-packs)\/public\/[^/]+\/download$/.test(pathname)
+    /^\/api\/v1\/(notes|study-material|company-packs)\/public\/[^/]+\/download$/.test(pathname) ||
+    /^\/api\/v1\/roadmaps\/public\/[^/]+\/attachments\/[^/]+\/download$/.test(pathname) ||
+    pathname.startsWith('/resources/')
   );
 }
 
@@ -313,6 +315,7 @@ export default {
       (request.method === 'GET' || request.method === 'HEAD') &&
       env.ASSETS &&
       !apiPath.startsWith('/api/') &&
+      !pathname.startsWith('/resources/') &&
       pathname !== '/health' &&
       !pathname.startsWith('/health/') &&
       pathname !== '/sitemap.xml'

@@ -51,6 +51,7 @@
       "/company-packs",
       "/company-packs/*",
       "/jobs",
+      "/resources/*",
       "/docs",
       "/bamboo-run",
       "/garden",

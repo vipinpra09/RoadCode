@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { requireAuth } from '../middleware/auth.js';
 import { downloadCountRateLimiter } from '../middleware/rateLimit.js';
 import { paramUuid } from '../middleware/validate.js';
 import {
@@ -39,7 +40,7 @@ companyPacksRouter.get('/public', async (req, res, next) => {
   }
 });
 
-companyPacksRouter.get('/public/:id/download', downloadCountRateLimiter, async (req, res, next) => {
+companyPacksRouter.get('/public/:id/download', requireAuth, downloadCountRateLimiter, async (req, res, next) => {
   try {
     const id = paramUuid(req.params.id);
     const file = await getCompanyPackDownload(id);

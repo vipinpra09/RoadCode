@@ -173,7 +173,7 @@ roadmapRouter.get('/public/:id/attachments', async (req, res, next) => {
   }
 });
 
-roadmapRouter.get('/public/:id/attachments/:attachmentId/download', async (req, res, next) => {
+roadmapRouter.get('/public/:id/attachments/:attachmentId/download', requireAuth, async (req, res, next) => {
   try {
     const file = await getRoadmapAttachmentFile(
       paramUuid(req.params.id),

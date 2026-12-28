@@ -5,6 +5,7 @@ import {
   ExternalLink,
   FileSpreadsheet,
   FileText,
+  Lock,
   Moon,
   Search,
   Sun,
@@ -152,7 +153,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
           <p className="mt-1 text-sm text-[var(--rc-text-secondary)]">
             {subjectSeo
               ? subjectSeo.description
-              : 'Free public PDF study notes for DS, COA, OS, CN, DBMS, DAA, and software engineering — anyone can download them directly.'}
+              : 'Free CS PDF notes and Excel study sheets for DS, COA, OS, CN, DBMS, DAA, and software engineering — sign in to download any resource.'}
           </p>
           {subjectSeo?.topicsSummary && (
             <p className="mt-1.5 text-xs text-[var(--rc-text-secondary)]">
@@ -426,26 +427,38 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
 
                   {safeUrl && (
                     <div className="flex items-center gap-2 border-t border-[var(--rc-border)] pt-3">
-                      <a
-                        href={safeUrl}
-                        download={note.fileName}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--rc-button)] px-3 py-2 text-xs font-semibold text-[var(--rc-button-text)] transition hover:bg-[var(--rc-button-hover)]"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        {isXlsx ? 'Download .xlsx Sheet' : 'Download PDF'}
-                      </a>
-                      <a
-                        href={safeUrl.startsWith('/api/') ? `${safeUrl}?inline=true` : safeUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Open ${note.title} in new tab`}
-                        title="Open in new tab"
-                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] transition hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
+                      {user ? (
+                        <>
+                          <a
+                            href={safeUrl}
+                            download={note.fileName}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--rc-button)] px-3 py-2 text-xs font-semibold text-[var(--rc-button-text)] transition hover:bg-[var(--rc-button-hover)]"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            {isXlsx ? 'Download .xlsx Sheet' : 'Download PDF'}
+                          </a>
+                          <a
+                            href={safeUrl.startsWith('/api/') ? `${safeUrl}?inline=true` : safeUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Open ${note.title} in new tab`}
+                            title="Open in new tab"
+                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] transition hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        </>
+                      ) : (
+                        <Link
+                          to="/login"
+                          className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--rc-button)] px-3 py-2 text-xs font-semibold text-[var(--rc-button-text)] transition hover:bg-[var(--rc-button-hover)]"
+                        >
+                          <Lock className="h-3.5 w-3.5" />
+                          Sign in to Download
+                        </Link>
+                      )}
                     </div>
                   )}
                 </CardContent>

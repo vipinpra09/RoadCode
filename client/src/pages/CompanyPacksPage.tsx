@@ -13,6 +13,7 @@ import {
   Download,
   ExternalLink,
   FileText,
+  Lock,
   Moon,
   Search,
   Sun,
@@ -504,26 +505,38 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
 
                   {safeUrl && (
                     <div className="flex items-center gap-2 border-t border-[var(--rc-border)] pt-3">
-                      <a
-                        href={safeUrl}
-                        download={pack.fileName}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--rc-button)] px-3 py-2 text-xs font-semibold text-[var(--rc-button-text)] transition hover:bg-[var(--rc-button-hover)]"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        Download PDF Pack
-                      </a>
-                      <a
-                        href={`${safeUrl}?inline=true`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Open ${pack.title} in new tab`}
-                        title="Open in new tab"
-                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] transition hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
+                      {user ? (
+                        <>
+                          <a
+                            href={safeUrl}
+                            download={pack.fileName}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--rc-button)] px-3 py-2 text-xs font-semibold text-[var(--rc-button-text)] transition hover:bg-[var(--rc-button-hover)]"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            Download PDF Pack
+                          </a>
+                          <a
+                            href={`${safeUrl}?inline=true`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Open ${pack.title} in new tab`}
+                            title="Open in new tab"
+                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] transition hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        </>
+                      ) : (
+                        <Link
+                          to="/login"
+                          className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--rc-button)] px-3 py-2 text-xs font-semibold text-[var(--rc-button-text)] transition hover:bg-[var(--rc-button-hover)]"
+                        >
+                          <Lock className="h-3.5 w-3.5" />
+                          Sign in to Download
+                        </Link>
+                      )}
                     </div>
                   )}
                 </CardContent>

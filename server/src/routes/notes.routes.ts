@@ -1,7 +1,9 @@
-import { CURATED_PUBLIC_SHEETS } from '../services/curated-resources.js';
 import { Router } from 'express';
+import { requireAuth } from '../middleware/auth.js';
 import { downloadCountRateLimiter } from '../middleware/rateLimit.js';
 import { paramUuid } from '../middleware/validate.js';
+import { CURATED_PUBLIC_SHEETS } from '../services/curated-resources.js';
+import { CURATED_RESOURCE_FILES } from '../services/curatedResourceFiles.js';
 import {
   listPublicNoteCategories,
   getNoteDownload,
@@ -36,12 +38,26 @@ notesRouter.get('/public', async (req, res, next) => {
   }
 });
 
-notesRouter.get('/public/:id/download', downloadCountRateLimiter, async (req, res, next) => {
+notesRouter.get('/public/:id/download', requireAuth, downloadCountRateLimiter, async (req, res, next) => {
   try {
     const id = paramUuid(req.params.id);
     const curated = CURATED_PUBLIC_SHEETS.find((sheet) => sheet.id === id);
     if (curated) {
-      res.redirect(302, curated.fileUrl);
+      const embedded = CURATED_RESOURCE_FILES[curated.fileName];
+      if (!embedded) {
+        res.status(404).json({
+          success: false,
+          error: { code: 'NOT_FOUND', message: 'File not found' },
+        });
+        return;
+      }
+      const bytes = Buffer.from(embedded.base64, 'base64');
+      res.setHeader('Content-Type', embedded.mimeType);
+      res.setHeader('Content-Length', String(bytes.length));
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.attachment(embedded.fileName);
+      res.send(bytes);
       return;
     }
     const file = await getNoteDownload(id);
