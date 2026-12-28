@@ -690,8 +690,16 @@ export async function completeClerkOnboarding(input: {
     );
   }
 
+  const hasParentalToken = Boolean(input.data.parentalConsentToken);
+  const isMinor = input.data.isAdultConfirmed === false || hasParentalToken;
+  const ageAttestation: 'ADULT' | 'MINOR' | null = isMinor
+    ? 'MINOR'
+    : input.data.isAdultConfirmed === true
+      ? 'ADULT'
+      : null;
+
   let consentMechanism = 'clerk_onboarding_checkbox_submit';
-  if (!input.data.isAdultConfirmed) {
+  if (isMinor) {
     if (!input.data.parentalConsentToken) {
       throw new ForbiddenError(
         'Verifiable parental consent from a registered adult guardian is required for users under 18 (DPDP Act Section 9).',
@@ -717,7 +725,7 @@ export async function completeClerkOnboarding(input: {
 
   try {
     const createdUser = await prisma.$transaction(async (tx) => {
-      if (!input.data.isAdultConfirmed && input.data.parentalConsentToken) {
+      if (isMinor && input.data.parentalConsentToken) {
         await consumeParentalConsentToken(tx, input.data.parentalConsentToken, usernameLower);
       }
 
@@ -732,7 +740,7 @@ export async function completeClerkOnboarding(input: {
           clerkUserId: input.verifiedClerk.clerkUserId,
           clerkLinkedAt: now,
           authProvider: 'CLERK',
-          ageAttestation: input.data.isAdultConfirmed ? 'ADULT' : 'MINOR',
+          ageAttestation,
           // Default role MUST always be USER — never infer ADMIN from OAuth or client metadata
           role: 'USER',
           status: 'ACTIVE',
@@ -790,7 +798,7 @@ export async function completeClerkOnboarding(input: {
           noticeVersion: DPDP_NOTICE_VERSION,
           purpose: 'AI_PROCESSING',
           // Under DPDP Section 9, minor accounts default AI processing to false
-          granted: input.data.isAdultConfirmed ? Boolean(input.data.aiConsent) : false,
+          granted: isMinor ? false : Boolean(input.data.aiConsent),
           mechanism: consentMechanism,
           userAgent: input.userAgent?.slice(0, 500),
           ipAddress: input.ipAddress?.slice(0, 100),
@@ -804,7 +812,7 @@ export async function completeClerkOnboarding(input: {
           clerkUserId: input.verifiedClerk.clerkUserId,
           ipAddress: input.ipAddress ?? null,
           userAgent: input.userAgent ?? null,
-          metadata: { ageAttestation: input.data.isAdultConfirmed ? 'ADULT' : 'MINOR' },
+          metadata: { ageAttestation },
         },
         tx,
       );

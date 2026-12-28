@@ -42,6 +42,8 @@ function OnboardingInner() {
   const [clerkUsername, setClerkUsername] = useState('');
   const [clerkPassword, setClerkPassword] = useState('');
   const [clerkCompleting, setClerkCompleting] = useState(false);
+  const [showParentalConsent, setShowParentalConsent] = useState(false);
+  const [parentalToken, setParentalToken] = useState('');
   const checkedRef = useRef(false);
 
   const onboardingForm = useForm<
@@ -57,7 +59,6 @@ function OnboardingInner() {
       username: '',
       consentAccepted: false,
       aiConsent: false,
-      isAdultConfirmed: false,
     },
   });
 
@@ -196,6 +197,17 @@ function OnboardingInner() {
         setServerError('Your Clerk session expired. Please sign in again.');
         return;
       }
+      const trimmedToken = parentalToken.trim();
+      if (showParentalConsent && trimmedToken.length < 10) {
+        setServerError('Please enter a valid guardian consent token, or close the under-18 section.');
+        return;
+      }
+      const payload: ClerkOnboardingInput = {
+        ...values,
+        ...(showParentalConsent
+          ? { isAdultConfirmed: false, parentalConsentToken: trimmedToken }
+          : { isAdultConfirmed: undefined, parentalConsentToken: undefined }),
+      };
       const res = await apiRequest<{
         user: AuthUser;
         created: boolean;
@@ -203,7 +215,7 @@ function OnboardingInner() {
       }>('/auth/clerk/onboarding', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
-        body: JSON.stringify(values),
+        body: JSON.stringify(payload),
       });
 
       setCsrfToken(res.csrfToken);
@@ -254,7 +266,6 @@ function OnboardingInner() {
     navigate('/login', { replace: true });
   };
 
-  const isAdultConfirmed = onboardingForm.watch('isAdultConfirmed');
   const consentAccepted = onboardingForm.watch('consentAccepted');
 
   return (
@@ -531,27 +542,6 @@ function OnboardingInner() {
                     <input
                       type="checkbox"
                       className="mt-0.5 h-4 w-4 rounded border-[var(--rc-border)] accent-[var(--rc-primary)]"
-                      {...onboardingForm.register('isAdultConfirmed')}
-                    />
-                    <span>I confirm I am 18 years or older (Section 9 DPDP Act).</span>
-                  </label>
-
-                  {!isAdultConfirmed && (
-                    <div>
-                      <Label htmlFor="ob-parental">Parental Consent Token (required if under 18)</Label>
-                      <Input
-                        id="ob-parental"
-                        placeholder="Paste guardian consent token"
-                        className="mt-1 h-10 text-xs"
-                        {...onboardingForm.register('parentalConsentToken')}
-                      />
-                    </div>
-                  )}
-
-                  <label className="flex cursor-pointer items-start gap-2">
-                    <input
-                      type="checkbox"
-                      className="mt-0.5 h-4 w-4 rounded border-[var(--rc-border)] accent-[var(--rc-primary)]"
                       {...onboardingForm.register('consentAccepted')}
                     />
                     <span>
@@ -577,6 +567,36 @@ function OnboardingInner() {
                       <strong className="text-[var(--rc-text)]">Optional:</strong> Allow AI prompts to be processed by Google Gemini (Indian PII masked).
                     </span>
                   </label>
+
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowParentalConsent((prev) => {
+                          if (prev) setParentalToken('');
+                          return !prev;
+                        });
+                        setServerError(null);
+                      }}
+                      className="text-[11px] font-medium text-[var(--rc-primary)] hover:underline"
+                    >
+                      {showParentalConsent
+                        ? 'Hide guardian consent token'
+                        : 'Under 18? Provide a guardian consent token (DPDP Section 9)'}
+                    </button>
+                    {showParentalConsent && (
+                      <div className="mt-2">
+                        <Label htmlFor="ob-parental">Guardian Consent Token</Label>
+                        <Input
+                          id="ob-parental"
+                          placeholder="Paste guardian consent token"
+                          className="mt-1 h-10 text-xs"
+                          value={parentalToken}
+                          onChange={(e) => setParentalToken(e.target.value)}
+                        />
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <Button

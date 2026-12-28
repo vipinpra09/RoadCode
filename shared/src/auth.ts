@@ -133,13 +133,13 @@ export const clerkOnboardingSchema = z
       message: 'Core account consent is required to create an account',
     }),
     aiConsent: z.boolean().optional().default(false),
-    isAdultConfirmed: z.boolean(),
+    isAdultConfirmed: z.boolean().optional(),
     parentalConsentToken: z.string().trim().min(10).max(512).optional(),
   })
-  .refine((data) => data.isAdultConfirmed || Boolean(data.parentalConsentToken), {
+  .refine((data) => data.isAdultConfirmed !== false || Boolean(data.parentalConsentToken), {
     message:
-      'You must confirm you are 18+ or provide a verifiable parental consent token from an adult guardian',
-    path: ['isAdultConfirmed'],
+      'A verifiable parental consent token from an adult guardian is required for users under 18',
+    path: ['parentalConsentToken'],
   });
 
 export const clerkUnlinkSchema = z.object({

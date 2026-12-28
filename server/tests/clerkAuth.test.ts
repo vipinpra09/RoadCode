@@ -451,6 +451,36 @@ describe('Clerk Dual Authentication', () => {
     expect(meAfter.status).toBe(401);
   });
 
+  it('allows Clerk onboarding without isAdultConfirmed (stores null attestation, cannot issue guardian tokens)', async () => {
+    const token = mockClerkJwt('user_clerk_no_age_flag', 'sess_no_age_1');
+    const res = await request(app)
+      .post('/api/v1/auth/clerk/onboarding')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        username: 'NoAgeFlagUser',
+        name: 'No Age Flag',
+        consentAccepted: true,
+        aiConsent: false,
+      });
+
+    expect(res.status).toBe(201);
+    const createdUser = await mockPrisma.user.findUnique({
+      where: { id: res.body.data.user.id },
+    });
+    expect(createdUser?.ageAttestation).toBeNull();
+
+    // Must NOT be allowed to issue parental consent tokens without ADULT attestation
+    const cookies = res.headers['set-cookie'] as unknown as string[];
+    const csrfToken = res.body.data.csrfToken;
+    const guardianRes = await request(app)
+      .post('/api/v1/privacy/parental-consent')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ minorUsername: 'some_minor' });
+    expect(guardianRes.status).toBe(403);
+    expect(guardianRes.body.error.code).toBe('GUARDIAN_ADULT_REQUIRED');
+  });
+
   it('validates redirect paths strictly against open-redirect vectors', () => {
     expect(sanitizeRedirectPath('/dashboard')).toBe('/dashboard');
     expect(sanitizeRedirectPath('/roadmaps/123?tab=notes')).toBe('/roadmaps/123?tab=notes');
