@@ -8,10 +8,10 @@ import { OAuthButtons } from '../components/auth/OAuthButtons';
 import { SeoHead } from '../components/seo/SeoHead';
 import { Button } from '../components/ui/button';
 import { useAuth } from '../hooks/useAuth';
+import { useClerkConfig } from '../hooks/useClerkConfig';
 import { useToast } from '../hooks/useToast';
 import { apiRequest, setCsrfToken } from '../lib/api';
 import {
-  CLERK_AUTH_ENABLED,
   loadPendingChallengeMeta,
   savePendingChallengeMeta,
   type PendingChallengeMeta,
@@ -237,7 +237,18 @@ function VerifyClerkInner() {
 }
 
 export function VerifyClerkPage() {
-  if (!CLERK_AUTH_ENABLED) {
+  const { enabled: clerkEnabled, ready } = useClerkConfig();
+  if (!ready) {
+    return (
+      <AuthLayout pandaState="idle" compactForm>
+        <div className="flex flex-col items-center justify-center gap-3 py-8 text-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--rc-primary)] border-t-transparent" />
+          <p className="text-sm text-[var(--rc-text-secondary)]">Loading verification…</p>
+        </div>
+      </AuthLayout>
+    );
+  }
+  if (!clerkEnabled) {
     return (
       <AuthLayout pandaState="idle" compactForm>
         <div className="space-y-4 text-center">

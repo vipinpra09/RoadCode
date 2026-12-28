@@ -19,15 +19,17 @@ import { Button } from '../components/ui/button';
 import { Dialog } from '../components/ui/dialog';
 import { Input, Label } from '../components/ui/input';
 import { useAuth } from '../hooks/useAuth';
+import { useClerkConfig } from '../hooks/useClerkConfig';
 import { useToast } from '../hooks/useToast';
 import { apiRequest, setCsrfToken } from '../lib/api';
-import { CLERK_AUTH_ENABLED, savePendingChallengeMeta } from '../lib/clerkConfig';
+import { savePendingChallengeMeta } from '../lib/clerkConfig';
 
 const authInputClass =
   'h-11';
 
 export function LoginPage() {
   const { setUser } = useAuth();
+  const { enabled: clerkEnabled } = useClerkConfig();
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -197,7 +199,7 @@ export function LoginPage() {
         </p>
       </div>
 
-      {CLERK_AUTH_ENABLED && (
+      {clerkEnabled && (
         <div className="mb-5 space-y-4">
           <OAuthButtons
             redirectUrl="/onboarding"

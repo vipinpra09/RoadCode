@@ -75,6 +75,23 @@ afterEach(() => {
 });
 
 describe('Clerk Dual Authentication', () => {
+  it('exposes only the public publishable key in /auth/config and never the secret key', async () => {
+    const res = await request(app).get('/api/v1/auth/config');
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual({
+      clerkAuthEnabled: true,
+      clerkConfigured: true,
+      clerkPublishableKey: 'pk_test_fake',
+    });
+    expect(JSON.stringify(res.body)).not.toContain('sk_test_fake');
+
+    envModule.env.clerkAuthEnabled = false;
+    const offRes = await request(app).get('/api/v1/auth/config');
+    expect(offRes.status).toBe(200);
+    expect(offRes.body.data.clerkAuthEnabled).toBe(false);
+    expect(offRes.body.data.clerkPublishableKey).toBeNull();
+  });
+
   it('fails closed when CLERK_AUTH_ENABLED=true but server keys are missing', async () => {
     envModule.env.clerkPublishableKey = '';
     envModule.env.clerkSecretKey = '';

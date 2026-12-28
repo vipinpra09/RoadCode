@@ -22,9 +22,9 @@ import { SeoHead } from '../components/seo/SeoHead';
 import { Button } from '../components/ui/button';
 import { Input, Label } from '../components/ui/input';
 import { useAuth } from '../hooks/useAuth';
+import { useClerkConfig } from '../hooks/useClerkConfig';
 import { useToast } from '../hooks/useToast';
 import { apiRequest, setCsrfToken } from '../lib/api';
-import { CLERK_AUTH_ENABLED } from '../lib/clerkConfig';
 
 type ActiveRegisterField =
   | 'name'
@@ -40,6 +40,7 @@ const authInputClass =
 
 export function RegisterPage() {
   const { setUser } = useAuth();
+  const { enabled: clerkEnabled } = useClerkConfig();
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -328,7 +329,7 @@ export function RegisterPage() {
             </p>
           </div>
 
-          {CLERK_AUTH_ENABLED && (
+          {clerkEnabled && (
             <div className="mb-4 space-y-3.5">
               <OAuthButtons
                 redirectUrl="/onboarding"

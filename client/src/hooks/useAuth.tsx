@@ -2,8 +2,9 @@ import { useAuth as useClerkAuth, useClerk } from '@clerk/react';
 import type { AuthUser } from '@roadcode/shared';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { apiRequest, setCsrfToken } from '../lib/api';
-import { CLERK_AUTH_ENABLED, savePendingChallengeMeta } from '../lib/clerkConfig';
+import { savePendingChallengeMeta } from '../lib/clerkConfig';
 import { queryClient } from '../lib/queryClient';
+import { useClerkConfig } from './useClerkConfig';
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -44,6 +45,7 @@ function ClerkBridge({
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const { enabled: clerkEnabled } = useClerkConfig();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const clerkSignOutRef = React.useRef<(() => Promise<void>) | null>(null);
@@ -89,7 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     <AuthContext.Provider
       value={{ user, loading, refreshUser, setUser, logout, getClerkToken, clearClerkSession }}
     >
-      {CLERK_AUTH_ENABLED && (
+      {clerkEnabled && (
         <ClerkBridge signOutRef={clerkSignOutRef} getTokenRef={clerkGetTokenRef} />
       )}
       {children}

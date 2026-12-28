@@ -130,11 +130,18 @@ function maskUsername(username: string): string {
 }
 
 authRouter.get('/config', (_req, res) => {
+  const enabled = isClerkAuthEnabled();
+  const configured = isClerkConfigured();
   res.json({
     success: true,
     data: {
-      clerkAuthEnabled: isClerkAuthEnabled(),
-      clerkConfigured: isClerkConfigured(),
+      clerkAuthEnabled: enabled,
+      clerkConfigured: configured,
+      // Publishable keys (pk_*) are intentionally public; secret keys are never exposed here.
+      clerkPublishableKey:
+        enabled && configured && env.clerkPublishableKey.startsWith('pk_')
+          ? env.clerkPublishableKey
+          : null,
     },
   });
 });

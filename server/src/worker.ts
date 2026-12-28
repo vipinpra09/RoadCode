@@ -23,6 +23,8 @@ type WorkerEnv = {
   DOWNLOAD_RATE_LIMITER?: RateLimiterBinding;
   AI_RATE_LIMITER?: RateLimiterBinding;
   YOUTUBE_RATE_LIMITER?: RateLimiterBinding;
+  CLERK_AUTH_ENABLED?: string;
+  CLERK_PUBLISHABLE_KEY?: string;
 };
 
 type WorkerCtx = {
@@ -384,6 +386,24 @@ async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null>
 const SECURITY_CSP =
   "default-src 'self'; script-src 'self' https://*.clerk.accounts.dev https://clerk.roadcode.xyz https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; frame-src 'self' blob: https://www.youtube-nocookie.com https://www.youtube.com https://challenges.cloudflare.com https://*.clerk.accounts.dev https://clerk.roadcode.xyz; connect-src 'self' https://*.ufs.sh https://*.clerk.accounts.dev https://clerk.roadcode.xyz https://api.clerk.com https://clerk-telemetry.com https://roadcode.xyz https://roadcode.zunoweb.workers.dev; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests";
 
+function escapeMetaAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function injectClerkMetaIntoHtml(html: string, env: WorkerEnv): string {
+  if (env.CLERK_AUTH_ENABLED !== 'true') return html;
+  const pk = (env.CLERK_PUBLISHABLE_KEY ?? '').trim();
+  // Only inject public publishable keys (pk_*), never secret keys.
+  if (!pk.startsWith('pk_')) return html;
+  const metaTag = `<meta name="roadcode-clerk-pk" content="${escapeMetaAttr(pk)}" />`;
+  if (html.includes('name="roadcode-clerk-pk"')) return html;
+  return html.replace(/<\/head>/i, `  ${metaTag}\n  </head>`);
+}
+
 function applySecurityHeaders(headers: Headers): void {
   headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   headers.set('X-Content-Type-Options', 'nosniff');
@@ -450,7 +470,7 @@ export default {
             }
 
             const html = await assetResponse.text();
-            const rewritten = injectSeoMetaIntoHtml(html, meta);
+            const rewritten = injectClerkMetaIntoHtml(injectSeoMetaIntoHtml(html, meta), env);
             headers.delete('content-length');
             return new Response(rewritten, {
               status: meta.status ?? assetResponse.status,
@@ -491,7 +511,7 @@ export default {
         }
 
         const html = await indexResponse.text();
-        const rewritten = injectSeoMetaIntoHtml(html, meta);
+        const rewritten = injectClerkMetaIntoHtml(injectSeoMetaIntoHtml(html, meta), env);
         headers.delete('content-length');
         return new Response(rewritten, { status, headers });
       }

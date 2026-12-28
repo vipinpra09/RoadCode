@@ -1,11 +1,72 @@
-const viteEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
-const rawKey = viteEnv?.VITE_CLERK_PUBLISHABLE_KEY?.trim() ?? '';
-const rawFlag = viteEnv?.VITE_CLERK_AUTH_ENABLED?.trim().toLowerCase() ?? '';
+export interface ClerkRuntimeConfig {
+  enabled: boolean;
+  publishableKey: string;
+}
 
-export const CLERK_PUBLISHABLE_KEY = rawKey;
-export const CLERK_AUTH_ENABLED = rawFlag === 'true' && Boolean(rawKey);
-
+const RUNTIME_CONFIG_STORAGE_KEY = 'roadcode_clerk_runtime_config';
 export const PENDING_CHALLENGE_STORAGE_KEY = 'roadcode_pending_clerk_challenge';
+
+function readBuildTimeConfig(): ClerkRuntimeConfig | null {
+  const viteEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  const rawKey = viteEnv?.VITE_CLERK_PUBLISHABLE_KEY?.trim() ?? '';
+  const rawFlag = viteEnv?.VITE_CLERK_AUTH_ENABLED?.trim().toLowerCase() ?? '';
+  if (rawFlag === 'true' && rawKey.startsWith('pk_')) {
+    return { enabled: true, publishableKey: rawKey };
+  }
+  return null;
+}
+
+function readEdgeMetaConfig(): ClerkRuntimeConfig | null {
+  if (typeof document === 'undefined') return null;
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="roadcode-clerk-pk"]');
+  const pk = meta?.content?.trim() ?? '';
+  if (pk.startsWith('pk_')) {
+    return { enabled: true, publishableKey: pk };
+  }
+  return null;
+}
+
+export function readInitialClerkConfig(): ClerkRuntimeConfig {
+  const buildTime = readBuildTimeConfig();
+  if (buildTime) return buildTime;
+
+  const edgeMeta = readEdgeMetaConfig();
+  if (edgeMeta) return edgeMeta;
+
+  try {
+    const raw = sessionStorage.getItem(RUNTIME_CONFIG_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<ClerkRuntimeConfig>;
+      if (parsed.enabled && typeof parsed.publishableKey === 'string' && parsed.publishableKey.startsWith('pk_')) {
+        return { enabled: true, publishableKey: parsed.publishableKey };
+      }
+    }
+  } catch {
+    // Ignore storage unavailability
+  }
+
+  return { enabled: false, publishableKey: '' };
+}
+
+export function saveRuntimeClerkConfig(config: ClerkRuntimeConfig): void {
+  try {
+    if (!config.enabled || !config.publishableKey) {
+      sessionStorage.removeItem(RUNTIME_CONFIG_STORAGE_KEY);
+    } else {
+      sessionStorage.setItem(RUNTIME_CONFIG_STORAGE_KEY, JSON.stringify(config));
+    }
+  } catch {
+    // Ignore storage unavailability
+  }
+}
+
+export function hasSynchronousClerkConfig(): boolean {
+  return Boolean(readBuildTimeConfig() || readEdgeMetaConfig());
+}
+
+const initial = readInitialClerkConfig();
+export const CLERK_PUBLISHABLE_KEY = initial.publishableKey;
+export const CLERK_AUTH_ENABLED = initial.enabled;
 
 export interface PendingChallengeMeta {
   challengeExpiresAt: string;

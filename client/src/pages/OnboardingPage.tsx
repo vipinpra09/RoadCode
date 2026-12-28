@@ -1,4 +1,4 @@
-import { useAuth as useClerkAuth, useClerk, useUser } from '@clerk/react';
+import { useAuth as useClerkAuth, useClerk, useSignUp, useUser } from '@clerk/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   clerkLinkExistingSchema,
@@ -19,14 +19,15 @@ import { SeoHead } from '../components/seo/SeoHead';
 import { Button } from '../components/ui/button';
 import { Input, Label } from '../components/ui/input';
 import { useAuth } from '../hooks/useAuth';
+import { useClerkConfig } from '../hooks/useClerkConfig';
 import { useToast } from '../hooks/useToast';
 import { apiRequest, setCsrfToken } from '../lib/api';
-import { CLERK_AUTH_ENABLED } from '../lib/clerkConfig';
 
-type Mode = 'checking' | 'choose' | 'new' | 'link';
+type Mode = 'checking' | 'clerk_complete' | 'choose' | 'new' | 'link';
 
 function OnboardingInner() {
   const { isLoaded, isSignedIn, getToken } = useClerkAuth();
+  const { signUp } = useSignUp();
   const { user: clerkUser } = useUser();
   const { signOut } = useClerk();
   const { setUser } = useAuth();
@@ -36,6 +37,9 @@ function OnboardingInner() {
   const [mode, setMode] = useState<Mode>('checking');
   const [serverError, setServerError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [clerkUsername, setClerkUsername] = useState('');
+  const [clerkPassword, setClerkPassword] = useState('');
+  const [clerkCompleting, setClerkCompleting] = useState(false);
   const checkedRef = useRef(false);
 
   const onboardingForm = useForm<
@@ -102,6 +106,10 @@ function OnboardingInner() {
   useEffect(() => {
     if (!isLoaded) return;
     if (!isSignedIn) {
+      if (signUp?.status === 'missing_requirements') {
+        setMode('clerk_complete');
+        return;
+      }
       navigate('/login', { replace: true });
       return;
     }
@@ -109,7 +117,52 @@ function OnboardingInner() {
       checkedRef.current = true;
       void checkSession();
     }
-  }, [isLoaded, isSignedIn, navigate, checkSession]);
+  }, [isLoaded, isSignedIn, signUp?.status, navigate, checkSession]);
+
+  const missingFields = signUp?.missingFields ?? [];
+
+  const handleCompleteClerkSignUp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!signUp) return;
+    setServerError(null);
+    setClerkCompleting(true);
+    try {
+      const params: Record<string, string> = {};
+      if (missingFields.includes('username')) {
+        params.username = clerkUsername.trim();
+      }
+      if (missingFields.includes('password')) {
+        params.password = clerkPassword;
+      }
+      if (Object.keys(params).length > 0) {
+        const updateRes = await signUp.update(params);
+        if (updateRes.error) {
+          setServerError(updateRes.error.message || 'Could not complete sign-up.');
+          setClerkCompleting(false);
+          return;
+        }
+      }
+      if (signUp.status === 'complete') {
+        const finRes = await signUp.finalize();
+        if (finRes.error) {
+          setServerError(finRes.error.message || 'Could not activate your session.');
+          setClerkCompleting(false);
+          return;
+        }
+        // Check RoadCode onboarding once Clerk session becomes active.
+        checkedRef.current = false;
+        setMode('checking');
+      } else {
+        setServerError(
+          `Additional verification is still required (${signUp.missingFields.join(', ') || signUp.status}).`,
+        );
+      }
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : 'Could not complete Clerk verification.');
+    } finally {
+      setClerkCompleting(false);
+    }
+  };
 
   const onNewAccountSubmit = async (values: ClerkOnboardingInput) => {
     setServerError(null);
@@ -211,6 +264,63 @@ function OnboardingInner() {
             >
               {serverError}
             </div>
+          )}
+
+          {mode === 'clerk_complete' && (
+            <>
+              <div>
+                <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] px-3 py-1 text-xs font-medium text-[var(--rc-success-text)]">
+                  <ShieldCheck className="size-3.5" aria-hidden="true" />
+                  Finish identity setup
+                </div>
+                <h1 className="font-display text-2xl font-bold text-[var(--rc-text)]">
+                  Complete your sign-up
+                </h1>
+                <p className="mt-1.5 text-sm text-[var(--rc-text-secondary)]">
+                  Our identity provider needs a couple of extra details before finishing your OAuth sign-up.
+                </p>
+              </div>
+              <form onSubmit={handleCompleteClerkSignUp} className="space-y-4">
+                {missingFields.includes('username') && (
+                  <div>
+                    <Label htmlFor="clerk-ob-username">Username</Label>
+                    <Input
+                      id="clerk-ob-username"
+                      required
+                      spellCheck={false}
+                      placeholder="e.g. alex_builds"
+                      className="h-11"
+                      value={clerkUsername}
+                      onChange={(e) => {
+                        setClerkUsername(e.target.value);
+                        onboardingForm.setValue('username', e.target.value);
+                      }}
+                    />
+                  </div>
+                )}
+                {missingFields.includes('password') && (
+                  <div>
+                    <Label htmlFor="clerk-ob-password">Password</Label>
+                    <PasswordInput
+                      id="clerk-ob-password"
+                      required
+                      autoComplete="new-password"
+                      visible={showPassword}
+                      onVisibilityChange={setShowPassword}
+                      value={clerkPassword}
+                      onChange={(e) => setClerkPassword(e.target.value)}
+                    />
+                  </div>
+                )}
+                <Button
+                  type="submit"
+                  loading={clerkCompleting}
+                  className="h-11 w-full font-semibold"
+                >
+                  Continue
+                </Button>
+              </form>
+            </>
           )}
 
           {mode === 'choose' && (
@@ -484,7 +594,18 @@ function OnboardingInner() {
 }
 
 export function OnboardingPage() {
-  if (!CLERK_AUTH_ENABLED) {
+  const { enabled: clerkEnabled, ready } = useClerkConfig();
+  if (!ready) {
+    return (
+      <AuthLayout pandaState="idle" compactForm>
+        <div className="flex flex-col items-center justify-center gap-3 py-8 text-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--rc-primary)] border-t-transparent" />
+          <p className="text-sm text-[var(--rc-text-secondary)]">Loading onboarding…</p>
+        </div>
+      </AuthLayout>
+    );
+  }
+  if (!clerkEnabled) {
     return (
       <AuthLayout pandaState="idle" compactForm>
         <div className="space-y-4 text-center">
