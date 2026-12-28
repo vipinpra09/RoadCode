@@ -252,9 +252,9 @@ export function RegisterPage() {
     >
       <SeoHead
         title="Register · RoadCode"
-        description="Create a free RoadCode account to track CS roadmaps and study sessions."
+        description="Create a free RoadCode account using just a username and password—no email or phone required."
         canonicalPath="/register"
-        noindex
+        robots="noindex, follow"
       />
 
       {recoveryCode ? (

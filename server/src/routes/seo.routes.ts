@@ -42,7 +42,7 @@ seoRouter.get('/sitemap.xml', async (_req, res) => {
     { loc: `${baseUrl}/company-packs`, changefreq: 'daily', priority: '0.9' },
     { loc: `${baseUrl}/jobs`, changefreq: 'daily', priority: '0.9' },
     { loc: `${baseUrl}/docs`, changefreq: 'monthly', priority: '0.8' },
-    { loc: `${baseUrl}/dsa-visualizer`, changefreq: 'monthly', priority: '0.8' },
+    { loc: `${baseUrl}/dsa-visualizer`, changefreq: 'weekly', priority: '0.9' },
     { loc: `${baseUrl}/garden`, changefreq: 'weekly', priority: '0.7' },
     { loc: `${baseUrl}/bamboo-run`, changefreq: 'monthly', priority: '0.6' },
     { loc: `${baseUrl}/privacy`, changefreq: 'yearly', priority: '0.3' },
@@ -162,6 +162,6 @@ seoRouter.get('/sitemap.xml', async (_req, res) => {
   ].join('\n');
 
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600');
   res.status(200).send(xml);
 });

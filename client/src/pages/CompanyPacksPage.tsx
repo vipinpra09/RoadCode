@@ -134,11 +134,11 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
     difficultyFilter !== 'ALL';
 
   const seoTitle = selectedCompanyName
-    ? `${selectedCompanyName} Interview Questions PDF | Company Packs — RoadCode`
-    : 'Company Packs — Free Company-Wise Interview Questions PDF | RoadCode';
+    ? `${selectedCompanyName} Interview Questions PDF | RoadCode`
+    : 'Company Packs — Interview Question PDFs | RoadCode';
   const seoDescription = selectedCompanyName
-    ? `Download curated ${selectedCompanyName} interview question PDF packs by role, timeframe, and difficulty on RoadCode.`
-    : 'Download free company-wise interview question PDF packs for Google, Amazon, Microsoft, Meta, Flipkart, and more — filtered by role, recency, and difficulty.';
+    ? `Curated ${selectedCompanyName} interview question PDF packs by role, timeframe, and difficulty on RoadCode. Sign in free to download.`
+    : 'Browse company-wise interview question PDF packs for Google, Amazon, Microsoft, Meta, Flipkart, and top tech firms. Sign in free to download.';
   const canonicalPath =
     selectedSlug !== 'all' ? `/company-packs/${selectedSlug}` : '/company-packs';
 

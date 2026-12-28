@@ -69,7 +69,7 @@ export function DocsPage() {
     <div className="min-h-screen bg-[var(--rc-bg)] text-[var(--rc-text)]">
       <SeoHead
         title="Documentation — RoadCode Guides & Help"
-        description="Learn how to create learning roadmaps, import DSA/CS curricula, download free DS & COA PDF notes, and use Zuno AI on RoadCode."
+        description="Learn how to create learning roadmaps, import DSA/CS curricula, download DS & COA notes with a free account, and use Zuno AI on RoadCode."
         canonicalPath="/docs"
       />
       {/* Top Docs Header */}

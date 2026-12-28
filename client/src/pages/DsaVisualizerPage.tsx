@@ -158,7 +158,7 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
     <div className={cn('w-full space-y-5', standalone && 'mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8')}>
       <SeoHead
         title={DSA_VISUALIZER_TITLE}
-        description="Visualize core DSA coding interview patterns step-by-step: Two Pointers, Sliding Window, Dutch National Flag, Kadane's, Binary Search, Monotonic Stack, Merge Sort, Trees, Graphs, Dijkstra, Trie, Union-Find, 0/1 Knapsack, and LCS DP."
+        description="Step through 30 coding interview patterns with live animations, pseudocode, and custom inputs: sliding window, graphs, DP, trees, and more."
         canonicalPath="/dsa-visualizer"
       />
 

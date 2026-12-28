@@ -221,7 +221,7 @@ export function JobsPage({ standalone = false }: { standalone?: boolean }) {
   const content = (
     <div className="space-y-6">
       <SeoHead
-        title="Latest Tech Jobs — Recently Released Engineering & Developer Roles | RoadCode"
+        title="Latest Tech Jobs — Software & AI Roles | RoadCode"
         description="Browse recently released software engineering, frontend, backend, AI/ML, DevOps, and remote tech jobs with direct application links."
         canonicalPath="/jobs"
         jsonLd={[

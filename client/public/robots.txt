@@ -17,11 +17,14 @@ Allow: /api/v1/jobs
 Allow: /api/v1/notes/public
 Allow: /api/v1/roadmaps/public
 Disallow: /api/
+Disallow: /resources/
 Disallow: /admin
 Disallow: /dashboard
 Disallow: /settings
 Disallow: /planner
 Disallow: /analytics
+Disallow: /leaderboard
+Disallow: /plans
 Disallow: /ai
 
 Sitemap: https://roadcode.xyz/sitemap.xml

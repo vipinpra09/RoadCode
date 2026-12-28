@@ -18,9 +18,9 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     category: 'Sheets',
     label: 'Excel Study Sheets (.xlsx)',
     h1: 'Excel Study Sheets (.xlsx) — Striver, NeetCode & Blind 75',
-    title: 'Excel Study Sheets (.xlsx) — DSA Trackers | RoadCode',
+    title: 'Excel DSA Sheets (.xlsx) — Striver & NeetCode | RoadCode',
     description:
-      'Download free Excel (.xlsx) DSA tracker sheets including Striver A2Z, Striver SDE, NeetCode 150, Blind 75, Grind 75, and Love Babbar 450 on RoadCode.',
+      'Excel (.xlsx) DSA tracker sheets: Striver A2Z, Striver SDE, NeetCode 150, Blind 75, Grind 75, and Love Babbar 450. Sign in free to download.',
     topicsSummary:
       'Includes Striver A2Z DSA Sheet, Striver SDE Sheet, NeetCode 150, Blind 75, Grind 75, and Love Babbar 450 in .xlsx format.',
   },
@@ -31,7 +31,7 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     h1: 'Data Structures (DS) Notes PDF & Study Guide',
     title: 'Data Structures (DS) Notes PDF — Free Study Notes | RoadCode',
     description:
-      'Download free Data Structures (DS) PDF notes covering arrays, linked lists, stacks, queues, trees, BST, graphs, heaps, and hashing.',
+      'Sign in free to download Data Structures (DS) PDF notes covering arrays, linked lists, stacks, queues, trees, BST, graphs, heaps, and hashing.',
     topicsSummary:
       'Covers arrays, linked lists, stacks, queues, recursion, binary trees, AVL & BST, heaps, graphs (BFS/DFS), and hashing.',
   },
@@ -51,9 +51,9 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     category: 'CN',
     label: 'Computer Networks',
     h1: 'Computer Networks (CN) Notes PDF',
-    title: 'Computer Networks (CN) Notes PDF — OSI, TCP/IP & Routing | RoadCode',
+    title: 'Computer Networks (CN) Notes PDF — Study Guide | RoadCode',
     description:
-      'Download free Computer Networks (CN) PDF notes on OSI & TCP/IP models, framing, MAC, IPv4/IPv6 subnetting, routing, TCP congestion control, and HTTP/DNS.',
+      'Sign in free to download Computer Networks (CN) PDF notes on OSI & TCP/IP models, framing, MAC, IPv4/IPv6 subnetting, routing, TCP congestion control, and HTTP/DNS.',
     topicsSummary:
       'Covers OSI & TCP/IP layers, data link framing & error detection, IP addressing & subnetting, routing algorithms, TCP/UDP, and application protocols.',
   },
@@ -62,7 +62,7 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     category: 'OS',
     label: 'Operating Systems',
     h1: 'Operating Systems (OS) Notes PDF',
-    title: 'Operating Systems (OS) Notes PDF — Scheduling, Deadlocks & Memory | RoadCode',
+    title: 'Operating Systems (OS) Notes PDF — Study Guide | RoadCode',
     description:
       'Free Operating Systems (OS) PDF notes covering processes, threads, CPU scheduling, synchronization, deadlocks, paging, virtual memory, and file systems.',
     topicsSummary:
@@ -75,7 +75,7 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     h1: 'Design & Analysis of Algorithms (DAA) Notes PDF',
     title: 'DAA Notes PDF — Algorithms, DP, Greedy & Graph Theory | RoadCode',
     description:
-      'Download free DAA PDF notes on asymptotic complexity, divide and conquer, greedy algorithms, dynamic programming, backtracking, and NP-completeness.',
+      'Sign in free to download DAA PDF notes on asymptotic complexity, divide and conquer, greedy algorithms, dynamic programming, backtracking, and NP-completeness.',
     topicsSummary:
       'Covers Big-O notation, recurrence relations, divide & conquer, greedy methods, dynamic programming, shortest paths, MST, and NP-completeness.',
   },
@@ -84,7 +84,7 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     category: 'DBMS',
     label: 'Database Management Systems',
     h1: 'Database Management Systems (DBMS) Notes PDF',
-    title: 'DBMS Notes PDF — ER Model, SQL, Normalization & Transactions | RoadCode',
+    title: 'DBMS Notes PDF — SQL, Normalization & ACID | RoadCode',
     description:
       'Free DBMS PDF notes covering ER diagrams, relational algebra, SQL queries, normalization (1NF–BCNF), indexing, B+ trees, transactions, and ACID.',
     topicsSummary:
@@ -95,9 +95,9 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     category: 'OOP',
     label: 'Object-Oriented Programming',
     h1: 'Object-Oriented Programming (OOP) Notes PDF',
-    title: 'OOP Notes PDF — Encapsulation, Inheritance & Polymorphism | RoadCode',
+    title: 'OOP Notes PDF — Principles & Design Patterns | RoadCode',
     description:
-      'Download free OOP PDF notes covering classes, objects, encapsulation, inheritance, polymorphism, abstraction, SOLID principles, and design patterns.',
+      'Sign in free to download OOP PDF notes covering classes, objects, encapsulation, inheritance, polymorphism, abstraction, SOLID principles, and design patterns.',
     topicsSummary:
       'Covers classes & objects, abstraction, encapsulation, inheritance, runtime polymorphism, interfaces, SOLID principles, and core design patterns.',
   },
@@ -106,7 +106,7 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     category: 'SE',
     label: 'Software Engineering',
     h1: 'Software Engineering (SE) Notes PDF',
-    title: 'Software Engineering (SE) Notes PDF — SDLC, Agile & Testing | RoadCode',
+    title: 'Software Engineering (SE) Notes PDF | RoadCode',
     description:
       'Free Software Engineering (SE) PDF notes covering SDLC models, Agile/Scrum, requirements engineering, UML diagrams, software testing, and maintenance.',
     topicsSummary:
@@ -119,7 +119,7 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     h1: 'Theory of Computation (TOC) Notes PDF',
     title: 'TOC Notes PDF — Automata, CFG, PDA & Turing Machines | RoadCode',
     description:
-      'Download free Theory of Computation (TOC) PDF notes on DFA, NFA, regular expressions, context-free grammars, pushdown automata, and Turing machines.',
+      'Sign in free to download Theory of Computation (TOC) PDF notes on DFA, NFA, regular expressions, context-free grammars, pushdown automata, and Turing machines.',
     topicsSummary:
       'Covers finite automata (DFA/NFA), regular languages, pumping lemma, context-free grammars, pushdown automata, Turing machines, and decidability.',
   },
@@ -128,7 +128,7 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     category: 'CD',
     label: 'Compiler Design',
     h1: 'Compiler Design (CD) Notes PDF',
-    title: 'Compiler Design (CD) Notes PDF — Lexing, Parsing & Code Gen | RoadCode',
+    title: 'Compiler Design (CD) Notes PDF — Parsing | RoadCode',
     description:
       'Free Compiler Design (CD) PDF notes covering lexical analysis, LL(1) & LR parsing, syntax-directed translation, intermediate code, and optimization.',
     topicsSummary:
@@ -139,9 +139,9 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     category: 'AI & ML',
     label: 'AI & Machine Learning',
     h1: 'AI & Machine Learning Notes PDF',
-    title: 'AI & Machine Learning Notes PDF — ML, Deep Learning & Search | RoadCode',
+    title: 'AI & Machine Learning Notes PDF | RoadCode',
     description:
-      'Download free AI & Machine Learning PDF notes on supervised/unsupervised learning, regression, neural networks, search algorithms, and evaluation.',
+      'Sign in free to download AI & Machine Learning PDF notes on supervised/unsupervised learning, regression, neural networks, search algorithms, and evaluation.',
     topicsSummary:
       'Covers search heuristics, regression, classification, decision trees, clustering, neural networks, gradient descent, and model evaluation.',
   },
@@ -150,7 +150,7 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     category: 'Web Dev',
     label: 'Web Development',
     h1: 'Web Development Notes PDF',
-    title: 'Web Development Notes PDF — HTML, CSS, JS, React & APIs | RoadCode',
+    title: 'Web Development Notes PDF — JS, React & APIs | RoadCode',
     description:
       'Free Web Development PDF notes covering HTML5, CSS3, modern JavaScript, TypeScript, React, Node.js, REST APIs, and web security fundamentals.',
     topicsSummary:
@@ -161,9 +161,9 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     category: 'System Design',
     label: 'System Design',
     h1: 'System Design Notes PDF (HLD & LLD)',
-    title: 'System Design Notes PDF — Scalability, Caching & Microservices | RoadCode',
+    title: 'System Design Notes PDF — HLD & LLD Guide | RoadCode',
     description:
-      'Download free System Design PDF notes covering load balancing, caching, database sharding, CAP theorem, message queues, and LLD/HLD case studies.',
+      'Sign in free to download System Design PDF notes covering load balancing, caching, database sharding, CAP theorem, message queues, and LLD/HLD case studies.',
     topicsSummary:
       'Covers horizontal scaling, load balancers, CDNs, Redis caching, consistent hashing, database replication/sharding, and distributed queues.',
   },
@@ -172,7 +172,7 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     category: 'Discrete Math',
     label: 'Discrete Mathematics',
     h1: 'Discrete Mathematics Notes PDF',
-    title: 'Discrete Mathematics Notes PDF — Logic, Graphs & Combinatorics | RoadCode',
+    title: 'Discrete Mathematics Notes PDF | RoadCode',
     description:
       'Free Discrete Mathematics PDF notes covering propositional logic, sets, relations, functions, graph theory, combinatorics, and recurrence relations.',
     topicsSummary:
@@ -185,7 +185,7 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     h1: 'Aptitude & Reasoning Notes PDF',
     title: 'Aptitude & Logical Reasoning Notes PDF for Placements | RoadCode',
     description:
-      'Download free Quantitative Aptitude and Logical Reasoning PDF notes for campus placements, GATE, and technical interviews.',
+      'Sign in free to download Quantitative Aptitude and Logical Reasoning PDF notes for campus placements, GATE, and technical interviews.',
     topicsSummary:
       'Covers percentages, permutations & combinations, probability, time & work, data interpretation, and logical reasoning.',
   },
@@ -196,7 +196,7 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     h1: 'General CS & Study Notes PDF',
     title: 'General Computer Science Study Notes PDF | RoadCode',
     description:
-      'Download free computer science and technology study notes, cheat sheets, and quick reference PDFs on RoadCode.',
+      'Sign in free to download computer science and technology study notes, cheat sheets, and quick reference PDFs on RoadCode.',
     topicsSummary:
       'Covers cross-disciplinary computer science cheat sheets, interview prep guides, and technical reference PDFs.',
   },

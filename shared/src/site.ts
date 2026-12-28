@@ -1,2 +1,2 @@
 export const DSA_VISUALIZER_TITLE =
-  'DSA Pattern Visualizer — Interactive Algorithm Animations | RoadCode';
+  'DSA Pattern Visualizer — Algorithm Animations | RoadCode';

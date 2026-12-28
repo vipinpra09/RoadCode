@@ -35,8 +35,8 @@ export function LandingPage() {
   return (
     <div className="rc-home">
       <SeoHead
-        title="RoadCode — CS Roadmaps, Study Material, Company Packs, Tech Jobs & 3D Worlds"
-        description="Free CS roadmaps, DS & COA PDF notes, Excel DSA sheets, Top 50 company interview packs, live tech jobs, Gemini AI planning, Bamboo Run 3D, and Roadcode Garden 2.0."
+        title="RoadCode — CS Roadmaps, Notes, DSA Visualizer & AI Planner"
+        description="Structured CS roadmaps, DSA pattern visualizer, PDF notes, Excel sheets, company packs, tech jobs, and AI study planning."
         canonicalPath="/"
         jsonLd={{
           '@context': 'https://schema.org',

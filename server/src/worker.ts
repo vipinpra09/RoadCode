@@ -141,12 +141,42 @@ async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null>
     const prefix = normalized.startsWith('/study-material/') ? '/study-material/' : '/notes/';
     const slug = decodeURIComponent(normalized.slice(prefix.length)).toLowerCase();
     if (slug === 'sheets') {
+      const title = 'Excel DSA Sheets (.xlsx) — Striver & NeetCode | RoadCode';
+      const description =
+        'Excel (.xlsx) DSA tracker sheets: Striver A2Z, Striver SDE, NeetCode 150, Blind 75, Grind 75, and Love Babbar 450. Sign in free to download.';
       return {
-        title: 'Excel Study Sheets (.xlsx) — Striver, NeetCode, Blind 75 | RoadCode',
-        description:
-          'Download free Excel (.xlsx) DSA tracker sheets including Striver A2Z, Striver SDE, NeetCode 150, Blind 75, Grind 75, and Love Babbar 450 on RoadCode.',
+        title,
+        description,
         canonicalPath: '/study-material/sheets',
         robots: 'index, follow',
+        jsonLd: [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'CollectionPage',
+            name: title,
+            description,
+            url: 'https://roadcode.xyz/study-material/sheets',
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://roadcode.xyz/' },
+              {
+                '@type': 'ListItem',
+                position: 2,
+                name: 'Study Material',
+                item: 'https://roadcode.xyz/study-material',
+              },
+              {
+                '@type': 'ListItem',
+                position: 3,
+                name: 'Excel DSA Sheets',
+                item: 'https://roadcode.xyz/study-material/sheets',
+              },
+            ],
+          },
+        ],
       };
     }
     const subject = NOTE_SUBJECT_SEO[slug];
@@ -186,6 +216,36 @@ async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null>
       description: subject.description,
       canonicalPath: `/study-material/${slug}`,
       robots,
+      jsonLd: robots.startsWith('noindex')
+        ? undefined
+        : [
+            {
+              '@context': 'https://schema.org',
+              '@type': 'CollectionPage',
+              name: subject.title,
+              description: subject.description,
+              url: `https://roadcode.xyz/study-material/${slug}`,
+            },
+            {
+              '@context': 'https://schema.org',
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://roadcode.xyz/' },
+                {
+                  '@type': 'ListItem',
+                  position: 2,
+                  name: 'Study Material',
+                  item: 'https://roadcode.xyz/study-material',
+                },
+                {
+                  '@type': 'ListItem',
+                  position: 3,
+                  name: subject.category,
+                  item: `https://roadcode.xyz/study-material/${slug}`,
+                },
+              ],
+            },
+          ],
     };
   }
 
@@ -208,11 +268,41 @@ async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null>
           select: { company: true },
         });
         if (!pack) return missing;
+        const title = `${pack.company} Interview Questions PDF | RoadCode`;
+        const description = `Curated ${pack.company} interview question PDF packs by role, timeframe, and difficulty on RoadCode. Sign in free to download.`;
         return {
-          title: `${pack.company} Interview Questions PDF | Company Packs — RoadCode`,
-          description: `Download curated ${pack.company} interview question PDF packs by role, timeframe, and difficulty on RoadCode.`,
+          title,
+          description,
           canonicalPath: `/company-packs/${slug}`,
           robots: 'index, follow',
+          jsonLd: [
+            {
+              '@context': 'https://schema.org',
+              '@type': 'CollectionPage',
+              name: title,
+              description,
+              url: `https://roadcode.xyz/company-packs/${slug}`,
+            },
+            {
+              '@context': 'https://schema.org',
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://roadcode.xyz/' },
+                {
+                  '@type': 'ListItem',
+                  position: 2,
+                  name: 'Company Packs',
+                  item: 'https://roadcode.xyz/company-packs',
+                },
+                {
+                  '@type': 'ListItem',
+                  position: 3,
+                  name: pack.company,
+                  item: `https://roadcode.xyz/company-packs/${slug}`,
+                },
+              ],
+            },
+          ],
         };
       } finally {
         await client.$disconnect().catch(() => undefined);
@@ -254,8 +344,16 @@ async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null>
         const desc =
           roadmap.description?.trim() ||
           `Explore the free ${roadmap.title} (${roadmap.category}) visual learning roadmap on RoadCode.`;
+        const fullTitle = `${roadmap.title} (${roadmap.category}) Roadmap | RoadCode`;
+        const plainTitle = `${roadmap.title} Roadmap | RoadCode`;
+        const title =
+          fullTitle.length <= 62
+            ? fullTitle
+            : plainTitle.length <= 62
+              ? plainTitle
+              : `${roadmap.title.slice(0, 39).trimEnd()}… | RoadCode`;
         return {
-          title: `${roadmap.title} (${roadmap.category}) Roadmap | RoadCode`,
+          title,
           description: desc.slice(0, 160),
           canonicalPath: `/roadmaps/public/${encodeURIComponent(id)}`,
           robots: 'index, follow',

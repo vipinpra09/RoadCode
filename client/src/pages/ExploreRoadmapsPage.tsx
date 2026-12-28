@@ -38,7 +38,7 @@ const pageSize = 18;
 const cardGrid = 'grid min-w-0 gap-3 sm:grid-cols-2 2xl:grid-cols-3';
 const borders = 'border-[var(--rc-border)]';
 const description =
-  'Browse free structured roadmaps for Data Structures & Algorithms (DSA), Computer Organization & Architecture (COA), OS, DBMS, AI/ML, and System Design on RoadCode.';
+  'Browse structured roadmaps for DSA, COA, OS, DBMS, AI/ML, and System Design. Preview syllabi and track your progress on RoadCode.';
 const exploreJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'CollectionPage',

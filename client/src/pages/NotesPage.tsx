@@ -109,10 +109,10 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
   const canonicalPath = subjectSeo ? `/study-material/${subjectSeo.slug}` : '/study-material';
   const seoTitle =
     subjectSeo?.title ??
-    'Study Material — Free CS, DS, COA & Tech PDFs | RoadCode';
+    'Study Material — CS PDFs & Excel DSA Sheets | RoadCode';
   const seoDescription =
     subjectSeo?.description ??
-    'Download free computer science and technology PDF study notes for Data Structures (DS), COA, OS, CN, DBMS, DAA, and System Design on RoadCode.';
+    'Browse CS PDF notes and Excel (.xlsx) DSA sheets for DS, COA, OS, CN, DBMS, DAA, and System Design. Sign in free to download.';
   const notesJsonLd = useMemo(
     () => ({
       '@context': 'https://schema.org',

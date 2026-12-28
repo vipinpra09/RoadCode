@@ -129,7 +129,19 @@ describe('SEO Edge Meta Utilities', () => {
       {},
     );
     expect(missingSubjectRes.status).toBe(404);
-    expect(await missingSubjectRes.text()).toContain('<meta name="robots" content="noindex, nofollow" />');
+    const missingSubjectHtml = await missingSubjectRes.text();
+    expect(missingSubjectHtml).toContain('<meta name="robots" content="noindex, nofollow" />');
+    expect(missingSubjectHtml).not.toContain('rel="canonical"');
+
+    const sheetsRes = await worker.fetch(
+      new Request('https://roadcode.xyz/study-material/sheets'),
+      env,
+      {},
+    );
+    expect(sheetsRes.status).toBe(200);
+    const sheetsHtml = await sheetsRes.text();
+    expect(sheetsHtml).toContain('Excel DSA Sheets (.xlsx) — Striver &amp; NeetCode | RoadCode');
+    expect(sheetsHtml).toContain('BreadcrumbList');
 
     const unknownRes = await worker.fetch(
       new Request('https://roadcode.xyz/this-page-does-not-exist'),
@@ -137,7 +149,9 @@ describe('SEO Edge Meta Utilities', () => {
       {},
     );
     expect(unknownRes.status).toBe(404);
-    expect(await unknownRes.text()).toContain('<meta name="robots" content="noindex, nofollow" />');
+    const unknownHtml = await unknownRes.text();
+    expect(unknownHtml).toContain('<meta name="robots" content="noindex, nofollow" />');
+    expect(unknownHtml).not.toContain('rel="canonical"');
   });
 
   it('returns 301 permanent redirects for legacy /notes URLs', async () => {

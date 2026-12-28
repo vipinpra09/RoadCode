@@ -152,9 +152,9 @@ export function LoginPage() {
     >
       <SeoHead
         title="Login · RoadCode"
-        description="Sign in to your RoadCode learning workspace."
+        description="Sign in to your RoadCode workspace with your username and password to track roadmaps and download study resources."
         canonicalPath="/login"
-        noindex
+        robots="noindex, follow"
       />
 
       <div className="mb-6">
