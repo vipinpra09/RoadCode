@@ -226,13 +226,15 @@ describe('ClerkEmailAuthForm', () => {
     fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'StrongPass!1' } });
     fireEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
 
-    await waitFor(() => expect(screen.getByText(/you're already signed in/i)).toBeTruthy());
-    expect(onSessionBlockedChange).toHaveBeenLastCalledWith(true);
+    expect(await screen.findByRole('button', { name: /continue to roadcode/i })).toBeTruthy();
+    expect(screen.getByText(/you're already signed in/i)).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    await waitFor(() => expect(onSessionBlockedChange).toHaveBeenLastCalledWith(true));
 
     fireEvent.click(screen.getByRole('button', { name: /sign out & switch/i }));
     await waitFor(() => expect(mocks.clerk.signOut).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.getByLabelText(/email or username/i)).toBeTruthy());
-    expect(onSessionBlockedChange).toHaveBeenLastCalledWith(false);
+    expect(await screen.findByLabelText(/email or username/i)).toBeTruthy();
+    await waitFor(() => expect(onSessionBlockedChange).toHaveBeenLastCalledWith(false));
   });
 
   it('activates a pending/existing Clerk session from client.signedInSessions when continuing', async () => {
