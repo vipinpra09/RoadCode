@@ -1,5 +1,7 @@
 import { RESERVED_CURATOR_USERNAME } from '../utils/quotas.js';
 import type {
+  AuthProvider,
+  AuthUser,
   UpdatePreferencesInput,
   UpdateProfileInput,
   UpdateUsernameInput,
@@ -7,6 +9,51 @@ import type {
 import { prisma } from '../db/prisma.js';
 import { verifySecretArgon2id } from '../utils/crypto.js';
 import { ConflictError, UnauthorizedError } from '../utils/errors.js';
+
+const authUserSelect = {
+  id: true,
+  name: true,
+  course: true,
+  department: true,
+  username: true,
+  role: true,
+  status: true,
+  authProvider: true,
+  clerkUserId: true,
+  passwordHash: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
+
+function toAuthUser(user: {
+  id: string;
+  name: string | null;
+  course: string | null;
+  department: string | null;
+  username: string;
+  role: AuthUser['role'];
+  status: AuthUser['status'];
+  authProvider: string;
+  clerkUserId: string | null;
+  passwordHash: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}): AuthUser {
+  return {
+    id: user.id,
+    name: user.name ?? '',
+    course: user.course ?? '',
+    department: user.department ?? '',
+    username: user.username,
+    role: user.role,
+    status: user.status,
+    authProvider: user.authProvider as AuthProvider,
+    clerkLinked: Boolean(user.clerkUserId),
+    hasPassword: Boolean(user.passwordHash),
+    createdAt: user.createdAt.toISOString(),
+    updatedAt: user.updatedAt.toISOString(),
+  };
+}
 
 export async function getUserPreferences(userId: string) {
   const existing = await prisma.userPreferences.findUnique({
@@ -100,40 +147,26 @@ export async function updateUsername(
     }
   }
 
-  return prisma.user.update({
+  const updated = await prisma.user.update({
     where: { id: userId },
     data: {
       username: nextUsername,
       usernameLower: nextLower,
     },
-    select: {
-      id: true,
-      name: true,
-      course: true,
-      department: true,
-      username: true,
-      createdAt: true,
-      updatedAt: true,
-    },
+    select: authUserSelect,
   });
+  return toAuthUser(updated);
 }
 
 export async function updateUserProfile(userId: string, input: UpdateProfileInput) {
-  return prisma.user.update({
+  const updated = await prisma.user.update({
     where: { id: userId },
     data: {
       name: input.name.trim(),
       ...(input.course !== undefined ? { course: input.course.trim() } : {}),
       ...(input.department !== undefined ? { department: input.department.trim() } : {}),
     },
-    select: {
-      id: true,
-      name: true,
-      course: true,
-      department: true,
-      username: true,
-      createdAt: true,
-      updatedAt: true,
-    },
+    select: authUserSelect,
   });
+  return toAuthUser(updated);
 }

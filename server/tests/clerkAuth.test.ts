@@ -562,6 +562,35 @@ describe('Clerk Dual Authentication', () => {
 
   });
 
+  it('preserves safe AuthUser flags after Clerk profile and username updates', async () => {
+    const clerkId = 'user_settings_clerk';
+    const sid = 'sess_settings_clerk';
+    const initial = await request(app).post('/api/v1/auth/clerk/onboarding')
+      .set('Authorization', `Bearer ${mockClerkJwt(clerkId, sid)}`)
+      .send({ username: 'SettingsClerk', consentAccepted: true, isAdultConfirmed: true });
+    expect(initial.status).toBe(201);
+    const cookies = initial.headers['set-cookie'] as unknown as string[];
+    const csrf = initial.body.data.csrfToken as string;
+    const userId = initial.body.data.user.id;
+    const profile = await request(app).put('/api/v1/users/profile')
+      .set('Cookie', cookies).set('X-CSRF-Token', csrf).send({ name: 'New Name' });
+    expect(profile.status).toBe(200);
+    expect(profile.body.data.user).toMatchObject({ id: userId, name: 'New Name', username: 'SettingsClerk',
+      role: 'USER', status: 'ACTIVE', authProvider: 'CLERK', clerkLinked: true, hasPassword: false });
+    expect(profile.body.data.user).not.toHaveProperty('passwordHash');
+    expect(profile.body.data.user).not.toHaveProperty('clerkUserId');
+
+    const username = await request(app).put('/api/v1/users/username')
+      .set('Cookie', cookies).set('X-CSRF-Token', csrf)
+      .set('Authorization', `Bearer ${mockClerkJwt(clerkId, sid)}`)
+      .send({ username: 'RenamedClerk', reauthMethod: 'clerk' });
+    expect(username.status).toBe(200);
+    expect(username.body.data.user).toMatchObject({ id: userId, name: 'New Name', username: 'RenamedClerk',
+      role: 'USER', status: 'ACTIVE', authProvider: 'CLERK', clerkLinked: true, hasPassword: false });
+    expect(username.body.data.user).not.toHaveProperty('passwordHash');
+    expect(username.body.data.user).not.toHaveProperty('clerkUserId');
+  });
+
   it('keeps the only available Clerk login linked and permits unlink only with a valid password fallback', async () => {
     const password = 'StrongPass123!';
     const register = async (username: string) => {
