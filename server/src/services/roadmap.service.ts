@@ -1894,6 +1894,10 @@ export async function updateRoadmapGraph(
     } | null) || {};
   const prevMap = prevGraph.topicNodeMap || {};
   const existingTopicsById = new Map(existing.topics.map((t) => [t.id, t]));
+  // Reserve explicit node mappings before title-based fallback can claim them.
+  const reservedTopicIds = new Set(
+    input.nodes.filter((node) => node.kind === 'TOPIC').map((node) => prevMap[node.id]).filter(Boolean),
+  );
   const existingSectionIds = existing.sections.map((s) => s.id);
   const organized = organizeGraphIntoSections(input.nodes, input.edges);
 
@@ -1927,10 +1931,13 @@ export async function updateRoadmapGraph(
           const item = grp.topics[tIdx];
           const matchedTopicId = prevMap[item.node.id];
           const matchedTopic =
-            (matchedTopicId ? existingTopicsById.get(matchedTopicId) : undefined) ||
+            (matchedTopicId && !keptTopicIds.has(matchedTopicId)
+              ? existingTopicsById.get(matchedTopicId)
+              : undefined) ||
             existing.topics.find(
               (topic) =>
                 !keptTopicIds.has(topic.id) &&
+                !reservedTopicIds.has(topic.id) &&
                 topic.title.trim().toLowerCase() === item.node.title.trim().toLowerCase(),
             );
 

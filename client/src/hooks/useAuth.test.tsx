@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../lib/api';
+import { queryClient } from '../lib/queryClient';
 import { AuthProvider, useAuth } from './useAuth';
 
 const mocks = vi.hoisted(() => ({
@@ -83,6 +84,32 @@ afterEach(() => {
 });
 
 describe('AuthProvider', () => {
+  it('clears private cached data when a session expires before another user signs in', async () => {
+    mocks.apiRequest.mockResolvedValueOnce({ user: { id: 'u1', username: 'alice' } })
+      .mockRejectedValueOnce(new ApiError('Authentication required', 401, 'UNAUTHORIZED'));
+    render(<AuthProvider><Probe /></AuthProvider>);
+    await waitFor(() => expect(screen.getByTestId('user').textContent).toBe('alice'));
+    queryClient.setQueryData(['roadmaps'], ['alice private roadmap']);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry Auth' }));
+    await waitFor(() => expect(screen.getByTestId('user').textContent).toBe('none'));
+    expect(queryClient.getQueryData(['roadmaps'])).toBeUndefined();
+  });
+  it('does not restore a user from a refresh that completes after logout', async () => {
+    let resolveRefresh!: (data: unknown) => void;
+    mocks.apiRequest.mockResolvedValueOnce({ user: { id: 'u1', username: 'alice' } })
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveRefresh = resolve; }))
+      .mockResolvedValueOnce({});
+    render(<AuthProvider><Probe /></AuthProvider>);
+    await waitFor(() => expect(screen.getByTestId('user').textContent).toBe('alice'));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry Auth' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Do Logout' }));
+    await waitFor(() => expect(screen.getByTestId('user').textContent).toBe('none'));
+    resolveRefresh({ user: { id: 'u1', username: 'alice' }, csrfToken: 'old-token' });
+    await waitFor(() => expect(mocks.apiRequest).toHaveBeenCalledTimes(3));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.getByTestId('user').textContent).toBe('none');
+  });
+
   it('completes local logout and shows a retry banner when Clerk signOut fails', async () => {
     mocks.apiRequest.mockImplementation((path: string) => {
       if (path === '/auth/me') {

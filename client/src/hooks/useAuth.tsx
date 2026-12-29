@@ -142,9 +142,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const clerkSignOutRef = React.useRef<((options?: ClearClerkSessionOptions) => Promise<void>) | null>(null);
   const clerkGetTokenRef = React.useRef<(() => Promise<string | null>) | null>(null);
   const clerkReverifyRef = React.useRef<ReauthRunner | null>(null);
+  const authGeneration = React.useRef(0);
+  const refreshController = React.useRef<AbortController | null>(null);
 
   const setUser = useCallback((next: AuthUser | null) => {
+    authGeneration.current++;
+    refreshController.current?.abort();
     setUserState(next);
+    setLoading(false);
     if (next) {
       setAuthError(null);
       setClerkSignOutFailed(false);
@@ -152,18 +157,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshUser = useCallback(async () => {
+    refreshController.current?.abort();
+    const controller = new AbortController();
+    refreshController.current = controller;
+    const generation = ++authGeneration.current;
     setAuthError(null);
     const maxAttempts = 2;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
-        const data = await apiRequest<{ user: AuthUser; csrfToken?: string }>('/auth/me');
+        const data = await apiRequest<{ user: AuthUser; csrfToken?: string }>('/auth/me', { signal: controller.signal });
+        if (generation !== authGeneration.current) return;
         setUserState(data.user);
         setAuthError(null);
         if (data.csrfToken) setCsrfToken(data.csrfToken);
         setLoading(false);
         return;
       } catch (err) {
+        if (generation !== authGeneration.current) return;
         if (isUnauthenticatedError(err)) {
+          queryClient.clear();
           setUserState(null);
           setCsrfToken(null);
           setAuthError(null);
@@ -172,6 +184,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         if (attempt < maxAttempts) {
           await new Promise((resolve) => setTimeout(resolve, 350));
+          if (generation !== authGeneration.current) return;
           continue;
         }
         setAuthError(
@@ -215,6 +228,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async (): Promise<LogoutResult> => {
     await apiRequest('/auth/logout', { method: 'POST' });
+    authGeneration.current++;
+    refreshController.current?.abort();
 
     // Finish Clerk sign-out (bounded by a short timeout) before clearing local
     // user state so /login does not mount mid-signOut while Clerk resets isLoaded.

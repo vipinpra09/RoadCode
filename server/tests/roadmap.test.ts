@@ -329,6 +329,37 @@ describe('Roadmaps, Topics, Progress Calculation & User Isolation', () => {
     expect(updateRes.body.data.progress.totalTopics).toBe(3);
   });
 
+  it('preserves mapped topic progress when an earlier new node has the same title', async () => {
+    const user = await registerUser('GraphDuplicateTitle');
+    const original = { id: 'original', kind: 'TOPIC', title: 'Practice', x: 100, y: 100 };
+    const created = await request(app)
+      .post('/api/v1/roadmaps/from-graph')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ title: 'Duplicate titles', category: 'General', nodes: [original], edges: [] });
+    expect(created.status).toBe(201);
+    const roadmap = created.body.data;
+    const originalId = roadmap.sections[0].topics[0].id;
+    const marked = await request(app)
+      .patch(`/api/v1/topics/${originalId}/status`)
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ status: 'COMPLETED' });
+    expect(marked.status).toBe(200);
+
+    const updated = await request(app)
+      .put(`/api/v1/roadmaps/${roadmap.id}/graph`)
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ nodes: [{ ...original, id: 'new', x: 0 }, original], edges: [] });
+    expect(updated.status).toBe(200);
+    const topics = updated.body.data.sections[0].topics;
+    expect(topics).toHaveLength(2);
+    expect(topics.find((topic: { id: string }) => topic.id === originalId)?.status).toBe('COMPLETED');
+    expect(updated.body.data.graphData.topicNodeMap.original).toBe(originalId);
+    expect(updated.body.data.graphData.topicNodeMap.new).not.toBe(originalId);
+  });
+
   it('enforces a maximum of 5 roadmaps per user across creation and cloning', async () => {
     const owner = await registerUser('LimitOwner');
     const publicAuthor = await registerUser('PublicAuthor');
