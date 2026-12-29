@@ -164,6 +164,10 @@ export function RoadmapAttachmentViewerPanel({
   const [rowFilter, setRowFilter] = useState('');
 
   useEffect(() => {
+    setRowFilter('');
+  }, [attachment.id]);
+
+  useEffect(() => {
     if (!user || isPdf) {
       setSheets([]);
       setXlsxError(null);
@@ -178,7 +182,12 @@ export function RoadmapAttachmentViewerPanel({
     setActiveSheetIdx(0);
 
     const downloadUrl = getDownloadUrl(attachment, false);
-    const isCrossOrigin = /^https?:\/\//i.test(downloadUrl) && !downloadUrl.startsWith(window.location.origin);
+    let isCrossOrigin = true;
+    try {
+      isCrossOrigin = new URL(downloadUrl, window.location.href).origin !== window.location.origin;
+    } catch {
+      // Invalid URLs must not receive credentials.
+    }
 
     fetch(downloadUrl, isCrossOrigin ? { credentials: 'omit' } : { credentials: 'include' })
       .then((res) => {

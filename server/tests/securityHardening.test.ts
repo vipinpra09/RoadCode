@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockPrisma } from './helpers/mockPrisma.js';
+import { addAdminRoadmapResourceSchema } from '../../shared/src/admin.js';
 
 const mockPrisma = createMockPrisma();
 vi.mock('../src/db/prisma.js', () => ({ prisma: mockPrisma }));
@@ -29,6 +30,19 @@ beforeEach(() => {
 describe('Security hardening regressions', () => {
   const sampleUuid = '11111111-1111-4111-8111-111111111111';
 
+  it('accepts only HTTP(S) URLs for admin roadmap resources', () => {
+    for (const url of ['javascript:alert(1)', 'data:text/html,hi', 'ftp://example.com/file']) {
+      expect(addAdminRoadmapResourceSchema.safeParse({ title: 'Resource', url }).success, url).toBe(
+        false,
+      );
+    }
+    for (const url of ['https://example.com/docs', 'http://example.com/docs']) {
+      expect(addAdminRoadmapResourceSchema.safeParse({ title: 'Resource', url }).success, url).toBe(
+        true,
+      );
+    }
+  });
+
   it('removes standalone download count POST endpoints', async () => {
     for (const catalog of ['notes', 'company-packs']) {
       const res = await request(app).post(`/api/v1/${catalog}/public/${sampleUuid}/download`);
@@ -41,7 +55,9 @@ describe('Security hardening regressions', () => {
     expect(malformed.status).toBe(400);
     expect(malformed.headers['cache-control']).toContain('no-store');
     expect(malformed.body.error.code).toBe('INVALID_JSON');
-    const tooLarge = await request(app).post('/api/v1/auth/login').send({ value: 'x'.repeat(1024 * 1024) });
+    const tooLarge = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ value: 'x'.repeat(1024 * 1024) });
     expect(tooLarge.status).toBe(413);
   });
 
@@ -54,7 +70,12 @@ describe('Security hardening regressions', () => {
     expect(res.body?.error?.code).toBe('UNTRUSTED_ORIGIN');
   });
 
-  const file = { fileKey: 'valid-key', fileName: 'study.pdf', mimeType: 'application/pdf', sizeBytes: 4 };
+  const file = {
+    fileKey: 'valid-key',
+    fileName: 'study.pdf',
+    mimeType: 'application/pdf',
+    sizeBytes: 4,
+  };
 
   async function registerTestUser(username: string) {
     const reg = await request(app)
@@ -126,7 +147,8 @@ describe('Security hardening regressions', () => {
     mockSignedUrl.mockResolvedValue('https://app.ufs.sh/f/valid-key');
     vi.spyOn(mockPrisma.note, 'findFirst').mockResolvedValue(file);
     const increment = vi.spyOn(mockPrisma.note, 'updateMany').mockResolvedValue({ count: 1 });
-    const storage = vi.fn()
+    const storage = vi
+      .fn()
       .mockResolvedValueOnce(new Response(null, { status: 404 }))
       .mockResolvedValueOnce(new Response('%PDF'))
       .mockResolvedValueOnce(new Response('%PDF'));

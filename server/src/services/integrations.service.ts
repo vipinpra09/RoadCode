@@ -37,12 +37,16 @@ function computeCalendarStreaks(days: HeatmapDay[]): {
 
   let longestStreak = 0;
   let run = 0;
+  let prevTime: number | null = null;
   for (const day of days) {
+    const time = Date.parse(`${day.date}T00:00:00.000Z`);
     if (day.count > 0) {
-      run += 1;
+      run = prevTime !== null && time - prevTime === 86_400_000 ? run + 1 : 1;
       if (run > longestStreak) longestStreak = run;
+      prevTime = Number.isFinite(time) ? time : null;
     } else {
       run = 0;
+      prevTime = null;
     }
   }
 
@@ -196,7 +200,10 @@ export async function fetchLeetcodeHeatmap(username: string) {
 
   const lcContentLength = Number(res.headers?.get?.('content-length') || 0);
   if (Number.isFinite(lcContentLength) && lcContentLength > 2 * 1024 * 1024) {
-    throw new ServiceUnavailableError('LeetCode response exceeded size limit.', 'LEETCODE_FETCH_ERROR');
+    throw new ServiceUnavailableError(
+      'LeetCode response exceeded size limit.',
+      'LEETCODE_FETCH_ERROR',
+    );
   }
   const json = (await res.json()) as {
     data?: {

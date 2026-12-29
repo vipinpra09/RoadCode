@@ -506,7 +506,9 @@ describe('Admin Dashboard RBAC, Management, Moderation, Analytics & Audit Logs',
                 content: {
                   parts: [
                     { thought: true, text: 'Let me think about the roadmap structure.' },
-                    { text: `Here is the updated roadmap:\n\`\`\`json\n${editJsonWithTrailingComma}\n\`\`\`` },
+                    {
+                      text: `Here is the updated roadmap:\n\`\`\`json\n${editJsonWithTrailingComma}\n\`\`\``,
+                    },
                   ],
                 },
               },
@@ -547,6 +549,17 @@ describe('Admin Dashboard RBAC, Management, Moderation, Analytics & Audit Logs',
         },
       });
 
+      const addedResource = await request(app)
+        .post(`/api/v1/admin/roadmaps/${roadmapId}/resources`)
+        .set('Cookie', admin.cookies)
+        .set('X-CSRF-Token', admin.csrf)
+        .send({
+          topicId: preservedTopicId,
+          title: 'Existing docs',
+          url: 'https://example.com/docs',
+        });
+      expect(addedResource.status).toBe(201);
+
       // Admin applies the AI edit
       const applyRes = await request(app)
         .put(`/api/v1/admin/roadmaps/${roadmapId}/ai-edit`)
@@ -570,6 +583,42 @@ describe('Admin Dashboard RBAC, Management, Moderation, Analytics & Audit Logs',
       expect(detailRes.status).toBe(200);
       expect(detailRes.body.data.sections).toHaveLength(2);
       expect(detailRes.body.data.sections[1].topics[0].title).toBe('Redis Caching Patterns');
+      expect(detailRes.body.data.sections[0].topics[0].resources).toEqual(
+        expect.arrayContaining([expect.objectContaining({ title: 'Existing docs' })]),
+      );
+
+      const replacement = structuredClone(proposeRes.body.data.proposal.proposedRoadmap);
+      replacement.sections[0].topics[0].recommendedResources = [
+        {
+          title: 'New docs',
+          url: 'https://example.com/new',
+          type: 'DOCUMENTATION',
+          description: '',
+        },
+      ];
+      const replaceRes = await request(app)
+        .put(`/api/v1/admin/roadmaps/${roadmapId}/ai-edit`)
+        .set('Cookie', admin.cookies)
+        .set('X-CSRF-Token', admin.csrf)
+        .send({ proposedRoadmap: replacement });
+      expect(replaceRes.status).toBe(200);
+      const replacedDetail = await request(app)
+        .get(`/api/v1/admin/roadmaps/${roadmapId}`)
+        .set('Cookie', admin.cookies);
+      expect(replacedDetail.body.data.sections[0].topics[0].resources).toEqual([
+        expect.objectContaining({ title: 'New docs' }),
+      ]);
+
+      const clearRes = await request(app)
+        .put(`/api/v1/admin/roadmaps/${roadmapId}`)
+        .set('Cookie', admin.cookies)
+        .set('X-CSRF-Token', admin.csrf)
+        .send({ roadmap: proposeRes.body.data.proposal.proposedRoadmap });
+      expect(clearRes.status).toBe(200);
+      const clearedDetail = await request(app)
+        .get(`/api/v1/admin/roadmaps/${roadmapId}`)
+        .set('Cookie', admin.cookies);
+      expect(clearedDetail.body.data.sections[0].topics[0].resources).toEqual([]);
 
       const archiveRes = await request(app)
         .patch(`/api/v1/admin/roadmaps/${roadmapId}/moderation`)
@@ -731,5 +780,80 @@ describe('Admin Dashboard RBAC, Management, Moderation, Analytics & Audit Logs',
       .set('Cookie', admin.cookies);
     const actions = auditRes.body.data.items.map((i: { action: string }) => i.action);
     expect(actions).toContain('ROADMAP_MANUALLY_EDITED');
+  });
+
+  it('preserves resources on AI edits in the non-batch transaction path', async () => {
+    const admin = await registerAndPromoteAdmin('admin_nobatch');
+    const create = await request(app)
+      .post('/api/v1/admin/roadmaps')
+      .set('Cookie', admin.cookies)
+      .set('X-CSRF-Token', admin.csrf)
+      .send({
+        title: 'Fallback Roadmap',
+        category: 'Testing',
+        difficulty: 'BEGINNER',
+        visibility: 'PUBLIC',
+        sections: [{ title: 'Phase One', topics: [{ title: 'Topic One', estimatedMinutes: 30 }] }],
+      });
+    expect(create.status).toBe(201);
+    const id = create.body.data.id;
+    const before = await request(app)
+      .get(`/api/v1/admin/roadmaps/${id}`)
+      .set('Cookie', admin.cookies);
+    const topicId = before.body.data.sections[0].topics[0].id;
+    const added = await request(app)
+      .post(`/api/v1/admin/roadmaps/${id}/resources`)
+      .set('Cookie', admin.cookies)
+      .set('X-CSRF-Token', admin.csrf)
+      .send({ topicId, title: 'Keep me', url: 'https://example.com/docs' });
+    expect(added.status).toBe(201);
+
+    const originalCreateMany = mockPrisma.section.createMany;
+    mockPrisma.section.createMany = undefined;
+    try {
+      const applied = await request(app)
+        .put(`/api/v1/admin/roadmaps/${id}/ai-edit`)
+        .set('Cookie', admin.cookies)
+        .set('X-CSRF-Token', admin.csrf)
+        .send({
+          proposedRoadmap: {
+            title: 'Fallback Roadmap',
+            description: '',
+            category: 'Testing',
+            difficulty: 'BEGINNER',
+            targetDurationDays: 30,
+            dailyStudyMinutes: 60,
+            sections: [
+              {
+                title: 'Phase One',
+                phaseLabel: 'Phase 1',
+                description: '',
+                topics: [
+                  {
+                    title: 'Topic One',
+                    description: '',
+                    difficulty: 'BEGINNER',
+                    priority: 'MEDIUM',
+                    estimatedMinutes: 30,
+                    prerequisites: [],
+                    learningObjectives: [],
+                    subtopics: [],
+                    recommendedResources: [],
+                  },
+                ],
+              },
+            ],
+          },
+        });
+      expect(applied.status).toBe(200);
+    } finally {
+      mockPrisma.section.createMany = originalCreateMany;
+    }
+    const after = await request(app)
+      .get(`/api/v1/admin/roadmaps/${id}`)
+      .set('Cookie', admin.cookies);
+    expect(after.body.data.sections[0].topics[0].resources).toEqual([
+      expect.objectContaining({ title: 'Keep me' }),
+    ]);
   });
 });

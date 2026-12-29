@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { aiModelSchema, generatedRoadmapSchema } from './ai.js';
 import { DifficultyEnum } from './roadmap.js';
-import { ResourceTypeEnum, safeResourceUrlSchema } from './resource.js';
+import { isSafeResourceUrl, ResourceTypeEnum, safeResourceUrlSchema } from './resource.js';
 
 export const adminDateRangeSchema = z.enum(['7d', '30d', '90d', 'all']).default('30d');
 export type AdminDateRange = z.infer<typeof adminDateRangeSchema>;
@@ -143,7 +143,14 @@ export const addAdminRoadmapResourceSchema = z.object({
   sectionId: z.string().uuid().optional().nullable(),
   topicId: z.string().uuid().optional().nullable(),
   title: z.string().trim().min(1).max(200),
-  url: z.string().trim().url().max(1000),
+  url: z
+    .string()
+    .trim()
+    .url()
+    .max(1000)
+    .refine((value) => isSafeResourceUrl(value, false), {
+      message: 'Resource URL must use http:// or https://',
+    }),
   type: z
     .enum(['DOCUMENTATION', 'YOUTUBE', 'COURSE', 'ARTICLE', 'GITHUB', 'BOOK', 'OTHER'])
     .optional()

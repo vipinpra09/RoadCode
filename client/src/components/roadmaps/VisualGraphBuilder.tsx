@@ -110,13 +110,16 @@ export function VisualGraphBuilder({
   const nodeMap = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
   const selectedNode = selectedNodeId ? nodeMap.get(selectedNodeId) || null : null;
 
-  const toCanvasCoords = (clientX: number, clientY: number) => {
+  const toCanvasCoords = (clientX: number, clientY: number, clamp = true) => {
     const el = canvasRef.current;
     if (!el) return { x: 100, y: 100 };
     const rect = el.getBoundingClientRect();
+    const x = (clientX - rect.left) / zoom;
+    const y = (clientY - rect.top) / zoom;
+    if (!clamp) return { x, y };
     return {
-      x: Math.max(16, Math.min(CANVAS_W - NODE_W - 16, (clientX - rect.left) / zoom)),
-      y: Math.max(16, Math.min(CANVAS_H - NODE_H - 16, (clientY - rect.top) / zoom)),
+      x: Math.max(16, Math.min(CANVAS_W - NODE_W - 16, x)),
+      y: Math.max(16, Math.min(CANVAS_H - NODE_H - 16, y)),
     };
   };
 
@@ -241,7 +244,7 @@ export function VisualGraphBuilder({
   };
 
   const handleCanvasPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const coords = toCanvasCoords(e.clientX, e.clientY);
+    const coords = toCanvasCoords(e.clientX, e.clientY, false);
 
     if (dragging) {
       const nextX = Math.max(12, Math.min(CANVAS_W - NODE_W - 12, coords.x - dragging.offsetX));
@@ -547,7 +550,7 @@ export function VisualGraphBuilder({
                     onPointerDown={(e) => {
                       if ((e.target as HTMLElement).dataset.port === 'out') return;
                       e.stopPropagation();
-                      const coords = toCanvasCoords(e.clientX, e.clientY);
+                      const coords = toCanvasCoords(e.clientX, e.clientY, false);
                       setSelectedNodeId(node.id);
                       if (!connectMode) {
                         setDragging({

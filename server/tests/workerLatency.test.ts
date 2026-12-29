@@ -36,17 +36,18 @@ describe('Worker response latency and cold startup', () => {
 
   it('does not replay stale origin timings or request IDs on a cache hit', async () => {
     const { default: worker } = await import('../src/worker.js');
-    const match = vi.fn(async () =>
-      new Response('cached content', {
-        headers: {
-          'Server-Timing': 'app;dur=279',
-          'X-Response-Time': '279ms',
-          'X-Request-Id': 'previous-request',
-          'X-Edge-Cache': 'MISS',
-          'Cache-Control': 'public, max-age=30',
-          'Content-Type': 'application/json',
-        },
-      }),
+    const match = vi.fn(
+      async () =>
+        new Response('cached content', {
+          headers: {
+            'Server-Timing': 'app;dur=279',
+            'X-Response-Time': '279ms',
+            'X-Request-Id': 'previous-request',
+            'X-Edge-Cache': 'MISS',
+            'Cache-Control': 'public, max-age=30',
+            'Content-Type': 'application/json',
+          },
+        }),
     );
     vi.stubGlobal('caches', { default: { match, put: vi.fn() } });
     vi.spyOn(Date, 'now').mockReturnValueOnce(1000).mockReturnValueOnce(1012);
@@ -77,16 +78,17 @@ describe('Worker response latency and cold startup', () => {
         }),
       },
     });
-    mocks.fetch.mockImplementation(async () =>
-      new Response('fresh content', {
-        headers: {
-          'Server-Timing': 'app;dur=30',
-          'X-Response-Time': '30ms',
-          'X-Request-Id': 'origin-request',
-          'Cache-Control': 'public, max-age=30',
-          'Content-Type': 'application/json',
-        },
-      }),
+    mocks.fetch.mockImplementation(
+      async () =>
+        new Response('fresh content', {
+          headers: {
+            'Server-Timing': 'app;dur=30',
+            'X-Response-Time': '30ms',
+            'X-Request-Id': 'origin-request',
+            'Cache-Control': 'public, max-age=30',
+            'Content-Type': 'application/json',
+          },
+        }),
     );
     const pending: Promise<unknown>[] = [];
     const response = await worker.fetch(new Request(publicUrl), env, {
@@ -137,5 +139,30 @@ describe('Worker response latency and cold startup', () => {
       (await worker.fetch(new Request('https://roadcode.xyz/health/live'), env, {})).status,
     ).toBe(200);
     expect(mocks.listen).toHaveBeenCalledTimes(2);
+  });
+
+  it('returns a noindex 404 for malformed percent-encoded SEO paths', async () => {
+    const { default: worker } = await import('../src/worker.js');
+    const assets = {
+      fetch: async () =>
+        new Response(
+          '<html><head><meta name="robots" content="index, follow" /></head><body></body></html>',
+          {
+            headers: { 'Content-Type': 'text/html' },
+          },
+        ),
+    };
+    for (const path of ['/study-material/%E0%A4%A', '/notes/%ZZ', '/roadmaps/public/%ZZ']) {
+      const response = await worker.fetch(
+        new Request(`https://roadcode.xyz${path}`),
+        {
+          ...env,
+          ASSETS: assets,
+        },
+        {},
+      );
+      expect(response.status, path).toBe(404);
+      expect(await response.text()).toContain('noindex, nofollow');
+    }
   });
 });

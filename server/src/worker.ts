@@ -141,6 +141,14 @@ function removeRequestSpecificCacheHeaders(headers: Headers): void {
   headers.delete('X-Edge-Cache');
 }
 
+function safeDecodeURIComponent(value: string): string | null {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+}
+
 async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null> {
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   const staticMeta = getStaticRouteSeo(normalized);
@@ -148,7 +156,16 @@ async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null>
 
   if (normalized.startsWith('/study-material/') || normalized.startsWith('/notes/')) {
     const prefix = normalized.startsWith('/study-material/') ? '/study-material/' : '/notes/';
-    const slug = decodeURIComponent(normalized.slice(prefix.length)).toLowerCase();
+    const slug = safeDecodeURIComponent(normalized.slice(prefix.length))?.toLowerCase();
+    if (slug === undefined) {
+      return {
+        title: 'Page Not Found · RoadCode',
+        description: 'The requested study material category could not be found on RoadCode.',
+        canonicalPath: '/study-material',
+        robots: 'noindex, nofollow',
+        status: 404,
+      };
+    }
     if (slug === 'sheets') {
       const title = 'Excel DSA Sheets (.xlsx) — Striver & NeetCode | RoadCode';
       const description =
@@ -322,8 +339,8 @@ async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null>
   }
 
   if (normalized.startsWith('/roadmaps/public/')) {
-    const id = decodeURIComponent(normalized.slice('/roadmaps/public/'.length));
-    if (!isUuid(id)) {
+    const id = safeDecodeURIComponent(normalized.slice('/roadmaps/public/'.length));
+    if (!id || !isUuid(id)) {
       return {
         title: 'Page Not Found · RoadCode',
         description: 'The requested public roadmap could not be found on RoadCode.',
@@ -402,7 +419,11 @@ function injectClerkMetaIntoHtml(html: string, env: WorkerEnv): string {
     metaTags.push('<meta name="roadcode-restricted-password-login" content="true" />');
   }
   const pk = (env.CLERK_PUBLISHABLE_KEY ?? '').trim();
-  if (env.CLERK_AUTH_ENABLED === 'true' && pk.startsWith('pk_') && !html.includes('name="roadcode-clerk-pk"')) {
+  if (
+    env.CLERK_AUTH_ENABLED === 'true' &&
+    pk.startsWith('pk_') &&
+    !html.includes('name="roadcode-clerk-pk"')
+  ) {
     metaTags.push(`<meta name="roadcode-clerk-pk" content="${escapeMetaAttr(pk)}" />`);
   }
   if (metaTags.length === 0) return html;
@@ -528,7 +549,10 @@ export default {
         return new Response(
           JSON.stringify({
             success: false,
-            error: { code: 'RATE_LIMIT_UNAVAILABLE', message: 'Request could not be safely limited.' },
+            error: {
+              code: 'RATE_LIMIT_UNAVAILABLE',
+              message: 'Request could not be safely limited.',
+            },
           }),
           { status: 503, headers: { 'Content-Type': 'application/json' } },
         );
@@ -539,7 +563,10 @@ export default {
         return new Response(
           JSON.stringify({
             success: false,
-            error: { code: 'RATE_LIMIT_UNAVAILABLE', message: 'Request could not be safely limited.' },
+            error: {
+              code: 'RATE_LIMIT_UNAVAILABLE',
+              message: 'Request could not be safely limited.',
+            },
           }),
           { status: 503, headers: { 'Content-Type': 'application/json' } },
         );
@@ -560,7 +587,10 @@ export default {
         return new Response(
           JSON.stringify({
             success: false,
-            error: { code: 'RATE_LIMIT_UNAVAILABLE', message: 'Request could not be safely limited.' },
+            error: {
+              code: 'RATE_LIMIT_UNAVAILABLE',
+              message: 'Request could not be safely limited.',
+            },
           }),
           { status: 503, headers: { 'Content-Type': 'application/json' } },
         );

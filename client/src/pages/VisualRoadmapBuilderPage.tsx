@@ -1,12 +1,13 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { Difficulty, GraphEdgeInput, GraphNodeInput } from '@roadcode/shared';
 import { ArrowLeft } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   VisualGraphBuilder,
   makeStarterGraph,
 } from '../components/roadmaps/VisualGraphBuilder';
+import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
 import { Input, Label, Select } from '../components/ui/input';
 import { Skeleton } from '../components/ui/skeleton';
@@ -93,6 +94,7 @@ export function VisualRoadmapBuilderPage() {
 
   const [nodes, setNodes] = useState<GraphNodeInput[]>(() => makeStarterGraph().nodes);
   const [edges, setEdges] = useState<GraphEdgeInput[]>(() => makeStarterGraph().edges);
+  const editedRoadmapId = useRef<string | undefined>(undefined);
 
   const existingQuery = useQuery({
     queryKey: ['roadmap', id],
@@ -108,11 +110,13 @@ export function VisualRoadmapBuilderPage() {
       setCategory(rm.category);
       setDifficulty(rm.difficulty as Difficulty);
       setVisibility(rm.visibility as 'PRIVATE' | 'PUBLIC');
-      const built = buildGraphFromExistingRoadmap(rm);
-      setNodes(built.nodes);
-      setEdges(built.edges);
+      if (editedRoadmapId.current !== id) {
+        const built = buildGraphFromExistingRoadmap(rm);
+        setNodes(built.nodes);
+        setEdges(built.edges);
+      }
     }
-  }, [existingQuery.data]);
+  }, [existingQuery.data, id]);
 
   const createMutation = useMutation({
     mutationFn: () =>
@@ -169,6 +173,25 @@ export function VisualRoadmapBuilderPage() {
 
   if (isEditingExisting && existingQuery.isLoading) {
     return <Skeleton className="h-[520px] w-full" />;
+  }
+
+  if (isEditingExisting && existingQuery.isError && !existingQuery.data) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col gap-3 p-6" role="alert">
+          <p className="font-semibold">Could not load roadmap graph</p>
+          <p className="text-sm text-[var(--rc-text-secondary)]">
+            {existingQuery.error instanceof Error ? existingQuery.error.message : 'Please try again.'}
+          </p>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => void existingQuery.refetch()}>
+              Retry
+            </Button>
+            <Link to="/roadmaps" className="text-sm underline">Back to My Roadmaps</Link>
+          </div>
+        </CardContent>
+      </Card>
+    );
   }
 
   return (
@@ -250,6 +273,7 @@ export function VisualRoadmapBuilderPage() {
         nodes={nodes}
         edges={edges}
         onChange={({ nodes: nextN, edges: nextE }) => {
+          if (id) editedRoadmapId.current = id;
           setNodes(nextN);
           setEdges(nextE);
         }}

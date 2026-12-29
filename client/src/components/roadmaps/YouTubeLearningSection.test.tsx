@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as apiModule from '../../lib/api';
 import { ToastProvider } from '../../hooks/useToast';
@@ -28,6 +28,20 @@ afterEach(() => {
 });
 
 describe('YouTubeLearningSection', () => {
+  it('reports a failed quick playlist save and allows retry without losing the URL', async () => {
+    vi.spyOn(apiModule, 'apiRequest').mockRejectedValue(new Error('Save failed'));
+    renderSection({
+      isOwner: true,
+      resources: [{ id: 'existing', title: 'Saved', url: 'https://youtu.be/9bZkp7q19f0', type: 'YOUTUBE' }],
+    });
+    fireEvent.click(screen.getByText('Saved'));
+    const input = screen.getByLabelText('Paste playlist link') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'https://youtu.be/dQw4w9WgXcQ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add Playlist' }));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Save failed'));
+    expect(input.value).toBe('https://youtu.be/dQw4w9WgXcQ');
+    expect((screen.getByRole('button', { name: 'Add Playlist' }) as HTMLButtonElement).disabled).toBe(false);
+  });
   it('opens an encoded official YouTube search URL in a new tab', () => {
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
     renderSection();

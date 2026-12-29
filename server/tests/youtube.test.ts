@@ -40,7 +40,9 @@ describe('youtube.service playlist parsers', () => {
             title: { runs: [{ text: 'Lesson 1: Intro' }] },
             lengthText: { simpleText: '12:34' },
             shortBylineText: { runs: [{ text: 'Code Channel' }] },
-            thumbnail: { thumbnails: [{ url: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg' }] },
+            thumbnail: {
+              thumbnails: [{ url: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg' }],
+            },
           },
         },
         {
@@ -200,5 +202,20 @@ describe('youtube.service playlist parsers', () => {
     expect(result.title).toBe('Systems & Networking');
     expect(result.items).toHaveLength(1);
     expect(result.items[0].title).toBe('TCP/IP & Sockets');
+  });
+
+  it('decodes decimal and hexadecimal Unicode entities without double-decoding ampersands', () => {
+    const xml = `
+      <feed>
+        <title>Music &#127925; &#x1F3B5; &amp;#65;</title>
+        <entry>
+          <yt:videoId>abcdefghijk</yt:videoId>
+          <title>Upper &#X1F600;</title>
+        </entry>
+      </feed>
+    `;
+    const result = parsePlaylistAtomFeed('PLillGF-RfqbY3c2r0htQyVbDJJoBFE6Rb', xml);
+    expect(result.title).toBe('Music 🎵 🎵 &#65;');
+    expect(result.items[0].title).toBe('Upper 😀');
   });
 });

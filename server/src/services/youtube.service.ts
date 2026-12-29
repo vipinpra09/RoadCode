@@ -37,16 +37,21 @@ function defaultThumbnail(videoId: string): string {
 }
 
 function decodeXmlEntities(input: string): string {
-  return input
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_m, code) => {
-      const num = Number(code);
-      return Number.isFinite(num) ? String.fromCharCode(num) : '';
-    });
+  const named: Record<string, string> = {
+    amp: '&',
+    lt: '<',
+    gt: '>',
+    quot: '"',
+    apos: "'",
+  };
+  return input.replace(/&(?:amp|lt|gt|quot|apos|#\d+|#[xX][0-9a-fA-F]+);/g, (entity) => {
+    if (entity[1] !== '#') return named[entity.slice(1, -1)];
+    const hex = entity[2] === 'x' || entity[2] === 'X';
+    const codePoint = Number.parseInt(entity.slice(hex ? 3 : 2, -1), hex ? 16 : 10);
+    return codePoint <= 0x10ffff && !(codePoint >= 0xd800 && codePoint <= 0xdfff)
+      ? String.fromCodePoint(codePoint)
+      : '';
+  });
 }
 
 function extractTextFromRuns(node: unknown): string | undefined {
@@ -312,9 +317,7 @@ export function parsePlaylistAtomFeed(playlistId: string, xml: string): YouTubeP
   const playlistTitle = feedTitleMatch ? decodeXmlEntities(feedTitleMatch[1].trim()) : undefined;
 
   const feedAuthorMatch = /<feed[\s\S]*?<author>\s*<name>([\s\S]*?)<\/name>/i.exec(xml);
-  const playlistAuthor = feedAuthorMatch
-    ? decodeXmlEntities(feedAuthorMatch[1].trim())
-    : undefined;
+  const playlistAuthor = feedAuthorMatch ? decodeXmlEntities(feedAuthorMatch[1].trim()) : undefined;
 
   const entryMatches = xml.matchAll(/<entry>([\s\S]*?)<\/entry>/gi);
   for (const match of entryMatches) {

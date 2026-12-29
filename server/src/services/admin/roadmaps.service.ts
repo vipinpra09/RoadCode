@@ -976,11 +976,17 @@ async function replaceAdminRoadmapContent(
               });
             }
 
-            touchedTopicIds.push(targetTopicId);
             const validResources = (topic.recommendedResources ?? []).filter(
               (res): res is typeof res & { url: string } =>
                 typeof res.url === 'string' && res.url.trim().length > 0,
             );
+            if (
+              opts.auditAction !== 'ROADMAP_AI_EDITED' ||
+              !preserved ||
+              validResources.length > 0
+            ) {
+              touchedTopicIds.push(targetTopicId);
+            }
             for (const res of validResources) {
               resourcesToCreate.push({
                 userId: existing.userId,
@@ -1081,7 +1087,13 @@ async function replaceAdminRoadmapContent(
               (res): res is typeof res & { url: string } =>
                 typeof res.url === 'string' && res.url.trim().length > 0,
             );
-            await tx.resource.deleteMany({ where: { topicId: targetTopicId } });
+            if (
+              opts.auditAction !== 'ROADMAP_AI_EDITED' ||
+              !preserved ||
+              validResources.length > 0
+            ) {
+              await tx.resource.deleteMany({ where: { topicId: targetTopicId } });
+            }
             if (validResources.length > 0) {
               const isPublicRoadmap = existing.visibility === 'PUBLIC';
               await tx.resource.createMany({

@@ -361,6 +361,8 @@ export function YouTubeLearningSection({
       });
       setQuickPlaylistUrl('');
       setSidebarTab('saved');
+    } catch (err) {
+      setQuickPlaylistError(err instanceof Error ? err.message : 'Could not add playlist right now.');
     } finally {
       setIsAddingQuickPlaylist(false);
     }

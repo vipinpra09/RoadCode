@@ -46,6 +46,29 @@ async function grantExternalIntegrationConsent(user: Awaited<ReturnType<typeof r
 }
 
 describe('GitHub & LeetCode Activity Heatmap Tracker', () => {
+  it('does not count omitted calendar days as part of a GitHub streak', async () => {
+    const user = await registerUser('SparseGithub');
+    await grantExternalIntegrationConsent(user);
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => `
+        <td data-date="2024-01-01" data-level="1"></td>
+        <td data-date="2024-01-03" data-level="1"></td>
+        <td data-date="2024-01-04" data-level="1"></td>
+      `,
+    }) as unknown as typeof fetch;
+
+    const res = await request(app)
+      .post('/api/v1/integrations/activity/connect')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ url: 'https://github.com/example-user' });
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.longestStreak).toBe(2);
+  });
+
   it('auto-detects GitHub URLs, parses contribution calendar HTML, and saves heatmap', async () => {
     const user = await registerUser('GhTracker');
     await grantExternalIntegrationConsent(user);
