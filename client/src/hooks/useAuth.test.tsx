@@ -11,10 +11,11 @@ const mocks = vi.hoisted(() => ({
   signOut: vi.fn(),
   getToken: vi.fn(),
   clerkEnabled: true,
+  clerkExtra: {} as Record<string, unknown>,
 }));
 
 vi.mock('@clerk/react', () => ({
-  useClerk: () => ({ signOut: mocks.signOut }),
+  useClerk: () => ({ signOut: mocks.signOut, ...mocks.clerkExtra }),
   useAuth: () => ({ getToken: mocks.getToken }),
   useReverification: (fn: unknown) => fn,
 }));
@@ -52,11 +53,15 @@ function Probe() {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.clerkEnabled = true;
+  mocks.clerkExtra = {};
   mocks.getToken.mockResolvedValue('tok');
   mocks.signOut.mockResolvedValue(undefined);
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe('AuthProvider', () => {
   it('completes local logout and shows a retry banner when Clerk signOut fails', async () => {
@@ -146,5 +151,88 @@ describe('AuthProvider', () => {
     expect(screen.getByTestId('user').textContent).toBe('none');
     expect(screen.getByTestId('auth-error').textContent).toBe('none');
     expect(mocks.apiRequest).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for Clerk signOut to finish before clearing user so /login does not mount mid-signOut', async () => {
+    let resolveSignOut!: () => void;
+    mocks.signOut.mockImplementation(
+      () => new Promise<void>((resolve) => { resolveSignOut = resolve; }),
+    );
+    mocks.apiRequest.mockImplementation((path: string) => {
+      if (path === '/auth/me') {
+        return Promise.resolve({
+          user: {
+            id: 'u1',
+            name: 'Alice',
+            username: 'alice',
+            role: 'USER',
+            status: 'ACTIVE',
+            authProvider: 'CLERK',
+            clerkLinked: true,
+            hasPassword: false,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+          csrfToken: 'csrf-1',
+        });
+      }
+      if (path === '/auth/logout') return Promise.resolve({ message: 'ok' });
+      return Promise.resolve({});
+    });
+
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('user').textContent).toBe('alice'));
+    fireEvent.click(screen.getByRole('button', { name: 'Do Logout' }));
+
+    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledTimes(1));
+    // User must stay mounted until Clerk signOut resolves, avoiding /login mounting while isLoaded is false.
+    expect(screen.getByTestId('user').textContent).toBe('alice');
+
+    resolveSignOut();
+    await waitFor(() => expect(screen.getByTestId('user').textContent).toBe('none'));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('does not queue signOut when Clerk failed to load and warns linked users', async () => {
+    mocks.clerkExtra = { loaded: false, status: 'error' };
+    mocks.apiRequest.mockImplementation((path: string) => {
+      if (path === '/auth/me') {
+        return Promise.resolve({
+          user: {
+            id: 'u1',
+            name: 'Alice',
+            username: 'alice',
+            role: 'USER',
+            status: 'ACTIVE',
+            authProvider: 'CLERK',
+            clerkLinked: true,
+            hasPassword: false,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+          csrfToken: 'csrf-1',
+        });
+      }
+      if (path === '/auth/logout') return Promise.resolve({ message: 'ok' });
+      return Promise.resolve({});
+    });
+
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('user').textContent).toBe('alice'));
+    fireEvent.click(screen.getByRole('button', { name: 'Do Logout' }));
+
+    await waitFor(() => expect(screen.getByTestId('user').textContent).toBe('none'));
+    expect(mocks.signOut).not.toHaveBeenCalled();
+    expect(await screen.findByRole('alert')).toBeTruthy();
   });
 });

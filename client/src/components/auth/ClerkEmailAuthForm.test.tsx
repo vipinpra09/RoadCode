@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ClerkEmailAuthForm } from './ClerkEmailAuthForm';
@@ -555,5 +555,74 @@ describe('ClerkEmailAuthForm', () => {
     );
     const signInBtn = screen.getByRole('button', { name: /^sign in$/i }) as HTMLButtonElement;
     expect(signInBtn.disabled).toBe(false);
+  });
+
+  it('unlocks sign-in button automatically when Clerk finishes loading via status/listener without useAuth updating', async () => {
+    const clerkRecord = mocks.clerk as Record<string, unknown>;
+    const statusListeners = new Set<(status: string) => void>();
+    const resourceListeners = new Set<() => void>();
+    mocks.isLoaded = false;
+    clerkRecord.loaded = false;
+    clerkRecord.status = 'loading';
+    clerkRecord.on = (event: string, cb: (status: string) => void) => {
+      if (event === 'status') statusListeners.add(cb);
+    };
+    clerkRecord.off = (event: string, cb: (status: string) => void) => {
+      if (event === 'status') statusListeners.delete(cb);
+    };
+    clerkRecord.addListener = (cb: () => void) => {
+      resourceListeners.add(cb);
+      return () => resourceListeners.delete(cb);
+    };
+
+    try {
+      render(
+        <MemoryRouter>
+          <ClerkEmailAuthForm mode="signin" />
+        </MemoryRouter>,
+      );
+
+      const signInBtn = screen.getByRole('button', { name: /^sign in$/i }) as HTMLButtonElement;
+      expect(signInBtn.disabled).toBe(true);
+      expect(screen.getByRole('status').textContent).toContain('Connecting to sign-in');
+
+      act(() => {
+        clerkRecord.loaded = true;
+        clerkRecord.status = 'ready';
+        statusListeners.forEach((cb) => cb('ready'));
+        resourceListeners.forEach((cb) => cb());
+      });
+
+      await waitFor(() => expect(signInBtn.disabled).toBe(false));
+    } finally {
+      delete clerkRecord.loaded;
+      delete clerkRecord.status;
+      delete clerkRecord.on;
+      delete clerkRecord.off;
+      delete clerkRecord.addListener;
+    }
+  });
+
+  it('shows a reload prompt when Clerk fails to load instead of leaving sign-in silently disabled', () => {
+    const clerkRecord = mocks.clerk as Record<string, unknown>;
+    mocks.isLoaded = false;
+    clerkRecord.loaded = false;
+    clerkRecord.status = 'error';
+
+    try {
+      render(
+        <MemoryRouter>
+          <ClerkEmailAuthForm mode="signin" />
+        </MemoryRouter>,
+      );
+
+      const signInBtn = screen.getByRole('button', { name: /^sign in$/i }) as HTMLButtonElement;
+      expect(signInBtn.disabled).toBe(true);
+      expect(screen.getByRole('alert').textContent).toContain("couldn't load");
+      expect(screen.getByRole('button', { name: /reload page/i })).toBeTruthy();
+    } finally {
+      delete clerkRecord.loaded;
+      delete clerkRecord.status;
+    }
   });
 });

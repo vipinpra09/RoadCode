@@ -15,13 +15,13 @@ import {
   getFreshClerkSignUp,
   getPasswordChecks,
   isAlreadySignedInError,
-  isClerkAuthReady,
   isValidEmailAddress,
   isValidRoadcodeUsername,
   readClerkPasswordPolicy,
   readLiveSignIn,
   readLiveSignUp,
 } from './clerkAuthHelpers';
+import { useClerkAuthReady } from './useClerkAuthReady';
 import type { PandaState } from './PandaMascot';
 import { PasswordInput } from './PasswordInput';
 
@@ -107,7 +107,7 @@ export function ClerkEmailAuthForm({
   );
   const firstUnmetPasswordCheck = passwordChecks.find((check) => !check.ok) ?? null;
 
-  const clerkReady = isClerkAuthReady(isLoaded, clerk);
+  const { clerkReady, clerkStatus } = useClerkAuthReady(clerk, isLoaded);
 
   const existingClerkSession = clerkReady ? getExistingClerkSession(clerk) : null;
   const activeAccountLabel = clerkReady ? getExistingClerkAccountLabel(clerk) : null;
@@ -1042,6 +1042,28 @@ export function ClerkEmailAuthForm({
             </div>
           )}
         </div>
+      )}
+
+      {!clerkReady && clerkStatus === 'error' && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] px-3.5 py-2.5 text-xs text-[var(--rc-danger-text)]"
+        >
+          <span>Sign-in couldn&apos;t load. Please reload the page and try again.</span>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="rounded-md border border-[var(--rc-danger-border)] bg-[var(--rc-surface)] px-2.5 py-1 font-semibold text-[var(--rc-text)] hover:bg-[var(--rc-wash)]"
+          >
+            Reload page
+          </button>
+        </div>
+      )}
+
+      {!clerkReady && clerkStatus !== 'error' && (
+        <p role="status" className="text-xs text-[var(--rc-text-secondary)]">
+          Connecting to sign-in…
+        </p>
       )}
 
       {step === 'signup_email' && (

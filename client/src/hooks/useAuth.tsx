@@ -10,6 +10,13 @@ export interface LogoutResult {
   providerSignOutFailed: boolean;
 }
 
+const CLERK_SIGNOUT_TIMEOUT_MS = 5_000;
+const CLERK_LOAD_WAIT_MS = 3_000;
+
+interface ClearClerkSessionOptions {
+  requireClerkLoaded?: boolean;
+}
+
 type ReauthRunner = (fn: () => Promise<unknown>) => Promise<unknown>;
 
 interface AuthContextValue {
@@ -21,7 +28,7 @@ interface AuthContextValue {
   setUser: (user: AuthUser | null) => void;
   logout: () => Promise<LogoutResult>;
   getClerkToken: () => Promise<string | null>;
-  clearClerkSession: () => Promise<void>;
+  clearClerkSession: (options?: ClearClerkSessionOptions) => Promise<void>;
   runWithClerkReauth?: <T>(fn: () => Promise<T>) => Promise<T>;
 }
 
@@ -31,21 +38,78 @@ function isUnauthenticatedError(err: unknown): boolean {
   return err instanceof ApiError && (err.status === 401 || err.status === 403);
 }
 
+async function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(message)), ms);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+interface ClerkSignOutTarget {
+  loaded?: boolean;
+  status?: string;
+  on?: (event: 'status', listener: (status: string) => void) => void;
+  off?: (event: 'status', listener: (status: string) => void) => void;
+}
+
+function waitForClerkLoaded(clerk: ClerkSignOutTarget, timeoutMs: number): Promise<boolean> {
+  if (clerk.loaded) return Promise.resolve(true);
+  if (clerk.status === 'error' || typeof clerk.on !== 'function' || typeof clerk.off !== 'function') {
+    return Promise.resolve(false);
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (ready: boolean) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      clerk.off?.('status', onStatus);
+      resolve(ready);
+    };
+    const onStatus = (status: string) => {
+      if (status === 'ready' || status === 'degraded') finish(true);
+      else if (status === 'error') finish(false);
+    };
+    const timer = setTimeout(() => finish(Boolean(clerk.loaded)), timeoutMs);
+    clerk.on?.('status', onStatus);
+  });
+}
+
 function ClerkBridge({
   signOutRef,
   getTokenRef,
   reverifyRef,
 }: {
-  signOutRef: React.MutableRefObject<(() => Promise<void>) | null>;
+  signOutRef: React.MutableRefObject<((options?: ClearClerkSessionOptions) => Promise<void>) | null>;
   getTokenRef: React.MutableRefObject<(() => Promise<string | null>) | null>;
   reverifyRef: React.MutableRefObject<ReauthRunner | null>;
 }) {
-  const { signOut } = useClerk();
+  const clerk = useClerk();
+  const { signOut } = clerk;
   const { getToken } = useClerkAuth();
   const runWithReverification = useReverification(async (fn: () => Promise<unknown>) => fn());
 
   useEffect(() => {
-    signOutRef.current = async () => {
+    signOutRef.current = async (options) => {
+      const requireClerkLoaded = options?.requireClerkLoaded ?? true;
+      if (typeof clerk.loaded === 'boolean' && !clerk.loaded) {
+        const ready = await waitForClerkLoaded(clerk, CLERK_LOAD_WAIT_MS);
+        if (!ready) {
+          // Avoid calling IsomorphicClerk.signOut while unloaded, which silently
+          // queues a stale sign-out in premountMethodCalls that replays later on /login.
+          if (requireClerkLoaded) {
+            throw new Error('Sign-in service could not finish loading to end your session.');
+          }
+          return;
+        }
+      }
       // Pass a no-op callback so Clerk v6 skips its default full-page redirect
       // and re-emits the signed-out client state instead of leaving useAuth().isLoaded false.
       await signOut(() => undefined);
@@ -59,7 +123,7 @@ function ClerkBridge({
       getTokenRef.current = null;
       reverifyRef.current = null;
     };
-  }, [signOut, getToken, runWithReverification, signOutRef, getTokenRef, reverifyRef]);
+  }, [clerk, signOut, getToken, runWithReverification, signOutRef, getTokenRef, reverifyRef]);
 
   return null;
 }
@@ -71,7 +135,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [authError, setAuthError] = useState<string | null>(null);
   const [clerkSignOutFailed, setClerkSignOutFailed] = useState(false);
   const [retryingSignOut, setRetryingSignOut] = useState(false);
-  const clerkSignOutRef = React.useRef<(() => Promise<void>) | null>(null);
+  const clerkSignOutRef = React.useRef<((options?: ClearClerkSessionOptions) => Promise<void>) | null>(null);
   const clerkGetTokenRef = React.useRef<(() => Promise<string | null>) | null>(null);
   const clerkReverifyRef = React.useRef<ReauthRunner | null>(null);
 
@@ -123,13 +187,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return clerkGetTokenRef.current();
   }, []);
 
-  const clearClerkSession = useCallback(async (): Promise<void> => {
+  const clearClerkSession = useCallback(async (options?: ClearClerkSessionOptions): Promise<void> => {
     if (!clerkSignOutRef.current) {
       setClerkSignOutFailed(false);
       return;
     }
     try {
-      await clerkSignOutRef.current();
+      await withTimeout(
+        clerkSignOutRef.current(options),
+        CLERK_SIGNOUT_TIMEOUT_MS,
+        'Ending your sign-in session timed out.',
+      );
       setClerkSignOutFailed(false);
     } catch (err) {
       setClerkSignOutFailed(true);
@@ -144,19 +212,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async (): Promise<LogoutResult> => {
     await apiRequest('/auth/logout', { method: 'POST' });
+
+    // Finish Clerk sign-out (bounded by a short timeout) before clearing local
+    // user state so /login does not mount mid-signOut while Clerk resets isLoaded.
+    let providerSignOutFailed = false;
+    try {
+      await clearClerkSession({ requireClerkLoaded: Boolean(user?.clerkLinked) });
+    } catch {
+      providerSignOutFailed = true;
+    }
+
     savePendingChallengeMeta(null);
     setUserState(null);
     setAuthError(null);
     setCsrfToken(null);
     queryClient.clear();
-
-    try {
-      await clearClerkSession();
-      return { providerSignOutFailed: false };
-    } catch {
-      return { providerSignOutFailed: true };
-    }
-  }, [clearClerkSession]);
+    return { providerSignOutFailed };
+  }, [clearClerkSession, user?.clerkLinked]);
 
   const handleRetryClerkSignOut = useCallback(async () => {
     setRetryingSignOut(true);

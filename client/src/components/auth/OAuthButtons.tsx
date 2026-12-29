@@ -5,8 +5,8 @@ import {
   extractClerkErrorMessage,
   getFreshClerkSignIn,
   isAlreadySignedInError,
-  isClerkAuthReady,
 } from './clerkAuthHelpers';
+import { useClerkAuthReady } from './useClerkAuthReady';
 
 type OAuthStrategy = 'oauth_google' | 'oauth_github';
 
@@ -57,7 +57,7 @@ export function OAuthButtons({
   const clerk = useClerk();
   const { isLoaded } = useAuth();
   const { signIn: hookSignIn } = useSignIn();
-  const clerkReady = isClerkAuthReady(isLoaded, clerk) || Boolean(hookSignIn);
+  const { clerkReady } = useClerkAuthReady(clerk, isLoaded);
   const [loadingProvider, setLoadingProvider] = useState<OAuthStrategy | null>(null);
   const activeAttempt = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -80,7 +80,7 @@ export function OAuthButtons({
 
   const startOAuth = async (strategy: OAuthStrategy) => {
     if (activeAttempt.current !== null) return;
-    if (!hookSignIn && !clerk.client?.signIn) {
+    if (!clerkReady) {
       onError?.('Authentication provider is still loading. Please try again.');
       return;
     }
