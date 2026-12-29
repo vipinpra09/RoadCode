@@ -132,7 +132,7 @@ export function LandingFooter() {
               <ul className="mt-3 space-y-2.5 text-xs text-[var(--rc-text-secondary)]">
                 <li>
                   <Link to="/privacy" className="transition-colors hover:text-[var(--rc-text)]">
-                    Privacy Notice (DPDP)
+                    Privacy Notice
                   </Link>
                 </li>
                 <li>

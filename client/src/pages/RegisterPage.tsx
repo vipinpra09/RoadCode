@@ -173,7 +173,7 @@ function PasswordRegisterPage() {
       return;
     }
     if (!values.isAdultConfirmed) {
-      setServerError('Please confirm you are 18 years or older (DPDP Section 9).');
+      setServerError('Please confirm you are 18 years or older.');
       triggerErrorState();
       return;
     }
@@ -525,7 +525,7 @@ function PasswordRegisterPage() {
             {/* DPDP Section 5 Just-in-Time Notice & Section 6/9 Unchecked Affirmative Consents */}
             <div className="space-y-2 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3.5 text-xs text-[var(--rc-text-secondary)]">
               <p className="font-semibold text-[var(--rc-text)]">
-                Privacy Notice (DPDP Act 2023 — Section 5)
+                Privacy Notice
               </p>
               <p className="leading-relaxed">
                 We collect only your <strong className="text-[var(--rc-text)]">username</strong>, hashed password, learning
@@ -548,7 +548,7 @@ function PasswordRegisterPage() {
                   className="mt-0.5 h-4 w-4 rounded border-[var(--rc-border)] accent-[var(--rc-primary)] focus:ring-[var(--rc-primary)]"
                   {...register('isAdultConfirmed')}
                 />
-                <span>I confirm I am 18 years or older (Section 9 DPDP Act).</span>
+                <span>I confirm I am 18 years or older.</span>
               </label>
 
               <label className="flex cursor-pointer items-start gap-2">
@@ -570,7 +570,7 @@ function PasswordRegisterPage() {
                 />
                 <span>
                   <strong className="text-[var(--rc-text)]">Optional:</strong> I consent to sending my AI prompts to Google Gemini
-                  (with Indian PII automatically masked). You can toggle this anytime in Settings.
+                  (with personal details automatically masked). You can toggle this anytime in Settings.
                 </span>
               </label>
             </div>

@@ -92,7 +92,7 @@ const footerLinks = [
     links: [
       { label: 'Documentation', to: '/docs' },
       { label: 'FAQ', to: '/#faq' },
-      { label: 'Privacy Notice (DPDP)', to: '/privacy' },
+      { label: 'Privacy Notice', to: '/privacy' },
     ],
   },
 ];

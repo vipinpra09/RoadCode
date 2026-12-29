@@ -197,7 +197,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           className="fixed inset-x-0 top-0 z-[60] flex flex-wrap items-center justify-center gap-3 border-b border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] px-4 py-2.5 text-xs font-medium text-[var(--rc-warning-text)] shadow-sm"
         >
           <span>
-            You are signed out of RoadCode, but your Clerk identity session could not be ended.
+            You are signed out of RoadCode, but your sign-in session could not be ended.
             If you are on a shared computer, retry sign-out or close your browser.
           </span>
           <div className="flex items-center gap-2">

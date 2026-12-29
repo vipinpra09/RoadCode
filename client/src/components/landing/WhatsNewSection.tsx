@@ -89,7 +89,7 @@ const NEW_FEATURES = [
 const ALSO_NEW = [
   'Interactive Panda Companion & Bamboo Jungle Strip',
   'True-Black AMOLED / Bamboo Neutral Dark Mode',
-  'Off-DB UploadThing Attachments',
+  'Fast Cloud File Attachments',
   'Edge Caching & Security Hardening',
 ] as const;
 

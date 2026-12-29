@@ -212,7 +212,7 @@ function PasswordLoginPage({ adminEntry }: { adminEntry: boolean }) {
       <div className="mb-6">
         <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] px-3 py-1 text-xs font-medium text-[var(--rc-success-text)]">
           <UserCheck className="size-3.5" aria-hidden="true" />
-          Username &amp; password only — no email required
+          Username &amp; password sign-in
         </div>
         <h1 className="font-display text-2xl font-bold leading-tight tracking-tight text-[var(--rc-text)] sm:text-[1.75rem]">
           {adminEntry ? "Password sign-in" : "Welcome back"}
@@ -361,7 +361,7 @@ function PasswordLoginPage({ adminEntry }: { adminEntry: boolean }) {
           setRecoverOpen(false);
         }}
         title="Recover Account with Recovery Code"
-        description="Because RoadCode collects no email or phone number, a valid one-time recovery code is required to reset your password."
+        description="Enter your saved one-time recovery code to reset your password."
       >
         <form onSubmit={recoverForm.handleSubmit(onRecover)} className="space-y-4">
           {recoverError && (

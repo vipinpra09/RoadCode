@@ -149,7 +149,7 @@ export function DpdpRightsCenter() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['privacy', 'nominee'] });
-      toast({ variant: 'success', title: 'Nominee saved (DPDP Section 14)' });
+      toast({ variant: 'success', title: 'Representative saved' });
     },
     onError: (err) =>
       toast({
@@ -240,7 +240,7 @@ export function DpdpRightsCenter() {
       > => {
         const token = await getClerkToken();
         if (!token) {
-          throw new Error('Could not verify your Clerk session. Please sign out and sign back in.');
+          throw new Error('Could not verify your sign-in session. Please sign out and sign back in.');
         }
         const challenge = await apiRequest<{ challengeToken: string }>('/auth/reauth/challenge', {
           method: 'POST',
@@ -312,15 +312,15 @@ export function DpdpRightsCenter() {
         details.push(`${queuedFiles} uploaded file(s) were queued for storage deletion.`);
       }
       if (clerkStatus === 'deleted') {
-        details.push('Your Clerk sign-in identity was also deleted.');
+        details.push('Your sign-in identity was also deleted.');
       } else if (clerkStatus === 'failed' || clerkStatus === 'not_configured') {
         details.push(
-          'Your external Clerk sign-in identity could not be deleted automatically — contact privacy@roadcode.app if you want it removed.',
+          'Your external sign-in identity could not be deleted automatically — contact privacy@roadcode.app if you want it removed.',
         );
       }
       details.push('Anonymized security/audit records retain no user link.');
       if (clerkSignOutFailed) {
-        details.push('Use the retry banner to finish ending your browser Clerk session.');
+        details.push('Use the retry banner to finish ending your browser sign-in session.');
       }
       toast({
         variant:
@@ -356,7 +356,7 @@ export function DpdpRightsCenter() {
       toast({
         variant: 'success',
         title: 'Personal data exported',
-        description: 'Downloaded your Section 11 DPDP data summary.',
+        description: 'Downloaded your personal data export.',
       });
     } catch (err) {
       toast({
@@ -378,10 +378,10 @@ export function DpdpRightsCenter() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-xl font-bold text-[var(--rc-text)]">
-            Privacy &amp; DPDP Act 2023 Rights Center
+            Privacy &amp; Data Controls
           </h3>
           <p className="text-sm text-[var(--rc-text-secondary)]">
-            Manage your consents, download your data, nominate a representative, or file a grievance.
+            Manage your preferences, download your data, add a representative, or contact privacy support.
           </p>
         </div>
         <Link to="/privacy">
@@ -397,10 +397,10 @@ export function DpdpRightsCenter() {
         <CardHeader>
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-[var(--rc-primary)]" />
-            <CardTitle>Consent Management &amp; Data Access (Sec 6 &amp; Sec 11)</CardTitle>
+            <CardTitle>Data &amp; AI Preferences</CardTitle>
           </div>
           <CardDescription>
-            Withdrawing optional consent is as easy as granting it. Every change is logged immutably.
+            Withdrawing optional consent is as easy as granting it. Every change is saved to your history.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -408,7 +408,7 @@ export function DpdpRightsCenter() {
             <div>
               <p className="text-sm font-semibold text-[var(--rc-text)]">Zuno AI Processing (Google Gemini)</p>
               <p className="text-xs text-[var(--rc-text-secondary)]">
-                Allows sending roadmap/study prompts to Gemini with Indian PII automatically masked.
+                Allows sending roadmap and study prompts to Gemini with personal details automatically hidden.
               </p>
             </div>
             <Button
@@ -449,7 +449,7 @@ export function DpdpRightsCenter() {
 
           <div className="flex flex-col gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-wash)] p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-semibold text-[var(--rc-text)]">Right to Access Information (Section 11)</p>
+              <p className="text-sm font-semibold text-[var(--rc-text)]">Download Your Data</p>
               <p className="text-xs text-[var(--rc-text-secondary)]">
                 Download a complete JSON archive of your account, roadmaps, sessions, and consent history.
               </p>
@@ -473,10 +473,10 @@ export function DpdpRightsCenter() {
         <CardHeader>
           <div className="flex items-center gap-2">
             <UserPlus className="h-5 w-5 text-[var(--rc-primary)]" />
-            <CardTitle>Nominate a Representative (Section 14)</CardTitle>
+            <CardTitle>Account Representative</CardTitle>
           </div>
           <CardDescription>
-            Designate an individual to exercise your DPDP rights in the event of death or incapacity.
+            Designate someone who can manage your account and data if you are unable to.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -514,7 +514,7 @@ export function DpdpRightsCenter() {
                 required
                 value={contactInfo}
                 onChange={(e) => setContactInfo(e.target.value)}
-                placeholder="How our Grievance Officer can verify & contact your nominee"
+                placeholder="How our privacy team can verify and contact your representative"
               />
             </div>
             <div className="sm:col-span-2 flex flex-wrap justify-end gap-2">
@@ -541,12 +541,12 @@ export function DpdpRightsCenter() {
         <CardHeader>
           <div className="flex items-center gap-2">
             <FileWarning className="h-5 w-5 text-[var(--rc-warning-text)]" />
-            <CardTitle>Grievance Redressal (Section 13 &amp; Rule 9)</CardTitle>
+            <CardTitle>Privacy Support</CardTitle>
           </div>
           <CardDescription>
             {officer
-              ? `Grievance Officer: ${officer.name} (${officer.email}) • Ack within ${officer.acknowledgementSlaHours}h, resolution within ${officer.resolutionSlaDays} days.`
-              : 'Submit a privacy or data protection grievance directly to our Grievance Officer.'}
+              ? `Privacy Contact: ${officer.name} (${officer.email}) • Ack within ${officer.acknowledgementSlaHours}h, resolution within ${officer.resolutionSlaDays} days.`
+              : 'Send a privacy or data protection request directly to our privacy team.'}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -632,10 +632,10 @@ export function DpdpRightsCenter() {
         <CardHeader>
           <div className="flex items-center gap-2 text-[var(--rc-danger-text)]">
             <Trash2 className="h-5 w-5" />
-            <CardTitle>Right to Erasure — Delete Account (Section 12)</CardTitle>
+            <CardTitle>Delete Account</CardTitle>
           </div>
           <CardDescription>
-            Deletes your RoadCode account, roadmaps, study logs, AI conversations, and consent records, and queues your uploaded files for object-storage removal. If linked via Clerk, RoadCode also attempts to delete your Clerk identity (Google/GitHub accounts are unaffected). Anonymized security, AI usage, and admin audit logs retain no user reference.
+            Deletes your RoadCode account, roadmaps, study logs, AI conversations, and consent records, and queues your uploaded files for removal. If you use a connected sign-in, RoadCode also attempts to delete that sign-in identity (Google/GitHub accounts are unaffected). Anonymized security and audit logs retain no user reference.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -648,7 +648,7 @@ export function DpdpRightsCenter() {
           >
             {user?.hasPassword === false ? (
               <div className="flex items-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3.5 py-2.5 text-xs text-[var(--rc-text-secondary)]">
-                Requires recent Clerk re-verification before deleting your account.
+                Requires recent re-verification before deleting your account.
               </div>
             ) : (
               <div>

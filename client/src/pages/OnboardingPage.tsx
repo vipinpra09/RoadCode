@@ -132,7 +132,7 @@ function OnboardingInner() {
       setMode(restrictedPasswordLogin ? 'new' : 'choose');
     } catch (err) {
       setServerError(
-        err instanceof Error ? err.message : 'Could not verify your Clerk session.',
+        err instanceof Error ? err.message : 'Could not verify your sign-in session.',
       );
       setMode('check_failed');
     }
@@ -366,7 +366,7 @@ function OnboardingInner() {
         );
       }
     } catch (err) {
-      setServerError(extractClerkErrorMessage(err, 'Could not complete Clerk verification.'));
+      setServerError(extractClerkErrorMessage(err, 'Could not complete verification.'));
     } finally {
       setClerkCompleting(false);
     }
@@ -377,7 +377,7 @@ function OnboardingInner() {
     try {
       const token = await getToken();
       if (!token) {
-        setServerError('Your Clerk session expired. Please sign in again.');
+        setServerError('Your sign-in session expired. Please sign in again.');
         return;
       }
       const trimmedToken = parentalToken.trim();
@@ -386,7 +386,7 @@ function OnboardingInner() {
         return;
       }
       if (!showParentalConsent && !values.isAdultConfirmed) {
-        setServerError('Please confirm you are 18 years or older, or provide a guardian consent token (DPDP Section 9).');
+        setServerError('Please confirm you are 18 years or older, or provide a guardian consent token.');
         return;
       }
       const payload: ClerkOnboardingInput = {
@@ -424,7 +424,7 @@ function OnboardingInner() {
     try {
       const token = await getToken();
       if (!token) {
-        setServerError('Your Clerk session expired. Please sign in again.');
+        setServerError('Your sign-in session expired. Please sign in again.');
         return;
       }
       const res = await apiRequest<{
@@ -666,13 +666,13 @@ function OnboardingInner() {
               <div>
                 <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] px-3 py-1 text-xs font-medium text-[var(--rc-success-text)]">
                   <ShieldCheck className="size-3.5" aria-hidden="true" />
-                  Verified with Clerk
+                  Verified
                 </div>
                 <h1 className="font-display text-2xl font-bold text-[var(--rc-text)]">
                   Do you already have a RoadCode account?
                 </h1>
                 <p className="mt-1.5 text-sm text-[var(--rc-text-secondary)]">
-                  We never auto-create duplicate accounts. Link your existing RoadCode profile to keep all your progress, or create a brand-new account.
+                  Link your existing RoadCode profile to keep all your progress, or create a brand-new account.
                 </p>
               </div>
 
@@ -729,7 +729,7 @@ function OnboardingInner() {
                   Link existing RoadCode account
                 </h1>
                 <p className="mt-1.5 text-sm text-[var(--rc-text-secondary)]">
-                  Confirm your current username and password to securely connect it to your verified OAuth login.
+                  Confirm your current username and password to connect it to your verified sign-in.
                 </p>
               </div>
               <form onSubmit={linkForm.handleSubmit(onLinkSubmit)} className="space-y-4">
@@ -844,7 +844,7 @@ function OnboardingInner() {
 
                 <div className="space-y-2 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3.5 text-xs text-[var(--rc-text-secondary)]">
                   <p className="font-semibold text-[var(--rc-text)]">
-                    Privacy Notice (DPDP Act 2023)
+                    Privacy Notice
                   </p>
                   <label className="flex cursor-pointer items-start gap-2 pt-1">
                     <input
@@ -879,7 +879,7 @@ function OnboardingInner() {
                         })}
                       />
                       <span>
-                        I confirm that I am <strong className="text-[var(--rc-text)]">18 years of age or older</strong> (DPDP Act Section 9).
+                        I confirm that I am <strong className="text-[var(--rc-text)]">18 years of age or older</strong>.
                       </span>
                     </label>
                   )}
@@ -898,7 +898,7 @@ function OnboardingInner() {
                       {...onboardingForm.register('aiConsent')}
                     />
                     <span>
-                      <strong className="text-[var(--rc-text)]">Optional:</strong> Allow AI prompts to be processed by Google Gemini (Indian PII masked).
+                      <strong className="text-[var(--rc-text)]">Optional:</strong> Allow AI prompts to be processed by Google Gemini (personal details masked).
                       {showParentalConsent || !isAdultConfirmed ? ' Available after 18+ confirmation.' : ''}
                     </span>
                   </label>
@@ -923,7 +923,7 @@ function OnboardingInner() {
                     >
                       {showParentalConsent
                         ? 'Hide guardian consent token'
-                        : 'Under 18? Provide a guardian consent token (DPDP Section 9)'}
+                        : 'Under 18? Provide a guardian consent token'}
                     </button>
                     {showParentalConsent && (
                       <div className="mt-2">
@@ -997,13 +997,13 @@ export function OnboardingPage() {
       <AuthLayout pandaState="idle" compactForm>
         <div className="space-y-4 text-center">
           <h1 className="font-display text-xl font-bold text-[var(--rc-text)]">
-            OAuth onboarding is not enabled
+            Social onboarding is not enabled
           </h1>
           <Link
             to="/register"
             className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-[var(--rc-button)] px-4 text-sm font-semibold text-[var(--rc-button-text)] transition-colors hover:bg-[var(--rc-button-hover)]"
           >
-            Create a legacy account
+            Create an account
           </Link>
         </div>
       </AuthLayout>

@@ -111,7 +111,7 @@ describe('SettingsPage logout', () => {
       expect(mocks.logout).toHaveBeenCalledTimes(1);
       expect(mocks.toast).toHaveBeenCalledWith({
         title: 'Signed out',
-        description: 'Your session has been revoked.',
+        description: "You've been signed out.",
       });
       expect(mocks.navigate).toHaveBeenCalledWith('/login');
     });
@@ -162,7 +162,7 @@ describe('SettingsPage logout', () => {
       expect(mocks.toast).toHaveBeenCalledWith({
         variant: 'warning',
         title: 'Signed out of RoadCode',
-        description: expect.stringContaining('Clerk session could not be ended'),
+        description: expect.stringContaining('sign-in session could not be ended'),
       });
       expect(mocks.navigate).toHaveBeenCalledWith('/login');
     });

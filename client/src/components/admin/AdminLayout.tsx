@@ -65,10 +65,10 @@ export function AdminLayout() {
           variant: 'warning',
           title: 'Signed out of RoadCode',
           description:
-            'Your Clerk session could not be ended. Use the retry banner if you are on a shared computer.',
+            'Your sign-in session could not be ended. Use the retry banner if you are on a shared computer.',
         });
       } else {
-        toast({ title: 'Signed out', description: 'Administrator session revoked.' });
+        toast({ title: 'Signed out', description: 'Administrator session ended.' });
       }
       navigate('/login');
     } catch {

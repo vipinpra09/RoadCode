@@ -50,7 +50,7 @@ function VerifyClerkInner() {
     try {
       const token = await getToken();
       if (!token) {
-        setError('Could not retrieve your verified Clerk session token. Please try again.');
+        setError('Could not retrieve your verification session. Please try again.');
         setVerifying(false);
         return;
       }
@@ -123,7 +123,7 @@ function VerifyClerkInner() {
     >
       <SeoHead
         title="Verify Identity · RoadCode"
-        description="Complete Clerk verification to sign in to your existing RoadCode account."
+        description="Complete verification to sign in to your existing RoadCode account."
         canonicalPath="/verify-clerk"
         robots="noindex, nofollow"
       />
@@ -154,7 +154,7 @@ function VerifyClerkInner() {
               Password verified for {meta.maskedUsername}
             </div>
             <h1 className="font-display text-2xl font-bold leading-tight tracking-tight text-[var(--rc-text)]">
-              {meta.alreadyLinked ? 'Confirm your linked identity' : 'Link your account with Clerk'}
+              {meta.alreadyLinked ? 'Confirm your linked identity' : 'Link your sign-in account'}
             </h1>
             <p className="mt-1.5 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
               {meta.alreadyLinked
@@ -254,7 +254,7 @@ export function VerifyClerkPage() {
       <AuthLayout pandaState="idle" compactForm>
         <div className="space-y-4 text-center">
           <h1 className="font-display text-xl font-bold text-[var(--rc-text)]">
-            Clerk verification is not enabled
+            Verification is not enabled
           </h1>
           <Link
             to="/login"

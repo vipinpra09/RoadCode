@@ -96,7 +96,7 @@ describe('AuthProvider', () => {
 
     await waitFor(() => expect(screen.getByTestId('user').textContent).toBe('none'));
     expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(screen.getByRole('alert').textContent).toContain('Clerk identity session could not be ended');
+    expect(screen.getByRole('alert').textContent).toContain('sign-in session could not be ended');
 
     fireEvent.click(screen.getByRole('button', { name: /retry sign-out/i }));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());

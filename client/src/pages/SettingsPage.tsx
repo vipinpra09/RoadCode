@@ -164,7 +164,7 @@ export function SettingsPage() {
       const performRequest = async (): Promise<{ user: AuthUser } | Record<string, unknown>> => {
         const token = await getClerkToken();
         if (!token) {
-          throw new Error('Could not verify your Clerk session. Please sign out and sign back in.');
+          throw new Error('Could not verify your sign-in session. Please sign out and sign back in.');
         }
         const challenge = await apiRequest<{ challengeToken: string }>('/auth/reauth/challenge', {
           method: 'POST',
@@ -226,9 +226,9 @@ export function SettingsPage() {
       const logoutResult = await logout();
       toast({
         variant: logoutResult?.providerSignOutFailed ? 'warning' : 'success',
-        title: 'Clerk account unlinked',
+        title: 'Sign-in account unlinked',
         description: logoutResult?.providerSignOutFailed
-          ? 'Use your RoadCode password to sign in again. Use the retry banner to finish ending your Clerk session.'
+          ? 'Use your RoadCode password to sign in again. Use the retry banner to finish ending your sign-in session.'
           : 'Use your RoadCode password to sign in again.',
       });
       navigate(res.loginPath === '/admin' ? '/admin' : '/login', { replace: true });
@@ -278,10 +278,10 @@ export function SettingsPage() {
           variant: 'warning',
           title: 'Signed out of RoadCode',
           description:
-            'Your Clerk session could not be ended. Use the retry banner if you are on a shared computer.',
+            'Your sign-in session could not be ended. Use the retry banner if you are on a shared computer.',
         });
       } else {
-        toast({ title: 'Signed out', description: 'Your session has been revoked.' });
+        toast({ title: 'Signed out', description: "You've been signed out." });
       }
       navigate('/login');
     } catch {
@@ -308,7 +308,7 @@ export function SettingsPage() {
     { id: 'profile', label: 'Profile & Theme', icon: Palette },
     { id: 'learning', label: 'Learning Targets', icon: Sparkles },
     { id: 'security', label: 'Security', icon: KeyRound },
-    { id: 'privacy', label: 'Privacy & DPDP', icon: ShieldCheck },
+    { id: 'privacy', label: 'Privacy', icon: ShieldCheck },
   ];
 
   return (
@@ -329,9 +329,9 @@ export function SettingsPage() {
                   <ShieldCheck className="h-3 w-3" />
                   {user?.clerkLinked
                     ? user?.hasPassword
-                      ? 'Clerk Linked + Password'
-                      : 'Clerk OAuth'
-                    : 'Zero-PII Account'}
+                      ? 'Connected + Password'
+                      : 'Connected Account'
+                    : 'Standard Account'}
                 </span>
               </div>
               <p className="mt-1 text-sm text-[var(--rc-text-secondary)]">
@@ -681,7 +681,7 @@ export function SettingsPage() {
                 <div>
                   <CardTitle>Change Username</CardTitle>
                   <CardDescription>
-                    3–20 characters (letters, numbers, underscores). Updates your RoadCode display handle only — it does not rename your Clerk sign-in email or username.
+                    3–20 characters (letters, numbers, underscores). Updates your RoadCode display handle only — it does not rename your sign-in email or username.
                   </CardDescription>
                 </div>
               </div>
@@ -705,7 +705,7 @@ export function SettingsPage() {
                 </div>
                 {user?.hasPassword === false ? (
                   <p className="rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3 py-2 text-xs text-[var(--rc-text-secondary)]">
-                    Requires recent Clerk re-verification before updating your RoadCode handle.
+                    Requires recent re-verification before updating your RoadCode handle.
                   </p>
                 ) : (
                   <div>
@@ -738,7 +738,7 @@ export function SettingsPage() {
                 <div>
                   <CardTitle>Change Password</CardTitle>
                   <CardDescription>
-                    Hashed with Argon2id. Revokes all other active sessions.
+                    Signs you out on all other devices.
                   </CardDescription>
                 </div>
               </div>
@@ -747,8 +747,8 @@ export function SettingsPage() {
               {user?.hasPassword === false ? (
                 <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-4 text-sm text-[var(--rc-text-secondary)]">
                   This account signs in using{' '}
-                  <strong className="text-[var(--rc-text)]">Clerk (Email / Google / GitHub)</strong>{' '}
-                  and does not have a RoadCode password. Manage your sign-in providers directly in your connected identity account.
+                  <strong className="text-[var(--rc-text)]">Email, Google, or GitHub</strong>{' '}
+                  and does not have a separate RoadCode password. Manage your sign-in options directly in your connected account.
                 </div>
               ) : (
                 <form
@@ -813,9 +813,9 @@ export function SettingsPage() {
                     <Link2Off className="h-5 w-5" />
                   </div>
                   <div>
-                    <CardTitle>Linked Clerk Identity</CardTitle>
+                    <CardTitle>Connected Sign-In</CardTitle>
                     <CardDescription>
-                      Your legacy account is linked to Clerk. Unlinking revokes active Clerk-bound sessions and is only available if an alternative password sign-in is available.
+                      Your existing account is connected to an external sign-in. Unlinking signs out connected sessions and is only available if password sign-in is enabled for your account.
                     </CardDescription>
                   </div>
                 </div>
@@ -826,7 +826,7 @@ export function SettingsPage() {
                     {unlinkPolicyQuery.isPending
                       ? 'Checking whether another sign-in method is available…'
                       : unlinkPolicyQuery.data?.reason ||
-                        'Could not verify an alternative sign-in method. Keep Clerk linked and try again later.'}
+                        'Could not verify an alternative sign-in method. Keep your connected sign-in linked and try again later.'}
                   </p>
                 ) : (
                   <form

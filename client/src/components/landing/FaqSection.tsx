@@ -4,7 +4,7 @@ import { UPCOMING_PLANS_NOTICE } from '../../config/plans';
 export const FAQS = [
   {
     q: 'How do I sign in to RoadCode?',
-    a: 'Verify your email with a one-time code and password, or continue with Google or GitHub through Clerk, then choose your RoadCode username.',
+    a: 'Verify your email with a one-time code and password, or continue with Google or GitHub, then choose your RoadCode username.',
   },
   {
     q: 'How do I regain access to my RoadCode account?',

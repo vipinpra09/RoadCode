@@ -33,7 +33,7 @@ const DOC_SECTIONS = [
   { id: 'analytics', label: '5. Progress & Analytics' },
   { id: 'youtube-learning', label: '6. Learn with YouTube' },
   { id: 'attachments', label: '7. Inline Roadmap Attachments' },
-  { id: 'privacy-recovery', label: '8. Recovery & DPDP Privacy' },
+  { id: 'privacy-recovery', label: '8. Recovery & Privacy' },
 ] as const;
 
 export function DocsPage() {
@@ -177,7 +177,7 @@ export function DocsPage() {
                 1. Quick Start &amp; Account Setup
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
-                RoadCode uses Clerk for email verification (OTP code + password) as well as Google
+                RoadCode supports email verification (OTP code + password) as well as Google
                 and GitHub sign-in. Your RoadCode username identifies your learning profile.
               </p>
               <ol className="mt-4 space-y-2.5 text-sm text-[var(--rc-text-secondary)]">
@@ -479,7 +479,7 @@ export function DocsPage() {
                   <ShieldCheck className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <h2 className="font-display text-xl font-bold text-[var(--rc-text)] sm:text-2xl">
-                  9. Account Recovery &amp; DPDP Privacy
+                  9. Account Recovery &amp; Privacy
                 </h2>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-[var(--rc-text-secondary)]">
@@ -487,10 +487,9 @@ export function DocsPage() {
                 <Link to="/login" className="font-semibold text-[var(--rc-primary)] underline">
                   Login page
                 </Link>{' '}
-                if you ever forget your password. For data minimization disclosures and DPDP Act
-                2023 rights, see our{' '}
+                if you ever forget your password. For privacy details and your data rights, see our{' '}
                 <Link to="/privacy" className="font-semibold text-[var(--rc-primary)] underline">
-                  Privacy Notice (DPDP)
+                  Privacy Notice
                 </Link>
                 . For any support or issues, contact{' '}
                 <a

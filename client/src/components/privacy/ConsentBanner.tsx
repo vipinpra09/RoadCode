@@ -38,27 +38,23 @@ export function ConsentBanner() {
 
   return (
     <aside
-      aria-label="DPDP Privacy & Cookie Notice"
+      aria-label="Privacy & Cookie Notice"
       className="border-b border-[var(--rc-border)] bg-[var(--rc-surface)] px-4 py-2"
     >
       <div className="mx-auto flex max-w-7xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2 text-xs font-semibold text-[var(--rc-primary)]">
             <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>DPDP Act 2023 — Privacy &amp; Cookie Notice</span>
+            <span>Privacy &amp; Cookies</span>
           </div>
           <p className="text-xs leading-relaxed text-[var(--rc-text-secondary)]">
-            RoadCode uses only <strong className="text-[var(--rc-text)]">strictly necessary</strong>{' '}
-            session and CSRF cookies for login security. We use{' '}
-            <strong className="text-[var(--rc-text)]">
-              zero advertising or behavioural tracking cookies
-            </strong>
-            . Read our bilingual{' '}
+            RoadCode uses only <strong className="text-[var(--rc-text)]">essential</strong> cookies
+            for sign-in security. No ad or tracking cookies. Read our bilingual{' '}
             <Link
               to="/privacy"
               className="font-semibold text-[var(--rc-primary)] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
             >
-              Section 5 Privacy Notice
+              Privacy Notice
             </Link>
             .
           </p>

@@ -294,7 +294,7 @@ class AppErrorBoundary extends React.Component<
 const ROUTE_TITLES: Array<{ pattern: string; title: string }> = [
   { pattern: '/', title: 'RoadCode — CS Roadmaps, DS & COA Notes PDF, AI Study Planner' },
   { pattern: '/docs', title: 'Documentation — RoadCode Guides & Help' },
-  { pattern: '/privacy', title: 'Privacy Notice (DPDP) - RoadCode' },
+  { pattern: '/privacy', title: 'Privacy Notice · RoadCode' },
   { pattern: '/login', title: 'Login · RoadCode' },
   { pattern: '/register', title: 'Register · RoadCode' },
   { pattern: '/dashboard', title: 'Dashboard · RoadCode' },

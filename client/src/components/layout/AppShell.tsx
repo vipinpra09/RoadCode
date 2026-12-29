@@ -122,10 +122,10 @@ export function AppShell() {
           variant: 'warning',
           title: 'Signed out of RoadCode',
           description:
-            'Your Clerk session could not be ended. Use the retry banner if you are on a shared computer.',
+            'Your sign-in session could not be ended. Use the retry banner if you are on a shared computer.',
         });
       } else {
-        toast({ title: 'Signed out', description: 'Your session has been revoked.' });
+        toast({ title: 'Signed out', description: "You've been signed out." });
       }
       navigate('/login');
     } catch {
@@ -269,9 +269,11 @@ export function AppShell() {
               <p className="truncate text-sm font-semibold text-[var(--rc-text)]">
                 {user?.name || user?.username}
               </p>
-              <p className="truncate text-xs text-[var(--rc-text-secondary)]">
-                {user?.name ? `@${user.username}` : 'Username-only account'}
-              </p>
+              {user?.name && (
+                <p className="truncate text-xs text-[var(--rc-text-secondary)]">
+                  @{user.username}
+                </p>
+              )}
             </div>
           )}
         </div>
