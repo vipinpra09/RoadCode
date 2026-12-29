@@ -20,10 +20,12 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PandaSettings } from '../components/panda';
 import { DpdpRightsCenter } from '../components/privacy/DpdpRightsCenter';
+import { ClerkPasswordCard } from '../components/settings/ClerkPasswordCard';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Input, Label, Select } from '../components/ui/input';
 import { useAuth } from '../hooks/useAuth';
+import { useClerkConfig } from '../hooks/useClerkConfig';
 import { useTheme } from '../hooks/useTheme';
 import { useToast } from '../hooks/useToast';
 import { ApiError, apiRequest } from '../lib/api';
@@ -50,6 +52,7 @@ function getInitials(name?: string | null, username?: string | null) {
 
 export function SettingsPage() {
   const { user, setUser, logout, getClerkToken, runWithClerkReauth } = useAuth();
+  const { enabled: clerkEnabled } = useClerkConfig();
   const { theme, setTheme } = useTheme();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -728,81 +731,85 @@ export function SettingsPage() {
             </CardContent>
           </Card>
 
-          {/* Change Password */}
-          <Card className="border-[var(--rc-border)] shadow-soft">
-            <CardHeader>
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--rc-wash)] text-[var(--rc-primary)]">
-                  <KeyRound className="h-5 w-5" />
-                </div>
-                <div>
-                  <CardTitle>Change Password</CardTitle>
-                  <CardDescription>
-                    Signs you out on all other devices.
-                  </CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {user?.hasPassword === false ? (
-                <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-4 text-sm text-[var(--rc-text-secondary)]">
-                  This account signs in using{' '}
-                  <strong className="text-[var(--rc-text)]">Email, Google, or GitHub</strong>{' '}
-                  and does not have a separate RoadCode password. Manage your sign-in options directly in your connected account.
-                </div>
-              ) : (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    passwordMutation.mutate();
-                  }}
-                  className="space-y-4"
-                >
-                <div>
-                  <Label htmlFor="cp-cur">Current Password</Label>
-                  <Input
-                    id="cp-cur"
-                    type="password"
-                    required
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                  />
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <Label htmlFor="cp-new">New Password</Label>
-                    <Input
-                      id="cp-new"
-                      type="password"
-                      required
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                    />
+          {/* Change / Set Password */}
+          {user?.hasPassword === false && clerkEnabled ? (
+            <ClerkPasswordCard />
+          ) : (
+            <Card className="border-[var(--rc-border)] shadow-soft">
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--rc-wash)] text-[var(--rc-primary)]">
+                    <KeyRound className="h-5 w-5" />
                   </div>
                   <div>
-                    <Label htmlFor="cp-confirm">Confirm New Password</Label>
-                    <Input
-                      id="cp-confirm"
-                      type="password"
-                      required
-                      value={confirmNewPassword}
-                      onChange={(e) => setConfirmNewPassword(e.target.value)}
-                    />
+                    <CardTitle>Change Password</CardTitle>
+                    <CardDescription>
+                      Signs you out on all other devices.
+                    </CardDescription>
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <span className="flex items-center gap-1.5 text-xs text-[var(--rc-text-secondary)]">
-                    <Shield className="h-3.5 w-3.5 text-[var(--rc-success)]" />
-                    {user?.clerkLinked ? 'Linked with Clerk OAuth.' : 'No email or phone linked.'}
-                  </span>
-                  <Button type="submit" variant="primary" loading={passwordMutation.isPending}>
-                    Update Password
-                  </Button>
-                </div>
-                </form>
-              )}
-            </CardContent>
-          </Card>
+              </CardHeader>
+              <CardContent>
+                {user?.hasPassword === false ? (
+                  <div className="rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-4 text-sm text-[var(--rc-text-secondary)]">
+                    This account signs in using{' '}
+                    <strong className="text-[var(--rc-text)]">Email, Google, or GitHub</strong>{' '}
+                    and does not have a separate RoadCode password. Manage your sign-in options directly in your connected account.
+                  </div>
+                ) : (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      passwordMutation.mutate();
+                    }}
+                    className="space-y-4"
+                  >
+                  <div>
+                    <Label htmlFor="cp-cur">Current Password</Label>
+                    <Input
+                      id="cp-cur"
+                      type="password"
+                      required
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                    />
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <Label htmlFor="cp-new">New Password</Label>
+                      <Input
+                        id="cp-new"
+                        type="password"
+                        required
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="cp-confirm">Confirm New Password</Label>
+                      <Input
+                        id="cp-confirm"
+                        type="password"
+                        required
+                        value={confirmNewPassword}
+                        onChange={(e) => setConfirmNewPassword(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <span className="flex items-center gap-1.5 text-xs text-[var(--rc-text-secondary)]">
+                      <Shield className="h-3.5 w-3.5 text-[var(--rc-success)]" />
+                      {user?.clerkLinked ? 'Linked with Clerk OAuth.' : 'No email or phone linked.'}
+                    </span>
+                    <Button type="submit" variant="primary" loading={passwordMutation.isPending}>
+                      Update Password
+                    </Button>
+                  </div>
+                  </form>
+                )}
+              </CardContent>
+            </Card>
+          )}
 
           {/* Linked Sign-In Provider */}
           {user?.clerkLinked && user?.hasPassword !== false && (
