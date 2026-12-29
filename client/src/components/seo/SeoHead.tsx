@@ -44,7 +44,9 @@ export function SeoHead({
 
   useEffect(() => {
     const path = canonicalPath ?? window.location.pathname;
-    const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+    const withLeadingSlash = path.startsWith('/') ? path : `/${path}`;
+    const normalizedPath =
+      withLeadingSlash.length > 1 ? withLeadingSlash.replace(/\/+$/, '') : withLeadingSlash;
     const fullUrl = `${SITE_URL}${normalizedPath === '/' ? '/' : normalizedPath}`;
 
     document.title = title;

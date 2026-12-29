@@ -292,9 +292,9 @@ class AppErrorBoundary extends React.Component<
 }
 
 const ROUTE_TITLES: Array<{ pattern: string; title: string }> = [
-  { pattern: '/', title: 'RoadCode — CS Roadmaps, DS & COA Notes PDF, AI Study Planner' },
+  { pattern: '/', title: 'RoadCode — CS Roadmaps, Notes, DSA Visualizer & AI Planner' },
   { pattern: '/docs', title: 'Documentation — RoadCode Guides & Help' },
-  { pattern: '/privacy', title: 'Privacy Notice · RoadCode' },
+  { pattern: '/privacy', title: 'Privacy Notice (DPDP) | RoadCode' },
   { pattern: '/login', title: 'Login · RoadCode' },
   { pattern: '/register', title: 'Register · RoadCode' },
   { pattern: '/dashboard', title: 'Dashboard · RoadCode' },
@@ -310,14 +310,14 @@ const ROUTE_TITLES: Array<{ pattern: string; title: string }> = [
   { pattern: '/ai', title: 'Zuno AI · RoadCode' },
   { pattern: '/analytics', title: 'Progress Analytics · RoadCode' },
   { pattern: '/leaderboard', title: 'Leaderboard · RoadCode' },
-  { pattern: '/study-material', title: 'Study Material — Free CS, DS, COA, Tech PDFs & Excel Sheets | RoadCode' },
+  { pattern: '/study-material', title: 'Study Material — CS PDFs & Excel DSA Sheets | RoadCode' },
   { pattern: '/study-material/:subject', title: 'Study Material · RoadCode' },
-  { pattern: '/notes', title: 'Study Material — Free CS, DS, COA & Tech PDFs | RoadCode' },
-  { pattern: '/company-packs', title: 'Company Packs — Interview Questions PDF | RoadCode' },
-  { pattern: '/company-packs/:company', title: 'Company Packs — Interview Questions PDF | RoadCode' },
-  { pattern: '/jobs', title: 'Latest Tech Jobs — Recently Released Roles | RoadCode' },
+  { pattern: '/notes', title: 'Study Material — CS PDFs & Excel DSA Sheets | RoadCode' },
+  { pattern: '/company-packs', title: 'Company Packs — Interview Question PDFs | RoadCode' },
+  { pattern: '/company-packs/:company', title: 'Company Packs — Interview Question PDFs | RoadCode' },
+  { pattern: '/jobs', title: 'Latest Tech Jobs — Software & AI Roles | RoadCode' },
   { pattern: '/bamboo-run', title: 'Bamboo Run · RoadCode Study Break Game' },
-  { pattern: '/garden', title: 'Roadcode Garden 2.0 · 3D Adventure with Zuno' },
+  { pattern: '/garden', title: 'RoadCode Garden 2.0 · 3D Adventure with Zuno' },
   { pattern: '/resources', title: 'Resources · RoadCode' },
   { pattern: '/plans', title: 'Plans · RoadCode' },
   { pattern: '/settings', title: 'Settings · RoadCode' },
@@ -346,7 +346,7 @@ function PrivateRouteMetadata() {
     <SeoHead
       title={matched?.title ?? 'RoadCode'}
       description="Your RoadCode workspace."
-      canonicalPath="/"
+      canonicalPath={pathname}
       noindex
     />
   );

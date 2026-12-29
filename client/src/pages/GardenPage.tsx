@@ -110,7 +110,7 @@ export function GardenPage() {
   return (
     <GardenErrorBoundary>
       <SeoHead
-        title="Roadcode Garden 2.0 · 3D Adventure with Zuno"
+        title="RoadCode Garden 2.0 · 3D Adventure with Zuno"
         description="Explore a living 3D fantasy garden with waterfalls, a bamboo forest, a canopy treehouse, and Zuno the pet panda."
         canonicalPath="/garden"
       />

@@ -12,6 +12,21 @@ export interface PageSeoMeta {
 const SITE_URL = 'https://roadcode.xyz';
 
 const STATIC_ROUTE_SEO: Record<string, PageSeoMeta> = {
+  '/': {
+    title: 'RoadCode — CS Roadmaps, Notes, DSA Visualizer & AI Planner',
+    description:
+      'Structured CS roadmaps, DSA pattern visualizer, PDF notes, Excel sheets, company packs, tech jobs, and AI study planning.',
+    canonicalPath: '/',
+    robots: 'index, follow',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: 'RoadCode — CS Roadmaps, Notes, DSA Visualizer & AI Planner',
+      description:
+        'Structured CS roadmaps, DSA pattern visualizer, PDF notes, Excel sheets, company packs, tech jobs, and AI study planning.',
+      url: `${SITE_URL}/`,
+    },
+  },
   '/explore': {
     title: 'Explore CS, DSA, COA & Tech Roadmaps | RoadCode',
     description:
@@ -147,7 +162,7 @@ const STATIC_ROUTE_SEO: Record<string, PageSeoMeta> = {
   '/docs': {
     title: 'Documentation — RoadCode Guides & Help',
     description:
-      'Learn how to create learning roadmaps, import DSA/CS curricula, download DS & COA notes with a free account, and use Zuno AI on RoadCode.',
+      'Learn how to create learning roadmaps, import CS curricula, download PDF notes and Excel sheets with a free account, and use Zuno AI on RoadCode.',
     canonicalPath: '/docs',
     robots: 'index, follow',
   },
@@ -159,14 +174,14 @@ const STATIC_ROUTE_SEO: Record<string, PageSeoMeta> = {
     robots: 'index, follow',
   },
   '/garden': {
-    title: 'Roadcode Garden 2.0 · 3D Adventure with Zuno',
+    title: 'RoadCode Garden 2.0 · 3D Adventure with Zuno',
     description:
       'Explore a living 3D fantasy garden with waterfalls, a bamboo forest, a canopy treehouse, and Zuno the pet panda.',
     canonicalPath: '/garden',
     robots: 'index, follow',
   },
   '/privacy': {
-    title: 'Privacy Notice (DPDP) - RoadCode',
+    title: 'Privacy Notice (DPDP) | RoadCode',
     description:
       'RoadCode Privacy Notice and data minimization disclosures under India Digital Personal Data Protection Act, 2023 (DPDPA).',
     canonicalPath: '/privacy',
@@ -175,14 +190,14 @@ const STATIC_ROUTE_SEO: Record<string, PageSeoMeta> = {
   '/login': {
     title: 'Login · RoadCode',
     description:
-      'Sign in to your RoadCode workspace with your username and password to track roadmaps and download study resources.',
+      'Sign in to RoadCode with your password, an email OTP code, Google, or GitHub to track roadmaps and download study resources.',
     canonicalPath: '/login',
     robots: 'noindex, follow',
   },
   '/register': {
     title: 'Register · RoadCode',
     description:
-      'Create a free RoadCode account using just a username and password—no email or phone required.',
+      'Create a free RoadCode account with email verification and a password, Google, or GitHub.',
     canonicalPath: '/register',
     robots: 'noindex, follow',
   },
@@ -192,9 +207,15 @@ export const NOTE_SUBJECT_SEO: Record<
   string,
   { category: string; title: string; description: string }
 > = {
+  sheets: {
+    category: 'Sheets',
+    title: 'Excel DSA Sheets (.xlsx) — Striver & NeetCode | RoadCode',
+    description:
+      'Excel (.xlsx) DSA tracker sheets: Striver A2Z, Striver SDE, NeetCode 150, Blind 75, Grind 75, and Love Babbar 450. Sign in free to download.',
+  },
   ds: {
     category: 'DS',
-    title: 'Data Structures (DS) Notes PDF — Free Study Notes | RoadCode',
+    title: 'Data Structures (DS) Notes PDF — Study Guide | RoadCode',
     description:
       'Sign in free to download Data Structures (DS) PDF notes covering arrays, linked lists, stacks, queues, trees, BST, graphs, heaps, and hashing.',
   },
@@ -202,7 +223,7 @@ export const NOTE_SUBJECT_SEO: Record<
     category: 'COA',
     title: 'COA Notes PDF — Computer Organization & Architecture | RoadCode',
     description:
-      'Free Computer Organization & Architecture (COA) PDF notes covering number systems, ALU, ISA, pipelining, cache memory, virtual memory, and I/O.',
+      'Sign in free to download Computer Organization & Architecture (COA) PDF notes on number systems, ALU, ISA, pipelining, cache, virtual memory, and I/O.',
   },
   cn: {
     category: 'CN',
@@ -214,7 +235,7 @@ export const NOTE_SUBJECT_SEO: Record<
     category: 'OS',
     title: 'Operating Systems (OS) Notes PDF — Study Guide | RoadCode',
     description:
-      'Free Operating Systems (OS) PDF notes covering processes, threads, CPU scheduling, synchronization, deadlocks, paging, virtual memory, and file systems.',
+      'Sign in free to download Operating Systems (OS) PDF notes on processes, threads, CPU scheduling, deadlocks, paging, virtual memory, and file systems.',
   },
   daa: {
     category: 'DAA',
@@ -226,7 +247,7 @@ export const NOTE_SUBJECT_SEO: Record<
     category: 'DBMS',
     title: 'DBMS Notes PDF — SQL, Normalization & ACID | RoadCode',
     description:
-      'Free DBMS PDF notes covering ER diagrams, relational algebra, SQL queries, normalization (1NF–BCNF), indexing, B+ trees, transactions, and ACID.',
+      'Sign in free to download DBMS PDF notes on ER diagrams, relational algebra, SQL queries, normalization (1NF–BCNF), indexing, B+ trees, and ACID.',
   },
   oop: {
     category: 'OOP',
@@ -238,7 +259,7 @@ export const NOTE_SUBJECT_SEO: Record<
     category: 'SE',
     title: 'Software Engineering (SE) Notes PDF | RoadCode',
     description:
-      'Free Software Engineering (SE) PDF notes covering SDLC models, Agile/Scrum, requirements engineering, UML diagrams, software testing, and maintenance.',
+      'Sign in free to download Software Engineering (SE) PDF notes on SDLC models, Agile/Scrum, requirements, UML diagrams, testing, and maintenance.',
   },
   toc: {
     category: 'TOC',
@@ -250,7 +271,7 @@ export const NOTE_SUBJECT_SEO: Record<
     category: 'CD',
     title: 'Compiler Design (CD) Notes PDF — Parsing | RoadCode',
     description:
-      'Free Compiler Design (CD) PDF notes covering lexical analysis, LL(1) & LR parsing, syntax-directed translation, intermediate code, and optimization.',
+      'Sign in free to download Compiler Design (CD) PDF notes on lexical analysis, LL(1) & LR parsing, syntax-directed translation, and optimization.',
   },
   'ai-ml': {
     category: 'AI & ML',
@@ -262,7 +283,7 @@ export const NOTE_SUBJECT_SEO: Record<
     category: 'Web Dev',
     title: 'Web Development Notes PDF — JS, React & APIs | RoadCode',
     description:
-      'Free Web Development PDF notes covering HTML5, CSS3, modern JavaScript, TypeScript, React, Node.js, REST APIs, and web security fundamentals.',
+      'Sign in free to download Web Development PDF notes on HTML5, CSS3, JavaScript, TypeScript, React, Node.js, REST APIs, and web security.',
   },
   'system-design': {
     category: 'System Design',
@@ -274,7 +295,7 @@ export const NOTE_SUBJECT_SEO: Record<
     category: 'Discrete Math',
     title: 'Discrete Mathematics Notes PDF | RoadCode',
     description:
-      'Free Discrete Mathematics PDF notes covering propositional logic, sets, relations, functions, graph theory, combinatorics, and recurrence relations.',
+      'Sign in free to download Discrete Mathematics PDF notes on propositional logic, sets, relations, graph theory, combinatorics, and recurrences.',
   },
   aptitude: {
     category: 'Aptitude',
@@ -308,7 +329,7 @@ export function getLegacyRedirectTarget(pathname: string): string | null {
     } catch {
       return null;
     }
-    if (slug === 'sheets' || slug in NOTE_SUBJECT_SEO) {
+    if (slug in NOTE_SUBJECT_SEO) {
       return `/study-material/${encodeURIComponent(slug)}`;
     }
     return null;
@@ -369,9 +390,11 @@ function escapeHtmlText(value: string): string {
 
 export function injectSeoMetaIntoHtml(html: string, meta: PageSeoMeta): string {
   const baseUrl = SITE_URL;
-  const normalizedPath = meta.canonicalPath.startsWith('/')
+  const withLeadingSlash = meta.canonicalPath.startsWith('/')
     ? meta.canonicalPath
     : `/${meta.canonicalPath}`;
+  const normalizedPath =
+    withLeadingSlash.length > 1 ? withLeadingSlash.replace(/\/+$/, '') : withLeadingSlash;
   const fullUrl = `${baseUrl}${normalizedPath === '/' ? '/' : normalizedPath}`;
   const safeTitle = escapeHtmlText(meta.title);
   const safeTitleAttr = escapeHtmlAttr(meta.title);

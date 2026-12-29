@@ -77,7 +77,11 @@ seoRouter.get('/sitemap.xml', async (_req, res) => {
     }
 
     for (const [slug, lastmod] of latestNoteBySlug.entries()) {
-      if (slug === 'sheets') continue;
+      if (slug === 'sheets') {
+        const sheetsEntry = entries.find((e) => e.loc === `${baseUrl}/study-material/sheets`);
+        if (sheetsEntry) sheetsEntry.lastmod = lastmod;
+        continue;
+      }
       entries.push({
         loc: `${baseUrl}/study-material/${encodeURIComponent(slug)}`,
         lastmod,

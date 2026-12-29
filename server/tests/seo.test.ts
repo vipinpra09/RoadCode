@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  NOTE_SUBJECT_SEO,
   getLegacyRedirectTarget,
   getStaticRouteSeo,
   injectSeoMetaIntoHtml,
@@ -42,6 +45,54 @@ describe('SEO Edge Meta Utilities', () => {
     expect(jobsMeta).not.toBeNull();
     expect(jobsMeta?.canonicalPath).toBe('/jobs');
     expect(jobsMeta?.robots).toBe('index, follow');
+
+    expect(isEdgeSeoRoute('/')).toBe(true);
+    const homeMeta = getStaticRouteSeo('/');
+    expect(homeMeta?.canonicalPath).toBe('/');
+    expect(homeMeta?.robots).toBe('index, follow');
+    expect(NOTE_SUBJECT_SEO.sheets?.category).toBe('Sheets');
+  });
+
+  it('keeps auth and public SEO copy free of outdated auth-only and retired schema claims', () => {
+    const loginMeta = getStaticRouteSeo('/login');
+    const registerMeta = getStaticRouteSeo('/register');
+    expect(loginMeta?.description).not.toMatch(/with your username and password to track/i);
+    expect(loginMeta?.description).toMatch(/Google/i);
+    expect(loginMeta?.description).toMatch(/GitHub/i);
+    expect(registerMeta?.description).not.toMatch(/no email or phone/i);
+    expect(registerMeta?.description).toMatch(/email verification/i);
+
+    const privacyMeta = getStaticRouteSeo('/privacy');
+    expect(privacyMeta?.title).toBe('Privacy Notice (DPDP) | RoadCode');
+
+    const gardenMeta = getStaticRouteSeo('/garden');
+    expect(gardenMeta?.title).toBe('RoadCode Garden 2.0 · 3D Adventure with Zuno');
+
+    for (const [slug, subject] of Object.entries(NOTE_SUBJECT_SEO)) {
+      expect(subject.description, `subject ${slug}`).toMatch(/sign in free to download/i);
+    }
+
+    const llmsTxt = readFileSync(resolve(process.cwd(), '../client/public/llms.txt'), 'utf8');
+    expect(llmsTxt).not.toMatch(/no email, phone, OTP, or OAuth/i);
+    expect(llmsTxt).not.toMatch(/Username and password only/i);
+    expect(llmsTxt).toMatch(/30 coding interview patterns/i);
+    expect(llmsTxt).toMatch(/Google, or GitHub/i);
+
+    const indexHtml = readFileSync(resolve(process.cwd(), '../client/index.html'), 'utf8');
+    expect(indexHtml).not.toContain('SearchAction');
+    expect(indexHtml).not.toMatch(/"description":\s*"Free computer science roadmaps/i);
+  });
+
+  it('normalizes trailing slashes in canonical and og:url tags', () => {
+    const html = injectSeoMetaIntoHtml(BASE_HTML, {
+      title: 'Explore | RoadCode',
+      description: 'Browse roadmaps.',
+      canonicalPath: '/explore/',
+      robots: 'index, follow',
+    });
+
+    expect(html).toContain('<link rel="canonical" href="https://roadcode.xyz/explore" />');
+    expect(html).toContain('<meta property="og:url" content="https://roadcode.xyz/explore" />');
   });
 
   it('maps legacy /notes URLs to /study-material 301 targets', () => {

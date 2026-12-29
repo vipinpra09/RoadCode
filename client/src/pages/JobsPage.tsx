@@ -241,29 +241,6 @@ export function JobsPage({ standalone = false }: { standalone?: boolean }) {
               { '@type': 'ListItem', position: 2, name: 'Latest Tech Jobs', item: `${SITE_URL}/jobs` },
             ],
           },
-          ...(filteredJobs.length > 0
-            ? [
-                {
-                  '@context': 'https://schema.org',
-                  '@type': 'ItemList',
-                  itemListElement: filteredJobs.slice(0, 20).map((job, idx) => ({
-                    '@type': 'ListItem',
-                    position: idx + 1,
-                    item: {
-                      '@type': 'JobPosting',
-                      title: job.title,
-                      datePosted: job.publishedAt,
-                      hiringOrganization: {
-                        '@type': 'Organization',
-                        name: job.company,
-                      },
-                      ...(job.remote ? { jobLocationType: 'TELECOMMUTE' } : {}),
-                      url: job.url,
-                    },
-                  })),
-                },
-              ]
-            : []),
         ]}
       />
 

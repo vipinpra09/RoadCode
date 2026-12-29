@@ -13,6 +13,7 @@ import { LearningFooter } from '../components/landing/LearningClosing';
 import { LearningNavbar } from '../components/landing/LearningNavbar';
 import './landing.css';
 import { SeoHead } from '../components/seo/SeoHead';
+import { SITE_URL } from '../lib/seo';
 import { ALL_DSA_PATTERNS, getDsaPattern } from '../features/dsa-visualizer/engine/registry';
 import { StageRouter } from '../features/dsa-visualizer/components/StageRouter';
 import {
@@ -160,6 +161,29 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
         title={DSA_VISUALIZER_TITLE}
         description="Step through 30 coding interview patterns with live animations, pseudocode, and custom inputs: sliding window, graphs, DP, trees, and more."
         canonicalPath="/dsa-visualizer"
+        jsonLd={[
+          {
+            '@context': 'https://schema.org',
+            '@type': 'LearningResource',
+            name: DSA_VISUALIZER_TITLE,
+            description:
+              'Step through 30 coding interview patterns with live animations, pseudocode, and custom inputs.',
+            url: `${SITE_URL}/dsa-visualizer`,
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+              {
+                '@type': 'ListItem',
+                position: 2,
+                name: 'DSA Pattern Visualizer',
+                item: `${SITE_URL}/dsa-visualizer`,
+              },
+            ],
+          },
+        ]}
       />
 
       {/* Page Header */}

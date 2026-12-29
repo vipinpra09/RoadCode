@@ -29,7 +29,7 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     category: 'DS',
     label: 'Data Structures',
     h1: 'Data Structures (DS) Notes PDF & Study Guide',
-    title: 'Data Structures (DS) Notes PDF — Free Study Notes | RoadCode',
+    title: 'Data Structures (DS) Notes PDF — Study Guide | RoadCode',
     description:
       'Sign in free to download Data Structures (DS) PDF notes covering arrays, linked lists, stacks, queues, trees, BST, graphs, heaps, and hashing.',
     topicsSummary:
@@ -42,7 +42,7 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     h1: 'Computer Organization & Architecture (COA) Notes PDF',
     title: 'COA Notes PDF — Computer Organization & Architecture | RoadCode',
     description:
-      'Free Computer Organization & Architecture (COA) PDF notes covering number systems, ALU, ISA, pipelining, cache memory, virtual memory, and I/O.',
+      'Sign in free to download Computer Organization & Architecture (COA) PDF notes on number systems, ALU, ISA, pipelining, cache, virtual memory, and I/O.',
     topicsSummary:
       'Covers digital logic, instruction set architecture (ISA), addressing modes, CPU pipelining & hazards, cache mapping, virtual memory, and I/O organization.',
   },
@@ -64,7 +64,7 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     h1: 'Operating Systems (OS) Notes PDF',
     title: 'Operating Systems (OS) Notes PDF — Study Guide | RoadCode',
     description:
-      'Free Operating Systems (OS) PDF notes covering processes, threads, CPU scheduling, synchronization, deadlocks, paging, virtual memory, and file systems.',
+      'Sign in free to download Operating Systems (OS) PDF notes on processes, threads, CPU scheduling, deadlocks, paging, virtual memory, and file systems.',
     topicsSummary:
       'Covers process states, CPU scheduling algorithms, semaphores & mutexes, deadlock avoidance, paging, segmentation, page replacement, and disk scheduling.',
   },
@@ -86,7 +86,7 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     h1: 'Database Management Systems (DBMS) Notes PDF',
     title: 'DBMS Notes PDF — SQL, Normalization & ACID | RoadCode',
     description:
-      'Free DBMS PDF notes covering ER diagrams, relational algebra, SQL queries, normalization (1NF–BCNF), indexing, B+ trees, transactions, and ACID.',
+      'Sign in free to download DBMS PDF notes on ER diagrams, relational algebra, SQL queries, normalization (1NF–BCNF), indexing, B+ trees, and ACID.',
     topicsSummary:
       'Covers ER modeling, relational algebra, SQL, functional dependencies, normalization, B/B+ tree indexing, concurrency control, and ACID recovery.',
   },
@@ -108,7 +108,7 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     h1: 'Software Engineering (SE) Notes PDF',
     title: 'Software Engineering (SE) Notes PDF | RoadCode',
     description:
-      'Free Software Engineering (SE) PDF notes covering SDLC models, Agile/Scrum, requirements engineering, UML diagrams, software testing, and maintenance.',
+      'Sign in free to download Software Engineering (SE) PDF notes on SDLC models, Agile/Scrum, requirements, UML diagrams, testing, and maintenance.',
     topicsSummary:
       'Covers Waterfall & Agile SDLC, SRS, UML modeling, architectural patterns, unit/integration testing, and software quality metrics.',
   },
@@ -130,7 +130,7 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     h1: 'Compiler Design (CD) Notes PDF',
     title: 'Compiler Design (CD) Notes PDF — Parsing | RoadCode',
     description:
-      'Free Compiler Design (CD) PDF notes covering lexical analysis, LL(1) & LR parsing, syntax-directed translation, intermediate code, and optimization.',
+      'Sign in free to download Compiler Design (CD) PDF notes on lexical analysis, LL(1) & LR parsing, syntax-directed translation, and optimization.',
     topicsSummary:
       'Covers compiler phases, lexical analysis, top-down & bottom-up parsing, symbol tables, three-address code, and code optimization.',
   },
@@ -152,7 +152,7 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     h1: 'Web Development Notes PDF',
     title: 'Web Development Notes PDF — JS, React & APIs | RoadCode',
     description:
-      'Free Web Development PDF notes covering HTML5, CSS3, modern JavaScript, TypeScript, React, Node.js, REST APIs, and web security fundamentals.',
+      'Sign in free to download Web Development PDF notes on HTML5, CSS3, JavaScript, TypeScript, React, Node.js, REST APIs, and web security.',
     topicsSummary:
       'Covers semantic HTML, responsive CSS, JavaScript/TypeScript, React components, REST/HTTP, authentication, and full-stack architecture.',
   },
@@ -174,7 +174,7 @@ const SUBJECT_SEO_BY_SLUG: Record<string, NoteSubjectSeo> = {
     h1: 'Discrete Mathematics Notes PDF',
     title: 'Discrete Mathematics Notes PDF | RoadCode',
     description:
-      'Free Discrete Mathematics PDF notes covering propositional logic, sets, relations, functions, graph theory, combinatorics, and recurrence relations.',
+      'Sign in free to download Discrete Mathematics PDF notes on propositional logic, sets, relations, graph theory, combinatorics, and recurrences.',
     topicsSummary:
       'Covers propositional & predicate logic, set theory, posets & lattices, combinatorics, graph theory, and algebraic structures.',
   },
@@ -211,7 +211,7 @@ export const NOTE_SUBJECT_LIST: NoteSubjectSeo[] = NOTE_CATEGORIES.map((cat) => 
       label: NOTE_CATEGORY_LABELS[cat] || cat,
       h1: `${NOTE_CATEGORY_LABELS[cat] || cat} (${cat}) Notes PDF`,
       title: `${NOTE_CATEGORY_LABELS[cat] || cat} (${cat}) Notes PDF | RoadCode`,
-      description: `Download free ${NOTE_CATEGORY_LABELS[cat] || cat} (${cat}) PDF study notes on RoadCode.`,
+      description: `Sign in free to download ${NOTE_CATEGORY_LABELS[cat] || cat} (${cat}) PDF study notes on RoadCode.`,
       topicsSummary: '',
     }
   );
@@ -245,7 +245,7 @@ export function getNoteSubjectSeo(categoryOrSlug?: string | null): NoteSubjectSe
       label: NOTE_CATEGORY_LABELS[categoryOrSlug] || categoryOrSlug,
       h1: `${NOTE_CATEGORY_LABELS[categoryOrSlug] || categoryOrSlug} Notes PDF`,
       title: `${NOTE_CATEGORY_LABELS[categoryOrSlug] || categoryOrSlug} Notes PDF | RoadCode`,
-      description: `Download free ${NOTE_CATEGORY_LABELS[categoryOrSlug] || categoryOrSlug} PDF study notes on RoadCode.`,
+      description: `Sign in free to download ${NOTE_CATEGORY_LABELS[categoryOrSlug] || categoryOrSlug} PDF study notes on RoadCode.`,
       topicsSummary: '',
     }
   );

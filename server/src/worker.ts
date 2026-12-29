@@ -168,45 +168,6 @@ async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null>
         status: 404,
       };
     }
-    if (slug === 'sheets') {
-      const title = 'Excel DSA Sheets (.xlsx) — Striver & NeetCode | RoadCode';
-      const description =
-        'Excel (.xlsx) DSA tracker sheets: Striver A2Z, Striver SDE, NeetCode 150, Blind 75, Grind 75, and Love Babbar 450. Sign in free to download.';
-      return {
-        title,
-        description,
-        canonicalPath: '/study-material/sheets',
-        robots: 'index, follow',
-        jsonLd: [
-          {
-            '@context': 'https://schema.org',
-            '@type': 'CollectionPage',
-            name: title,
-            description,
-            url: 'https://roadcode.xyz/study-material/sheets',
-          },
-          {
-            '@context': 'https://schema.org',
-            '@type': 'BreadcrumbList',
-            itemListElement: [
-              { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://roadcode.xyz/' },
-              {
-                '@type': 'ListItem',
-                position: 2,
-                name: 'Study Material',
-                item: 'https://roadcode.xyz/study-material',
-              },
-              {
-                '@type': 'ListItem',
-                position: 3,
-                name: 'Excel DSA Sheets',
-                item: 'https://roadcode.xyz/study-material/sheets',
-              },
-            ],
-          },
-        ],
-      };
-    }
     const subject = NOTE_SUBJECT_SEO[slug];
     if (!subject) {
       return {
@@ -219,25 +180,29 @@ async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null>
     }
 
     let robots = 'index, follow';
-    try {
-      const { createPrismaClient } = await import('./db/prisma.js');
-      const client = createPrismaClient('http');
+    if (slug !== 'sheets') {
       try {
-        const count = await client.note.count({
-          where: {
-            visibility: 'PUBLIC',
-            category: { equals: subject.category, mode: 'insensitive' },
-          },
-        });
-        if (count === 0) {
-          robots = 'noindex, follow';
+        const { createPrismaClient } = await import('./db/prisma.js');
+        const client = createPrismaClient('http');
+        try {
+          const count = await client.note.count({
+            where: {
+              visibility: 'PUBLIC',
+              category: { equals: subject.category, mode: 'insensitive' },
+            },
+          });
+          if (count === 0) {
+            robots = 'noindex, follow';
+          }
+        } finally {
+          await client.$disconnect().catch(() => undefined);
         }
-      } finally {
-        await client.$disconnect().catch(() => undefined);
+      } catch {
+        // Keep default index directive if DB lookup is temporarily unavailable.
       }
-    } catch {
-      // Keep default index directive if DB lookup is temporarily unavailable.
     }
+
+    const breadcrumbName = slug === 'sheets' ? 'Excel DSA Sheets' : subject.category;
 
     return {
       title: subject.title,
@@ -268,7 +233,7 @@ async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null>
                 {
                   '@type': 'ListItem',
                   position: 3,
-                  name: subject.category,
+                  name: breadcrumbName,
                   item: `https://roadcode.xyz/study-material/${slug}`,
                 },
               ],
