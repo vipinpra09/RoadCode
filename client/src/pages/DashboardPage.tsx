@@ -363,15 +363,15 @@ export function DashboardPage() {
               <PandaEmptyState
                 type="roadmaps"
                 title="Your learning journey starts here."
-                description="Your panda is waiting for its first roadmap. Create one manually, import a syllabus, or ask Zuno AI."
+                description="Your panda is waiting for its first roadmap. Create one manually, explore roadmaps, or ask Zuno AI."
                 action={
                   <div className="flex flex-wrap justify-center gap-2.5">
                     <Button variant="gradient" onClick={() => navigate('/ai?tab=generate')}>
                       <Sparkles className="h-4 w-4" />
                       Create a roadmap with AI
                     </Button>
-                    <Button variant="outline" onClick={() => navigate('/roadmaps/import')}>
-                      Import PDF / DOCX
+                    <Button variant="outline" onClick={() => navigate('/explore')}>
+                      Explore Roadmaps
                     </Button>
                     <Button variant="outline" onClick={() => navigate('/roadmaps?new=1')}>
                       Create Manually
