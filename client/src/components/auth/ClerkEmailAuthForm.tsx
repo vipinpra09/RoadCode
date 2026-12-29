@@ -89,6 +89,7 @@ export function ClerkEmailAuthForm({
   const [sessionError, setSessionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [offerSwitchToSignIn, setOfferSwitchToSignIn] = useState(false);
+  const [offerPasswordAlternatives, setOfferPasswordAlternatives] = useState(false);
   const [sessionBlocked, setSessionBlocked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [finalizing, setFinalizing] = useState(false);
@@ -120,6 +121,7 @@ export function ClerkEmailAuthForm({
       setError(null);
       setNotice(null);
       setOfferSwitchToSignIn(false);
+      setOfferPasswordAlternatives(false);
       setStatusOverride((current) => (current === 'error' ? null : current));
     } else {
       setSessionError(null);
@@ -137,6 +139,7 @@ export function ClerkEmailAuthForm({
     setSessionError(null);
     setNotice(null);
     setOfferSwitchToSignIn(false);
+    setOfferPasswordAlternatives(false);
     setOtpCode('');
     setPassword('');
     setConfirmPassword('');
@@ -198,6 +201,7 @@ export function ClerkEmailAuthForm({
     setError(null);
     setSessionError(null);
     setOfferSwitchToSignIn(false);
+    setOfferPasswordAlternatives(false);
     if (statusOverride === 'error') setStatusOverride(null);
   };
 
@@ -206,6 +210,7 @@ export function ClerkEmailAuthForm({
     setNotice(null);
     setSessionError(null);
     setOfferSwitchToSignIn(false);
+    setOfferPasswordAlternatives(false);
     if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
     setStatusOverride((current) => (current === 'error' ? null : current));
     setSessionBlocked(true);
@@ -635,6 +640,13 @@ export function ClerkEmailAuthForm({
         enterSessionBlocked();
         return;
       }
+      if (getClerkErrorCode(err) === 'strategy_for_user_invalid') {
+        setOfferPasswordAlternatives(true);
+        showError(
+          'Password sign-in is not set up for this account yet. Sign in with Google, GitHub, or Email code (OTP), then add a password in Settings (or use Forgot password?).',
+        );
+        return;
+      }
       showError(extractClerkErrorMessage(err, 'Invalid email/username or password.'));
     } finally {
       setSubmitting(false);
@@ -1035,6 +1047,30 @@ export function ClerkEmailAuthForm({
               <button
                 type="button"
                 onClick={() => navigate('/login', { state: { email: email.trim(), openReset: true } })}
+                className="text-xs font-medium underline opacity-90 hover:opacity-100"
+              >
+                Forgot password?
+              </button>
+            </div>
+          )}
+          {offerPasswordAlternatives && (
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!email && isValidEmailAddress(identifier)) setEmail(identifier.trim());
+                  switchToStep('signin_otp_email');
+                }}
+                className="text-xs font-semibold underline hover:opacity-80"
+              >
+                Use email code (OTP)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!email && isValidEmailAddress(identifier)) setEmail(identifier.trim());
+                  switchToStep('reset_email');
+                }}
                 className="text-xs font-medium underline opacity-90 hover:opacity-100"
               >
                 Forgot password?

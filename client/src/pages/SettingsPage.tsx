@@ -733,7 +733,7 @@ export function SettingsPage() {
 
           {/* Change / Set Password */}
           {user?.hasPassword === false && clerkEnabled ? (
-            <ClerkPasswordCard />
+            <ClerkPasswordCard roadcodeUsername={user.username} />
           ) : (
             <Card className="border-[var(--rc-border)] shadow-soft">
               <CardHeader>

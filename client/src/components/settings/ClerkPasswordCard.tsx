@@ -20,7 +20,11 @@ interface PasswordUpdateParams {
   signOutOfOtherSessions: boolean;
 }
 
-export function ClerkPasswordCard() {
+export interface ClerkPasswordCardProps {
+  roadcodeUsername?: string;
+}
+
+export function ClerkPasswordCard({ roadcodeUsername }: ClerkPasswordCardProps = {}) {
   const clerk = useClerk();
   const { isLoaded, isSignedIn } = useClerkAuth();
   const { user: clerkUser } = useUser();
@@ -35,8 +39,17 @@ export function ClerkPasswordCard() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [syncingUsername, setSyncingUsername] = useState(false);
 
   const hasPassword = Boolean(clerkUser?.passwordEnabled);
+  const clerkUsername = clerkUser?.username ?? null;
+  const clerkEmail = clerkUser?.primaryEmailAddress?.emailAddress ?? null;
+  const normalizedRoadcodeUsername = roadcodeUsername?.trim() || '';
+  const usernameDiffers = Boolean(
+    clerkUser &&
+      normalizedRoadcodeUsername &&
+      (!clerkUsername || clerkUsername.toLowerCase() !== normalizedRoadcodeUsername.toLowerCase()),
+  );
 
   const passwordPolicy = useMemo(
     () => readClerkPasswordPolicy(clerkReady ? clerk : null),
@@ -64,6 +77,39 @@ export function ClerkPasswordCard() {
       }),
     },
   );
+
+  const updateSignInUsername = useReverification(
+    async (currentUser: NonNullable<typeof clerkUser>, nextUsername: string) =>
+      currentUser.update({ username: nextUsername }),
+  );
+
+  const handleSyncUsername = async () => {
+    if (!clerkUser || !isSignedIn || !normalizedRoadcodeUsername) return;
+    setError(null);
+    setSyncingUsername(true);
+    try {
+      await updateSignInUsername(clerkUser, normalizedRoadcodeUsername);
+      await clerkUser.reload();
+      toast({
+        variant: 'success',
+        title: 'Sign-in username updated',
+        description: `You can now sign in using ${normalizedRoadcodeUsername}.`,
+      });
+    } catch (err) {
+      if (isReverificationCancelledError(err)) {
+        setError('Verification was cancelled. Your sign-in username was not changed.');
+      } else {
+        setError(
+          extractClerkErrorMessage(
+            err,
+            'Could not update your sign-in username. It may already be taken or invalid.',
+          ),
+        );
+      }
+    } finally {
+      setSyncingUsername(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,18 +140,28 @@ export function ClerkPasswordCard() {
         ...(hasPassword ? { currentPassword } : {}),
       };
       await updatePassword(clerkUser, params);
+      const reloaded = await clerkUser.reload();
+      if (reloaded?.passwordEnabled === false) {
+        setError(
+          'Password sign-in was not enabled on this account. Please try again or use Forgot password? on the login page.',
+        );
+        return;
+      }
       setCurrentPassword('');
       setNewPassword('');
       setConfirmNewPassword('');
       setShowCurrent(false);
       setShowNew(false);
       setShowConfirm(false);
+      const loginHint = [clerkUsername, clerkEmail].filter(Boolean).join(' or ');
       toast({
         variant: 'success',
         title: hasPassword ? 'Password updated' : 'Password set',
         description: hasPassword
           ? 'Your sign-in password was updated and other devices were signed out.'
-          : 'You can now sign in with this password or continue using Google or GitHub.',
+          : loginHint
+            ? `Sign in using ${loginHint} with your new password.`
+            : 'You can now sign in with your password or continue using Google or GitHub.',
       });
     } catch (err) {
       if (isReverificationCancelledError(err)) {
@@ -158,6 +214,51 @@ export function ClerkPasswordCard() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            <div className="space-y-1.5 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3.5 py-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[var(--rc-text-secondary)]">Password sign-in</span>
+                <span
+                  className={`font-semibold ${
+                    hasPassword ? 'text-[var(--rc-success-text)]' : 'text-[var(--rc-text-secondary)]'
+                  }`}
+                >
+                  {hasPassword ? 'Enabled' : 'Not set'}
+                </span>
+              </div>
+              {clerkUsername && (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[var(--rc-text-secondary)]">Sign-in username</span>
+                  <span className="font-mono font-semibold text-[var(--rc-text)]">{clerkUsername}</span>
+                </div>
+              )}
+              {clerkEmail && (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[var(--rc-text-secondary)]">Sign-in email</span>
+                  <span className="font-mono font-semibold text-[var(--rc-text)]">{clerkEmail}</span>
+                </div>
+              )}
+            </div>
+
+            {usernameDiffers && (
+              <div className="space-y-2 rounded-xl border border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] px-3.5 py-2.5 text-xs text-[var(--rc-warning-text)]">
+                <p>
+                  Your RoadCode handle (<strong>@{normalizedRoadcodeUsername}</strong>) is different
+                  from your sign-in username (
+                  <strong>{clerkUsername ? `@${clerkUsername}` : 'not set'}</strong>). Use your
+                  sign-in username or email on the login page.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  loading={syncingUsername}
+                  onClick={() => void handleSyncUsername()}
+                >
+                  {clerkUsername ? 'Update' : 'Set'} sign-in username to {normalizedRoadcodeUsername}
+                </Button>
+              </div>
+            )}
+
             {error && (
               <div
                 role="alert"

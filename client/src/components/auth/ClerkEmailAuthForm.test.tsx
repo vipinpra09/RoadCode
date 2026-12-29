@@ -625,4 +625,36 @@ describe('ClerkEmailAuthForm', () => {
       delete clerkRecord.status;
     }
   });
+
+  it('shows clear recovery guidance when password sign-in returns strategy_for_user_invalid', async () => {
+    mocks.clerk.client.signIn = {
+      __internal_future: makeSignInAttempt({
+        password: vi.fn().mockResolvedValue({
+          error: {
+            code: 'api_response_error',
+            errors: [
+              {
+                code: 'strategy_for_user_invalid',
+                longMessage: 'The verification strategy is not valid for this account',
+              },
+            ],
+          },
+        }),
+      }),
+    };
+
+    render(
+      <MemoryRouter>
+        <ClerkEmailAuthForm mode="signin" />
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByLabelText(/email or username/i), { target: { value: 'demo' } });
+    fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'StrongPass!1' } });
+    fireEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Password sign-in is not set up for this account yet');
+    expect(screen.getByRole('button', { name: /use email code \(otp\)/i })).toBeTruthy();
+  });
 });

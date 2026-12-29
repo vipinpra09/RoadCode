@@ -28,13 +28,19 @@ const mocks = vi.hoisted(() => ({
   },
   clerkUser: {
     id: 'user_1',
+    username: 'old_clerk_name' as string | null,
+    primaryEmailAddress: { emailAddress: 'learner@example.com' },
     passwordEnabled: false,
     updatePassword: vi.fn(),
+    update: vi.fn(),
     reload: vi.fn(),
   } as {
     id: string;
+    username: string | null;
+    primaryEmailAddress?: { emailAddress: string } | null;
     passwordEnabled: boolean;
     updatePassword: ReturnType<typeof vi.fn>;
+    update: ReturnType<typeof vi.fn>;
     reload: ReturnType<typeof vi.fn>;
   } | null,
 }));
@@ -44,10 +50,15 @@ vi.mock('@clerk/react', () => ({
   useAuth: () => ({ isLoaded: mocks.isLoaded, isSignedIn: mocks.isSignedIn }),
   useUser: () => ({ user: mocks.clerkUser }),
   useReverification:
-    (fetcher: (rev: unknown, ...args: unknown[]) => unknown) =>
+    (
+      fetcher: (...args: unknown[]) => unknown,
+      options?: { passReverificationResult?: boolean },
+    ) =>
     async (...args: unknown[]) => {
       if (mocks.reverificationError) throw mocks.reverificationError;
-      return fetcher(mocks.reverificationResult, ...args);
+      return options?.passReverificationResult
+        ? fetcher(mocks.reverificationResult, ...args)
+        : fetcher(...args);
     },
 }));
 
@@ -70,9 +81,12 @@ beforeEach(() => {
   mocks.clerk.status = 'ready';
   mocks.clerkUser = {
     id: 'user_1',
+    username: 'old_clerk_name',
+    primaryEmailAddress: { emailAddress: 'learner@example.com' },
     passwordEnabled: false,
     updatePassword: vi.fn().mockResolvedValue({}),
-    reload: vi.fn().mockResolvedValue({}),
+    update: vi.fn().mockResolvedValue({}),
+    reload: vi.fn().mockResolvedValue({ passwordEnabled: true }),
   };
 });
 
@@ -183,5 +197,33 @@ describe('ClerkPasswordCard', () => {
 
     expect(screen.getByText(/session isn't active in this tab/i)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /save password/i })).toBeNull();
+  });
+
+  it('fails loudly instead of toasting success if passwordEnabled stays false after reload', async () => {
+    mocks.clerkUser!.reload.mockResolvedValue({ passwordEnabled: false });
+
+    render(<ClerkPasswordCard />);
+
+    fireEvent.change(screen.getByLabelText(/^new password$/i), { target: { value: 'StrongPass!1' } });
+    fireEvent.change(screen.getByLabelText(/confirm new password/i), { target: { value: 'StrongPass!1' } });
+    fireEvent.click(screen.getByRole('button', { name: /save password/i }));
+
+    expect((await screen.findByRole('alert')).textContent).toContain('was not enabled');
+    expect(mocks.toast).not.toHaveBeenCalled();
+  });
+
+  it('warns when RoadCode handle differs from sign-in username and lets the user sync it', async () => {
+    render(<ClerkPasswordCard roadcodeUsername="demo" />);
+
+    expect(screen.getByText('old_clerk_name')).toBeTruthy();
+    expect(screen.getByText('learner@example.com')).toBeTruthy();
+    expect(screen.getByText(/@demo/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /update sign-in username to demo/i }));
+    await waitFor(() => expect(mocks.clerkUser?.update).toHaveBeenCalledWith({ username: 'demo' }));
+    expect(mocks.clerkUser?.reload).toHaveBeenCalledTimes(1);
+    expect(mocks.toast).toHaveBeenCalledWith(
+      expect.objectContaining({ variant: 'success', title: 'Sign-in username updated' }),
+    );
   });
 });
