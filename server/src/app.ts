@@ -59,6 +59,8 @@ export function createApp() {
             'https://challenges.cloudflare.com',
             'https://*.clerk.accounts.dev',
             'https://clerk.roadcode.xyz',
+            'https://*.protect.clerk.com',
+            'https://*.client.protect.clerk.com',
           ],
           connectSrc: [
             "'self'",

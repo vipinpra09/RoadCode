@@ -56,4 +56,22 @@ describe('OAuth buttons', () => {
     await waitFor(() => expect(onError).toHaveBeenCalledWith(message));
     expect(github.disabled).toBe(false);
   });
+
+  it('extracts detailed longMessage from wrapped ClerkAPIResponseError', async () => {
+    const detailed = 'OAuth redirect URI is not allowed for this instance.';
+    const sso = vi.fn().mockResolvedValue({
+      error: {
+        code: 'api_response_error',
+        message: 'Generic wrapper error',
+        errors: [{ code: 'oauth_error', longMessage: detailed }],
+      },
+    });
+    clerk.client.signIn = { __internal_future: { reset: vi.fn(), sso } };
+    const onError = vi.fn();
+
+    render(<OAuthButtons redirectUrl="/onboarding" onError={onError} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }));
+
+    await waitFor(() => expect(onError).toHaveBeenCalledWith(detailed));
+  });
 });

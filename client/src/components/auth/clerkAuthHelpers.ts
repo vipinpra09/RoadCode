@@ -3,6 +3,7 @@ import type { SignInFutureResource, SignUpFutureResource } from '@clerk/shared/t
 export interface ClerkSessionLike {
   id: string;
   status?: string;
+  getToken?: () => Promise<string | null>;
   user?: {
     username?: string | null;
     primaryEmailAddress?: { emailAddress?: string | null } | null;
@@ -106,10 +107,10 @@ export function extractClerkErrorMessage(error: unknown, fallback: string): stri
 export function getExistingClerkSession(clerk: ClerkClientLike): ClerkSessionLike | null {
   if (clerk.session?.id) return clerk.session;
   const sessions = clerk.client?.signedInSessions;
-  if (Array.isArray(sessions) && sessions.length > 0 && sessions[0]?.id) {
-    return sessions[0];
-  }
-  return null;
+  if (!Array.isArray(sessions) || sessions.length === 0) return null;
+  const active = sessions.find((session) => session?.id && session.status === 'active');
+  if (active) return active;
+  return sessions.find((session) => Boolean(session?.id)) ?? null;
 }
 
 export function getExistingClerkAccountLabel(clerk: ClerkClientLike): string | null {

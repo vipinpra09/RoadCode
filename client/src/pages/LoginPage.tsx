@@ -50,6 +50,8 @@ function PasswordLoginPage({ adminEntry }: { adminEntry: boolean }) {
   // Interactive panda state drivers
   const [activeField, setActiveField] = useState<'username' | 'password' | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [showRecoverPassword, setShowRecoverPassword] = useState(false);
+  const [showRecoverConfirm, setShowRecoverConfirm] = useState(false);
   const [statusOverride, setStatusOverride] = useState<'success' | 'error' | null>(null);
   const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -258,6 +260,10 @@ function PasswordLoginPage({ adminEntry }: { adminEntry: boolean }) {
             placeholder="Your username…"
             className={authInputClass}
             {...usernameField}
+            onChange={(e) => {
+              if (serverError) setServerError(null);
+              usernameField.onChange(e);
+            }}
             onFocus={() => {
               if (statusOverride === 'error') setStatusOverride(null);
               setActiveField('username');
@@ -279,7 +285,12 @@ function PasswordLoginPage({ adminEntry }: { adminEntry: boolean }) {
             <Label htmlFor="login-password">Password</Label>
             <button
               type="button"
-              onClick={() => setRecoverOpen(true)}
+              onClick={() => {
+                setRecoverError(null);
+                setShowRecoverPassword(false);
+                setShowRecoverConfirm(false);
+                setRecoverOpen(true);
+              }}
               className="mb-1.5 rounded text-xs font-medium text-[var(--rc-primary)] hover:text-[var(--rc-primary-hover)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--rc-surface)]"
             >
               Use recovery code
@@ -295,6 +306,10 @@ function PasswordLoginPage({ adminEntry }: { adminEntry: boolean }) {
               setShowPassword(nextVisible);
             }}
             {...passwordField}
+            onChange={(e) => {
+              if (serverError) setServerError(null);
+              passwordField.onChange(e);
+            }}
             onFocus={() => {
               if (statusOverride === 'error') setStatusOverride(null);
               setActiveField('password');
@@ -341,7 +356,10 @@ function PasswordLoginPage({ adminEntry }: { adminEntry: boolean }) {
 
       <Dialog
         open={recoverOpen}
-        onClose={() => setRecoverOpen(false)}
+        onClose={() => {
+          setRecoverError(null);
+          setRecoverOpen(false);
+        }}
         title="Recover Account with Recovery Code"
         description="Because RoadCode collects no email or phone number, a valid one-time recovery code is required to reset your password."
       >
@@ -373,9 +391,11 @@ function PasswordLoginPage({ adminEntry }: { adminEntry: boolean }) {
           </div>
           <div>
             <Label htmlFor="rec-pass">New Password</Label>
-            <Input
+            <PasswordInput
               id="rec-pass"
-              type="password"
+              autoComplete="new-password"
+              visible={showRecoverPassword}
+              onVisibilityChange={setShowRecoverPassword}
               {...recoverForm.register('newPassword')}
             />
             {recoverForm.formState.errors.newPassword && (
@@ -386,9 +406,11 @@ function PasswordLoginPage({ adminEntry }: { adminEntry: boolean }) {
           </div>
           <div>
             <Label htmlFor="rec-confirm">Confirm New Password</Label>
-            <Input
+            <PasswordInput
               id="rec-confirm"
-              type="password"
+              autoComplete="new-password"
+              visible={showRecoverConfirm}
+              onVisibilityChange={setShowRecoverConfirm}
               {...recoverForm.register('confirmNewPassword')}
             />
             {recoverForm.formState.errors.confirmNewPassword && (
@@ -398,7 +420,14 @@ function PasswordLoginPage({ adminEntry }: { adminEntry: boolean }) {
             )}
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => setRecoverOpen(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setRecoverError(null);
+                setRecoverOpen(false);
+              }}
+            >
               Cancel
             </Button>
             <Button

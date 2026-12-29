@@ -790,11 +790,19 @@ export async function completeClerkOnboarding(input: {
     ) {
       const raced = await loginWithClerkSession(input);
       if (raced.status === 'AUTHENTICATED') return { ...raced, created: false };
-      throw new ConflictError(
-        err.code === 'P2002'
-          ? 'That username or account is already registered.'
-          : 'The account changed concurrently. Please retry onboarding.',
-      );
+      if (err.code === 'P2002') {
+        const target = Array.isArray(err.meta?.target)
+          ? err.meta.target.join(',')
+          : String(err.meta?.target ?? '');
+        throw new ConflictError(
+          target.includes('username')
+            ? 'That username is already taken. Please choose another.'
+            : target.includes('clerkUserId')
+              ? 'This account is already registered. Please sign in.'
+              : 'That username or account is already registered.',
+        );
+      }
+      throw new ConflictError('The account changed concurrently. Please retry onboarding.');
     }
     throw err;
   }

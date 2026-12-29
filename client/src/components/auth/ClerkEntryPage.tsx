@@ -11,7 +11,6 @@ export function ClerkEntryPage({ signup = false }: { signup?: boolean }) {
   const { enabled, ready } = useClerkConfig();
   const navigate = useNavigate();
   const [oauthError, setOauthError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
   const [sessionBlocked, setSessionBlocked] = useState(false);
   const [pandaState, setPandaState] = useState<PandaState>('idle');
   const [lookProgress, setLookProgress] = useState(0.5);
@@ -22,7 +21,6 @@ export function ClerkEntryPage({ signup = false }: { signup?: boolean }) {
   const handleModeChange = useCallback(
     (nextMode: ClerkEmailAuthMode, email?: string) => {
       setOauthError(null);
-      setFormError(null);
       navigate(nextMode === 'signup' ? '/register' : '/login', {
         state: email ? { email } : undefined,
       });
@@ -35,7 +33,12 @@ export function ClerkEntryPage({ signup = false }: { signup?: boolean }) {
     setLookY(y);
   }, []);
 
-  const effectivePandaState: PandaState = oauthError || formError ? 'error' : pandaState;
+  const handleSessionBlockedChange = useCallback((blocked: boolean) => {
+    setSessionBlocked(blocked);
+    if (blocked) setOauthError(null);
+  }, []);
+
+  const effectivePandaState: PandaState = oauthError ? 'error' : pandaState;
 
   return (
     <AuthLayout
@@ -62,7 +65,7 @@ export function ClerkEntryPage({ signup = false }: { signup?: boolean }) {
           ? 'Verify your email with an OTP code, then set your password — or continue with Google or GitHub.'
           : 'Use your password, an email OTP code, or continue with Google or GitHub.'}
       </p>
-      {oauthError && (
+      {oauthError && !sessionBlocked && (
         <div
           role="alert"
           className="mb-4 rounded-xl border border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] px-3.5 py-2.5 text-sm text-[var(--rc-danger-text)]"
@@ -78,12 +81,12 @@ export function ClerkEntryPage({ signup = false }: { signup?: boolean }) {
       {ready && enabled && (
         <div className="space-y-4">
           <ClerkEmailAuthForm
+            key={signup ? 'signup' : 'signin'}
             mode={signup ? 'signup' : 'signin'}
             onModeChange={handleModeChange}
             onPandaStateChange={setPandaState}
             onLookChange={handleLookChange}
-            onError={setFormError}
-            onSessionBlockedChange={setSessionBlocked}
+            onSessionBlockedChange={handleSessionBlockedChange}
           />
           {!sessionBlocked && (
             <>

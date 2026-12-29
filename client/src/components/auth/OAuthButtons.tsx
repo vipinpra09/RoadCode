@@ -1,6 +1,7 @@
 import { useAuth, useClerk } from '@clerk/react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../ui/button';
+import { extractClerkErrorMessage, isAlreadySignedInError } from './clerkAuthHelpers';
 
 type OAuthStrategy = 'oauth_google' | 'oauth_github';
 
@@ -112,10 +113,11 @@ export function OAuthButtons({
       clearTimeout(timeout);
       activeAttempt.current = null;
       setLoadingProvider(null);
-      const message = typeof error === 'object' && error !== null && 'message' in error
-        ? error.message
-        : null;
-      onError?.(typeof message === 'string' && message ? message : 'Could not start OAuth sign-in. Please try again.');
+      if (isAlreadySignedInError(error)) {
+        onError?.('You are already signed in. Please reload or sign out to switch accounts.');
+        return;
+      }
+      onError?.(extractClerkErrorMessage(error, 'Could not start OAuth sign-in. Please try again.'));
     }
   };
 

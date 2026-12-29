@@ -2,7 +2,7 @@ import { useAuth as useClerkAuth, useClerk } from '@clerk/react';
 import type { SignInFutureResource, SignUpFutureResource } from '@clerk/shared/types';
 import { ArrowLeft, Check, KeyRound, Lock, Mail, RotateCw, ShieldCheck } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../ui/button';
 import { Input, Label } from '../ui/input';
 import {
@@ -65,17 +65,19 @@ export function ClerkEmailAuthForm({
   const { isLoaded, isSignedIn } = useClerkAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const prefilledEmail = (() => {
-    const state = location.state as { email?: unknown } | null;
-    return typeof state?.email === 'string' ? state.email : '';
-  })();
+  const prefilledState = location.state as { email?: unknown; openReset?: unknown } | null;
+  const prefilledEmail = typeof prefilledState?.email === 'string' ? prefilledState.email : '';
+  const openResetOnMount = Boolean(prefilledState?.openReset) && mode === 'signin';
 
-  const [step, setStep] = useState<AuthStep>(mode === 'signup' ? 'signup_email' : 'signin_password');
+  const [step, setStep] = useState<AuthStep>(
+    mode === 'signup' ? 'signup_email' : openResetOnMount ? 'reset_email' : 'signin_password',
+  );
   const [identifier, setIdentifier] = useState(prefilledEmail);
   const [email, setEmail] = useState(prefilledEmail);
   const [username, setUsername] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [legalAccepted, setLegalAccepted] = useState(false);
   const [otpCode, setOtpCode] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -83,6 +85,7 @@ export function ClerkEmailAuthForm({
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [missingFields, setMissingFields] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [sessionError, setSessionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [offerSwitchToSignIn, setOfferSwitchToSignIn] = useState(false);
   const [sessionBlocked, setSessionBlocked] = useState(false);
@@ -110,6 +113,14 @@ export function ClerkEmailAuthForm({
 
   useEffect(() => {
     onSessionBlockedChange?.(isSessionBlocked);
+    if (isSessionBlocked) {
+      setError(null);
+      setNotice(null);
+      setOfferSwitchToSignIn(false);
+      setStatusOverride((current) => (current === 'error' ? null : current));
+    } else {
+      setSessionError(null);
+    }
   }, [isSessionBlocked, onSessionBlockedChange]);
 
   useEffect(() => {
@@ -120,6 +131,7 @@ export function ClerkEmailAuthForm({
       return prev.startsWith('signup_') ? 'signin_password' : prev;
     });
     setError(null);
+    setSessionError(null);
     setNotice(null);
     setOfferSwitchToSignIn(false);
     setOtpCode('');
@@ -140,8 +152,8 @@ export function ClerkEmailAuthForm({
   }, []);
 
   useEffect(() => {
-    onError?.(error);
-  }, [error, onError]);
+    onError?.(isSessionBlocked ? sessionError : error);
+  }, [error, isSessionBlocked, onError, sessionError]);
 
   useEffect(() => {
     if (!onPandaStateChange) return;
@@ -170,10 +182,30 @@ export function ClerkEmailAuthForm({
     }, 2400);
   };
 
+  const showSessionError = (message: string) => {
+    setSessionError(message);
+    setStatusOverride('error');
+    if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
+    errorTimerRef.current = setTimeout(() => {
+      setStatusOverride((current) => (current === 'error' ? null : current));
+    }, 2400);
+  };
+
   const clearFeedback = () => {
     setError(null);
+    setSessionError(null);
     setOfferSwitchToSignIn(false);
     if (statusOverride === 'error') setStatusOverride(null);
+  };
+
+  const enterSessionBlocked = () => {
+    setError(null);
+    setNotice(null);
+    setSessionError(null);
+    setOfferSwitchToSignIn(false);
+    if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
+    setStatusOverride((current) => (current === 'error' ? null : current));
+    setSessionBlocked(true);
   };
 
   const updateLook = (value: string, maxLen = 28, lookY = -0.15) => {
@@ -222,12 +254,14 @@ export function ClerkEmailAuthForm({
   const resetSignInAndGo = async (next: AuthStep) => {
     const current = readLiveSignIn(clerk);
     if (current?.id) await current.reset().catch(() => undefined);
+    setResendCooldown(0);
     switchToStep(next);
   };
 
   const resetSignUpAndGo = async (next: AuthStep) => {
     const current = readLiveSignUp(clerk);
     if (current?.id) await current.reset().catch(() => undefined);
+    setResendCooldown(0);
     switchToStep(next);
   };
 
@@ -240,7 +274,7 @@ export function ClerkEmailAuthForm({
       }
       navigate('/onboarding', { replace: true });
     } catch (err) {
-      showError(extractClerkErrorMessage(err, 'Could not continue your session. Please switch accounts and sign in again.'));
+      showSessionError(extractClerkErrorMessage(err, 'Could not continue your session. Please switch accounts and sign in again.'));
     } finally {
       setSubmitting(false);
     }
@@ -257,19 +291,35 @@ export function ClerkEmailAuthForm({
       if (signUp?.id) await signUp.reset().catch(() => undefined);
       setSessionBlocked(false);
       setMissingFields([]);
+      setFirstName('');
+      setLastName('');
+      setLegalAccepted(false);
       setOtpCode('');
       setPassword('');
       setConfirmPassword('');
+      setResendCooldown(0);
     } catch (err) {
-      showError(extractClerkErrorMessage(err, 'Could not sign out. Please reload and try again.'));
+      showSessionError(extractClerkErrorMessage(err, 'Could not sign out. Please reload and try again.'));
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleSignInPostFactor = async (attempt: SignInFutureResource) => {
+    if (attempt.existingSession?.sessionId) {
+      enterSessionBlocked();
+      return;
+    }
     if (attempt.status === 'complete') {
       await finalizeAttempt(attempt);
+      return;
+    }
+    if (attempt.status === 'needs_new_password') {
+      switchToStep('reset_password', 'Choose a new password to finish signing in.');
+      return;
+    }
+    if (attempt.status === 'needs_protect_check') {
+      showError('Please complete the security verification or reload the page and try again.');
       return;
     }
     if (attempt.status === 'needs_client_trust' || attempt.status === 'needs_second_factor') {
@@ -296,6 +346,10 @@ export function ClerkEmailAuthForm({
       showError('Please continue with Google or GitHub to sign in to this account.');
       return;
     }
+    if (attempt.status === 'needs_identifier') {
+      showError('Please enter your email address or username to continue.');
+      return;
+    }
     showError('Could not complete sign-in. Please try again.');
   };
 
@@ -312,8 +366,8 @@ export function ClerkEmailAuthForm({
       const freshSignUp = await getFreshClerkSignUp(clerk);
       const { error: createError } = await freshSignUp.create({ emailAddress: trimmedEmail });
       if (createError) {
-        if (isAlreadySignedInError(createError)) {
-          setSessionBlocked(true);
+        if (isAlreadySignedInError(createError) || getExistingClerkSession(clerk)) {
+          enterSessionBlocked();
           return;
         }
         if (getClerkErrorCode(createError) === 'form_identifier_exists') {
@@ -326,7 +380,17 @@ export function ClerkEmailAuthForm({
       }
 
       const live = readLiveSignUp(clerk);
-      if (!live) throw new Error('Could not initialize verification. Please try again.');
+      if (!live) {
+        if (getExistingClerkSession(clerk)) {
+          enterSessionBlocked();
+          return;
+        }
+        throw new Error('Could not initialize verification. Please try again.');
+      }
+      if (live.existingSession?.sessionId) {
+        enterSessionBlocked();
+        return;
+      }
       if (live.status === 'complete') {
         await finalizeAttempt(live);
         return;
@@ -338,6 +402,10 @@ export function ClerkEmailAuthForm({
       setResendCooldown(RESEND_COOLDOWN_SECONDS);
       switchToStep('signup_otp', `We sent a 6-digit verification code to ${trimmedEmail}.`);
     } catch (err) {
+      if (isAlreadySignedInError(err)) {
+        enterSessionBlocked();
+        return;
+      }
       showError(extractClerkErrorMessage(err, 'Could not send verification code. Please try again.'));
     } finally {
       setSubmitting(false);
@@ -379,19 +447,20 @@ export function ClerkEmailAuthForm({
         return;
       }
       setMissingFields(remaining);
+      const needsLegal = remaining.includes('legal_accepted');
       const needsUsername = remaining.includes('username');
       const needsPassword = remaining.includes('password');
       switchToStep(
         'signup_credentials',
         needsUsername && needsPassword
-          ? 'Email verified! Now choose your username and password.'
+          ? `Email verified! Now choose your username, password${needsLegal ? ', and confirm privacy terms' : ''}.`
           : needsPassword
             ? 'Email verified! Now set your password.'
             : 'Email verified! Complete the remaining details below.',
       );
     } catch (err) {
       if (isAlreadySignedInError(err)) {
-        setSessionBlocked(true);
+        enterSessionBlocked();
         return;
       }
       showError(extractClerkErrorMessage(err, 'Invalid or expired verification code.'));
@@ -411,11 +480,15 @@ export function ClerkEmailAuthForm({
     }
 
     const requiredNow = Array.from(new Set([...missingFields, ...(live.missingFields ?? [])]));
+    if (requiredNow.some((field) => !missingFields.includes(field))) {
+      setMissingFields(requiredNow);
+    }
     const params: {
       username?: string;
       password?: string;
       firstName?: string;
       lastName?: string;
+      legalAccepted?: boolean;
     } = {};
     if (requiredNow.includes('first_name')) {
       const trimmedFirst = firstName.trim();
@@ -452,20 +525,41 @@ export function ClerkEmailAuthForm({
       }
       params.password = password;
     }
+    if (requiredNow.includes('legal_accepted')) {
+      if (!legalAccepted) {
+        showError('Please accept the Privacy Notice to finish creating your account.');
+        return;
+      }
+      params.legalAccepted = true;
+    }
+    if (requiredNow.includes('protect_check') && Object.keys(params).length === 0) {
+      showError('Please complete the security verification or reload the page and try again.');
+      return;
+    }
 
     setSubmitting(true);
     try {
       const { error: updateError } = await live.update(params);
       if (updateError) {
         if (isAlreadySignedInError(updateError)) {
-          setSessionBlocked(true);
+          enterSessionBlocked();
           return;
         }
         throw updateError;
       }
 
       const after = readLiveSignUp(clerk);
-      if (!after) throw new Error('Could not complete sign-up. Please try again.');
+      if (!after) {
+        if (getExistingClerkSession(clerk)) {
+          enterSessionBlocked();
+          return;
+        }
+        throw new Error('Could not complete sign-up. Please try again.');
+      }
+      if (after.existingSession?.sessionId) {
+        enterSessionBlocked();
+        return;
+      }
       if (after.status === 'complete') {
         await finalizeAttempt(after);
         return;
@@ -483,7 +577,7 @@ export function ClerkEmailAuthForm({
       );
     } catch (err) {
       if (isAlreadySignedInError(err)) {
-        setSessionBlocked(true);
+        enterSessionBlocked();
         return;
       }
       showError(extractClerkErrorMessage(err, 'Could not save your account details. Please try again.'));
@@ -512,18 +606,24 @@ export function ClerkEmailAuthForm({
         password,
       });
       if (signInError) {
-        if (isAlreadySignedInError(signInError)) {
-          setSessionBlocked(true);
+        if (isAlreadySignedInError(signInError) || getExistingClerkSession(clerk)) {
+          enterSessionBlocked();
           return;
         }
         throw signInError;
       }
       const after = readLiveSignIn(clerk);
-      if (!after) throw new Error('Could not complete sign-in. Please try again.');
+      if (!after) {
+        if (getExistingClerkSession(clerk)) {
+          enterSessionBlocked();
+          return;
+        }
+        throw new Error('Could not complete sign-in. Please try again.');
+      }
       await handleSignInPostFactor(after);
     } catch (err) {
       if (isAlreadySignedInError(err)) {
-        setSessionBlocked(true);
+        enterSessionBlocked();
         return;
       }
       showError(extractClerkErrorMessage(err, 'Invalid email/username or password.'));
@@ -545,8 +645,8 @@ export function ClerkEmailAuthForm({
       const freshSignIn = await getFreshClerkSignIn(clerk);
       const { error: sendError } = await freshSignIn.emailCode.sendCode({ emailAddress: trimmedEmail });
       if (sendError) {
-        if (isAlreadySignedInError(sendError)) {
-          setSessionBlocked(true);
+        if (isAlreadySignedInError(sendError) || getExistingClerkSession(clerk)) {
+          enterSessionBlocked();
           return;
         }
         throw sendError;
@@ -556,7 +656,7 @@ export function ClerkEmailAuthForm({
       switchToStep('signin_otp_verify', `We sent a 6-digit sign-in code to ${trimmedEmail}.`);
     } catch (err) {
       if (isAlreadySignedInError(err)) {
-        setSessionBlocked(true);
+        enterSessionBlocked();
         return;
       }
       showError(extractClerkErrorMessage(err, 'Could not send sign-in code. Please try again.'));
@@ -584,9 +684,19 @@ export function ClerkEmailAuthForm({
       const { error: verifyError } = await live.emailCode.verifyCode({ code: cleanCode });
       if (verifyError) throw verifyError;
       const after = readLiveSignIn(clerk);
-      if (!after) throw new Error('Could not complete verification. Please try again.');
+      if (!after) {
+        if (getExistingClerkSession(clerk)) {
+          enterSessionBlocked();
+          return;
+        }
+        throw new Error('Could not complete verification. Please try again.');
+      }
       await handleSignInPostFactor(after);
     } catch (err) {
+      if (isAlreadySignedInError(err)) {
+        enterSessionBlocked();
+        return;
+      }
       showError(extractClerkErrorMessage(err, 'Invalid or expired verification code.'));
     } finally {
       setSubmitting(false);
@@ -612,13 +722,27 @@ export function ClerkEmailAuthForm({
       const { error: verifyError } = await live.mfa.verifyEmailCode({ code: cleanCode });
       if (verifyError) throw verifyError;
       const after = readLiveSignIn(clerk);
-      if (!after) throw new Error('Could not complete verification. Please try again.');
+      if (!after) {
+        if (getExistingClerkSession(clerk)) {
+          enterSessionBlocked();
+          return;
+        }
+        throw new Error('Could not complete verification. Please try again.');
+      }
+      if (after.existingSession?.sessionId) {
+        enterSessionBlocked();
+        return;
+      }
       if (after.status === 'complete') {
         await finalizeAttempt(after);
         return;
       }
-      showError(`Additional verification is still required (${after.status}).`);
+      showError(`Additional verification is still required (${formatClerkFieldLabel(after.status)}).`);
     } catch (err) {
+      if (isAlreadySignedInError(err)) {
+        enterSessionBlocked();
+        return;
+      }
       showError(extractClerkErrorMessage(err, 'Invalid or expired verification code.'));
     } finally {
       setSubmitting(false);
@@ -638,8 +762,8 @@ export function ClerkEmailAuthForm({
       const freshSignIn = await getFreshClerkSignIn(clerk);
       const { error: createError } = await freshSignIn.create({ identifier: trimmedEmail });
       if (createError) {
-        if (isAlreadySignedInError(createError)) {
-          setSessionBlocked(true);
+        if (isAlreadySignedInError(createError) || getExistingClerkSession(clerk)) {
+          enterSessionBlocked();
           return;
         }
         throw createError;
@@ -661,6 +785,10 @@ export function ClerkEmailAuthForm({
       setResendCooldown(RESEND_COOLDOWN_SECONDS);
       switchToStep('reset_otp', `We sent a password reset code to ${trimmedEmail}.`);
     } catch (err) {
+      if (isAlreadySignedInError(err)) {
+        enterSessionBlocked();
+        return;
+      }
       showError(extractClerkErrorMessage(err, 'Could not send password reset code.'));
     } finally {
       setSubmitting(false);
@@ -692,6 +820,10 @@ export function ClerkEmailAuthForm({
       }
       switchToStep('reset_password', 'Code verified! Choose your new password.');
     } catch (err) {
+      if (isAlreadySignedInError(err)) {
+        enterSessionBlocked();
+        return;
+      }
       showError(extractClerkErrorMessage(err, 'Invalid or expired reset code.'));
     } finally {
       setSubmitting(false);
@@ -726,6 +858,10 @@ export function ClerkEmailAuthForm({
       if (!after) throw new Error('Could not complete password reset. Please sign in again.');
       await handleSignInPostFactor(after);
     } catch (err) {
+      if (isAlreadySignedInError(err)) {
+        enterSessionBlocked();
+        return;
+      }
       showError(extractClerkErrorMessage(err, 'Could not update your password.'));
     } finally {
       setSubmitting(false);
@@ -761,6 +897,10 @@ export function ClerkEmailAuthForm({
       setResendCooldown(RESEND_COOLDOWN_SECONDS);
       setNotice('A new verification code has been sent to your email.');
     } catch (err) {
+      if (isAlreadySignedInError(err)) {
+        enterSessionBlocked();
+        return;
+      }
       showError(extractClerkErrorMessage(err, 'Could not resend verification code.'));
     } finally {
       setSubmitting(false);
@@ -787,9 +927,9 @@ export function ClerkEmailAuthForm({
             </p>
           </div>
         </div>
-        {error && (
+        {sessionError && (
           <p role="alert" className="text-xs font-medium text-[var(--rc-danger-text)]">
-            {error}
+            {sessionError}
           </p>
         )}
         <div className="flex flex-wrap gap-2">
@@ -872,14 +1012,25 @@ export function ClerkEmailAuthForm({
           className="space-y-2 rounded-xl border border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] px-3.5 py-2.5 text-sm text-[var(--rc-danger-text)]"
         >
           <p>{error}</p>
-          {offerSwitchToSignIn && onModeChange && (
-            <button
-              type="button"
-              onClick={() => onModeChange('signin', email.trim())}
-              className="text-xs font-semibold underline hover:opacity-80"
-            >
-              Switch to sign in
-            </button>
+          {offerSwitchToSignIn && (
+            <div className="flex flex-wrap items-center gap-3">
+              {onModeChange && (
+                <button
+                  type="button"
+                  onClick={() => onModeChange('signin', email.trim())}
+                  className="text-xs font-semibold underline hover:opacity-80"
+                >
+                  Switch to sign in
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => navigate('/login', { state: { email: email.trim(), openReset: true } })}
+                className="text-xs font-medium underline opacity-90 hover:opacity-100"
+              >
+                Forgot password?
+              </button>
+            </div>
           )}
         </div>
       )}
@@ -900,6 +1051,7 @@ export function ClerkEmailAuthForm({
               className="h-11"
               value={email}
               onChange={(e) => {
+                if (error) clearFeedback();
                 setEmail(e.target.value);
                 updateLook(e.target.value, 28, -0.2);
               }}
@@ -930,6 +1082,7 @@ export function ClerkEmailAuthForm({
             <Label htmlFor="clerk-signup-otp">Verification code</Label>
             <Input
               id="clerk-signup-otp"
+              autoFocus
               inputMode="numeric"
               autoComplete="one-time-code"
               placeholder="Enter 6-digit code"
@@ -937,6 +1090,7 @@ export function ClerkEmailAuthForm({
               className="h-11 text-center font-mono text-base tracking-[0.25em]"
               value={otpCode}
               onChange={(e) => {
+                if (error) clearFeedback();
                 setOtpCode(e.target.value.replace(/[^\d\s]/g, ''));
                 updateLook(e.target.value, 6, 0);
               }}
@@ -1072,13 +1226,49 @@ export function ClerkEmailAuthForm({
                   visible={showConfirmPassword}
                   onVisibilityChange={setShowConfirmPassword}
                   value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  onChange={(e) => {
+                    if (error) clearFeedback();
+                    setConfirmPassword(e.target.value);
+                  }}
                   onFocus={() => setActiveField('confirm')}
                   onBlur={() => setActiveField((c) => (c === 'confirm' ? null : c))}
                   required
                 />
+                {confirmPassword.length > 0 && (
+                  <p
+                    className={`mt-1 text-[11px] font-medium ${
+                      password === confirmPassword
+                        ? 'text-[var(--rc-success-text)]'
+                        : 'text-[var(--rc-danger-text)]'
+                    }`}
+                  >
+                    {password === confirmPassword ? 'Passwords match' : 'Passwords do not match'}
+                  </p>
+                )}
               </div>
             </>
+          )}
+          {missingFields.includes('legal_accepted') && (
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3 text-xs text-[var(--rc-text-secondary)]">
+              <input
+                type="checkbox"
+                checked={legalAccepted}
+                onChange={(e) => setLegalAccepted(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-[var(--rc-border)] accent-[var(--rc-primary)] focus:ring-[var(--rc-primary)]"
+              />
+              <span>
+                I agree to RoadCode&apos;s{' '}
+                <Link
+                  to="/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[var(--rc-primary)] underline"
+                >
+                  Privacy Notice
+                </Link>{' '}
+                and consent to creating my account.
+              </span>
+            </label>
           )}
           <Button type="submit" loading={submitting} disabled={!isLoaded || finalizing} className="h-11 w-full font-semibold">
             <Lock className="h-4 w-4" aria-hidden="true" />
@@ -1106,6 +1296,7 @@ export function ClerkEmailAuthForm({
               className="h-11"
               value={identifier}
               onChange={(e) => {
+                if (error) clearFeedback();
                 setIdentifier(e.target.value);
                 updateLook(e.target.value, 28, -0.15);
               }}
@@ -1191,6 +1382,7 @@ export function ClerkEmailAuthForm({
             <Label htmlFor="clerk-signin-otp">Verification code</Label>
             <Input
               id="clerk-signin-otp"
+              autoFocus
               inputMode="numeric"
               autoComplete="one-time-code"
               placeholder="Enter 6-digit code"
@@ -1198,6 +1390,7 @@ export function ClerkEmailAuthForm({
               className="h-11 text-center font-mono text-base tracking-[0.25em]"
               value={otpCode}
               onChange={(e) => {
+                if (error) clearFeedback();
                 setOtpCode(e.target.value.replace(/[^\d\s]/g, ''));
                 updateLook(e.target.value, 6, 0);
               }}
@@ -1280,6 +1473,7 @@ export function ClerkEmailAuthForm({
             <Label htmlFor="clerk-reset-otp">Reset code</Label>
             <Input
               id="clerk-reset-otp"
+              autoFocus
               inputMode="numeric"
               autoComplete="one-time-code"
               placeholder="Enter 6-digit code"
@@ -1287,6 +1481,7 @@ export function ClerkEmailAuthForm({
               className="h-11 text-center font-mono text-base tracking-[0.25em]"
               value={otpCode}
               onChange={(e) => {
+                if (error) clearFeedback();
                 setOtpCode(e.target.value.replace(/[^\d\s]/g, ''));
                 updateLook(e.target.value, 6, 0);
               }}
@@ -1362,11 +1557,25 @@ export function ClerkEmailAuthForm({
               visible={showConfirmPassword}
               onVisibilityChange={setShowConfirmPassword}
               value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
+              onChange={(e) => {
+                if (error) clearFeedback();
+                setConfirmPassword(e.target.value);
+              }}
               onFocus={() => setActiveField('confirm')}
               onBlur={() => setActiveField((c) => (c === 'confirm' ? null : c))}
               required
             />
+            {confirmPassword.length > 0 && (
+              <p
+                className={`mt-1 text-[11px] font-medium ${
+                  password === confirmPassword
+                    ? 'text-[var(--rc-success-text)]'
+                    : 'text-[var(--rc-danger-text)]'
+                }`}
+              >
+                {password === confirmPassword ? 'Passwords match' : 'Passwords do not match'}
+              </p>
+            )}
           </div>
           <Button type="submit" loading={submitting} disabled={!isLoaded || finalizing} className="h-11 w-full font-semibold">
             <Lock className="h-4 w-4" aria-hidden="true" />

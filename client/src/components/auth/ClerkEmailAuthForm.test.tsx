@@ -102,7 +102,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('ClerkEmailAuthForm', () => {
-  it('completes progressive sign-up: email -> OTP -> username & password', async () => {
+  it('completes progressive sign-up: email -> OTP -> username, password & legal consent', async () => {
     const freshSignUp = makeSignUpAttempt();
     const reset = vi.fn(async () => {
       mocks.clerk.client.signUp = { __internal_future: freshSignUp };
@@ -114,7 +114,7 @@ describe('ClerkEmailAuthForm', () => {
     });
     freshSignUp.verifications.verifyEmailCode = vi.fn(async () => {
       freshSignUp.unverifiedFields = [];
-      freshSignUp.missingFields = ['username', 'password'];
+      freshSignUp.missingFields = ['username', 'password', 'legal_accepted'];
       return { error: null };
     });
     freshSignUp.update = vi.fn(async () => {
@@ -145,7 +145,7 @@ describe('ClerkEmailAuthForm', () => {
     expect(freshSignUp.create).toHaveBeenCalledWith({ emailAddress: 'learner@example.com' });
     expect(freshSignUp.verifications.sendEmailCode).toHaveBeenCalledTimes(1);
 
-    // Verify OTP moves to username & password step with Clerk's live complexity rules
+    // Verify OTP moves to username, password & legal consent step with Clerk's live complexity rules
     fireEvent.change(screen.getByLabelText(/verification code/i), { target: { value: '123456' } });
     fireEvent.click(screen.getByRole('button', { name: /verify email/i }));
 
@@ -162,14 +162,21 @@ describe('ClerkEmailAuthForm', () => {
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Uppercase & lowercase'));
     expect(freshSignUp.update).not.toHaveBeenCalled();
 
-    // Valid password completes sign-up and routes to /onboarding
+    // Rejects unchecked legal_accepted before calling update
     fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'StrongPass!1' } });
     fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'StrongPass!1' } });
+    fireEvent.click(screen.getByRole('button', { name: /complete sign-up/i }));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Privacy Notice'));
+    expect(freshSignUp.update).not.toHaveBeenCalled();
+
+    // Accepting legal consent completes sign-up and routes to /onboarding
+    fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: /complete sign-up/i }));
 
     await waitFor(() => expect(freshSignUp.update).toHaveBeenCalledWith({
       username: 'alex_builds',
       password: 'StrongPass!1',
+      legalAccepted: true,
     }));
     await waitFor(() => expect(freshSignUp.finalize).toHaveBeenCalledTimes(1));
     expect(mocks.navigate).toHaveBeenCalledWith('/onboarding', { replace: true });
@@ -371,5 +378,141 @@ describe('ClerkEmailAuthForm', () => {
     expect(screen.getByText(/you're already signed in/i)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /continue to roadcode/i }));
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith('/onboarding', { replace: true }));
+  });
+
+  it('does not leak stale sign-in error onto the already-signed-in panel when existingSession is returned', async () => {
+    const onError = vi.fn();
+    mocks.clerk.client.signIn = {
+      __internal_future: makeSignInAttempt({
+        password: vi.fn().mockImplementation(async () => {
+          mocks.clerk.client.signedInSessions = [
+            { id: 'sess_pending', status: 'pending', user: { primaryEmailAddress: { emailAddress: 'pending@example.com' } } },
+            { id: 'sess_active', status: 'active', user: { primaryEmailAddress: { emailAddress: 'active@example.com' } } },
+          ];
+          return {
+            error: {
+              code: 'api_response_error',
+              message: 'Could not complete sign-in. Please try again.',
+              errors: [{ code: 'form_param_nil', message: 'Could not complete sign-in. Please try again.' }],
+            },
+          };
+        }),
+      }),
+    };
+
+    render(
+      <MemoryRouter>
+        <ClerkEmailAuthForm mode="signin" onError={onError} />
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByLabelText(/email or username/i), { target: { value: 'active@example.com' } });
+    fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'StrongPass!1' } });
+    fireEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
+
+    await waitFor(() => expect(screen.getByText(/you're already signed in/i)).toBeTruthy());
+    // Prefers active session over pending session
+    expect(screen.getByText('active@example.com')).toBeTruthy();
+    // No stale error message inside the recovery card
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(onError).toHaveBeenLastCalledWith(null);
+  });
+
+  it('handles attempt.existingSession cleanly without showing an error', async () => {
+    mocks.clerk.client.signIn = {
+      __internal_future: makeSignInAttempt({
+        password: vi.fn().mockImplementation(async function (this: Record<string, unknown>) {
+          this.status = 'needs_identifier';
+          this.existingSession = { sessionId: 'sess_existing_99' };
+          return { error: null };
+        }),
+      }),
+    };
+
+    render(
+      <MemoryRouter>
+        <ClerkEmailAuthForm mode="signin" />
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByLabelText(/email or username/i), { target: { value: 'learner@example.com' } });
+    fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'StrongPass!1' } });
+    fireEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
+
+    await waitFor(() => expect(screen.getByText(/you're already signed in/i)).toBeTruthy());
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('offers Forgot password shortcut on signup when email already exists and opens reset step on login', async () => {
+    mocks.clerk.client.signUp = {
+      __internal_future: makeSignUpAttempt({
+        create: vi.fn().mockResolvedValue({
+          error: {
+            code: 'api_response_error',
+            errors: [{ code: 'form_identifier_exists', message: 'That email address is taken.' }],
+          },
+        }),
+      }),
+    };
+
+    render(
+      <MemoryRouter>
+        <ClerkEmailAuthForm mode="signup" />
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 'taken@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /send verification code/i }));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: /forgot password/i })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /forgot password/i }));
+    expect(mocks.navigate).toHaveBeenCalledWith('/login', {
+      state: { email: 'taken@example.com', openReset: true },
+    });
+
+    cleanup();
+
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/login', state: { email: 'taken@example.com', openReset: true } }]}>
+        <ClerkEmailAuthForm mode="signin" />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('button', { name: /send reset code/i })).toBeTruthy();
+    expect((screen.getByLabelText(/email address/i) as HTMLInputElement).value).toBe('taken@example.com');
+  });
+
+  it('shows live password match indicator during sign-up credential step', async () => {
+    const signUp = makeSignUpAttempt();
+    signUp.create = vi.fn(async () => {
+      signUp.id = 'sua_match';
+      return { error: null };
+    });
+    signUp.verifications.verifyEmailCode = vi.fn(async () => {
+      signUp.unverifiedFields = [];
+      signUp.missingFields = ['password'];
+      return { error: null };
+    });
+    mocks.clerk.client.signUp = { __internal_future: signUp };
+
+    render(
+      <MemoryRouter>
+        <ClerkEmailAuthForm mode="signup" />
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 'match@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /send verification code/i }));
+    await waitFor(() => expect(screen.getByLabelText(/verification code/i)).toBeTruthy());
+    fireEvent.change(screen.getByLabelText(/verification code/i), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: /verify email/i }));
+    await waitFor(() => expect(screen.getByLabelText(/^password$/i)).toBeTruthy());
+
+    fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'StrongPass!1' } });
+    fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'StrongPass!2' } });
+    expect(screen.getByText('Passwords do not match')).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'StrongPass!1' } });
+    expect(screen.getByText('Passwords match')).toBeTruthy();
   });
 });

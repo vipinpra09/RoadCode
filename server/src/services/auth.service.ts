@@ -117,87 +117,102 @@ export async function registerUser(input: {
   const csrfToken = generateOpaqueToken(24);
   const expiresAt = buildSessionExpiry();
 
-  const created = await prisma.$transaction(async (tx) => {
-    if (!input.isAdultConfirmed && input.parentalConsentToken) {
-      await consumeParentalConsentToken(tx, input.parentalConsentToken, usernameLower);
+  let created;
+  try {
+    created = await prisma.$transaction(async (tx) => {
+      if (!input.isAdultConfirmed && input.parentalConsentToken) {
+        await consumeParentalConsentToken(tx, input.parentalConsentToken, usernameLower);
+      }
+      const user = await tx.user.create({
+        data: {
+          name,
+          course,
+          department,
+          username,
+          usernameLower,
+          passwordHash,
+          ageAttestation: input.isAdultConfirmed ? 'ADULT' : 'MINOR',
+          role: 'USER',
+          status: 'ACTIVE',
+          lastActiveAt: new Date(),
+        },
+        select: {
+          id: true,
+          name: true,
+          course: true,
+          department: true,
+          username: true,
+          role: true,
+          status: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+
+      await tx.userPreferences.create({
+        data: {
+          userId: user.id,
+        },
+      });
+
+      await tx.recoveryCode.create({
+        data: {
+          userId: user.id,
+          codeHash: recoveryCodeHash,
+        },
+      });
+
+      await tx.session.create({
+        data: {
+          userId: user.id,
+          tokenHash,
+          csrfToken,
+          userAgent: input.userAgent?.slice(0, 500),
+          ipAddress: input.ipAddress?.slice(0, 100),
+          expiresAt,
+        },
+      });
+
+      await tx.consentRecord.create({
+        data: {
+          userId: user.id,
+          noticeVersion: DPDP_NOTICE_VERSION,
+          purpose: 'CORE_ACCOUNT',
+          granted: true,
+          mechanism: consentMechanism,
+          userAgent: input.userAgent?.slice(0, 500),
+          ipAddress: input.ipAddress?.slice(0, 100),
+        },
+      });
+
+      await tx.consentRecord.create({
+        data: {
+          userId: user.id,
+          noticeVersion: DPDP_NOTICE_VERSION,
+          purpose: 'AI_PROCESSING',
+          // Under DPDP Section 9, minor accounts default AI processing to false unless explicitly enabled
+          granted: input.isAdultConfirmed ? Boolean(input.aiConsent) : false,
+          mechanism: consentMechanism,
+          userAgent: input.userAgent?.slice(0, 500),
+          ipAddress: input.ipAddress?.slice(0, 100),
+        },
+      });
+
+      return user;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  } catch (err) {
+    if (
+      err instanceof Prisma.PrismaClientKnownRequestError &&
+      ['P2002', 'P2034'].includes(err.code)
+    ) {
+      throw new ConflictError(
+        err.code === 'P2002'
+          ? 'That username is already taken. Please choose another.'
+          : 'Registration conflicted with another request. Please try again.',
+      );
     }
-    const user = await tx.user.create({
-      data: {
-        name,
-        course,
-        department,
-        username,
-        usernameLower,
-        passwordHash,
-        ageAttestation: input.isAdultConfirmed ? 'ADULT' : 'MINOR',
-        role: 'USER',
-        status: 'ACTIVE',
-        lastActiveAt: new Date(),
-      },
-      select: {
-        id: true,
-        name: true,
-        course: true,
-        department: true,
-        username: true,
-        role: true,
-        status: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
-
-    await tx.userPreferences.create({
-      data: {
-        userId: user.id,
-      },
-    });
-
-    await tx.recoveryCode.create({
-      data: {
-        userId: user.id,
-        codeHash: recoveryCodeHash,
-      },
-    });
-
-    await tx.session.create({
-      data: {
-        userId: user.id,
-        tokenHash,
-        csrfToken,
-        userAgent: input.userAgent?.slice(0, 500),
-        ipAddress: input.ipAddress?.slice(0, 100),
-        expiresAt,
-      },
-    });
-
-    await tx.consentRecord.create({
-      data: {
-        userId: user.id,
-        noticeVersion: DPDP_NOTICE_VERSION,
-        purpose: 'CORE_ACCOUNT',
-        granted: true,
-        mechanism: consentMechanism,
-        userAgent: input.userAgent?.slice(0, 500),
-        ipAddress: input.ipAddress?.slice(0, 100),
-      },
-    });
-
-    await tx.consentRecord.create({
-      data: {
-        userId: user.id,
-        noticeVersion: DPDP_NOTICE_VERSION,
-        purpose: 'AI_PROCESSING',
-        // Under DPDP Section 9, minor accounts default AI processing to false unless explicitly enabled
-        granted: input.isAdultConfirmed ? Boolean(input.aiConsent) : false,
-        mechanism: consentMechanism,
-        userAgent: input.userAgent?.slice(0, 500),
-        ipAddress: input.ipAddress?.slice(0, 100),
-      },
-    });
-
-    return user;
-  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    throw err;
+  }
 
   return {
     user: toAuthUser(created),

@@ -49,15 +49,21 @@ function OnboardingInner() {
 
   const [mode, setMode] = useState<Mode>('checking');
   const [serverError, setServerError] = useState<string | null>(null);
+  const [clerkNotice, setClerkNotice] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [clerkFirstName, setClerkFirstName] = useState('');
+  const [clerkLastName, setClerkLastName] = useState('');
   const [clerkUsername, setClerkUsername] = useState('');
   const [clerkPassword, setClerkPassword] = useState('');
+  const [clerkLegalAccepted, setClerkLegalAccepted] = useState(false);
   const [clerkOtpCode, setClerkOtpCode] = useState('');
   const [clerkOtpSent, setClerkOtpSent] = useState(false);
   const [clerkCompleting, setClerkCompleting] = useState(false);
   const [showParentalConsent, setShowParentalConsent] = useState(false);
   const [parentalToken, setParentalToken] = useState('');
   const checkedRef = useRef(false);
+  const autoFinalizeAttemptedRef = useRef(false);
+  const attemptedSetActiveRef = useRef(false);
 
   const onboardingForm = useForm<
     z.input<typeof clerkOnboardingSchema>,
@@ -84,7 +90,13 @@ function OnboardingInner() {
     setMode('checking');
     setServerError(null);
     try {
-      const token = await getToken();
+      let token = await getToken();
+      if (!token) {
+        const existingSession = getExistingClerkSession(clerk);
+        if (existingSession?.getToken) {
+          token = await existingSession.getToken().catch(() => null);
+        }
+      }
       if (!token) {
         navigate('/login', { replace: true });
         return;
@@ -123,13 +135,14 @@ function OnboardingInner() {
       );
       setMode('check_failed');
     }
-  }, [clerkUser?.fullName, clerkUser?.username, getToken, navigate, onboardingForm, restrictedPasswordLogin, setUser, toast]);
+  }, [clerk, clerkUser?.fullName, clerkUser?.username, getToken, navigate, onboardingForm, restrictedPasswordLogin, setUser, toast]);
 
   useEffect(() => {
     if (!isLoaded) return;
     if (!isSignedIn) {
       const existingSession = getExistingClerkSession(clerk);
-      if (existingSession?.id && typeof clerk.setActive === 'function') {
+      if (existingSession?.id && typeof clerk.setActive === 'function' && !attemptedSetActiveRef.current) {
+        attemptedSetActiveRef.current = true;
         void clerk.setActive({ session: existingSession.id }).catch(() => {
           navigate('/login', { replace: true });
         });
@@ -140,9 +153,13 @@ function OnboardingInner() {
         return;
       }
       if (signUp?.status === 'complete') {
-        void signUp.finalize().catch(() => {
-          navigate('/login', { replace: true });
-        });
+        if (!autoFinalizeAttemptedRef.current) {
+          autoFinalizeAttemptedRef.current = true;
+          void signUp.finalize().catch(() => {
+            autoFinalizeAttemptedRef.current = false;
+            navigate('/login', { replace: true });
+          });
+        }
         return;
       }
       navigate('/login', { replace: true });
@@ -158,8 +175,25 @@ function OnboardingInner() {
     }
   }, [clerk, isLoaded, isSignedIn, signUp, signUp?.status, navigate, checkSession, restrictedPasswordLogin]);
 
-  const missingFields = signUp?.missingFields ?? [];
-  const unverifiedFields = signUp?.unverifiedFields ?? [];
+  useEffect(() => {
+    if (mode !== 'new') return;
+    const activeUser = clerkUser ?? clerk.user;
+    if (!restrictedPasswordLogin && activeUser?.fullName && !onboardingForm.getValues('name')) {
+      onboardingForm.setValue('name', activeUser.fullName.slice(0, 80));
+    }
+    const suggestedUsername = getSuggestedRoadcodeUsername(activeUser?.username);
+    if (suggestedUsername && !onboardingForm.getValues('username')) {
+      onboardingForm.setValue('username', suggestedUsername);
+    }
+  }, [clerk.user, clerkUser, mode, onboardingForm, restrictedPasswordLogin]);
+
+  const liveSignUpForFields = isLoaded ? readLiveSignUp(clerk) : null;
+  const missingFields = Array.from(
+    new Set([...(signUp?.missingFields ?? []), ...(liveSignUpForFields?.missingFields ?? [])]),
+  );
+  const unverifiedFields = Array.from(
+    new Set([...(signUp?.unverifiedFields ?? []), ...(liveSignUpForFields?.unverifiedFields ?? [])]),
+  );
   const passwordPolicy = readClerkPasswordPolicy(isLoaded ? clerk : null);
   const passwordChecks = getPasswordChecks(clerkPassword, passwordPolicy);
   const firstUnmetPasswordCheck = passwordChecks.find((check) => !check.ok) ?? null;
@@ -170,6 +204,7 @@ function OnboardingInner() {
     const live = readLiveSignUp(clerk) ?? signUp;
     if (!live) return;
     setServerError(null);
+    setClerkNotice(null);
     setClerkCompleting(true);
     try {
       const { error } = await live.verifications.sendEmailCode();
@@ -178,6 +213,7 @@ function OnboardingInner() {
         return;
       }
       setClerkOtpSent(true);
+      setClerkNotice('A verification code has been sent to your email address.');
     } catch (err) {
       setServerError(extractClerkErrorMessage(err, 'Could not send verification code.'));
     } finally {
@@ -190,6 +226,7 @@ function OnboardingInner() {
     const live = readLiveSignUp(clerk) ?? signUp;
     if (!live) return;
     setServerError(null);
+    setClerkNotice(null);
     setClerkCompleting(true);
     try {
       if (needsEmailOtp && clerkOtpSent) {
@@ -206,7 +243,31 @@ function OnboardingInner() {
           return;
         }
       } else {
-        const params: Record<string, string> = {};
+        const params: {
+          firstName?: string;
+          lastName?: string;
+          username?: string;
+          password?: string;
+          legalAccepted?: boolean;
+        } = {};
+        if (missingFields.includes('first_name')) {
+          const trimmedFirst = clerkFirstName.trim();
+          if (!trimmedFirst) {
+            setServerError('Please enter your first name.');
+            setClerkCompleting(false);
+            return;
+          }
+          params.firstName = trimmedFirst;
+        }
+        if (missingFields.includes('last_name')) {
+          const trimmedLast = clerkLastName.trim();
+          if (!trimmedLast) {
+            setServerError('Please enter your last name.');
+            setClerkCompleting(false);
+            return;
+          }
+          params.lastName = trimmedLast;
+        }
         if (missingFields.includes('username')) {
           const trimmedUser = clerkUsername.trim();
           if (!isValidRoadcodeUsername(trimmedUser)) {
@@ -223,6 +284,14 @@ function OnboardingInner() {
             return;
           }
           params.password = clerkPassword;
+        }
+        if (missingFields.includes('legal_accepted')) {
+          if (!clerkLegalAccepted) {
+            setServerError('Please accept the Privacy Notice to finish creating your account.');
+            setClerkCompleting(false);
+            return;
+          }
+          params.legalAccepted = true;
         }
         if (Object.keys(params).length > 0) {
           const updateRes = await live.update(params);
@@ -258,6 +327,7 @@ function OnboardingInner() {
             setServerError(extractClerkErrorMessage(sendRes.error, 'Could not send email verification code.'));
           } else {
             setClerkOtpSent(true);
+            setClerkNotice('A verification code has been sent to your email address.');
             setServerError(null);
           }
           return;
@@ -350,6 +420,9 @@ function OnboardingInner() {
   };
 
   const handleCancel = async () => {
+    checkedRef.current = false;
+    autoFinalizeAttemptedRef.current = false;
+    attemptedSetActiveRef.current = false;
     await signOut().catch(() => undefined);
     navigate('/login', { replace: true });
   };
@@ -380,6 +453,15 @@ function OnboardingInner() {
         </div>
       ) : (
         <div className="space-y-5">
+          {clerkNotice && (
+            <div
+              role="status"
+              className="rounded-xl border border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] px-3.5 py-2.5 text-sm text-[var(--rc-success-text)]"
+            >
+              {clerkNotice}
+            </div>
+          )}
+
           {serverError && (
             <div
               role="alert"
@@ -415,6 +497,32 @@ function OnboardingInner() {
                 </p>
               </div>
               <form onSubmit={handleCompleteClerkSignUp} className="space-y-4">
+                {missingFields.includes('first_name') && (
+                  <div>
+                    <Label htmlFor="clerk-ob-first-name">First name</Label>
+                    <Input
+                      id="clerk-ob-first-name"
+                      required
+                      autoComplete="given-name"
+                      className="h-11"
+                      value={clerkFirstName}
+                      onChange={(e) => setClerkFirstName(e.target.value)}
+                    />
+                  </div>
+                )}
+                {missingFields.includes('last_name') && (
+                  <div>
+                    <Label htmlFor="clerk-ob-last-name">Last name</Label>
+                    <Input
+                      id="clerk-ob-last-name"
+                      required
+                      autoComplete="family-name"
+                      className="h-11"
+                      value={clerkLastName}
+                      onChange={(e) => setClerkLastName(e.target.value)}
+                    />
+                  </div>
+                )}
                 {missingFields.includes('username') && (
                   <div>
                     <Label htmlFor="clerk-ob-username">Username</Label>
@@ -479,6 +587,28 @@ function OnboardingInner() {
                       Send email verification code
                     </Button>
                   )
+                )}
+                {missingFields.includes('legal_accepted') && (
+                  <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-3 text-xs text-[var(--rc-text-secondary)]">
+                    <input
+                      type="checkbox"
+                      checked={clerkLegalAccepted}
+                      onChange={(e) => setClerkLegalAccepted(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 rounded border-[var(--rc-border)] accent-[var(--rc-primary)]"
+                    />
+                    <span>
+                      I agree to RoadCode&apos;s{' '}
+                      <Link
+                        to="/privacy"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-[var(--rc-primary)] underline"
+                      >
+                        Privacy Notice
+                      </Link>{' '}
+                      and consent to creating my account.
+                    </span>
+                  </label>
                 )}
                 {(!needsEmailOtp || missingFields.length > 0 || clerkOtpSent) && (
                   <Button
