@@ -15,6 +15,7 @@ import {
   ForbiddenError,
   UnauthorizedError,
 } from '../utils/errors.js';
+import { assertPasswordSignInAvailableForUnlink } from '../utils/passwordLoginPolicy.js';
 import { RESERVED_CURATOR_USERNAME } from '../utils/quotas.js';
 import { recordAdminAuditLog } from './admin/audit.service.js';
 import { type VerifiedClerkToken } from './clerk.service.js';
@@ -805,7 +806,7 @@ export async function unlinkClerkAccount(input: {
   currentPassword: string;
   ipAddress?: string;
   userAgent?: string;
-}): Promise<void> {
+}): Promise<'/login' | '/admin'> {
   const user = await prisma.user.findUnique({
     where: { id: input.userId },
     select: { id: true, passwordHash: true, clerkUserId: true },
@@ -822,6 +823,8 @@ export async function unlinkClerkAccount(input: {
       'PASSWORD_AUTH_NOT_ENABLED',
     );
   }
+
+  const loginPath = assertPasswordSignInAvailableForUnlink(user.id);
 
   if (!(await verifySecretArgon2id(input.currentPassword, user.passwordHash))) {
     throw new UnauthorizedError('Current password is incorrect');
@@ -861,6 +864,7 @@ export async function unlinkClerkAccount(input: {
       tx,
     );
   });
+  return loginPath;
 }
 
 export async function processClerkWebhookEvent(input: {

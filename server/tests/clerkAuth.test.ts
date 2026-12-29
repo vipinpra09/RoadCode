@@ -562,6 +562,73 @@ describe('Clerk Dual Authentication', () => {
 
   });
 
+  it('keeps the only available Clerk login linked and permits unlink only with a valid password fallback', async () => {
+    const password = 'StrongPass123!';
+    const register = async (username: string) => {
+      const res = await request(app).post('/api/v1/auth/register').send({
+        username, password, confirmPassword: password, consentAccepted: true, isAdultConfirmed: true,
+      });
+      expect(res.status).toBe(201);
+      return res.body.data.user.id as string;
+    };
+    const protectedId = await register('ClerkOnlyFallback');
+    const allowedId = await register('AllowedFallback');
+    const anotherAllowedId = await register('AnotherFallback');
+
+    const link = async (username: string, clerkId: string, sid: string) => {
+      const res = await request(app).post('/api/v1/auth/clerk/link-existing')
+        .set('Authorization', `Bearer ${mockClerkJwt(clerkId, sid)}`)
+        .send({ username, password });
+      expect(res.status).toBe(200);
+      return {
+        cookies: res.headers['set-cookie'] as unknown as string[],
+        csrf: res.body.data.csrfToken as string,
+      };
+    };
+    const protectedAuth = await link('ClerkOnlyFallback', 'user_unlink_protected', 'sess_unlink_protected');
+    const allowedAuth = await link('AllowedFallback', 'user_unlink_allowed', 'sess_unlink_allowed');
+
+    envModule.env.restrictedPasswordLogin = true;
+    envModule.env.passwordLoginUserIds = [allowedId, anotherAllowedId];
+    const policy = (cookies: string[]) => request(app).get('/api/v1/auth/clerk/unlink-policy').set('Cookie', cookies);
+    const unlink = (auth: { cookies: string[]; csrf: string }) => request(app)
+      .post('/api/v1/auth/clerk/unlink').set('Cookie', auth.cookies)
+      .set('X-CSRF-Token', auth.csrf).send({ currentPassword: password });
+
+    expect((await request(app).get('/api/v1/auth/clerk/unlink-policy')).status).toBe(401);
+    expect((await policy(protectedAuth.cookies)).body.data).toMatchObject({
+      allowed: false, reason: expect.stringContaining('only available sign-in method'),
+    });
+    const blocked = await unlink(protectedAuth);
+    expect(blocked.status).toBe(403);
+    expect(blocked.body.error.code).toBe('CLERK_UNLINK_WOULD_LOCK_ACCOUNT');
+    expect(await mockPrisma.user.findUnique({ where: { id: protectedId } })).toMatchObject({
+      clerkUserId: 'user_unlink_protected', authProvider: 'LEGACY_LINKED',
+    });
+    expect((await request(app).get('/api/v1/auth/me').set('Cookie', protectedAuth.cookies)).status).toBe(200);
+
+    for (const invalid of [[allowedId], [allowedId, allowedId], [allowedId, 'not-a-uuid']]) {
+      envModule.env.passwordLoginUserIds = invalid;
+      expect((await policy(allowedAuth.cookies)).body.data.allowed).toBe(false);
+      const denied = await unlink(allowedAuth);
+      expect(denied.status).toBe(503);
+      expect(denied.body.error.code).toBe('PASSWORD_LOGIN_UNAVAILABLE');
+      expect(await mockPrisma.user.findUnique({ where: { id: allowedId } })).toMatchObject({
+        clerkUserId: 'user_unlink_allowed',
+      });
+    }
+
+    envModule.env.passwordLoginUserIds = [allowedId, anotherAllowedId];
+    expect((await policy(allowedAuth.cookies)).body.data).toEqual({ allowed: true, loginPath: '/admin' });
+    const unlinked = await unlink(allowedAuth);
+    expect(unlinked.status).toBe(200);
+    expect(unlinked.body.data).toEqual({ unlinked: true, loginPath: '/admin' });
+    expect((await request(app).get('/api/v1/auth/me').set('Cookie', allowedAuth.cookies)).status).toBe(401);
+    const relogin = await request(app).post('/api/v1/auth/admin/login').send({ username: 'AllowedFallback', password });
+    expect(relogin.status).toBe(200);
+    expect(relogin.body.data.user.id).toBe(allowedId);
+  });
+
   it('blocks suspended users across both legacy and direct Clerk login', async () => {
     const reg = await request(app).post('/api/v1/auth/register').send({
       username: 'SuspendedUser',
