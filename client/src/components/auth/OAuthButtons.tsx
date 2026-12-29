@@ -1,7 +1,7 @@
 import { useAuth, useClerk } from '@clerk/react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../ui/button';
-import { extractClerkErrorMessage, isAlreadySignedInError } from './clerkAuthHelpers';
+import { extractClerkErrorMessage, isAlreadySignedInError, isClerkAuthReady } from './clerkAuthHelpers';
 
 type OAuthStrategy = 'oauth_google' | 'oauth_github';
 
@@ -51,6 +51,7 @@ export function OAuthButtons({
 }: OAuthButtonsProps) {
   const clerk = useClerk();
   const { isLoaded } = useAuth();
+  const clerkReady = isClerkAuthReady(isLoaded, clerk);
   const [loadingProvider, setLoadingProvider] = useState<OAuthStrategy | null>(null);
   const activeAttempt = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -126,7 +127,7 @@ export function OAuthButtons({
       <Button
         type="button"
         variant="outline"
-        disabled={disabled || !isLoaded || loadingProvider !== null}
+        disabled={disabled || !clerkReady || loadingProvider !== null}
         loading={loadingProvider === 'oauth_google'}
         onClick={() => void startOAuth('oauth_google')}
         className="h-11 w-full font-medium"
@@ -137,7 +138,7 @@ export function OAuthButtons({
       <Button
         type="button"
         variant="outline"
-        disabled={disabled || !isLoaded || loadingProvider !== null}
+        disabled={disabled || !clerkReady || loadingProvider !== null}
         loading={loadingProvider === 'oauth_github'}
         onClick={() => void startOAuth('oauth_github')}
         className="h-11 w-full font-medium"

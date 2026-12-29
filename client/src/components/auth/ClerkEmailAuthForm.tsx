@@ -15,6 +15,7 @@ import {
   getFreshClerkSignUp,
   getPasswordChecks,
   isAlreadySignedInError,
+  isClerkAuthReady,
   isValidEmailAddress,
   isValidRoadcodeUsername,
   readClerkPasswordPolicy,
@@ -106,10 +107,12 @@ export function ClerkEmailAuthForm({
   );
   const firstUnmetPasswordCheck = passwordChecks.find((check) => !check.ok) ?? null;
 
-  const existingClerkSession = isLoaded ? getExistingClerkSession(clerk) : null;
-  const activeAccountLabel = isLoaded ? getExistingClerkAccountLabel(clerk) : null;
+  const clerkReady = isClerkAuthReady(isLoaded, clerk);
+
+  const existingClerkSession = clerkReady ? getExistingClerkSession(clerk) : null;
+  const activeAccountLabel = clerkReady ? getExistingClerkAccountLabel(clerk) : null;
   const isSessionBlocked =
-    isLoaded && !finalizing && (isSignedIn || Boolean(existingClerkSession) || sessionBlocked);
+    clerkReady && !finalizing && (isSignedIn || Boolean(existingClerkSession) || sessionBlocked);
 
   useEffect(() => {
     onSessionBlockedChange?.(isSessionBlocked);
@@ -284,7 +287,9 @@ export function ClerkEmailAuthForm({
     setSubmitting(true);
     clearFeedback();
     try {
-      await clerk.signOut();
+      // Pass a no-op callback so Clerk v6 clears the session in-place without
+      // triggering a competing navigation or skipping resource re-emission.
+      await clerk.signOut(() => undefined);
       const signIn = readLiveSignIn(clerk);
       if (signIn?.id) await signIn.reset().catch(() => undefined);
       const signUp = readLiveSignUp(clerk);
@@ -1064,7 +1069,7 @@ export function ClerkEmailAuthForm({
           <Button
             type="submit"
             loading={submitting}
-            disabled={!isLoaded || finalizing}
+            disabled={!clerkReady || finalizing}
             className="h-11 w-full font-semibold"
           >
             <Mail className="h-4 w-4" aria-hidden="true" />
@@ -1099,7 +1104,7 @@ export function ClerkEmailAuthForm({
               required
             />
           </div>
-          <Button type="submit" loading={submitting} disabled={!isLoaded || finalizing} className="h-11 w-full font-semibold">
+          <Button type="submit" loading={submitting} disabled={!clerkReady || finalizing} className="h-11 w-full font-semibold">
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             Verify email
           </Button>
@@ -1270,7 +1275,7 @@ export function ClerkEmailAuthForm({
               </span>
             </label>
           )}
-          <Button type="submit" loading={submitting} disabled={!isLoaded || finalizing} className="h-11 w-full font-semibold">
+          <Button type="submit" loading={submitting} disabled={!clerkReady || finalizing} className="h-11 w-full font-semibold">
             <Lock className="h-4 w-4" aria-hidden="true" />
             Complete sign-up
           </Button>
@@ -1332,7 +1337,7 @@ export function ClerkEmailAuthForm({
               required
             />
           </div>
-          <Button type="submit" loading={submitting} disabled={!isLoaded || finalizing} className="h-11 w-full font-semibold">
+          <Button type="submit" loading={submitting} disabled={!clerkReady || finalizing} className="h-11 w-full font-semibold">
             <Lock className="h-4 w-4" aria-hidden="true" />
             Sign in
           </Button>
@@ -1360,7 +1365,7 @@ export function ClerkEmailAuthForm({
               required
             />
           </div>
-          <Button type="submit" loading={submitting} disabled={!isLoaded || finalizing} className="h-11 w-full font-semibold">
+          <Button type="submit" loading={submitting} disabled={!clerkReady || finalizing} className="h-11 w-full font-semibold">
             <Mail className="h-4 w-4" aria-hidden="true" />
             Send sign-in code
           </Button>
@@ -1399,7 +1404,7 @@ export function ClerkEmailAuthForm({
               required
             />
           </div>
-          <Button type="submit" loading={submitting} disabled={!isLoaded || finalizing} className="h-11 w-full font-semibold">
+          <Button type="submit" loading={submitting} disabled={!clerkReady || finalizing} className="h-11 w-full font-semibold">
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             Verify &amp; sign in
           </Button>
@@ -1449,7 +1454,7 @@ export function ClerkEmailAuthForm({
               required
             />
           </div>
-          <Button type="submit" loading={submitting} disabled={!isLoaded || finalizing} className="h-11 w-full font-semibold">
+          <Button type="submit" loading={submitting} disabled={!clerkReady || finalizing} className="h-11 w-full font-semibold">
             <KeyRound className="h-4 w-4" aria-hidden="true" />
             Send reset code
           </Button>
@@ -1490,7 +1495,7 @@ export function ClerkEmailAuthForm({
               required
             />
           </div>
-          <Button type="submit" loading={submitting} disabled={!isLoaded || finalizing} className="h-11 w-full font-semibold">
+          <Button type="submit" loading={submitting} disabled={!clerkReady || finalizing} className="h-11 w-full font-semibold">
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             Verify reset code
           </Button>
@@ -1577,7 +1582,7 @@ export function ClerkEmailAuthForm({
               </p>
             )}
           </div>
-          <Button type="submit" loading={submitting} disabled={!isLoaded || finalizing} className="h-11 w-full font-semibold">
+          <Button type="submit" loading={submitting} disabled={!clerkReady || finalizing} className="h-11 w-full font-semibold">
             <Lock className="h-4 w-4" aria-hidden="true" />
             Save new password &amp; sign in
           </Button>

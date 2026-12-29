@@ -11,6 +11,7 @@ export interface ClerkSessionLike {
 }
 
 export interface ClerkClientLike {
+  loaded?: boolean;
   session?: ClerkSessionLike | null;
   user?: {
     username?: string | null;
@@ -102,6 +103,14 @@ export function extractClerkErrorMessage(error: unknown, fallback: string): stri
   if (typeof record.longMessage === 'string' && record.longMessage) return record.longMessage;
   if (typeof record.message === 'string' && record.message) return record.message;
   return fallback;
+}
+
+export function isClerkAuthReady(isLoaded: boolean, clerk: ClerkClientLike | null | undefined): boolean {
+  if (isLoaded) return true;
+  return Boolean(
+    clerk?.loaded &&
+      (clerk.client?.signIn?.__internal_future || clerk.client?.signUp?.__internal_future),
+  );
 }
 
 export function getExistingClerkSession(clerk: ClerkClientLike): ClerkSessionLike | null {

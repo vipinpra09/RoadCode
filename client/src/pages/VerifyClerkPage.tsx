@@ -99,7 +99,7 @@ function VerifyClerkInner() {
     savePendingChallengeMeta(null);
     setMeta(null);
     if (isSignedIn) {
-      await signOut().catch(() => undefined);
+      await signOut(() => undefined).catch(() => undefined);
     }
     navigate('/login', { replace: true });
   };
@@ -107,7 +107,7 @@ function VerifyClerkInner() {
   const handleSwitchAccount = async () => {
     setError(null);
     attemptedAutoRef.current = false;
-    await signOut().catch(() => undefined);
+    await signOut(() => undefined).catch(() => undefined);
   };
 
   const expired = meta !== null && secondsLeft === 0;

@@ -423,7 +423,7 @@ function OnboardingInner() {
     checkedRef.current = false;
     autoFinalizeAttemptedRef.current = false;
     attemptedSetActiveRef.current = false;
-    await signOut().catch(() => undefined);
+    await signOut(() => undefined).catch(() => undefined);
     navigate('/login', { replace: true });
   };
 

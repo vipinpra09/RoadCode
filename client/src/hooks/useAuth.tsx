@@ -30,7 +30,9 @@ function ClerkBridge({
 
   useEffect(() => {
     signOutRef.current = async () => {
-      await signOut().catch(() => undefined);
+      // Pass a no-op callback so Clerk v6 skips its default full-page redirect
+      // and re-emits the signed-out client state instead of leaving useAuth().isLoaded false.
+      await signOut(() => undefined).catch(() => undefined);
     };
     getTokenRef.current = async () => {
       return (await getToken().catch(() => null)) ?? null;

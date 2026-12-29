@@ -239,7 +239,7 @@ describe('ClerkEmailAuthForm', () => {
     await waitFor(() => expect(onSessionBlockedChange).toHaveBeenLastCalledWith(true));
 
     fireEvent.click(screen.getByRole('button', { name: /sign out & switch/i }));
-    await waitFor(() => expect(mocks.clerk.signOut).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mocks.clerk.signOut).toHaveBeenCalledWith(expect.any(Function)));
     expect(await screen.findByLabelText(/email or username/i)).toBeTruthy();
     await waitFor(() => expect(onSessionBlockedChange).toHaveBeenLastCalledWith(false));
   });
@@ -514,5 +514,22 @@ describe('ClerkEmailAuthForm', () => {
 
     fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'StrongPass!1' } });
     expect(screen.getByText('Passwords match')).toBeTruthy();
+  });
+
+  it('keeps sign-in button enabled when clerk.loaded is true even if useAuth().isLoaded is stuck false after logout', () => {
+    mocks.isLoaded = false;
+    (mocks.clerk as Record<string, unknown>).loaded = true;
+    try {
+      render(
+        <MemoryRouter>
+          <ClerkEmailAuthForm mode="signin" />
+        </MemoryRouter>,
+      );
+
+      const signInBtn = screen.getByRole('button', { name: /^sign in$/i }) as HTMLButtonElement;
+      expect(signInBtn.disabled).toBe(false);
+    } finally {
+      delete (mocks.clerk as Record<string, unknown>).loaded;
+    }
   });
 });
