@@ -1125,4 +1125,81 @@ describe('Clerk Dual Authentication', () => {
     expect(sanitizeRedirectPath('javascript:alert(1)')).toBe('/dashboard');
     expect(sanitizeRedirectPath(undefined)).toBe('/dashboard');
   });
+
+  it('invalidates cached Clerk sessions on webhook revocation and bypasses cache on session minting', async () => {
+    const clerkService = await import('../src/services/clerk.service.js');
+    const token = mockClerkJwt('user_clerk_cache_1', 'sess_cache_1');
+    const onboard = await request(app)
+      .post('/api/v1/auth/clerk/onboarding')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        username: 'CacheCheckUser',
+        name: 'Cache User',
+        consentAccepted: true,
+        isAdultConfirmed: true,
+      });
+    expect(onboard.status).toBe(201);
+
+    // Onboarding already checked Clerk live (skipCache: true) and warmed the cache.
+    expect(mockGetSession).toHaveBeenCalledTimes(1);
+    mockGetSession.mockClear();
+
+    // Cached hit avoids calling Clerk again.
+    await clerkService.assertActiveClerkSession('sess_cache_1', 'user_clerk_cache_1');
+    expect(mockGetSession).toHaveBeenCalledTimes(0);
+
+    // Webhook revokes session and evicts cache entry
+    const payloadStr = JSON.stringify({
+      type: 'session.revoked',
+      data: { id: 'sess_cache_1', user_id: 'user_clerk_cache_1' },
+    });
+    const wh = await request(app)
+      .post('/api/v1/auth/clerk/webhook')
+      .set('Content-Type', 'application/json')
+      .set(signWebhookPayload(payloadStr, { id: 'msg_cache_revoke_1' }))
+      .send(payloadStr);
+    expect(wh.status).toBe(200);
+
+    // Next assertActiveClerkSession MUST hit Clerk again instead of trusting stale cache
+    mockGetSession.mockResolvedValueOnce({ status: 'revoked', userId: 'user_clerk_cache_1' });
+    await expect(
+      clerkService.assertActiveClerkSession('sess_cache_1', 'user_clerk_cache_1'),
+    ).rejects.toThrow(/ended/i);
+    expect(mockGetSession).toHaveBeenCalledTimes(1);
+
+    // Session-minting endpoint also checks Clerk live (skipCache: true)
+    const token2 = mockClerkJwt('user_clerk_cache_1', 'sess_cache_2');
+    await clerkService.assertActiveClerkSession('sess_cache_2', 'user_clerk_cache_1');
+    mockGetSession.mockClear();
+    mockGetSession.mockResolvedValueOnce({ status: 'revoked', userId: 'user_clerk_cache_1' });
+    const mint = await request(app)
+      .post('/api/v1/auth/clerk/session')
+      .set('Authorization', `Bearer ${token2}`);
+    expect(mint.status).toBe(401);
+    expect(mockGetSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('caps active sessions at 10 for password logins via shared createCappedSession helper', async () => {
+    const authService = await import('../src/services/auth.service.js');
+    envModule.env.clerkAuthEnabled = false;
+    const reg = await authService.registerUser({
+      username: 'CapLoginUser',
+      password: 'StrongPassword!1',
+      name: 'Cap User',
+      consentAccepted: true,
+      isAdultConfirmed: true,
+    });
+
+    for (let i = 0; i < 12; i++) {
+      await authService.loginUser({
+        username: 'CapLoginUser',
+        password: 'StrongPassword!1',
+      });
+    }
+
+    const active = await mockPrisma.session.findMany({
+      where: { userId: reg.user.id, revokedAt: null },
+    });
+    expect(active.length).toBeLessThanOrEqual(10);
+  });
 });

@@ -98,17 +98,17 @@ export function ClerkEmailAuthForm({
   const [statusOverride, setStatusOverride] = useState<'error' | 'success' | null>(null);
   const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const { clerkReady, clerkStatus } = useClerkAuthReady(clerk, isLoaded);
+
   const passwordPolicy = useMemo(
-    () => readClerkPasswordPolicy(isLoaded ? clerk : null),
-    [clerk, isLoaded],
+    () => readClerkPasswordPolicy(clerkReady ? clerk : null),
+    [clerk, clerkReady],
   );
   const passwordChecks = useMemo(
     () => getPasswordChecks(password, passwordPolicy),
     [password, passwordPolicy],
   );
   const firstUnmetPasswordCheck = passwordChecks.find((check) => !check.ok) ?? null;
-
-  const { clerkReady, clerkStatus } = useClerkAuthReady(clerk, isLoaded);
 
   const existingClerkSession = clerkReady ? getExistingClerkSession(clerk) : null;
   const activeAccountLabel = clerkReady ? getExistingClerkAccountLabel(clerk) : null;
@@ -1372,7 +1372,7 @@ export function ClerkEmailAuthForm({
               required
             />
             <p className="mt-1 text-[11px] text-[var(--rc-text-secondary)]">
-              Use your email address or Clerk username (changing your RoadCode handle does not rename your Clerk login).
+              Use your email address or sign-in username (changing your RoadCode handle does not rename your sign-in username).
             </p>
           </div>
           <div>

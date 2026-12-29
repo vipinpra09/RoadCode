@@ -34,7 +34,7 @@ vi.mock('../lib/api', async () => {
 });
 
 function Probe() {
-  const { user, loading, authError, refreshUser, logout } = useAuth();
+  const { user, loading, authError, refreshUser, setUser, logout } = useAuth();
   return (
     <div>
       <div data-testid="loading">{String(loading)}</div>
@@ -45,6 +45,25 @@ function Probe() {
       </button>
       <button type="button" onClick={() => void logout()}>
         Do Logout
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          setUser({
+            id: 'u1',
+            name: 'Alice',
+            username: 'alice',
+            role: 'USER',
+            status: 'ACTIVE',
+            authProvider: 'CLERK',
+            clerkLinked: true,
+            hasPassword: false,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          })
+        }
+      >
+        Sign In Again
       </button>
     </div>
   );
@@ -234,5 +253,10 @@ describe('AuthProvider', () => {
     await waitFor(() => expect(screen.getByTestId('user').textContent).toBe('none'));
     expect(mocks.signOut).not.toHaveBeenCalled();
     expect(await screen.findByRole('alert')).toBeTruthy();
+
+    // Signing back in clears the stale failed-sign-out banner.
+    fireEvent.click(screen.getByRole('button', { name: 'Sign In Again' }));
+    await waitFor(() => expect(screen.getByTestId('user').textContent).toBe('alice'));
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

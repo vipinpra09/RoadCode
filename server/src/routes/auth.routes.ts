@@ -290,7 +290,7 @@ authRouter.post(
   requirePublicPasswordFlow,
   async (req, res, next) => {
     try {
-      const verifiedClerk = await verifyClerkRequestHeader(req);
+      const verifiedClerk = await verifyClerkRequestHeader(req, { skipCache: true });
       const result = await verifyLegacyChallengeAndIssueSession({
         rawChallenge: req.cookies?.[PREAUTH_COOKIE_NAME],
         browserNonce: req.cookies?.[PREAUTH_BIND_COOKIE_NAME],
@@ -337,7 +337,7 @@ authRouter.post(
   authRateLimiter,
   async (req, res, next) => {
     try {
-      const verifiedClerk = await verifyClerkRequestHeader(req);
+      const verifiedClerk = await verifyClerkRequestHeader(req, { skipCache: true });
       const result = await loginWithClerkSession({
         verifiedClerk,
         existingRawToken: req.cookies?.[SESSION_COOKIE_NAME],
@@ -376,7 +376,7 @@ authRouter.post(
   validateBody(clerkLinkExistingSchema),
   async (req, res, next) => {
     try {
-      const verifiedClerk = await verifyClerkRequestHeader(req);
+      const verifiedClerk = await verifyClerkRequestHeader(req, { skipCache: true });
       const result = await linkExistingAccountWithClerk({
         verifiedClerk,
         username: req.body.username,
@@ -406,7 +406,7 @@ authRouter.post(
   validateBody(clerkOnboardingSchema),
   async (req, res, next) => {
     try {
-      const verifiedClerk = await verifyClerkRequestHeader(req);
+      const verifiedClerk = await verifyClerkRequestHeader(req, { skipCache: true });
       const result = await completeClerkOnboarding({
         verifiedClerk,
         existingRawToken: req.cookies?.[SESSION_COOKIE_NAME],
@@ -499,6 +499,7 @@ authRouter.post(
         ipAddress: req.ip,
         userAgent: req.get('user-agent'),
       });
+      clearAuthCookies(res);
       res.json({
         success: true,
         data: { unlinked: true, loginPath },

@@ -13,6 +13,7 @@ import {
 import { AppError, ConflictError, ForbiddenError, UnauthorizedError } from '../utils/errors.js';
 import { RESERVED_CURATOR_USERNAME } from '../utils/quotas.js';
 import { recordAdminAuditLog } from './admin/audit.service.js';
+import { createCappedSession } from './clerkAuth.service.js';
 import { consumeParentalConsentToken } from './privacy.service.js';
 
 // Lazily precomputed dummy Argon2id hash to mitigate username-enumeration timing attacks
@@ -265,8 +266,9 @@ export async function verifyLegacyCredentials(input: {
 
   if (needsSecretRehash(user.passwordHash)) {
     const upgradedPasswordHash = await hashSecretArgon2id(input.password);
-    await prisma.user.update({
-      where: { id: user.id },
+    // Guard against overwriting a password changed concurrently during verification.
+    await prisma.user.updateMany({
+      where: { id: user.id, passwordHash: user.passwordHash },
       data: { passwordHash: upgradedPasswordHash },
     });
   }
@@ -291,22 +293,27 @@ export async function loginUser(input: {
   const tokenHash = hashSessionToken(rawToken);
   const csrfToken = generateOpaqueToken(24);
   const expiresAt = buildSessionExpiry();
+  const now = new Date();
 
-  await prisma.session.create({
-    data: {
-      userId: user.id,
-      tokenHash,
-      csrfToken,
-      userAgent: input.userAgent?.slice(0, 500),
-      ipAddress: input.ipAddress?.slice(0, 100),
-      expiresAt,
-    },
+  await prisma.$transaction(async (tx) => {
+    await createCappedSession(
+      tx,
+      {
+        userId: user.id,
+        tokenHash,
+        csrfToken,
+        userAgent: input.userAgent,
+        ipAddress: input.ipAddress,
+        expiresAt,
+      },
+      now,
+    );
   });
 
   await prisma.user
     .update({
       where: { id: user.id },
-      data: { lastActiveAt: new Date() },
+      data: { lastActiveAt: now },
     })
     .catch(() => {});
 

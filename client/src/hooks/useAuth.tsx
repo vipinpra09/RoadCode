@@ -112,7 +112,11 @@ function ClerkBridge({
       }
       // Pass a no-op callback so Clerk v6 skips its default full-page redirect
       // and re-emits the signed-out client state instead of leaving useAuth().isLoaded false.
-      await signOut(() => undefined);
+      await withTimeout(
+        signOut(() => undefined),
+        CLERK_SIGNOUT_TIMEOUT_MS,
+        'Ending your sign-in session timed out.',
+      );
     };
     getTokenRef.current = async () => {
       return (await getToken().catch(() => null)) ?? null;
@@ -141,7 +145,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const setUser = useCallback((next: AuthUser | null) => {
     setUserState(next);
-    if (next) setAuthError(null);
+    if (next) {
+      setAuthError(null);
+      setClerkSignOutFailed(false);
+    }
   }, []);
 
   const refreshUser = useCallback(async () => {
@@ -193,11 +200,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     try {
-      await withTimeout(
-        clerkSignOutRef.current(options),
-        CLERK_SIGNOUT_TIMEOUT_MS,
-        'Ending your sign-in session timed out.',
-      );
+      await clerkSignOutRef.current(options);
       setClerkSignOutFailed(false);
     } catch (err) {
       setClerkSignOutFailed(true);

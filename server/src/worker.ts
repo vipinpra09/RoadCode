@@ -43,6 +43,7 @@ const AUTH_LIMITED_PATHS = new Set([
   '/api/v1/auth/recover',
   '/api/v1/auth/change-password',
   '/api/v1/auth/clerk/verify-challenge',
+  '/api/v1/auth/clerk/cancel-challenge',
   '/api/v1/auth/clerk/session',
   '/api/v1/auth/clerk/link-existing',
   '/api/v1/auth/clerk/onboarding',

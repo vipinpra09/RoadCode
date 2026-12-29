@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   isSignedIn: false,
   getToken: vi.fn(),
   apiRequest: vi.fn(),
+  clearClerkSession: vi.fn().mockResolvedValue(undefined),
   signUp: null as null | {
     status: string;
     missingFields: string[];
@@ -48,7 +49,7 @@ vi.mock('@clerk/react', () => ({
 }));
 
 vi.mock('../hooks/useAuth', () => ({
-  useAuth: () => ({ setUser: vi.fn() }),
+  useAuth: () => ({ setUser: vi.fn(), clearClerkSession: mocks.clearClerkSession }),
 }));
 
 vi.mock('../hooks/useClerkConfig', () => ({
@@ -170,5 +171,58 @@ describe('OnboardingPage', () => {
     fireEvent.click(adultCheckbox);
     expect(aiCheckbox.checked).toBe(false);
     expect(aiCheckbox.disabled).toBe(true);
+  });
+
+  it('shows a reload prompt instead of spinning forever when Clerk fails to load', () => {
+    const clerkRecord = mocks.clerk as Record<string, unknown>;
+    mocks.isLoaded = false;
+    clerkRecord.loaded = false;
+    clerkRecord.status = 'error';
+    try {
+      render(
+        <MemoryRouter>
+          <OnboardingPage />
+        </MemoryRouter>,
+      );
+
+      expect(screen.getByRole('alert').textContent).toContain("couldn't load");
+      expect(screen.getByRole('button', { name: /reload page/i })).toBeTruthy();
+    } finally {
+      delete clerkRecord.loaded;
+      delete clerkRecord.status;
+    }
+  });
+
+  it('does not fire a duplicate finalize() when completing sign-up transitions back to checking', async () => {
+    const finalize = vi.fn().mockResolvedValue({ error: null });
+    const update = vi.fn(async () => {
+      mocks.signUp!.missingFields = [];
+      mocks.signUp!.status = 'complete';
+      return { error: null };
+    });
+    mocks.signUp = {
+      status: 'missing_requirements',
+      missingFields: ['username'],
+      unverifiedFields: [],
+      finalize,
+      update,
+      verifications: { sendEmailCode: vi.fn(), verifyEmailCode: vi.fn() },
+    };
+    mocks.clerk.client.signUp = { __internal_future: mocks.signUp };
+
+    render(
+      <MemoryRouter>
+        <OnboardingPage />
+      </MemoryRouter>,
+    );
+
+    const usernameInput = await screen.findByLabelText(/^username$/i);
+    fireEvent.change(usernameInput, { target: { value: 'alex_builds' } });
+    fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
+
+    await waitFor(() => expect(finalize).toHaveBeenCalledTimes(1));
+    // Give React effects a tick to confirm auto-finalize does not fire a second call.
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    expect(finalize).toHaveBeenCalledTimes(1);
   });
 });

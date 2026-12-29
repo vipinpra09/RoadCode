@@ -24,7 +24,11 @@ import {
 import { assertPasswordSignInAvailableForUnlink } from '../utils/passwordLoginPolicy.js';
 import { RESERVED_CURATOR_USERNAME } from '../utils/quotas.js';
 import { recordAdminAuditLog } from './admin/audit.service.js';
-import { type VerifiedClerkToken } from './clerk.service.js';
+import {
+  invalidateCachedClerkSession,
+  invalidateCachedClerkUserSessions,
+  type VerifiedClerkToken,
+} from './clerk.service.js';
 import { consumeParentalConsentToken } from './privacy.service.js';
 
 export const PREAUTH_COOKIE_NAME = 'roadcode_preauth';
@@ -53,6 +57,59 @@ function buildSessionExpiry(): Date {
   const expiresAt = new Date();
   expiresAt.setDate(expiresAt.getDate() + env.sessionTtlDays);
   return expiresAt;
+}
+
+export async function createCappedSession(
+  tx: Prisma.TransactionClient,
+  data: {
+    userId: string;
+    tokenHash: string;
+    csrfToken: string;
+    expiresAt: Date;
+    userAgent?: string | null;
+    ipAddress?: string | null;
+    clerkUserId?: string | null;
+    clerkSessionId?: string | null;
+    authMethod?: string;
+  },
+  now = new Date(),
+): Promise<void> {
+  await tx.session.deleteMany({
+    where: {
+      userId: data.userId,
+      OR: [
+        { expiresAt: { lte: now } },
+        { revokedAt: { lte: new Date(now.getTime() - CONSUMED_CHALLENGE_RETENTION_MS) } },
+      ],
+    },
+  });
+
+  const activeSessions = await tx.session.findMany({
+    where: { userId: data.userId, revokedAt: null, expiresAt: { gt: now } },
+    orderBy: { createdAt: 'desc' },
+    select: { id: true },
+  });
+  if (activeSessions.length >= MAX_ACTIVE_SESSIONS_PER_USER) {
+    const idsToRevoke = activeSessions.slice(MAX_ACTIVE_SESSIONS_PER_USER - 1).map((s) => s.id);
+    await tx.session.updateMany({
+      where: { id: { in: idsToRevoke }, revokedAt: null },
+      data: { revokedAt: now },
+    });
+  }
+
+  await tx.session.create({
+    data: {
+      userId: data.userId,
+      tokenHash: data.tokenHash,
+      csrfToken: data.csrfToken,
+      ...(data.clerkUserId !== undefined ? { clerkUserId: data.clerkUserId } : {}),
+      ...(data.clerkSessionId !== undefined ? { clerkSessionId: data.clerkSessionId } : {}),
+      ...(data.authMethod !== undefined ? { authMethod: data.authMethod } : {}),
+      userAgent: data.userAgent?.slice(0, 500),
+      ipAddress: data.ipAddress?.slice(0, 100),
+      expiresAt: data.expiresAt,
+    },
+  });
 }
 
 function safeEqualHex(a: string, b: string): boolean {
@@ -446,19 +503,21 @@ export async function verifyLegacyChallengeAndIssueSession(input: {
       throw new UnauthorizedError('Verification challenge already used or expired.');
     }
 
-    await tx.session.create({
-      data: {
+    await createCappedSession(
+      tx,
+      {
         userId: user.id,
         tokenHash: sessionTokenHash,
         csrfToken,
         clerkUserId: input.verifiedClerk.clerkUserId,
         clerkSessionId: input.verifiedClerk.clerkSessionId,
         authMethod: 'LEGACY_CLERK',
-        userAgent: input.userAgent?.slice(0, 500),
-        ipAddress: input.ipAddress?.slice(0, 100),
+        userAgent: input.userAgent,
+        ipAddress: input.ipAddress,
         expiresAt,
       },
-    });
+      now,
+    );
 
     await tx.user.update({
       where: { id: user.id },
@@ -597,42 +656,21 @@ export async function loginWithClerkSession(input: {
   const expiresAt = buildSessionExpiry();
 
   await prisma.$transaction(async (tx) => {
-    await tx.session.deleteMany({
-      where: {
-        userId: user.id,
-        OR: [
-          { expiresAt: { lte: now } },
-          { revokedAt: { lte: new Date(now.getTime() - CONSUMED_CHALLENGE_RETENTION_MS) } },
-        ],
-      },
-    });
-
-    const activeSessions = await tx.session.findMany({
-      where: { userId: user.id, revokedAt: null, expiresAt: { gt: now } },
-      orderBy: { createdAt: 'desc' },
-      select: { id: true },
-    });
-    if (activeSessions.length >= MAX_ACTIVE_SESSIONS_PER_USER) {
-      const idsToRevoke = activeSessions.slice(MAX_ACTIVE_SESSIONS_PER_USER - 1).map((s) => s.id);
-      await tx.session.updateMany({
-        where: { id: { in: idsToRevoke }, revokedAt: null },
-        data: { revokedAt: now },
-      });
-    }
-
-    await tx.session.create({
-      data: {
+    await createCappedSession(
+      tx,
+      {
         userId: user.id,
         tokenHash,
         csrfToken,
         clerkUserId: input.verifiedClerk.clerkUserId,
         clerkSessionId: input.verifiedClerk.clerkSessionId,
         authMethod: 'CLERK_OAUTH',
-        userAgent: input.userAgent?.slice(0, 500),
-        ipAddress: input.ipAddress?.slice(0, 100),
+        userAgent: input.userAgent,
+        ipAddress: input.ipAddress,
         expiresAt,
       },
-    });
+      now,
+    );
 
     await recordSecurityAuditEvent(
       {
@@ -756,19 +794,21 @@ export async function linkExistingAccountWithClerk(input: {
       );
     }
 
-    await tx.session.create({
-      data: {
+    await createCappedSession(
+      tx,
+      {
         userId: user.id,
         tokenHash,
         csrfToken,
         clerkUserId: input.verifiedClerk.clerkUserId,
         clerkSessionId: input.verifiedClerk.clerkSessionId,
         authMethod: 'LEGACY_CLERK',
-        userAgent: input.userAgent?.slice(0, 500),
-        ipAddress: input.ipAddress?.slice(0, 100),
+        userAgent: input.userAgent,
+        ipAddress: input.ipAddress,
         expiresAt,
       },
-    });
+      now,
+    );
 
     await recordSecurityAuditEvent(
       {
@@ -1052,6 +1092,7 @@ export async function unlinkClerkAccount(input: {
       tx,
     );
   });
+  invalidateCachedClerkUserSessions(user.clerkUserId);
   return loginPath;
 }
 
@@ -1117,6 +1158,7 @@ export async function processClerkWebhookEvent(input: {
     ) {
       const clerkSessionId = typeof input.data.id === 'string' ? input.data.id : null;
       if (clerkSessionId) {
+        invalidateCachedClerkSession(clerkSessionId);
         const updated = await tx.session.updateMany({
           where: { clerkSessionId, revokedAt: null },
           data: { revokedAt: now },
@@ -1133,6 +1175,7 @@ export async function processClerkWebhookEvent(input: {
     } else if (input.eventType === 'user.deleted') {
       const clerkUserId = typeof input.data.id === 'string' ? input.data.id : null;
       if (clerkUserId) {
+        invalidateCachedClerkUserSessions(clerkUserId);
         const user = await tx.user.findUnique({
           where: { clerkUserId },
           select: { id: true },

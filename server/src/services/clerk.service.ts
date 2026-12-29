@@ -139,13 +139,16 @@ export async function verifyClerkSessionToken(
   }
 }
 
-export async function verifyClerkRequestHeader(req: Request): Promise<VerifiedClerkToken> {
+export async function verifyClerkRequestHeader(
+  req: Request,
+  options?: { skipCache?: boolean },
+): Promise<VerifiedClerkToken> {
   const token = extractBearerToken(req);
   if (!token) {
     throw new UnauthorizedError('Missing Clerk authorization token');
   }
   const verified = await verifyClerkSessionToken(token);
-  await assertActiveClerkSession(verified.clerkSessionId, verified.clerkUserId);
+  await assertActiveClerkSession(verified.clerkSessionId, verified.clerkUserId, options);
   return verified;
 }
 
@@ -231,7 +234,25 @@ export async function deleteClerkUserIdentity(
 
 const activeSessions = new Map<string, number>();
 
-export async function assertActiveClerkSession(sessionId: string, userId: string): Promise<void> {
+export function invalidateCachedClerkSession(clerkSessionId: string): void {
+  const marker = `:${clerkSessionId}:`;
+  for (const key of activeSessions.keys()) {
+    if (key.includes(marker)) activeSessions.delete(key);
+  }
+}
+
+export function invalidateCachedClerkUserSessions(clerkUserId: string): void {
+  const suffix = `:${clerkUserId}`;
+  for (const key of activeSessions.keys()) {
+    if (key.endsWith(suffix)) activeSessions.delete(key);
+  }
+}
+
+export async function assertActiveClerkSession(
+  sessionId: string,
+  userId: string,
+  options?: { skipCache?: boolean },
+): Promise<void> {
   // JWT-key-only installs rely on signed lifecycle webhooks for local session revocation.
   if (!env.clerkSecretKey) {
     if (!env.clerkWebhookSigningSecret) {
@@ -245,7 +266,7 @@ export async function assertActiveClerkSession(sessionId: string, userId: string
 
   const cacheKey = `${getClerkIssuer()}:${sessionId}:${userId}`;
   const now = Date.now();
-  if ((activeSessions.get(cacheKey) ?? 0) > now) return;
+  if (!options?.skipCache && (activeSessions.get(cacheKey) ?? 0) > now) return;
 
   const client = createClerkClient({ secretKey: env.clerkSecretKey });
   const session = await client.sessions.getSession(sessionId).catch((err: unknown) => {
@@ -255,6 +276,7 @@ export async function assertActiveClerkSession(sessionId: string, userId: string
     throw new ServiceUnavailableError('Could not contact Clerk. Please try again.', 'CLERK_UNAVAILABLE');
   });
   if (session.status !== 'active' || session.userId !== userId) {
+    activeSessions.delete(cacheKey);
     throw new UnauthorizedError('Clerk session has ended');
   }
 

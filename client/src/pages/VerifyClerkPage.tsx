@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { AuthLayout } from '../components/auth/AuthLayout';
 import { OAuthButtons } from '../components/auth/OAuthButtons';
+import { useClerkAuthReady } from '../components/auth/useClerkAuthReady';
 import { SeoHead } from '../components/seo/SeoHead';
 import { Button } from '../components/ui/button';
 import { useAuth } from '../hooks/useAuth';
@@ -19,8 +20,9 @@ import {
 
 function VerifyClerkInner() {
   const { isLoaded, isSignedIn, getToken } = useClerkAuth();
-  const { signOut } = useClerk();
-  const { setUser } = useAuth();
+  const clerk = useClerk();
+  const { clerkReady, clerkStatus } = useClerkAuthReady(clerk, isLoaded);
+  const { setUser, clearClerkSession } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -85,10 +87,10 @@ function VerifyClerkInner() {
   }, [getToken, navigate, setUser, toast]);
 
   useEffect(() => {
-    if (!isLoaded || !isSignedIn || !meta || Date.parse(meta.challengeExpiresAt) <= Date.now() || attemptedAutoRef.current) return;
+    if (!clerkReady || !isSignedIn || !meta || Date.parse(meta.challengeExpiresAt) <= Date.now() || attemptedAutoRef.current) return;
     attemptedAutoRef.current = true;
     void completeVerification();
-  }, [isLoaded, isSignedIn, meta, completeVerification]);
+  }, [clerkReady, isSignedIn, meta, completeVerification]);
 
   const handleCancel = async () => {
     try {
@@ -99,7 +101,11 @@ function VerifyClerkInner() {
     savePendingChallengeMeta(null);
     setMeta(null);
     if (isSignedIn) {
-      await signOut(() => undefined).catch(() => undefined);
+      try {
+        await clearClerkSession();
+      } catch {
+        // AuthProvider displays the persistent retry banner when Clerk sign-out fails.
+      }
     }
     navigate('/login', { replace: true });
   };
@@ -107,7 +113,11 @@ function VerifyClerkInner() {
   const handleSwitchAccount = async () => {
     setError(null);
     attemptedAutoRef.current = false;
-    await signOut(() => undefined).catch(() => undefined);
+    try {
+      await clearClerkSession();
+    } catch {
+      setError('Could not end the current sign-in session. Use the retry banner above or reload.');
+    }
   };
 
   const expired = meta !== null && secondsLeft === 0;
@@ -185,7 +195,19 @@ function VerifyClerkInner() {
             </div>
           )}
 
-          {verifying ? (
+          {!clerkReady && clerkStatus === 'error' ? (
+            <div role="alert" className="space-y-3 rounded-xl border border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)] p-4 text-sm text-[var(--rc-danger-text)]">
+              <p>Verification couldn&apos;t load. Please reload the page and try again.</p>
+              <Button type="button" variant="outline" size="sm" onClick={() => window.location.reload()}>
+                Reload page
+              </Button>
+            </div>
+          ) : !clerkReady ? (
+            <div className="flex items-center justify-center gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-wash)] py-6 text-sm font-medium text-[var(--rc-text)]">
+              <div className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--rc-primary)] border-t-transparent" />
+              Loading verification…
+            </div>
+          ) : verifying ? (
             <div className="flex items-center justify-center gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-wash)] py-6 text-sm font-medium text-[var(--rc-text)]">
               <div className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--rc-primary)] border-t-transparent" />
               Verifying with RoadCode…

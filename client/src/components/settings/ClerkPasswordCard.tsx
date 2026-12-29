@@ -139,9 +139,12 @@ export function ClerkPasswordCard({ roadcodeUsername }: ClerkPasswordCardProps =
         signOutOfOtherSessions: true,
         ...(hasPassword ? { currentPassword } : {}),
       };
-      await updatePassword(clerkUser, params);
-      const reloaded = await clerkUser.reload();
-      if (reloaded?.passwordEnabled === false) {
+      const updated = await updatePassword(clerkUser, params);
+      const refreshed =
+        updated && typeof updated.passwordEnabled === 'boolean'
+          ? updated
+          : await clerkUser.reload();
+      if (refreshed?.passwordEnabled === false) {
         setError(
           'Password sign-in was not enabled on this account. Please try again or use Forgot password? on the login page.',
         );

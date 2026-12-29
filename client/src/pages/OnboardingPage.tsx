@@ -24,6 +24,7 @@ import {
   readLiveSignUp,
 } from '../components/auth/clerkAuthHelpers';
 import { PasswordInput } from '../components/auth/PasswordInput';
+import { useClerkAuthReady } from '../components/auth/useClerkAuthReady';
 import { markOnboardingPending } from '../components/onboarding/OnboardingGuideModal';
 import { SeoHead } from '../components/seo/SeoHead';
 import { Button } from '../components/ui/button';
@@ -42,8 +43,8 @@ function OnboardingInner() {
   const { signUp } = useSignUp();
   const { user: clerkUser } = useUser();
   const clerk = useClerk();
-  const { signOut } = clerk;
-  const { setUser } = useAuth();
+  const { clerkReady, clerkStatus } = useClerkAuthReady(clerk, isLoaded);
+  const { setUser, clearClerkSession } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -167,7 +168,7 @@ function OnboardingInner() {
   }, [clerk, navigate, signUp]);
 
   useEffect(() => {
-    if (!isLoaded) return;
+    if (!clerkReady) return;
     if (!isSignedIn) {
       const existingSession = getExistingClerkSession(clerk);
       if (existingSession?.id && typeof clerk.setActive === 'function' && !attemptedSetActiveRef.current) {
@@ -198,7 +199,7 @@ function OnboardingInner() {
       checkedRef.current = true;
       void checkSession();
     }
-  }, [clerk, handleFinalizeSignUp, isLoaded, isSignedIn, mode, signUp, signUp?.status, navigate, checkSession, restrictedPasswordLogin]);
+  }, [clerk, clerkReady, handleFinalizeSignUp, isSignedIn, mode, signUp, signUp?.status, navigate, checkSession, restrictedPasswordLogin]);
 
   useEffect(() => {
     if (mode !== 'new') return;
@@ -212,14 +213,14 @@ function OnboardingInner() {
     }
   }, [clerk.user, clerkUser, mode, onboardingForm, restrictedPasswordLogin]);
 
-  const liveSignUpForFields = isLoaded ? readLiveSignUp(clerk) : null;
+  const liveSignUpForFields = clerkReady ? readLiveSignUp(clerk) : null;
   const missingFields = Array.from(
     new Set([...(signUp?.missingFields ?? []), ...(liveSignUpForFields?.missingFields ?? [])]),
   );
   const unverifiedFields = Array.from(
     new Set([...(signUp?.unverifiedFields ?? []), ...(liveSignUpForFields?.unverifiedFields ?? [])]),
   );
-  const passwordPolicy = readClerkPasswordPolicy(isLoaded ? clerk : null);
+  const passwordPolicy = readClerkPasswordPolicy(clerkReady ? clerk : null);
   const passwordChecks = getPasswordChecks(clerkPassword, passwordPolicy);
   const firstUnmetPasswordCheck = passwordChecks.find((check) => !check.ok) ?? null;
   const needsEmailOtp =
@@ -331,11 +332,19 @@ function OnboardingInner() {
       const liveSignUp = readLiveSignUp(clerk) ?? live;
       const liveStatus = liveSignUp.status;
       if (liveStatus === 'complete') {
-        const finRes = await liveSignUp.finalize();
-        if (finRes.error) {
-          setServerError(extractClerkErrorMessage(finRes.error, 'Could not activate your session.'));
-          setClerkCompleting(false);
-          return;
+        // Prevent the auto-finalize effect from firing a second concurrent finalize().
+        autoFinalizeAttemptedRef.current = true;
+        try {
+          const finRes = await liveSignUp.finalize();
+          if (finRes?.error) {
+            autoFinalizeAttemptedRef.current = false;
+            setServerError(extractClerkErrorMessage(finRes.error, 'Could not activate your session.'));
+            setClerkCompleting(false);
+            return;
+          }
+        } catch (finErr) {
+          autoFinalizeAttemptedRef.current = false;
+          throw finErr;
         }
         if (!restrictedPasswordLogin && hasActivePendingChallenge()) {
           navigate('/verify-clerk', { replace: true });
@@ -453,7 +462,11 @@ function OnboardingInner() {
     checkedRef.current = false;
     autoFinalizeAttemptedRef.current = false;
     attemptedSetActiveRef.current = false;
-    await signOut(() => undefined).catch(() => undefined);
+    try {
+      await clearClerkSession();
+    } catch {
+      // AuthProvider displays the persistent retry banner when Clerk sign-out fails.
+    }
     navigate('/login', { replace: true });
   };
 
@@ -477,7 +490,21 @@ function OnboardingInner() {
         robots="noindex, nofollow"
       />
 
-      {mode === 'checking' ? (
+      {mode === 'checking' && !clerkReady && clerkStatus === 'error' ? (
+        <div role="alert" className="space-y-4 py-6 text-center">
+          <p className="text-sm text-[var(--rc-danger-text)]">
+            Sign-in couldn&apos;t load. Please reload the page to continue setup.
+          </p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button type="button" onClick={() => window.location.reload()}>
+              Reload page
+            </Button>
+            <Button type="button" variant="outline" onClick={() => navigate('/login', { replace: true })}>
+              Return to Sign In
+            </Button>
+          </div>
+        </div>
+      ) : mode === 'checking' ? (
         <div className="flex flex-col items-center justify-center space-y-3 py-10 text-center">
           <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--rc-primary)] border-t-transparent" />
           <p className="text-sm text-[var(--rc-text-secondary)]">Checking your RoadCode account…</p>

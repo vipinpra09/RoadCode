@@ -88,11 +88,13 @@ export function SsoCallbackPage() {
               </Link>
             </>
           )}
-          <HandleSSOCallback
-            navigateToApp={handleAfterAuth}
-            navigateToSignIn={() => navigate('/login', { replace: true })}
-            navigateToSignUp={() => navigate('/onboarding?clerkStep=complete', { replace: true })}
-          />
+          {!timedOut && (
+            <HandleSSOCallback
+              navigateToApp={handleAfterAuth}
+              navigateToSignIn={() => navigate('/login', { replace: true })}
+              navigateToSignUp={() => navigate('/onboarding?clerkStep=complete', { replace: true })}
+            />
+          )}
         </div>
       )}
     </AuthLayout>
