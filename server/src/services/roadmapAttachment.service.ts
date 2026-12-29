@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { isPublicRoadmap } from '../utils/publicRoadmap.js';
 import path from 'node:path';
 import {
@@ -19,9 +20,10 @@ import {
   ServiceUnavailableError,
 } from '../utils/errors.js';
 import {
-  retainUploadedFile,
+  deleteUploadThingFileByKey,
   getPrivateUploadThingUrl,
   isUploadThingConfigured,
+  retainUploadedFile,
   uploadAttachmentToUploadThing,
 } from './uploadthing.service.js';
 
@@ -208,25 +210,69 @@ export async function uploadRoadmapAttachment(
       mimeType: validated.mimeType,
     });
 
-    return prisma.$transaction(async (tx) => {
-      const created = await tx.roadmapAttachment.create({
-        data: {
-          roadmapId,
-          userId,
-          fileName: validated.fileName,
-          fileType: validated.fileType,
-          mimeType: validated.mimeType,
-          sizeBytes: uploaded.size || validated.sizeBytes,
-          fileKey: uploaded.key,
-          fileUrl: uploaded.ufsUrl,
-          data: null,
-        },
-        select: ATTACHMENT_METADATA_SELECT,
-      });
+    try {
+      return await prisma.$transaction(
+        async (tx) => {
+          if (env.nodeEnv !== 'test' && typeof tx.$queryRaw === 'function') {
+            await tx.$queryRaw`SELECT "id" FROM "Roadmap" WHERE "id" = ${roadmapId}::uuid FOR UPDATE`;
+          }
+          const currentCount = await tx.roadmapAttachment.count({
+            where: { roadmapId },
+          });
+          if (currentCount >= ATTACHMENT_MAX_PER_ROADMAP) {
+            throw new AppError(
+              `Maximum limit of ${ATTACHMENT_MAX_PER_ROADMAP} attachments per flowchart reached.`,
+              400,
+              'ATTACHMENT_LIMIT_REACHED',
+            );
+          }
 
-      await retainUploadedFile(tx, uploaded.uploadId);
-      return serializeAttachment(created);
-    });
+          const created = await tx.roadmapAttachment.create({
+            data: {
+              roadmapId,
+              userId,
+              fileName: validated.fileName,
+              fileType: validated.fileType,
+              mimeType: validated.mimeType,
+              sizeBytes: uploaded.size || validated.sizeBytes,
+              fileKey: uploaded.key,
+              fileUrl: uploaded.ufsUrl,
+              data: null,
+            },
+            select: ATTACHMENT_METADATA_SELECT,
+          });
+
+          await retainUploadedFile(tx, uploaded.uploadId);
+          return serializeAttachment(created);
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      );
+    } catch (err) {
+      // Immediately reconcile the external upload so failed/raced inserts don't leave orphaned objects.
+      const deletion = await deleteUploadThingFileByKey(uploaded.key);
+      if (deletion.deleted) {
+        await prisma.storageCleanupJob
+          .deleteMany({
+            where: { fileKey: uploaded.uploadId, action: 'STAGED' },
+          })
+          .catch(() => undefined);
+      } else {
+        await prisma.storageCleanupJob
+          .updateMany({
+            where: { fileKey: uploaded.uploadId, action: 'STAGED' },
+            data: { nextAttemptAt: new Date() },
+          })
+          .catch(() => undefined);
+      }
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2034') {
+        throw new AppError(
+          'Another attachment upload completed at the same time. Please retry.',
+          409,
+          'CONCURRENT_UPLOAD',
+        );
+      }
+      throw err;
+    }
   }
 
   // Fallback for local dev / automated tests when UPLOADTHING_TOKEN is unset:
@@ -238,22 +284,41 @@ export async function uploadRoadmapAttachment(
     );
   }
 
-  const created = await prisma.roadmapAttachment.create({
-    data: {
-      roadmapId,
-      userId,
-      fileName: validated.fileName,
-      fileType: validated.fileType,
-      mimeType: validated.mimeType,
-      sizeBytes: validated.sizeBytes,
-      fileKey: null,
-      fileUrl: null,
-      data: new Uint8Array(file.buffer),
-    },
-    select: ATTACHMENT_METADATA_SELECT,
-  });
+  return prisma.$transaction(
+    async (tx) => {
+      if (env.nodeEnv !== 'test' && typeof tx.$queryRaw === 'function') {
+        await tx.$queryRaw`SELECT "id" FROM "Roadmap" WHERE "id" = ${roadmapId}::uuid FOR UPDATE`;
+      }
+      const currentCount = await tx.roadmapAttachment.count({
+        where: { roadmapId },
+      });
+      if (currentCount >= ATTACHMENT_MAX_PER_ROADMAP) {
+        throw new AppError(
+          `Maximum limit of ${ATTACHMENT_MAX_PER_ROADMAP} attachments per flowchart reached.`,
+          400,
+          'ATTACHMENT_LIMIT_REACHED',
+        );
+      }
 
-  return serializeAttachment(created);
+      const created = await tx.roadmapAttachment.create({
+        data: {
+          roadmapId,
+          userId,
+          fileName: validated.fileName,
+          fileType: validated.fileType,
+          mimeType: validated.mimeType,
+          sizeBytes: validated.sizeBytes,
+          fileKey: null,
+          fileUrl: null,
+          data: new Uint8Array(file.buffer),
+        },
+        select: ATTACHMENT_METADATA_SELECT,
+      });
+
+      return serializeAttachment(created);
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+  );
 }
 
 export async function getRoadmapAttachmentFile(

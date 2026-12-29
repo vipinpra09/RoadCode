@@ -1,8 +1,8 @@
-import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import React, { createContext, useCallback, useContext, useState } from 'react';
 import { cn } from '../lib/utils';
 
-type ToastVariant = 'default' | 'success' | 'error';
+type ToastVariant = 'default' | 'success' | 'warning' | 'error';
 
 interface ToastItem {
   id: string;
@@ -56,6 +56,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               'flex items-start gap-3 rounded-xl border bg-[var(--rc-surface)] p-4 shadow-elevated transition-[transform,opacity] duration-200',
               item.variant === 'error' &&
                 'border-[var(--rc-danger-border)] bg-[var(--rc-danger-bg)]',
+              item.variant === 'warning' &&
+                'border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)]',
               item.variant === 'success' &&
                 'border-[var(--rc-success-border)] bg-[var(--rc-success-bg)]',
               item.variant === 'default' && 'border-[var(--rc-border)]',
@@ -63,6 +65,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           >
             {item.variant === 'success' && (
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--rc-success-text)]" />
+            )}
+            {item.variant === 'warning' && (
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--rc-warning-text)]" />
             )}
             {item.variant === 'error' && (
               <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--rc-danger-text)]" />

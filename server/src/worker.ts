@@ -47,6 +47,7 @@ const AUTH_LIMITED_PATHS = new Set([
   '/api/v1/auth/clerk/link-existing',
   '/api/v1/auth/clerk/onboarding',
   '/api/v1/auth/clerk/unlink',
+  '/api/v1/auth/reauth/challenge',
 ]);
 
 const AI_LIMITED_PATHS = new Set([
@@ -442,13 +443,21 @@ function applySecurityHeaders(headers: Headers): void {
 
 export default {
   async scheduled(): Promise<void> {
-    const [{ createPrismaClient }, { processStorageCleanup }] = await Promise.all([
+    const [
+      { createPrismaClient },
+      { processStorageCleanup },
+      { pruneExpiredAuthRecords },
+    ] = await Promise.all([
       import('./db/prisma.js'),
       import('./services/storageCleanup.service.js'),
+      import('./services/clerkAuth.service.js'),
     ]);
     const client = createPrismaClient('http');
     try {
-      await processStorageCleanup(client);
+      await Promise.allSettled([
+        processStorageCleanup(client),
+        pruneExpiredAuthRecords(client),
+      ]);
     } finally {
       await client.$disconnect();
     }

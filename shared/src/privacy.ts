@@ -48,6 +48,7 @@ export const createGrievanceSchema = z.object({
 export const eraseAccountSchema = z.object({
   currentPassword: z.string().min(1).optional(),
   reauthMethod: z.enum(['password', 'clerk']).optional(),
+  reauthChallenge: z.string().trim().min(16).max(128).optional(),
   confirmationText: z
     .string()
     .trim()

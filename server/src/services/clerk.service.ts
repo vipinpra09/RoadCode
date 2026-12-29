@@ -1,13 +1,18 @@
 import crypto from 'node:crypto';
 import { createClerkClient, verifyToken } from '@clerk/backend';
+import type { ReauthAction } from '@roadcode/shared';
 import type { Request } from 'express';
 import { env } from '../config/env.js';
-import { ServiceUnavailableError, UnauthorizedError } from '../utils/errors.js';
+import { logger } from '../config/logger.js';
+import { AppError, ServiceUnavailableError, UnauthorizedError } from '../utils/errors.js';
+
+export const STEP_UP_MAX_AGE_MINUTES = 10;
 
 export interface VerifiedClerkToken {
   clerkUserId: string;
   clerkSessionId: string;
   issuer: string;
+  factorVerificationAge: [number, number] | null;
 }
 
 export function isClerkAuthEnabled(): boolean {
@@ -15,9 +20,10 @@ export function isClerkAuthEnabled(): boolean {
 }
 
 export function isClerkConfigured(): boolean {
-  return Boolean(
-    env.clerkPublishableKey && (env.clerkSecretKey || env.clerkJwtKey),
-  );
+  if (!env.clerkPublishableKey) return false;
+  if (env.clerkSecretKey) return true;
+  // JWT-key-only mode skips live session lookups and relies on signed lifecycle webhooks for revocation.
+  return Boolean(env.clerkJwtKey && env.clerkWebhookSigningSecret);
 }
 
 export function assertClerkReady(): void {
@@ -113,7 +119,18 @@ export async function verifyClerkSessionToken(
       throw new UnauthorizedError('Clerk session is not active');
     }
 
-    return { clerkUserId: sub, clerkSessionId: sid, issuer };
+    const rawFva = payload.fva;
+    const factorVerificationAge: [number, number] | null =
+      Array.isArray(rawFva) &&
+      rawFva.length === 2 &&
+      typeof rawFva[0] === 'number' &&
+      Number.isFinite(rawFva[0]) &&
+      typeof rawFva[1] === 'number' &&
+      Number.isFinite(rawFva[1])
+        ? [rawFva[0], rawFva[1]]
+        : null;
+
+    return { clerkUserId: sub, clerkSessionId: sid, issuer, factorVerificationAge };
   } catch (err) {
     if (err instanceof UnauthorizedError || err instanceof ServiceUnavailableError) {
       throw err;
@@ -132,11 +149,99 @@ export async function verifyClerkRequestHeader(req: Request): Promise<VerifiedCl
   return verified;
 }
 
+export function buildReverificationError(
+  action: ReauthAction,
+  level: 'first_factor' | 'multi_factor' = 'first_factor',
+): AppError {
+  return new AppError(
+    'Please re-verify your identity before completing this sensitive action.',
+    403,
+    'REVERIFICATION_REQUIRED',
+    {
+      action,
+      maxAgeMinutes: STEP_UP_MAX_AGE_MINUTES,
+      clerk_error: {
+        type: 'forbidden',
+        reason: 'reverification-error',
+        metadata: {
+          reverification: {
+            level,
+            afterMinutes: STEP_UP_MAX_AGE_MINUTES,
+          },
+        },
+      },
+    },
+  );
+}
+
+/**
+ * Verifies a recent provider step-up factor verification (`fva` claim) bound to the
+ * authenticated user and Clerk session. Fails closed when `fva` is absent or stale.
+ */
+export async function verifyClerkReauthentication(
+  req: Request,
+  expected: {
+    clerkUserId?: string | null;
+    clerkSessionId?: string | null;
+    action: ReauthAction;
+  },
+): Promise<VerifiedClerkToken> {
+  if (!expected.clerkUserId) {
+    throw new UnauthorizedError('Verified Clerk reauthentication is required');
+  }
+  const verified = await verifyClerkRequestHeader(req);
+  if (verified.clerkUserId !== expected.clerkUserId) {
+    throw new UnauthorizedError('Clerk identity does not match the signed-in account');
+  }
+  if (expected.clerkSessionId && verified.clerkSessionId !== expected.clerkSessionId) {
+    throw new UnauthorizedError('Clerk session does not match the current browser session');
+  }
+
+  const fva = verified.factorVerificationAge;
+  if (!fva) {
+    throw buildReverificationError(expected.action, 'first_factor');
+  }
+  const [firstFactorAge, secondFactorAge] = fva;
+  if (firstFactorAge < 0 || firstFactorAge > STEP_UP_MAX_AGE_MINUTES) {
+    throw buildReverificationError(expected.action, secondFactorAge >= 0 ? 'multi_factor' : 'first_factor');
+  }
+  if (secondFactorAge >= 0 && secondFactorAge > STEP_UP_MAX_AGE_MINUTES) {
+    throw buildReverificationError(expected.action, 'multi_factor');
+  }
+
+  return verified;
+}
+
+export async function deleteClerkUserIdentity(
+  clerkUserId: string,
+): Promise<'deleted' | 'not_configured' | 'failed'> {
+  if (!env.clerkSecretKey) return 'not_configured';
+  try {
+    const client = createClerkClient({ secretKey: env.clerkSecretKey });
+    await client.users.deleteUser(clerkUserId);
+    return 'deleted';
+  } catch (err: unknown) {
+    if (typeof err === 'object' && err !== null && 'status' in err && err.status === 404) {
+      return 'deleted';
+    }
+    logger.error({ err, clerkUserId }, 'Failed to delete Clerk user identity during account erasure');
+    return 'failed';
+  }
+}
+
 const activeSessions = new Map<string, number>();
 
 export async function assertActiveClerkSession(sessionId: string, userId: string): Promise<void> {
-  // JWT-key-only installs use signed lifecycle webhooks for local session revocation.
-  if (!env.clerkSecretKey) return;
+  // JWT-key-only installs rely on signed lifecycle webhooks for local session revocation.
+  if (!env.clerkSecretKey) {
+    if (!env.clerkWebhookSigningSecret) {
+      throw new ServiceUnavailableError(
+        'Clerk session revocation is not configured.',
+        'CLERK_NOT_CONFIGURED',
+      );
+    }
+    return;
+  }
 
   const cacheKey = `${getClerkIssuer()}:${sessionId}:${userId}`;
   const now = Date.now();

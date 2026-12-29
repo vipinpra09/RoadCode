@@ -13,6 +13,7 @@ import { prisma } from '../db/prisma.js';
 import { generateOpaqueToken, hashSessionToken, verifySecretArgon2id } from '../utils/crypto.js';
 import { AppError, ForbiddenError, NotFoundError, UnauthorizedError } from '../utils/errors.js';
 import { assertAdministratorCanBeDeleted } from './admin/users.service.js';
+import { deleteClerkUserIdentity } from './clerk.service.js';
 
 export const GRIEVANCE_OFFICER = {
   name: 'Vipin (Data Protection & Grievance Officer)',
@@ -111,6 +112,12 @@ export async function assertNotMinor(userId: string): Promise<void> {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { ageAttestation: true } });
   if (user?.ageAttestation === 'MINOR') {
     throw new ForbiddenError('AI processing is unavailable for minor accounts.', 'MINOR_AI_RESTRICTED');
+  }
+  if (user?.ageAttestation !== 'ADULT') {
+    throw new ForbiddenError(
+      'Age verification (18+ confirmation) is required before enabling AI processing.',
+      'AGE_VERIFICATION_REQUIRED',
+    );
   }
 }
 
@@ -340,7 +347,7 @@ export async function exportUserData(userId: string) {
         },
       ],
       retentionPolicy:
-        'Account and learning data are retained while your account is active and removed from the application on account deletion, with remote files queued for deletion. Roadmap attachments can be downloaded through each attachment downloadPath while the account exists.',
+        'Account and learning data are retained while your account is active and deleted from the application on account deletion, with remote uploaded files queued for deletion. Anonymized security, AI usage, and administrative audit rows have your user reference removed rather than deleted. If linked to Clerk, RoadCode attempts to delete your Clerk sign-in identity (Google/GitHub accounts are unaffected). Roadmap attachments can be downloaded through each attachment downloadPath while the account exists.',
     },
     personalData: {
       account: user,
@@ -463,13 +470,53 @@ export async function eraseUserAccount(
     throw new UnauthorizedError('Current password is incorrect');
   }
 
-  await prisma.$transaction(async (tx) => {
+  const storageFilesQueuedForDeletion = await prisma.$transaction(async (tx) => {
     await assertAdministratorCanBeDeleted(tx, userId);
+
+    const [notes, companyPacks, attachments] = await Promise.all([
+      tx.note.findMany({ where: { userId }, select: { fileKey: true } }),
+      tx.companyPack.findMany({ where: { userId }, select: { fileKey: true } }),
+      tx.roadmapAttachment.findMany({
+        where: { userId, fileKey: { not: null } },
+        select: { fileKey: true },
+      }),
+    ]);
+
+    const fileKeys = Array.from(
+      new Set(
+        [...notes, ...companyPacks, ...attachments]
+          .map((row) => row.fileKey)
+          .filter((key): key is string => typeof key === 'string' && key.length > 0),
+      ),
+    );
+
+    if (fileKeys.length > 0) {
+      await tx.storageCleanupJob.createMany({
+        data: fileKeys.map((fileKey) => ({
+          fileKey,
+          action: 'DELETE',
+          nextAttemptAt: new Date(),
+        })),
+        skipDuplicates: true,
+      });
+    }
+
     await tx.user.delete({ where: { id: userId } });
+    return fileKeys.length;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+
+  const clerkIdentityStatus = user.clerkUserId
+    ? await deleteClerkUserIdentity(user.clerkUserId)
+    : 'not_linked';
 
   return {
     erased: true,
     erasedAt: new Date().toISOString(),
+    scope: {
+      roadcodeDataDeleted: true,
+      storageFilesQueuedForDeletion,
+      clerkIdentityStatus,
+      auditLogsRetainedAnonymized: true,
+    },
   };
 }

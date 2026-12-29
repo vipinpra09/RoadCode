@@ -196,9 +196,78 @@ describe('DPDP Act 2023 Compliance & Rights', () => {
 
     expect(ok.status).toBe(200);
     expect(ok.body.data.erased).toBe(true);
+    expect(ok.body.data.scope).toEqual({
+      roadcodeDataDeleted: true,
+      storageFilesQueuedForDeletion: 0,
+      clerkIdentityStatus: 'not_linked',
+      auditLogsRetainedAnonymized: true,
+    });
 
     const me = await request(app).get('/api/v1/auth/me').set('Cookie', cookies);
     expect(me.status).toBe(401);
+  });
+
+  it('queues owned remote storage file keys for deletion on account erasure', async () => {
+    const { cookies, csrfToken, userId } = await registerWithConsent('erase_files_user');
+    const rm = await request(app)
+      .post('/api/v1/roadmaps')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ title: 'RM', category: 'CS' });
+    await mockPrisma.note.create({
+      data: {
+        userId,
+        title: 'N',
+        category: 'CS',
+        fileName: 'n.pdf',
+        fileKey: 'note-key-1',
+        fileUrl: 'https://utfs.io/f/note-key-1',
+        mimeType: 'application/pdf',
+        sizeBytes: 10,
+        visibility: 'PRIVATE',
+      },
+    });
+    await mockPrisma.companyPack.create({
+      data: {
+        userId,
+        company: 'Acme',
+        companySlug: 'acme',
+        title: 'P',
+        fileName: 'p.pdf',
+        fileKey: 'pack-key-1',
+        fileUrl: 'https://utfs.io/f/pack-key-1',
+        mimeType: 'application/pdf',
+        sizeBytes: 10,
+        visibility: 'PRIVATE',
+      },
+    });
+    await mockPrisma.roadmapAttachment.create({
+      data: {
+        roadmapId: rm.body.data.id,
+        userId,
+        fileName: 'sheet.xlsx',
+        fileType: 'xlsx',
+        mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        sizeBytes: 10,
+        fileKey: 'att-key-1',
+        fileUrl: 'https://utfs.io/f/att-key-1',
+      },
+    });
+
+    const ok = await request(app)
+      .delete('/api/v1/privacy/account')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ currentPassword: 'StrongPass123!', confirmationText: 'DELETE' });
+
+    expect(ok.status).toBe(200);
+    expect(ok.body.data.scope.storageFilesQueuedForDeletion).toBe(3);
+    const queued = await mockPrisma.storageCleanupJob.findMany({ where: { action: 'DELETE' } });
+    expect(queued.map((j: { fileKey: string }) => j.fileKey).sort()).toEqual([
+      'att-key-1',
+      'note-key-1',
+      'pack-key-1',
+    ]);
   });
 
   it('masks Indian PII (Aadhaar, PAN, UPI, phone, email, IFSC) before outbound AI calls', () => {

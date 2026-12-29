@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   toast: vi.fn(),
   apiRequest: vi.fn(),
   setUser: vi.fn(),
+  clerkLinked: false,
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -32,8 +33,8 @@ vi.mock('../hooks/useAuth', () => ({
       username: 'testuser',
       role: 'USER',
       status: 'ACTIVE',
-      authProvider: 'LEGACY',
-      clerkLinked: false,
+      authProvider: mocks.clerkLinked ? 'LEGACY_LINKED' : 'LEGACY',
+      clerkLinked: mocks.clerkLinked,
       hasPassword: true,
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
@@ -74,6 +75,7 @@ describe('SettingsPage logout', () => {
 
   beforeEach(() => {
     queryClient.clear();
+    mocks.clerkLinked = false;
     mocks.logout.mockReset();
     mocks.navigate.mockReset();
     mocks.toast.mockReset();
@@ -138,6 +140,99 @@ describe('SettingsPage logout', () => {
         description: 'Your session may still be active. Please try signing out again.',
       });
       expect(mocks.navigate).not.toHaveBeenCalled();
+    });
+  });
+
+  it('warns when local logout succeeds but Clerk provider sign-out fails', async () => {
+    mocks.logout.mockResolvedValue({ providerSignOutFailed: true });
+
+    render(
+      <MemoryRouter>
+        <QueryClientProvider client={queryClient}>
+          <PandaMascotProvider>
+            <SettingsPage />
+          </PandaMascotProvider>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /log out/i }));
+
+    await waitFor(() => {
+      expect(mocks.toast).toHaveBeenCalledWith({
+        variant: 'warning',
+        title: 'Signed out of RoadCode',
+        description: expect.stringContaining('Clerk session could not be ended'),
+      });
+      expect(mocks.navigate).toHaveBeenCalledWith('/login');
+    });
+  });
+
+  it('does not offer unlink when Clerk is the only available sign-in method', async () => {
+    mocks.clerkLinked = true;
+    mocks.apiRequest.mockImplementation((path: string) =>
+      Promise.resolve(
+        path === '/auth/clerk/unlink-policy'
+          ? {
+              allowed: false,
+              reason: 'Clerk cannot be unlinked because it is your only available sign-in method.',
+            }
+          : {
+              dailyGoalMinutes: 60,
+              preferredDifficulty: 'INTERMEDIATE',
+              learningStyle: 'Project-first',
+            },
+      ),
+    );
+    render(
+      <MemoryRouter>
+        <QueryClientProvider client={queryClient}>
+          <PandaMascotProvider>
+            <SettingsPage />
+          </PandaMascotProvider>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/only available sign-in method/i)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /unlink clerk/i })).toBeNull();
+  });
+
+  it('directs an eligible restricted user to the password entry after unlinking', async () => {
+    mocks.clerkLinked = true;
+    mocks.logout.mockResolvedValue({ providerSignOutFailed: false });
+    mocks.apiRequest.mockImplementation((path: string) =>
+      Promise.resolve(
+        path === '/auth/clerk/unlink-policy'
+          ? { allowed: true, loginPath: '/admin' }
+          : path === '/auth/clerk/unlink'
+            ? { unlinked: true, loginPath: '/admin' }
+            : {
+                dailyGoalMinutes: 60,
+                preferredDifficulty: 'INTERMEDIATE',
+                learningStyle: 'Project-first',
+              },
+      ),
+    );
+    render(
+      <MemoryRouter>
+        <QueryClientProvider client={queryClient}>
+          <PandaMascotProvider>
+            <SettingsPage />
+          </PandaMascotProvider>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+    const unlinkButton = await screen.findByRole('button', { name: /unlink clerk/i });
+    fireEvent.change(screen.getByLabelText('Current RoadCode Password'), {
+      target: { value: 'StrongPass123!' },
+    });
+    fireEvent.click(unlinkButton);
+    await waitFor(() => {
+      expect(mocks.apiRequest).toHaveBeenCalledWith('/auth/clerk/unlink', {
+        method: 'POST',
+        body: JSON.stringify({ currentPassword: 'StrongPass123!' }),
+      });
+      expect(mocks.navigate).toHaveBeenCalledWith('/admin', { replace: true });
     });
   });
 });

@@ -16,6 +16,7 @@ export const updateUsernameSchema = z.object({
   username: usernameSchema,
   currentPassword: z.string().min(1).optional(),
   reauthMethod: z.enum(['password', 'clerk']).optional(),
+  reauthChallenge: z.string().trim().min(16).max(128).optional(),
 });
 
 export const updateProfileSchema = z.object({

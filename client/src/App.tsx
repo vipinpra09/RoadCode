@@ -150,17 +150,45 @@ function FullScreenLoader() {
   );
 }
 
+function AuthUnavailableScreen({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <main className="flex min-h-dvh items-center justify-center bg-[var(--rc-bg)] p-6 text-center">
+      <div className="max-w-md space-y-4 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-6 shadow-elevated">
+        <h1 className="font-display text-lg font-bold text-[var(--rc-text)]">
+          Could not verify your session
+        </h1>
+        <p className="text-sm text-[var(--rc-text-secondary)]">{message}</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <button
+            type="button"
+            onClick={onRetry}
+            className="rounded-lg bg-[var(--rc-button)] px-4 py-2 text-sm font-semibold text-[var(--rc-button-text)] transition-colors hover:bg-[var(--rc-button-hover)]"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    </main>
+  );
+}
+
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, authError, refreshUser } = useAuth();
   if (loading) return <FullScreenLoader />;
+  if (authError) {
+    return <AuthUnavailableScreen message={authError} onRetry={() => void refreshUser()} />;
+  }
   if (!user) return <Navigate to="/login" replace />;
   return <>{children}</>;
 }
 
 function AdminRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, authError, refreshUser } = useAuth();
   const { ready, restrictedPasswordLogin } = useClerkConfig();
   if (loading || (!ready && !restrictedPasswordLogin)) return <FullScreenLoader />;
+  if (authError) {
+    return <AuthUnavailableScreen message={authError} onRetry={() => void refreshUser()} />;
+  }
   if (!user) return restrictedPasswordLogin ? <LoginPage adminEntry /> : <Navigate to="/login" replace />;
   if (user.role !== 'ADMIN') return <UnauthorizedPage />;
   return <>{children}</>;

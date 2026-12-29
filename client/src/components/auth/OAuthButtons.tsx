@@ -1,7 +1,12 @@
-import { useAuth, useClerk } from '@clerk/react';
+import { useAuth, useClerk, useSignIn } from '@clerk/react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../ui/button';
-import { extractClerkErrorMessage, isAlreadySignedInError, isClerkAuthReady } from './clerkAuthHelpers';
+import {
+  extractClerkErrorMessage,
+  getFreshClerkSignIn,
+  isAlreadySignedInError,
+  isClerkAuthReady,
+} from './clerkAuthHelpers';
 
 type OAuthStrategy = 'oauth_google' | 'oauth_github';
 
@@ -51,7 +56,8 @@ export function OAuthButtons({
 }: OAuthButtonsProps) {
   const clerk = useClerk();
   const { isLoaded } = useAuth();
-  const clerkReady = isClerkAuthReady(isLoaded, clerk);
+  const { signIn: hookSignIn } = useSignIn();
+  const clerkReady = isClerkAuthReady(isLoaded, clerk) || Boolean(hookSignIn);
   const [loadingProvider, setLoadingProvider] = useState<OAuthStrategy | null>(null);
   const activeAttempt = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -74,8 +80,7 @@ export function OAuthButtons({
 
   const startOAuth = async (strategy: OAuthStrategy) => {
     if (activeAttempt.current !== null) return;
-    const signIn = clerk.client?.signIn.__internal_future;
-    if (!signIn) {
+    if (!hookSignIn && !clerk.client?.signIn) {
       onError?.('Authentication provider is still loading. Please try again.');
       return;
     }
@@ -89,18 +94,8 @@ export function OAuthButtons({
     activeAttempt.current = timeout;
 
     try {
-      if (signIn.id) {
-        const { error } = await signIn.reset();
-        if (error) throw error;
-      }
+      const freshSignIn = await getFreshClerkSignIn(clerk, hookSignIn);
       if (activeAttempt.current !== timeout) return;
-
-      // Clerk replaces client.signIn on reset. Read it directly so this click
-      // can continue with the replacement even before React receives the update.
-      const freshSignIn = clerk.client?.signIn.__internal_future;
-      if (!freshSignIn || freshSignIn.id) {
-        throw new Error('Could not start a fresh sign-in. Please try again.');
-      }
 
       const origin = window.location.origin;
       const { error } = await freshSignIn.sso({

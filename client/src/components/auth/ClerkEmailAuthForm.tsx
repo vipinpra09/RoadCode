@@ -218,28 +218,32 @@ export function ClerkEmailAuthForm({
   const finalizeAttempt = async (attempt: SignInFutureResource | SignUpFutureResource) => {
     setFinalizing(true);
     let navigated = false;
-    const { error: finalizeError } = await attempt.finalize({
-      navigate: ({ session, decorateUrl }) => {
-        navigated = true;
-        if (session?.currentTask) {
-          navigate('/onboarding', { replace: true });
-          return;
-        }
-        const url = decorateUrl('/onboarding');
-        if (url.startsWith('http')) {
-          window.location.href = url;
-        } else {
-          navigate(url, { replace: true });
-        }
-      },
-    });
-    if (finalizeError) {
+    try {
+      const result = await attempt.finalize({
+        navigate: ({ session, decorateUrl }) => {
+          navigated = true;
+          if (session?.currentTask) {
+            navigate('/onboarding', { replace: true });
+            return;
+          }
+          const url = decorateUrl('/onboarding');
+          if (url.startsWith('http')) {
+            window.location.href = url;
+          } else {
+            navigate(url, { replace: true });
+          }
+        },
+      });
+      if (result?.error) {
+        throw result.error;
+      }
+      setStatusOverride('success');
+      if (!navigated) {
+        navigate('/onboarding', { replace: true });
+      }
+    } catch (err) {
       setFinalizing(false);
-      throw finalizeError;
-    }
-    setStatusOverride('success');
-    if (!navigated) {
-      navigate('/onboarding', { replace: true });
+      throw err;
     }
   };
 
@@ -1309,6 +1313,9 @@ export function ClerkEmailAuthForm({
               onBlur={() => setActiveField((c) => (c === 'text' ? null : c))}
               required
             />
+            <p className="mt-1 text-[11px] text-[var(--rc-text-secondary)]">
+              Use your email address or Clerk username (changing your RoadCode handle does not rename your Clerk login).
+            </p>
           </div>
           <div>
             <div className="flex items-center justify-between">

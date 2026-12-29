@@ -15,7 +15,7 @@
     "admin:bootstrap": "tsx prisma/bootstrap-admin.ts"
   },
   "dependencies": {
-    "@clerk/backend": "^3.41.0",
+    "@clerk/backend": "3.41.0",
     "@neondatabase/serverless": "^1.2.2",
     "@prisma/adapter-neon": "^6.19.3",
     "@prisma/client": "^6.19.3",

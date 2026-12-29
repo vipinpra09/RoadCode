@@ -17,6 +17,7 @@ const { clerk } = vi.hoisted(() => {
 vi.mock('@clerk/react', () => ({
   useClerk: () => clerk,
   useAuth: () => ({ isLoaded: true }),
+  useSignIn: () => ({ signIn: clerk.client.signIn.__internal_future }),
 }));
 
 afterEach(cleanup);

@@ -3,11 +3,15 @@ import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { prisma } from './db/prisma.js';
 
+import { pruneExpiredAuthRecords } from './services/clerkAuth.service.js';
 import { processStorageCleanup } from './services/storageCleanup.service.js';
 
 const app = createApp();
 const storageCleanupTimer = setInterval(() => {
   void processStorageCleanup(prisma).catch((err) => logger.error({ err }, 'Storage cleanup failed'));
+  void pruneExpiredAuthRecords(prisma).catch((err) =>
+    logger.error({ err }, 'Expired auth record cleanup failed'),
+  );
 }, 5 * 60_000);
 storageCleanupTimer.unref();
 

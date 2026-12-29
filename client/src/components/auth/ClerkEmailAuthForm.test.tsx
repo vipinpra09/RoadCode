@@ -532,4 +532,28 @@ describe('ClerkEmailAuthForm', () => {
       delete (mocks.clerk as Record<string, unknown>).loaded;
     }
   });
+
+  it('re-enables sign-in buttons when attempt.finalize rejects with a thrown error', async () => {
+    const signIn = makeSignInAttempt({
+      password: vi.fn().mockResolvedValue({ error: null }),
+      finalize: vi.fn().mockRejectedValue(new Error('Network failure activating session')),
+    });
+    mocks.clerk.client.signIn = { __internal_future: signIn };
+
+    render(
+      <MemoryRouter>
+        <ClerkEmailAuthForm mode="signin" />
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByLabelText(/email or username/i), { target: { value: 'learner@example.com' } });
+    fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'StrongPass!1' } });
+    fireEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toContain('Network failure activating session'),
+    );
+    const signInBtn = screen.getByRole('button', { name: /^sign in$/i }) as HTMLButtonElement;
+    expect(signInBtn.disabled).toBe(false);
+  });
 });

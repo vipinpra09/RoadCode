@@ -4,6 +4,7 @@ import {
   clerkOnboardingSchema,
   clerkUnlinkSchema,
   loginSchema,
+  reauthChallengeSchema,
   recoverAccountSchema,
   registerSchema,
 } from '@roadcode/shared';
@@ -39,13 +40,18 @@ import {
   cancelPreAuthChallenge,
   completeClerkOnboarding,
   createPreAuthChallenge,
+  createSensitiveReauthChallenge,
   linkExistingAccountWithClerk,
   loginWithClerkSession,
   processClerkWebhookEvent,
   unlinkClerkAccount,
   verifyLegacyChallengeAndIssueSession,
 } from '../services/clerkAuth.service.js';
-import { AppError, ForbiddenError, NotFoundError, ServiceUnavailableError } from '../utils/errors.js';
+import { AppError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+import {
+  assertPasswordSignInAvailableForUnlink,
+  getRestrictedPasswordAccountIds,
+} from '../utils/passwordLoginPolicy.js';
 
 export const authRouter = Router();
 
@@ -56,16 +62,6 @@ const requirePublicPasswordFlow: RequestHandler = (_req, _res, next) => {
   }
   next();
 };
-
-function getRestrictedPasswordAccountIds(): readonly string[] {
-  const ids = env.passwordLoginUserIds;
-  if (new Set(ids).size !== 2 || ids.length !== 2 || !ids.every((id) =>
-    /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id),
-  )) {
-    throw new ServiceUnavailableError('Password sign-in is temporarily unavailable.', 'PASSWORD_LOGIN_UNAVAILABLE');
-  }
-  return ids;
-}
 
 function setAuthCookies(
   res: Response,
@@ -344,6 +340,7 @@ authRouter.post(
       const verifiedClerk = await verifyClerkRequestHeader(req);
       const result = await loginWithClerkSession({
         verifiedClerk,
+        existingRawToken: req.cookies?.[SESSION_COOKIE_NAME],
         ipAddress: req.ip,
         userAgent: req.get('user-agent'),
       });
@@ -412,6 +409,7 @@ authRouter.post(
       const verifiedClerk = await verifyClerkRequestHeader(req);
       const result = await completeClerkOnboarding({
         verifiedClerk,
+        existingRawToken: req.cookies?.[SESSION_COOKIE_NAME],
         data: env.restrictedPasswordLogin ? { ...req.body, name: '', course: '', department: '' } : req.body,
         ipAddress: req.ip,
         userAgent: req.get('user-agent'),
@@ -433,6 +431,60 @@ authRouter.post(
 );
 
 authRouter.post(
+  '/reauth/challenge',
+  requireTrustedOrigin,
+  authRateLimiter,
+  requireAuth,
+  requireCsrf,
+  validateBody(reauthChallengeSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      if (!req.user!.clerkLinked || !req.user!.clerkUserId) {
+        throw new AppError(
+          'Clerk reauthentication is only available for Clerk-linked accounts.',
+          400,
+          'CLERK_NOT_LINKED',
+        );
+      }
+      const challenge = await createSensitiveReauthChallenge({
+        userId: req.user!.id,
+        clerkUserId: req.user!.clerkUserId,
+        sessionId: req.sessionRecord!.id,
+        action: req.body.action,
+        ipAddress: req.ip,
+        userAgent: req.get('user-agent'),
+      });
+      res.status(201).json({ success: true, data: challenge });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+authRouter.get('/clerk/unlink-policy', requireAuth, (req: AuthenticatedRequest, res, next) => {
+  try {
+    if (!req.user!.clerkLinked || !req.user!.hasPassword) {
+      res.json({
+        success: true,
+        data: { allowed: false, reason: 'No alternative RoadCode password sign-in is available.' },
+      });
+      return;
+    }
+    const loginPath = assertPasswordSignInAvailableForUnlink(req.user!.id);
+    res.json({ success: true, data: { allowed: true, loginPath } });
+  } catch (err) {
+    if (
+      err instanceof AppError &&
+      ['CLERK_UNLINK_WOULD_LOCK_ACCOUNT', 'PASSWORD_LOGIN_UNAVAILABLE'].includes(err.code)
+    ) {
+      res.json({ success: true, data: { allowed: false, reason: err.message } });
+      return;
+    }
+    next(err);
+  }
+});
+
+authRouter.post(
   '/clerk/unlink',
   requireTrustedOrigin,
   authRateLimiter,
@@ -441,7 +493,7 @@ authRouter.post(
   validateBody(clerkUnlinkSchema),
   async (req: AuthenticatedRequest, res, next) => {
     try {
-      await unlinkClerkAccount({
+      const loginPath = await unlinkClerkAccount({
         userId: req.user!.id,
         currentPassword: req.body.currentPassword,
         ipAddress: req.ip,
@@ -449,7 +501,7 @@ authRouter.post(
       });
       res.json({
         success: true,
-        data: { unlinked: true },
+        data: { unlinked: true, loginPath },
       });
     } catch (err) {
       next(err);

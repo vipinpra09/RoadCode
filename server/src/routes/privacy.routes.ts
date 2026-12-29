@@ -29,7 +29,8 @@ import {
   updateConsentPreference,
   upsertNominee,
 } from '../services/privacy.service.js';
-import { verifyClerkRequestHeader } from '../services/clerk.service.js';
+import { verifyClerkReauthentication } from '../services/clerk.service.js';
+import { consumeSensitiveReauthChallenge } from '../services/clerkAuth.service.js';
 
 export const privacyRouter = Router();
 
@@ -155,8 +156,19 @@ privacyRouter.delete(
   async (req: AuthenticatedRequest, res, next) => {
     try {
       let verifiedClerkUserId: string | null = null;
-      if (req.body.reauthMethod === 'clerk') {
-        const verified = await verifyClerkRequestHeader(req);
+      if (req.body.reauthMethod === 'clerk' || !req.user!.hasPassword) {
+        const verified = await verifyClerkReauthentication(req, {
+          clerkUserId: req.user!.clerkUserId,
+          clerkSessionId: req.sessionRecord?.clerkSessionId,
+          action: 'ERASE_ACCOUNT',
+        });
+        await consumeSensitiveReauthChallenge({
+          userId: req.user!.id,
+          clerkUserId: verified.clerkUserId,
+          sessionId: req.sessionRecord!.id,
+          action: 'ERASE_ACCOUNT',
+          rawChallenge: req.body.reauthChallenge,
+        });
         verifiedClerkUserId = verified.clerkUserId;
       }
       const result = await eraseUserAccount(req.user!.id, req.body, verifiedClerkUserId);

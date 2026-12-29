@@ -34,7 +34,7 @@ import { useToast } from '../hooks/useToast';
 import { apiRequest, setCsrfToken } from '../lib/api';
 import { hasActivePendingChallenge } from '../lib/clerkConfig';
 
-type Mode = 'checking' | 'check_failed' | 'clerk_complete' | 'choose' | 'new' | 'link';
+type Mode = 'checking' | 'check_failed' | 'finalize_failed' | 'clerk_complete' | 'choose' | 'new' | 'link';
 
 function OnboardingInner() {
   const { isLoaded, isSignedIn, getToken } = useClerkAuth();
@@ -78,6 +78,7 @@ function OnboardingInner() {
       username: '',
       consentAccepted: false,
       aiConsent: false,
+      isAdultConfirmed: false,
     },
   });
 
@@ -137,6 +138,34 @@ function OnboardingInner() {
     }
   }, [clerk, clerkUser?.fullName, clerkUser?.username, getToken, navigate, onboardingForm, restrictedPasswordLogin, setUser, toast]);
 
+  const handleFinalizeSignUp = useCallback(async () => {
+    const live = readLiveSignUp(clerk) ?? signUp;
+    if (!live) {
+      autoFinalizeAttemptedRef.current = false;
+      navigate('/login', { replace: true });
+      return;
+    }
+    setMode('checking');
+    setServerError(null);
+    autoFinalizeAttemptedRef.current = true;
+    try {
+      const finRes = await live.finalize();
+      if (finRes?.error) {
+        autoFinalizeAttemptedRef.current = false;
+        setServerError(
+          extractClerkErrorMessage(finRes.error, 'Could not activate your session. Please try again.'),
+        );
+        setMode('finalize_failed');
+      }
+    } catch (err) {
+      autoFinalizeAttemptedRef.current = false;
+      setServerError(
+        extractClerkErrorMessage(err, 'Could not activate your session. Please try again.'),
+      );
+      setMode('finalize_failed');
+    }
+  }, [clerk, navigate, signUp]);
+
   useEffect(() => {
     if (!isLoaded) return;
     if (!isSignedIn) {
@@ -153,12 +182,8 @@ function OnboardingInner() {
         return;
       }
       if (signUp?.status === 'complete') {
-        if (!autoFinalizeAttemptedRef.current) {
-          autoFinalizeAttemptedRef.current = true;
-          void signUp.finalize().catch(() => {
-            autoFinalizeAttemptedRef.current = false;
-            navigate('/login', { replace: true });
-          });
+        if (mode === 'checking' && !autoFinalizeAttemptedRef.current) {
+          void handleFinalizeSignUp();
         }
         return;
       }
@@ -173,7 +198,7 @@ function OnboardingInner() {
       checkedRef.current = true;
       void checkSession();
     }
-  }, [clerk, isLoaded, isSignedIn, signUp, signUp?.status, navigate, checkSession, restrictedPasswordLogin]);
+  }, [clerk, handleFinalizeSignUp, isLoaded, isSignedIn, mode, signUp, signUp?.status, navigate, checkSession, restrictedPasswordLogin]);
 
   useEffect(() => {
     if (mode !== 'new') return;
@@ -357,14 +382,19 @@ function OnboardingInner() {
       }
       const trimmedToken = parentalToken.trim();
       if (showParentalConsent && trimmedToken.length < 10) {
-        setServerError('Please enter a valid guardian consent token, or close the under-18 section.');
+        setServerError('Please enter a valid guardian consent token, or confirm you are 18+.');
+        return;
+      }
+      if (!showParentalConsent && !values.isAdultConfirmed) {
+        setServerError('Please confirm you are 18 years or older, or provide a guardian consent token (DPDP Section 9).');
         return;
       }
       const payload: ClerkOnboardingInput = {
         ...values,
+        aiConsent: !showParentalConsent && values.isAdultConfirmed ? Boolean(values.aiConsent) : false,
         ...(showParentalConsent
           ? { isAdultConfirmed: false, parentalConsentToken: trimmedToken }
-          : { isAdultConfirmed: undefined, parentalConsentToken: undefined }),
+          : { isAdultConfirmed: true, parentalConsentToken: undefined }),
       };
       const res = await apiRequest<{
         user: AuthUser;
@@ -428,6 +458,7 @@ function OnboardingInner() {
   };
 
   const consentAccepted = onboardingForm.watch('consentAccepted');
+  const isAdultConfirmed = onboardingForm.watch('isAdultConfirmed');
 
   return (
     <AuthLayout
@@ -471,9 +502,16 @@ function OnboardingInner() {
             </div>
           )}
 
-          {mode === 'check_failed' && (
+          {(mode === 'check_failed' || mode === 'finalize_failed') && (
             <div className="flex flex-wrap gap-2">
-              <Button type="button" onClick={() => void checkSession()}>Retry account check</Button>
+              <Button
+                type="button"
+                onClick={() =>
+                  void (mode === 'finalize_failed' ? handleFinalizeSignUp() : checkSession())
+                }
+              >
+                {mode === 'finalize_failed' ? 'Retry activation' : 'Retry account check'}
+              </Button>
               <Button type="button" variant="outline" onClick={() => void handleCancel()}>
                 Return to Sign In
               </Button>
@@ -827,14 +865,41 @@ function OnboardingInner() {
                     </span>
                   </label>
 
-                  <label className="flex cursor-pointer items-start gap-2">
+                  {!showParentalConsent && (
+                    <label className="flex cursor-pointer items-start gap-2">
+                      <input
+                        type="checkbox"
+                        className="mt-0.5 h-4 w-4 rounded border-[var(--rc-border)] accent-[var(--rc-primary)]"
+                        {...onboardingForm.register('isAdultConfirmed', {
+                          onChange: (event) => {
+                            if (!event.target.checked) {
+                              onboardingForm.setValue('aiConsent', false);
+                            }
+                          },
+                        })}
+                      />
+                      <span>
+                        I confirm that I am <strong className="text-[var(--rc-text)]">18 years of age or older</strong> (DPDP Act Section 9).
+                      </span>
+                    </label>
+                  )}
+
+                  <label
+                    className={`flex items-start gap-2 ${
+                      !showParentalConsent && isAdultConfirmed
+                        ? 'cursor-pointer'
+                        : 'cursor-not-allowed opacity-60'
+                    }`}
+                  >
                     <input
                       type="checkbox"
+                      disabled={showParentalConsent || !isAdultConfirmed}
                       className="mt-0.5 h-4 w-4 rounded border-[var(--rc-border)] accent-[var(--rc-primary)]"
                       {...onboardingForm.register('aiConsent')}
                     />
                     <span>
                       <strong className="text-[var(--rc-text)]">Optional:</strong> Allow AI prompts to be processed by Google Gemini (Indian PII masked).
+                      {showParentalConsent || !isAdultConfirmed ? ' Available after 18+ confirmation.' : ''}
                     </span>
                   </label>
 
@@ -843,8 +908,14 @@ function OnboardingInner() {
                       type="button"
                       onClick={() => {
                         setShowParentalConsent((prev) => {
-                          if (prev) setParentalToken('');
-                          return !prev;
+                          const next = !prev;
+                          if (next) {
+                            onboardingForm.setValue('isAdultConfirmed', false);
+                            onboardingForm.setValue('aiConsent', false);
+                          } else {
+                            setParentalToken('');
+                          }
+                          return next;
                         });
                         setServerError(null);
                       }}
@@ -872,7 +943,7 @@ function OnboardingInner() {
                 <Button
                   type="submit"
                   loading={onboardingForm.formState.isSubmitting}
-                  disabled={!consentAccepted}
+                  disabled={!consentAccepted || (!showParentalConsent && !isAdultConfirmed)}
                   className="h-11 w-full font-semibold"
                 >
                   Create RoadCode Account

@@ -1,6 +1,12 @@
 import crypto from 'node:crypto';
-import { Prisma } from '@prisma/client';
-import { DPDP_NOTICE_VERSION, type AuthProvider, type AuthUser, type ClerkOnboardingInput } from '@roadcode/shared';
+import { Prisma, type PrismaClient } from '@prisma/client';
+import {
+  DPDP_NOTICE_VERSION,
+  type AuthProvider,
+  type AuthUser,
+  type ClerkOnboardingInput,
+  type ReauthAction,
+} from '@roadcode/shared';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import {
@@ -15,6 +21,7 @@ import {
   ForbiddenError,
   UnauthorizedError,
 } from '../utils/errors.js';
+import { assertPasswordSignInAvailableForUnlink } from '../utils/passwordLoginPolicy.js';
 import { RESERVED_CURATOR_USERNAME } from '../utils/quotas.js';
 import { recordAdminAuditLog } from './admin/audit.service.js';
 import { type VerifiedClerkToken } from './clerk.service.js';
@@ -24,6 +31,15 @@ export const PREAUTH_COOKIE_NAME = 'roadcode_preauth';
 export const PREAUTH_BIND_COOKIE_NAME = 'roadcode_preauth_bind';
 const CHALLENGE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_CHALLENGE_ATTEMPTS = 5;
+const MAX_ACTIVE_SESSIONS_PER_USER = 10;
+const REVOKED_SESSION_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+const CONSUMED_CHALLENGE_RETENTION_MS = 24 * 60 * 60 * 1000;
+const WEBHOOK_EVENT_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
+const REAUTH_PURPOSE_BY_ACTION: Record<ReauthAction, string> = {
+  UPDATE_USERNAME: 'REAUTH_UPDATE_USERNAME',
+  ERASE_ACCOUNT: 'REAUTH_ERASE_ACCOUNT',
+};
 
 let dummyHashPromise: Promise<string> | null = null;
 function getDummyHash(): Promise<string> {
@@ -157,6 +173,106 @@ export async function createPreAuthChallenge(input: {
   });
 
   return { rawChallenge, browserNonce, expiresAt };
+}
+
+export async function createSensitiveReauthChallenge(input: {
+  userId: string;
+  clerkUserId: string;
+  sessionId: string;
+  action: ReauthAction;
+  ipAddress?: string;
+  userAgent?: string;
+}) {
+  const purpose = REAUTH_PURPOSE_BY_ACTION[input.action];
+  const rawChallenge = generateOpaqueToken(32);
+  const tokenHash = hashSessionToken(rawChallenge);
+  const browserBindingHash = hashSessionToken(input.sessionId);
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + CHALLENGE_TTL_MS);
+
+  await prisma.$transaction(async (tx) => {
+    await tx.authChallenge.updateMany({
+      where: {
+        userId: input.userId,
+        purpose,
+        consumedAt: null,
+      },
+      data: { consumedAt: now },
+    });
+
+    await tx.authChallenge.create({
+      data: {
+        tokenHash,
+        userId: input.userId,
+        browserBindingHash,
+        purpose,
+        clerkUserId: input.clerkUserId,
+        expiresAt,
+        ipAddress: input.ipAddress?.slice(0, 100),
+        userAgent: input.userAgent?.slice(0, 500),
+      },
+    });
+  });
+
+  return {
+    challengeToken: rawChallenge,
+    action: input.action,
+    expiresAt: expiresAt.toISOString(),
+  };
+}
+
+export async function consumeSensitiveReauthChallenge(input: {
+  userId: string;
+  clerkUserId: string;
+  sessionId: string;
+  action: ReauthAction;
+  rawChallenge?: string | null;
+}): Promise<void> {
+  if (!input.rawChallenge || typeof input.rawChallenge !== 'string') {
+    throw new ForbiddenError(
+      'Action-bound reauthentication challenge is required.',
+      'REAUTH_CHALLENGE_REQUIRED',
+    );
+  }
+  const purpose = REAUTH_PURPOSE_BY_ACTION[input.action];
+  const tokenHash = hashSessionToken(input.rawChallenge);
+  const expectedBindingHash = hashSessionToken(input.sessionId);
+  const now = new Date();
+
+  const challenge = await prisma.authChallenge.findUnique({
+    where: { tokenHash },
+  });
+
+  if (
+    !challenge ||
+    challenge.userId !== input.userId ||
+    challenge.clerkUserId !== input.clerkUserId ||
+    challenge.purpose !== purpose ||
+    challenge.consumedAt ||
+    challenge.expiresAt <= now ||
+    !safeEqualHex(challenge.browserBindingHash, expectedBindingHash)
+  ) {
+    throw new ForbiddenError(
+      'Reauthentication challenge is invalid, expired, or bound to a different action.',
+      'REAUTH_CHALLENGE_INVALID',
+    );
+  }
+
+  const consumed = await prisma.authChallenge.updateMany({
+    where: {
+      id: challenge.id,
+      consumedAt: null,
+      expiresAt: { gt: now },
+    },
+    data: { consumedAt: now },
+  });
+
+  if (consumed.count !== 1) {
+    throw new ForbiddenError(
+      'Reauthentication challenge has already been used.',
+      'REAUTH_CHALLENGE_INVALID',
+    );
+  }
 }
 
 export async function cancelPreAuthChallenge(rawChallenge?: string | null): Promise<void> {
@@ -407,6 +523,7 @@ export async function verifyLegacyChallengeAndIssueSession(input: {
 
 export async function loginWithClerkSession(input: {
   verifiedClerk: VerifiedClerkToken;
+  existingRawToken?: string | null;
   ipAddress?: string;
   userAgent?: string;
 }) {
@@ -439,39 +556,102 @@ export async function loginWithClerkSession(input: {
     );
   }
 
+  const now = new Date();
+  if (input.existingRawToken && typeof input.existingRawToken === 'string') {
+    const existingSession = await prisma.session.findUnique({
+      where: { tokenHash: hashSessionToken(input.existingRawToken) },
+      select: {
+        id: true,
+        userId: true,
+        csrfToken: true,
+        clerkUserId: true,
+        clerkSessionId: true,
+        authMethod: true,
+        expiresAt: true,
+        revokedAt: true,
+      },
+    });
+    if (
+      existingSession &&
+      existingSession.userId === user.id &&
+      !existingSession.revokedAt &&
+      existingSession.expiresAt > now &&
+      existingSession.authMethod === 'CLERK_OAUTH' &&
+      existingSession.clerkUserId === input.verifiedClerk.clerkUserId &&
+      existingSession.clerkSessionId === input.verifiedClerk.clerkSessionId
+    ) {
+      return {
+        status: 'AUTHENTICATED' as const,
+        user: toAuthUser(user),
+        rawToken: input.existingRawToken,
+        csrfToken: existingSession.csrfToken,
+        expiresAt: existingSession.expiresAt,
+        reused: true,
+      };
+    }
+  }
+
   const rawToken = generateOpaqueToken(32);
   const tokenHash = hashSessionToken(rawToken);
   const csrfToken = generateOpaqueToken(24);
   const expiresAt = buildSessionExpiry();
 
-  await prisma.session.create({
-    data: {
-      userId: user.id,
-      tokenHash,
-      csrfToken,
-      clerkUserId: input.verifiedClerk.clerkUserId,
-      clerkSessionId: input.verifiedClerk.clerkSessionId,
-      authMethod: 'CLERK_OAUTH',
-      userAgent: input.userAgent?.slice(0, 500),
-      ipAddress: input.ipAddress?.slice(0, 100),
-      expiresAt,
-    },
+  await prisma.$transaction(async (tx) => {
+    await tx.session.deleteMany({
+      where: {
+        userId: user.id,
+        OR: [
+          { expiresAt: { lte: now } },
+          { revokedAt: { lte: new Date(now.getTime() - CONSUMED_CHALLENGE_RETENTION_MS) } },
+        ],
+      },
+    });
+
+    const activeSessions = await tx.session.findMany({
+      where: { userId: user.id, revokedAt: null, expiresAt: { gt: now } },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true },
+    });
+    if (activeSessions.length >= MAX_ACTIVE_SESSIONS_PER_USER) {
+      const idsToRevoke = activeSessions.slice(MAX_ACTIVE_SESSIONS_PER_USER - 1).map((s) => s.id);
+      await tx.session.updateMany({
+        where: { id: { in: idsToRevoke }, revokedAt: null },
+        data: { revokedAt: now },
+      });
+    }
+
+    await tx.session.create({
+      data: {
+        userId: user.id,
+        tokenHash,
+        csrfToken,
+        clerkUserId: input.verifiedClerk.clerkUserId,
+        clerkSessionId: input.verifiedClerk.clerkSessionId,
+        authMethod: 'CLERK_OAUTH',
+        userAgent: input.userAgent?.slice(0, 500),
+        ipAddress: input.ipAddress?.slice(0, 100),
+        expiresAt,
+      },
+    });
+
+    await recordSecurityAuditEvent(
+      {
+        userId: user.id,
+        eventType: 'CLERK_OAUTH_LOGIN',
+        clerkUserId: input.verifiedClerk.clerkUserId,
+        ipAddress: input.ipAddress ?? null,
+        userAgent: input.userAgent ?? null,
+      },
+      tx,
+    );
   });
 
   await prisma.user
     .update({
       where: { id: user.id },
-      data: { lastActiveAt: new Date() },
+      data: { lastActiveAt: now },
     })
     .catch(() => {});
-
-  await recordSecurityAuditEvent({
-    userId: user.id,
-    eventType: 'CLERK_OAUTH_LOGIN',
-    clerkUserId: input.verifiedClerk.clerkUserId,
-    ipAddress: input.ipAddress ?? null,
-    userAgent: input.userAgent ?? null,
-  });
 
   if (user.role === 'ADMIN') {
     await recordAdminAuditLog({
@@ -623,6 +803,7 @@ export async function linkExistingAccountWithClerk(input: {
 export async function completeClerkOnboarding(input: {
   verifiedClerk: VerifiedClerkToken;
   data: ClerkOnboardingInput;
+  existingRawToken?: string | null;
   ipAddress?: string;
   userAgent?: string;
 }) {
@@ -753,8 +934,8 @@ export async function completeClerkOnboarding(input: {
           userId: user.id,
           noticeVersion: DPDP_NOTICE_VERSION,
           purpose: 'AI_PROCESSING',
-          // Under DPDP Section 9, minor accounts default AI processing to false
-          granted: isMinor ? false : Boolean(input.data.aiConsent),
+          // Only explicit adult attestations may opt in to AI processing during onboarding.
+          granted: ageAttestation === 'ADULT' ? Boolean(input.data.aiConsent) : false,
           mechanism: consentMechanism,
           userAgent: input.userAgent?.slice(0, 500),
           ipAddress: input.ipAddress?.slice(0, 100),
@@ -813,7 +994,7 @@ export async function unlinkClerkAccount(input: {
   currentPassword: string;
   ipAddress?: string;
   userAgent?: string;
-}): Promise<void> {
+}): Promise<'/login' | '/admin'> {
   const user = await prisma.user.findUnique({
     where: { id: input.userId },
     select: { id: true, passwordHash: true, clerkUserId: true },
@@ -830,6 +1011,8 @@ export async function unlinkClerkAccount(input: {
       'PASSWORD_AUTH_NOT_ENABLED',
     );
   }
+
+  const loginPath = assertPasswordSignInAvailableForUnlink(user.id);
 
   if (!(await verifySecretArgon2id(input.currentPassword, user.passwordHash))) {
     throw new UnauthorizedError('Current password is incorrect');
@@ -869,6 +1052,44 @@ export async function unlinkClerkAccount(input: {
       tx,
     );
   });
+  return loginPath;
+}
+
+export async function pruneExpiredAuthRecords(client: PrismaClient = prisma) {
+  const now = new Date();
+  const revokedBefore = new Date(now.getTime() - REVOKED_SESSION_RETENTION_MS);
+  const consumedBefore = new Date(now.getTime() - CONSUMED_CHALLENGE_RETENTION_MS);
+  const webhookBefore = new Date(now.getTime() - WEBHOOK_EVENT_RETENTION_MS);
+
+  const [sessions, challenges, webhookEvents] = await Promise.all([
+    client.session.deleteMany({
+      where: {
+        OR: [
+          { expiresAt: { lte: now } },
+          { revokedAt: { lte: revokedBefore } },
+        ],
+      },
+    }),
+    client.authChallenge.deleteMany({
+      where: {
+        OR: [
+          { expiresAt: { lte: now } },
+          { consumedAt: { lte: consumedBefore } },
+        ],
+      },
+    }),
+    client.clerkWebhookEvent.deleteMany({
+      where: {
+        processedAt: { lte: webhookBefore },
+      },
+    }),
+  ]);
+
+  return {
+    sessionsDeleted: sessions.count,
+    challengesDeleted: challenges.count,
+    webhookEventsDeleted: webhookEvents.count,
+  };
 }
 
 export async function processClerkWebhookEvent(input: {

@@ -13,7 +13,8 @@ import {
   updateUsername,
   updateUserPreferences,
 } from '../services/settings.service.js';
-import { verifyClerkRequestHeader } from '../services/clerk.service.js';
+import { verifyClerkReauthentication } from '../services/clerk.service.js';
+import { consumeSensitiveReauthChallenge } from '../services/clerkAuth.service.js';
 
 export const settingsRouter = Router();
 
@@ -47,8 +48,19 @@ settingsRouter.put(
   async (req: AuthenticatedRequest, res, next) => {
     try {
       let verifiedClerkUserId: string | null = null;
-      if (req.body.reauthMethod === 'clerk') {
-        const verified = await verifyClerkRequestHeader(req);
+      if (req.body.reauthMethod === 'clerk' || !req.user!.hasPassword) {
+        const verified = await verifyClerkReauthentication(req, {
+          clerkUserId: req.user!.clerkUserId,
+          clerkSessionId: req.sessionRecord?.clerkSessionId,
+          action: 'UPDATE_USERNAME',
+        });
+        await consumeSensitiveReauthChallenge({
+          userId: req.user!.id,
+          clerkUserId: verified.clerkUserId,
+          sessionId: req.sessionRecord!.id,
+          action: 'UPDATE_USERNAME',
+          rawChallenge: req.body.reauthChallenge,
+        });
         verifiedClerkUserId = verified.clerkUserId;
       }
       const user = await updateUsername(req.user!.id, req.body, verifiedClerkUserId);

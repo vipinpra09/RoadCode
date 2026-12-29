@@ -146,6 +146,13 @@ export const clerkUnlinkSchema = z.object({
   currentPassword: z.string().min(1, 'Current password is required to unlink Clerk'),
 });
 
+export const REAUTH_ACTIONS = ['UPDATE_USERNAME', 'ERASE_ACCOUNT'] as const;
+export type ReauthAction = (typeof REAUTH_ACTIONS)[number];
+
+export const reauthChallengeSchema = z.object({
+  action: z.enum(REAUTH_ACTIONS),
+});
+
 /**
  * Validates that a post-auth redirect destination is a safe internal relative path.
  * Rejects absolute URLs, protocol-relative URLs, backslashes, and control characters.

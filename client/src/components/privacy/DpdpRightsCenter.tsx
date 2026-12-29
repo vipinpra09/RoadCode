@@ -15,7 +15,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
-import { apiRequest, setCsrfToken } from '../../lib/api';
+import { ApiError, apiRequest, setCsrfToken } from '../../lib/api';
 import { queryClient } from '../../lib/queryClient';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
@@ -68,7 +68,7 @@ interface GrievanceListResponse {
 }
 
 export function DpdpRightsCenter() {
-  const { user, setUser, getClerkToken, clearClerkSession } = useAuth();
+  const { user, setUser, getClerkToken, clearClerkSession, runWithClerkReauth } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -212,32 +212,123 @@ export function DpdpRightsCenter() {
   const eraseMutation = useMutation({
     mutationFn: async () => {
       const isOAuthOnly = user?.hasPassword === false;
-      const headers: Record<string, string> = {};
-      if (isOAuthOnly) {
+      if (!isOAuthOnly) {
+        return apiRequest<{
+          erased: boolean;
+          scope?: {
+            roadcodeDataDeleted?: boolean;
+            storageFilesQueuedForDeletion?: number;
+            clerkIdentityStatus?: 'not_linked' | 'deleted' | 'not_configured' | 'failed';
+            auditLogsRetainedAnonymized?: boolean;
+          };
+        }>('/privacy/account', {
+          method: 'DELETE',
+          body: JSON.stringify({ currentPassword: deletePassword, confirmationText: deleteConfirmText }),
+        });
+      }
+      const performErase = async (): Promise<
+        | {
+            erased: boolean;
+            scope?: {
+              roadcodeDataDeleted?: boolean;
+              storageFilesQueuedForDeletion?: number;
+              clerkIdentityStatus?: 'not_linked' | 'deleted' | 'not_configured' | 'failed';
+              auditLogsRetainedAnonymized?: boolean;
+            };
+          }
+        | Record<string, unknown>
+      > => {
         const token = await getClerkToken();
         if (!token) {
           throw new Error('Could not verify your Clerk session. Please sign out and sign back in.');
         }
-        headers.Authorization = `Bearer ${token}`;
+        const challenge = await apiRequest<{ challengeToken: string }>('/auth/reauth/challenge', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'ERASE_ACCOUNT' }),
+        });
+        try {
+          return await apiRequest<{
+            erased: boolean;
+            scope?: {
+              roadcodeDataDeleted?: boolean;
+              storageFilesQueuedForDeletion?: number;
+              clerkIdentityStatus?: 'not_linked' | 'deleted' | 'not_configured' | 'failed';
+              auditLogsRetainedAnonymized?: boolean;
+            };
+          }>('/privacy/account', {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+              reauthMethod: 'clerk',
+              reauthChallenge: challenge.challengeToken,
+              confirmationText: deleteConfirmText,
+            }),
+          });
+        } catch (err) {
+          if (
+            err instanceof ApiError &&
+            err.status === 403 &&
+            err.code === 'REVERIFICATION_REQUIRED' &&
+            err.details &&
+            typeof err.details === 'object' &&
+            'clerk_error' in err.details
+          ) {
+            return err.details as Record<string, unknown>;
+          }
+          throw err;
+        }
+      };
+      const result = runWithClerkReauth
+        ? await runWithClerkReauth(performErase)
+        : await performErase();
+      if (!result || typeof result !== 'object' || !('erased' in result)) {
+        throw new Error('Recent verification is required to delete your account. Please try again.');
       }
-      return apiRequest('/privacy/account', {
-        method: 'DELETE',
-        headers,
-        body: JSON.stringify(
-          isOAuthOnly
-            ? { reauthMethod: 'clerk', confirmationText: deleteConfirmText }
-            : { currentPassword: deletePassword, confirmationText: deleteConfirmText },
-        ),
-      });
+      return result as {
+        erased: boolean;
+        scope?: {
+          roadcodeDataDeleted?: boolean;
+          storageFilesQueuedForDeletion?: number;
+          clerkIdentityStatus?: 'not_linked' | 'deleted' | 'not_configured' | 'failed';
+          auditLogsRetainedAnonymized?: boolean;
+        };
+      };
     },
-    onSuccess: async () => {
-      await clearClerkSession();
+    onSuccess: async (res) => {
+      let clerkSignOutFailed = false;
+      try {
+        await clearClerkSession();
+      } catch {
+        clerkSignOutFailed = true;
+      }
       setCsrfToken(null);
       queryClient.clear();
       setUser(null);
+
+      const clerkStatus = res?.scope?.clerkIdentityStatus;
+      const queuedFiles = res?.scope?.storageFilesQueuedForDeletion ?? 0;
+      const details: string[] = ['Your RoadCode account and learning records were deleted.'];
+      if (queuedFiles > 0) {
+        details.push(`${queuedFiles} uploaded file(s) were queued for storage deletion.`);
+      }
+      if (clerkStatus === 'deleted') {
+        details.push('Your Clerk sign-in identity was also deleted.');
+      } else if (clerkStatus === 'failed' || clerkStatus === 'not_configured') {
+        details.push(
+          'Your external Clerk sign-in identity could not be deleted automatically — contact privacy@roadcode.app if you want it removed.',
+        );
+      }
+      details.push('Anonymized security/audit records retain no user link.');
+      if (clerkSignOutFailed) {
+        details.push('Use the retry banner to finish ending your browser Clerk session.');
+      }
       toast({
-        title: 'Account & data erased',
-        description: 'All your personal data has been permanently deleted.',
+        variant:
+          clerkSignOutFailed || clerkStatus === 'failed' || clerkStatus === 'not_configured'
+            ? 'warning'
+            : 'default',
+        title: 'RoadCode account deleted',
+        description: details.join(' '),
       });
       navigate('/');
     },
@@ -544,7 +635,7 @@ export function DpdpRightsCenter() {
             <CardTitle>Right to Erasure — Delete Account (Section 12)</CardTitle>
           </div>
           <CardDescription>
-            Permanently erases your account, roadmaps, study logs, AI conversations, and consent records. This action cannot be undone.
+            Deletes your RoadCode account, roadmaps, study logs, AI conversations, and consent records, and queues your uploaded files for object-storage removal. If linked via Clerk, RoadCode also attempts to delete your Clerk identity (Google/GitHub accounts are unaffected). Anonymized security, AI usage, and admin audit logs retain no user reference.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -557,7 +648,7 @@ export function DpdpRightsCenter() {
           >
             {user?.hasPassword === false ? (
               <div className="flex items-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3.5 py-2.5 text-xs text-[var(--rc-text-secondary)]">
-                Your identity will be re-verified automatically with your active Clerk session before deletion.
+                Requires recent Clerk re-verification before deleting your account.
               </div>
             ) : (
               <div>

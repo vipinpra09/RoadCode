@@ -331,8 +331,8 @@ export function PrivacyPolicyPage() {
             </CardHeader>
             <CardContent className="text-sm leading-relaxed text-[var(--rc-text-secondary)]">
               {lang === 'en'
-                ? 'Optional Zuno AI prompts are processed by Google Gemini API (subject to Central Government notifications under Sec 16). All account data is retained only while active and permanently erased upon account deletion. Security safeguards (Rule 6) include TLS, Argon2id hashing, HttpOnly cookies, and breach intimation readiness (Rule 7).'
-                : 'वैकल्पिक Zuno AI प्रॉम्प्ट Google Gemini API द्वारा संसाधित होते हैं। खाता हटाने पर सभी डेटा तुरंत और स्थायी रूप से मिटा दिया जाता है। सुरक्षा उपायों में TLS, Argon2id हैशिंग और डेटा उल्लंघन सूचना तत्परता शामिल है।'}
+                ? 'Optional Zuno AI prompts are processed by Google Gemini API (subject to Central Government notifications under Sec 16). Account data is retained while active; deleting your account removes your RoadCode account and learning records, queues uploaded files for deletion, retains anonymized security/AI/admin audit entries without user links, and attempts to delete your linked Clerk identity (Google/GitHub accounts are unaffected). Security safeguards (Rule 6) include TLS, Argon2id hashing, HttpOnly cookies, and breach intimation readiness (Rule 7).'
+                : 'वैकल्पिक Zuno AI प्रॉम्प्ट Google Gemini API द्वारा संसाधित होते हैं। खाता हटाने पर आपका RoadCode खाता व लर्निंग डेटा हटा दिया जाता है, अपलोड की गई फ़ाइलें स्टोरेज से हटाने के लिए कतारबद्ध की जाती हैं, और लिंक की गई Clerk पहचान हटाने का प्रयास किया जाता है (Google/GitHub खाते प्रभावित नहीं होते)। गुमनाम सुरक्षा/ऑडिट लॉग बिना उपयोगकर्ता लिंक के सुरक्षित रह सकते हैं। सुरक्षा उपायों में TLS, Argon2id हैशिंग और डेटा उल्लंघन सूचना तत्परता शामिल है।'}
             </CardContent>
           </Card>
         </div>

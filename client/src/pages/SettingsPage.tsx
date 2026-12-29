@@ -26,7 +26,7 @@ import { Input, Label, Select } from '../components/ui/input';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
 import { useToast } from '../hooks/useToast';
-import { apiRequest } from '../lib/api';
+import { ApiError, apiRequest } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
 
 type SettingsTab = 'all' | 'profile' | 'learning' | 'security' | 'privacy';
@@ -49,7 +49,7 @@ function getInitials(name?: string | null, username?: string | null) {
 }
 
 export function SettingsPage() {
-  const { user, setUser, logout, getClerkToken } = useAuth();
+  const { user, setUser, logout, getClerkToken, runWithClerkReauth } = useAuth();
   const { theme, setTheme } = useTheme();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -75,6 +75,17 @@ export function SettingsPage() {
 
   // Clerk unlink state
   const [unlinkPassword, setUnlinkPassword] = useState('');
+
+  const unlinkPolicyQuery = useQuery({
+    queryKey: ['auth', 'clerk-unlink-policy', user?.id],
+    queryFn: () =>
+      apiRequest<{ allowed: boolean; reason?: string; loginPath?: '/login' | '/admin' }>(
+        '/auth/clerk/unlink-policy',
+      ),
+    enabled: Boolean(user?.clerkLinked && user?.hasPassword !== false),
+    staleTime: 0,
+  });
+  const canUnlinkClerk = unlinkPolicyQuery.data?.allowed === true && !unlinkPolicyQuery.isError;
 
   const prefsQuery = useQuery({
     queryKey: ['users', 'preferences'],
@@ -144,23 +155,52 @@ export function SettingsPage() {
   const usernameMutation = useMutation({
     mutationFn: async () => {
       const isOAuthOnly = user?.hasPassword === false;
-      const headers: Record<string, string> = {};
-      if (isOAuthOnly) {
+      if (!isOAuthOnly) {
+        return apiRequest<{ user: AuthUser }>('/users/username', {
+          method: 'PUT',
+          body: JSON.stringify({ username: newUsername, currentPassword: usernamePassword }),
+        });
+      }
+      const performRequest = async (): Promise<{ user: AuthUser } | Record<string, unknown>> => {
         const token = await getClerkToken();
         if (!token) {
           throw new Error('Could not verify your Clerk session. Please sign out and sign back in.');
         }
-        headers.Authorization = `Bearer ${token}`;
+        const challenge = await apiRequest<{ challengeToken: string }>('/auth/reauth/challenge', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'UPDATE_USERNAME' }),
+        });
+        try {
+          return await apiRequest<{ user: AuthUser }>('/users/username', {
+            method: 'PUT',
+            headers: { Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+              username: newUsername,
+              reauthMethod: 'clerk',
+              reauthChallenge: challenge.challengeToken,
+            }),
+          });
+        } catch (err) {
+          if (
+            err instanceof ApiError &&
+            err.status === 403 &&
+            err.code === 'REVERIFICATION_REQUIRED' &&
+            err.details &&
+            typeof err.details === 'object' &&
+            'clerk_error' in err.details
+          ) {
+            return err.details as Record<string, unknown>;
+          }
+          throw err;
+        }
+      };
+      const result = runWithClerkReauth
+        ? await runWithClerkReauth(performRequest)
+        : await performRequest();
+      if (!result || typeof result !== 'object' || !('user' in result)) {
+        throw new Error('Recent verification is required to update your username. Please try again.');
       }
-      return apiRequest<{ user: AuthUser }>('/users/username', {
-        method: 'PUT',
-        headers,
-        body: JSON.stringify(
-          isOAuthOnly
-            ? { username: newUsername, reauthMethod: 'clerk' }
-            : { username: newUsername, currentPassword: usernamePassword },
-        ),
-      });
+      return result as { user: AuthUser };
     },
     onSuccess: (res) => {
       setUser(res.user);
@@ -177,19 +217,21 @@ export function SettingsPage() {
 
   const unlinkClerkMutation = useMutation({
     mutationFn: () =>
-      apiRequest<{ unlinked: boolean }>('/auth/clerk/unlink', {
+      apiRequest<{ unlinked: boolean; loginPath: '/login' | '/admin' }>('/auth/clerk/unlink', {
         method: 'POST',
         body: JSON.stringify({ currentPassword: unlinkPassword }),
       }),
-    onSuccess: async () => {
+    onSuccess: async (res) => {
       setUnlinkPassword('');
-      await logout();
+      const logoutResult = await logout();
       toast({
-        variant: 'success',
+        variant: logoutResult?.providerSignOutFailed ? 'warning' : 'success',
         title: 'Clerk account unlinked',
-        description: 'Use your RoadCode password to sign in again.',
+        description: logoutResult?.providerSignOutFailed
+          ? 'Use your RoadCode password to sign in again. Use the retry banner to finish ending your Clerk session.'
+          : 'Use your RoadCode password to sign in again.',
       });
-      navigate('/login', { replace: true });
+      navigate(res.loginPath === '/admin' ? '/admin' : '/login', { replace: true });
     },
     onError: (err) =>
       toast({
@@ -230,8 +272,17 @@ export function SettingsPage() {
   const handleLogout = async () => {
     setLoggingOut(true);
     try {
-      await logout();
-      toast({ title: 'Signed out', description: 'Your session has been revoked.' });
+      const result = await logout();
+      if (result?.providerSignOutFailed) {
+        toast({
+          variant: 'warning',
+          title: 'Signed out of RoadCode',
+          description:
+            'Your Clerk session could not be ended. Use the retry banner if you are on a shared computer.',
+        });
+      } else {
+        toast({ title: 'Signed out', description: 'Your session has been revoked.' });
+      }
       navigate('/login');
     } catch {
       toast({
@@ -379,7 +430,7 @@ export function SettingsPage() {
                     />
                   </div>
                   <div>
-                    <Label>Username</Label>
+                    <Label>RoadCode Handle</Label>
                     <Input value={user?.username ? `@${user.username}` : ''} disabled />
                   </div>
                 </div>
@@ -630,7 +681,7 @@ export function SettingsPage() {
                 <div>
                   <CardTitle>Change Username</CardTitle>
                   <CardDescription>
-                    3–20 characters (letters, numbers, underscores), checked uniquely.
+                    3–20 characters (letters, numbers, underscores). Updates your RoadCode display handle only — it does not rename your Clerk sign-in email or username.
                   </CardDescription>
                 </div>
               </div>
@@ -654,7 +705,7 @@ export function SettingsPage() {
                 </div>
                 {user?.hasPassword === false ? (
                   <p className="rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3 py-2 text-xs text-[var(--rc-text-secondary)]">
-                    Identity will be re-verified automatically with your active Clerk session.
+                    Requires recent Clerk re-verification before updating your RoadCode handle.
                   </p>
                 ) : (
                   <div>
@@ -764,40 +815,49 @@ export function SettingsPage() {
                   <div>
                     <CardTitle>Linked Clerk Identity</CardTitle>
                     <CardDescription>
-                      Your legacy account is linked to Google/GitHub via Clerk. Enter your RoadCode password to unlink it (revokes active Clerk-bound sessions).
+                      Your legacy account is linked to Clerk. Unlinking revokes active Clerk-bound sessions and is only available if an alternative password sign-in is available.
                     </CardDescription>
                   </div>
                 </div>
               </CardHeader>
               <CardContent>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    unlinkClerkMutation.mutate();
-                  }}
-                  className="flex flex-col gap-3 sm:flex-row sm:items-end"
-                >
-                  <div className="flex-1">
-                    <Label htmlFor="unlink-pass">Current RoadCode Password</Label>
-                    <Input
-                      id="unlink-pass"
-                      type="password"
-                      required
-                      value={unlinkPassword}
-                      onChange={(e) => setUnlinkPassword(e.target.value)}
-                    />
-                  </div>
-                  <Button
-                    type="submit"
-                    variant="outline"
-                    loading={unlinkClerkMutation.isPending}
-                    disabled={!unlinkPassword}
-                    className="border-[var(--rc-danger-border)] text-[var(--rc-danger-text)] hover:border-[var(--rc-error)] hover:bg-[var(--rc-danger-bg)]"
+                {!canUnlinkClerk ? (
+                  <p role="status" className="text-sm text-[var(--rc-text-secondary)]">
+                    {unlinkPolicyQuery.isPending
+                      ? 'Checking whether another sign-in method is available…'
+                      : unlinkPolicyQuery.data?.reason ||
+                        'Could not verify an alternative sign-in method. Keep Clerk linked and try again later.'}
+                  </p>
+                ) : (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (canUnlinkClerk) unlinkClerkMutation.mutate();
+                    }}
+                    className="flex flex-col gap-3 sm:flex-row sm:items-end"
                   >
-                    <Link2Off className="h-4 w-4" />
-                    Unlink Clerk
-                  </Button>
-                </form>
+                    <div className="flex-1">
+                      <Label htmlFor="unlink-pass">Current RoadCode Password</Label>
+                      <Input
+                        id="unlink-pass"
+                        type="password"
+                        required
+                        value={unlinkPassword}
+                        onChange={(e) => setUnlinkPassword(e.target.value)}
+                      />
+                    </div>
+                    <Button
+                      type="submit"
+                      variant="outline"
+                      loading={unlinkClerkMutation.isPending}
+                      disabled={!unlinkPassword}
+                      className="border-[var(--rc-danger-border)] text-[var(--rc-danger-text)] hover:border-[var(--rc-error)] hover:bg-[var(--rc-danger-bg)]"
+                    >
+                      <Link2Off className="h-4 w-4" />
+                      Unlink Clerk
+                    </Button>
+                  </form>
+                )}
               </CardContent>
             </Card>
           )}

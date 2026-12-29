@@ -428,7 +428,12 @@ export function createMockPrisma() {
         for (const data of rows) {
           if (model === 'clerkWebhookEvent' && args.skipDuplicates &&
               db[model].some((row) => row.eventId === data.eventId)) continue;
-          db[model].push(clone(data));
+          if (model === 'storageCleanupJob' && args.skipDuplicates &&
+              db[model].some((row) => row.fileKey === data.fileKey && row.action === data.action)) continue;
+          const record = model === 'storageCleanupJob'
+            ? { attempts: 0, ...clone(data) }
+            : clone(data);
+          db[model].push(record);
           count++;
         }
         return { count };

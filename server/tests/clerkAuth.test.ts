@@ -9,11 +9,15 @@ vi.mock('../src/db/prisma.js', () => ({ prisma: mockPrisma }));
 
 const mockVerifyToken = vi.fn();
 const mockGetSession = vi.fn();
+const mockDeleteUser = vi.fn();
 vi.mock('@clerk/backend', () => ({
   verifyToken: (...args: unknown[]) => mockVerifyToken(...args),
   createClerkClient: () => ({
     sessions: {
       getSession: (...args: unknown[]) => mockGetSession(...args),
+    },
+    users: {
+      deleteUser: (...args: unknown[]) => mockDeleteUser(...args),
     },
   }),
 }));
@@ -42,13 +46,18 @@ function signWebhookPayload(
   };
 }
 
-function mockClerkJwt(sub: string, sid = 'sess_clerk_1') {
+function mockClerkJwt(
+  sub: string,
+  sid = 'sess_clerk_1',
+  fva: [number, number] | null = [0, -1],
+) {
   mockVerifyToken.mockResolvedValueOnce({
     sub,
     sid,
     iss: 'https://clerk.roadcode.test',
     azp: 'http://localhost:5173',
     sts: 'active',
+    ...(fva !== null ? { fva } : {}),
   });
   mockGetSession.mockResolvedValue({ status: 'active', userId: sub });
   return 'header.payload.signature';
@@ -65,6 +74,8 @@ beforeEach(() => {
   mockPrisma.reset();
   mockVerifyToken.mockReset();
   mockGetSession.mockReset();
+  mockDeleteUser.mockReset();
+  mockDeleteUser.mockResolvedValue({ id: 'deleted', deleted: true });
   envModule.env.clerkAuthEnabled = true;
   envModule.env.clerkPublishableKey = 'pk_test_fake';
   envModule.env.clerkSecretKey = 'sk_test_fake';
@@ -562,6 +573,391 @@ describe('Clerk Dual Authentication', () => {
 
   });
 
+  it('preserves safe AuthUser flags after Clerk profile and username updates', async () => {
+    const clerkId = 'user_settings_clerk';
+    const sid = 'sess_settings_clerk';
+    const initial = await request(app)
+      .post('/api/v1/auth/clerk/onboarding')
+      .set('Authorization', `Bearer ${mockClerkJwt(clerkId, sid)}`)
+      .send({ username: 'SettingsClerk', consentAccepted: true, isAdultConfirmed: true });
+    expect(initial.status).toBe(201);
+    const cookies = initial.headers['set-cookie'] as unknown as string[];
+    const csrf = initial.body.data.csrfToken as string;
+    const userId = initial.body.data.user.id;
+    const profile = await request(app)
+      .put('/api/v1/users/profile')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrf)
+      .send({ name: 'New Name' });
+    expect(profile.status).toBe(200);
+    expect(profile.body.data.user).toMatchObject({
+      id: userId,
+      name: 'New Name',
+      username: 'SettingsClerk',
+      role: 'USER',
+      status: 'ACTIVE',
+      authProvider: 'CLERK',
+      clerkLinked: true,
+      hasPassword: false,
+    });
+    expect(profile.body.data.user).not.toHaveProperty('passwordHash');
+    expect(profile.body.data.user).not.toHaveProperty('clerkUserId');
+
+    const ch = await request(app)
+      .post('/api/v1/auth/reauth/challenge')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrf)
+      .send({ action: 'UPDATE_USERNAME' });
+    expect(ch.status).toBe(201);
+
+    const username = await request(app)
+      .put('/api/v1/users/username')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrf)
+      .set('Authorization', `Bearer ${mockClerkJwt(clerkId, sid, [0, -1])}`)
+      .send({
+        username: 'RenamedClerk',
+        reauthMethod: 'clerk',
+        reauthChallenge: ch.body.data.challengeToken,
+      });
+    expect(username.status).toBe(200);
+    expect(username.body.data.user).toMatchObject({
+      id: userId,
+      name: 'New Name',
+      username: 'RenamedClerk',
+      role: 'USER',
+      status: 'ACTIVE',
+      authProvider: 'CLERK',
+      clerkLinked: true,
+      hasPassword: false,
+    });
+    expect(username.body.data.user).not.toHaveProperty('passwordHash');
+    expect(username.body.data.user).not.toHaveProperty('clerkUserId');
+  });
+
+  it('requires fresh step-up verification bound to user, session, and action for sensitive Clerk operations', async () => {
+    const clerkId = 'user_stepup_clerk';
+    const sid = 'sess_stepup_clerk';
+    const onboard = await request(app)
+      .post('/api/v1/auth/clerk/onboarding')
+      .set('Authorization', `Bearer ${mockClerkJwt(clerkId, sid)}`)
+      .send({ username: 'StepUpUser', consentAccepted: true, isAdultConfirmed: true });
+    expect(onboard.status).toBe(201);
+    const cookies = onboard.headers['set-cookie'] as unknown as string[];
+    const csrf = onboard.body.data.csrfToken as string;
+
+    const getChallenge = async (action: 'UPDATE_USERNAME' | 'ERASE_ACCOUNT') => {
+      const res = await request(app)
+        .post('/api/v1/auth/reauth/challenge')
+        .set('Cookie', cookies)
+        .set('X-CSRF-Token', csrf)
+        .send({ action });
+      expect(res.status).toBe(201);
+      return res.body.data.challengeToken as string;
+    };
+
+    // Missing fva rejected with reverification hint
+    const missingFva = await request(app)
+      .put('/api/v1/users/username')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrf)
+      .set('Authorization', `Bearer ${mockClerkJwt(clerkId, sid, null)}`)
+      .send({ username: 'NoFvaName', reauthMethod: 'clerk', reauthChallenge: await getChallenge('UPDATE_USERNAME') });
+    expect(missingFva.status).toBe(403);
+    expect(missingFva.body.error.code).toBe('REVERIFICATION_REQUIRED');
+    expect(missingFva.body.error.details.clerk_error.reason).toBe('reverification-error');
+
+    // Stale first factor / second factor rejected
+    for (const staleFva of [[15, -1], [0, 15]] as Array<[number, number]>) {
+      const stale = await request(app)
+        .delete('/api/v1/privacy/account')
+        .set('Cookie', cookies)
+        .set('X-CSRF-Token', csrf)
+        .set('Authorization', `Bearer ${mockClerkJwt(clerkId, sid, staleFva)}`)
+        .send({
+          reauthMethod: 'clerk',
+          reauthChallenge: await getChallenge('ERASE_ACCOUNT'),
+          confirmationText: 'DELETE',
+        });
+      expect(stale.status).toBe(403);
+      expect(stale.body.error.code).toBe('REVERIFICATION_REQUIRED');
+    }
+
+    // Mismatched Clerk session rejected
+    const wrongSession = await request(app)
+      .put('/api/v1/users/username')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrf)
+      .set('Authorization', `Bearer ${mockClerkJwt(clerkId, 'sess_other_device', [0, -1])}`)
+      .send({ username: 'OtherSess', reauthMethod: 'clerk', reauthChallenge: await getChallenge('UPDATE_USERNAME') });
+    expect(wrongSession.status).toBe(401);
+
+    // Challenge bound to UPDATE_USERNAME cannot be replayed for ERASE_ACCOUNT
+    const renameChallenge = await getChallenge('UPDATE_USERNAME');
+    const crossAction = await request(app)
+      .delete('/api/v1/privacy/account')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrf)
+      .set('Authorization', `Bearer ${mockClerkJwt(clerkId, sid, [0, -1])}`)
+      .send({
+        reauthMethod: 'clerk',
+        reauthChallenge: renameChallenge,
+        confirmationText: 'DELETE',
+      });
+    expect(crossAction.status).toBe(403);
+    expect(crossAction.body.error.code).toBe('REAUTH_CHALLENGE_INVALID');
+
+    // Valid rename consumes challenge; replaying same challenge is rejected
+    const renamed = await request(app)
+      .put('/api/v1/users/username')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrf)
+      .set('Authorization', `Bearer ${mockClerkJwt(clerkId, sid, [0, -1])}`)
+      .send({ username: 'StepUpRenamed', reauthMethod: 'clerk', reauthChallenge: renameChallenge });
+    expect(renamed.status).toBe(200);
+
+    const replay = await request(app)
+      .put('/api/v1/users/username')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrf)
+      .set('Authorization', `Bearer ${mockClerkJwt(clerkId, sid, [0, -1])}`)
+      .send({ username: 'StepUpReplay', reauthMethod: 'clerk', reauthChallenge: renameChallenge });
+    expect(replay.status).toBe(403);
+    expect(replay.body.error.code).toBe('REAUTH_CHALLENGE_INVALID');
+
+    // Valid erasure queues remote files, deletes Clerk identity, and returns accurate scope
+    await mockPrisma.note.create({
+      data: {
+        userId: onboard.body.data.user.id,
+        title: 'User PDF',
+        category: 'CS',
+        fileName: 'user.pdf',
+        fileKey: 'clerk-erase-note-key',
+        fileUrl: 'https://utfs.io/f/clerk-erase-note-key',
+        mimeType: 'application/pdf',
+        sizeBytes: 100,
+        visibility: 'PRIVATE',
+      },
+    });
+    const eraseRes = await request(app)
+      .delete('/api/v1/privacy/account')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrf)
+      .set('Authorization', `Bearer ${mockClerkJwt(clerkId, sid, [1, 0])}`)
+      .send({
+        reauthMethod: 'clerk',
+        reauthChallenge: await getChallenge('ERASE_ACCOUNT'),
+        confirmationText: 'DELETE',
+      });
+    expect(eraseRes.status).toBe(200);
+    expect(eraseRes.body.data.scope).toEqual({
+      roadcodeDataDeleted: true,
+      storageFilesQueuedForDeletion: 1,
+      clerkIdentityStatus: 'deleted',
+      auditLogsRetainedAnonymized: true,
+    });
+    expect(mockDeleteUser).toHaveBeenCalledWith(clerkId);
+    const cleanupJobs = await mockPrisma.storageCleanupJob.findMany({
+      where: { fileKey: 'clerk-erase-note-key', action: 'DELETE' },
+    });
+    expect(cleanupJobs).toHaveLength(1);
+  });
+
+  it('reports clerkIdentityStatus=failed when remote Clerk deletion fails during erasure', async () => {
+    const clerkId = 'user_erase_fail';
+    const sid = 'sess_erase_fail';
+    const onboard = await request(app)
+      .post('/api/v1/auth/clerk/onboarding')
+      .set('Authorization', `Bearer ${mockClerkJwt(clerkId, sid)}`)
+      .send({ username: 'EraseFailUser', consentAccepted: true, isAdultConfirmed: true });
+    const cookies = onboard.headers['set-cookie'] as unknown as string[];
+    const csrf = onboard.body.data.csrfToken as string;
+
+    const ch = await request(app)
+      .post('/api/v1/auth/reauth/challenge')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrf)
+      .send({ action: 'ERASE_ACCOUNT' });
+    mockDeleteUser.mockRejectedValueOnce(new Error('Clerk API down'));
+
+    const eraseRes = await request(app)
+      .delete('/api/v1/privacy/account')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrf)
+      .set('Authorization', `Bearer ${mockClerkJwt(clerkId, sid, [0, -1])}`)
+      .send({
+        reauthMethod: 'clerk',
+        reauthChallenge: ch.body.data.challengeToken,
+        confirmationText: 'DELETE',
+      });
+    expect(eraseRes.status).toBe(200);
+    expect(eraseRes.body.data.scope.clerkIdentityStatus).toBe('failed');
+  });
+
+  it('keeps the only available Clerk login linked and permits unlink only with a valid password fallback', async () => {
+    const password = 'StrongPass123!';
+    const register = async (username: string) => {
+      const res = await request(app).post('/api/v1/auth/register').send({
+        username,
+        password,
+        confirmPassword: password,
+        consentAccepted: true,
+        isAdultConfirmed: true,
+      });
+      expect(res.status).toBe(201);
+      return res.body.data.user.id as string;
+    };
+    const protectedId = await register('ClerkOnlyFallback');
+    const allowedId = await register('AllowedFallback');
+    const anotherAllowedId = await register('AnotherFallback');
+
+    const link = async (username: string, clerkId: string, sid: string) => {
+      const res = await request(app)
+        .post('/api/v1/auth/clerk/link-existing')
+        .set('Authorization', `Bearer ${mockClerkJwt(clerkId, sid)}`)
+        .send({ username, password });
+      expect(res.status).toBe(200);
+      return {
+        cookies: res.headers['set-cookie'] as unknown as string[],
+        csrf: res.body.data.csrfToken as string,
+      };
+    };
+    const protectedAuth = await link('ClerkOnlyFallback', 'user_unlink_protected', 'sess_unlink_protected');
+    const allowedAuth = await link('AllowedFallback', 'user_unlink_allowed', 'sess_unlink_allowed');
+
+    envModule.env.restrictedPasswordLogin = true;
+    envModule.env.passwordLoginUserIds = [allowedId, anotherAllowedId];
+    const policy = (cookies: string[]) =>
+      request(app).get('/api/v1/auth/clerk/unlink-policy').set('Cookie', cookies);
+    const unlink = (auth: { cookies: string[]; csrf: string }) =>
+      request(app)
+        .post('/api/v1/auth/clerk/unlink')
+        .set('Cookie', auth.cookies)
+        .set('X-CSRF-Token', auth.csrf)
+        .send({ currentPassword: password });
+
+    expect((await request(app).get('/api/v1/auth/clerk/unlink-policy')).status).toBe(401);
+    expect((await policy(protectedAuth.cookies)).body.data).toMatchObject({
+      allowed: false,
+      reason: expect.stringContaining('only available sign-in method'),
+    });
+    const blocked = await unlink(protectedAuth);
+    expect(blocked.status).toBe(403);
+    expect(blocked.body.error.code).toBe('CLERK_UNLINK_WOULD_LOCK_ACCOUNT');
+    expect(await mockPrisma.user.findUnique({ where: { id: protectedId } })).toMatchObject({
+      clerkUserId: 'user_unlink_protected',
+      authProvider: 'LEGACY_LINKED',
+    });
+    expect((await request(app).get('/api/v1/auth/me').set('Cookie', protectedAuth.cookies)).status).toBe(200);
+
+    for (const invalid of [[allowedId], [allowedId, allowedId], [allowedId, 'not-a-uuid']]) {
+      envModule.env.passwordLoginUserIds = invalid;
+      expect((await policy(allowedAuth.cookies)).body.data.allowed).toBe(false);
+      const denied = await unlink(allowedAuth);
+      expect(denied.status).toBe(503);
+      expect(denied.body.error.code).toBe('PASSWORD_LOGIN_UNAVAILABLE');
+      expect(await mockPrisma.user.findUnique({ where: { id: allowedId } })).toMatchObject({
+        clerkUserId: 'user_unlink_allowed',
+      });
+    }
+
+    envModule.env.passwordLoginUserIds = [allowedId, anotherAllowedId];
+    expect((await policy(allowedAuth.cookies)).body.data).toEqual({ allowed: true, loginPath: '/admin' });
+    const unlinked = await unlink(allowedAuth);
+    expect(unlinked.status).toBe(200);
+    expect(unlinked.body.data).toEqual({ unlinked: true, loginPath: '/admin' });
+    expect((await request(app).get('/api/v1/auth/me').set('Cookie', allowedAuth.cookies)).status).toBe(401);
+    const relogin = await request(app)
+      .post('/api/v1/auth/admin/login')
+      .send({ username: 'AllowedFallback', password });
+    expect(relogin.status).toBe(200);
+    expect(relogin.body.data.user.id).toBe(allowedId);
+  });
+
+  it('fails closed in JWT-key-only mode when webhook signing secret is missing', async () => {
+    const clerkService = await import('../src/services/clerk.service.js');
+    envModule.env.clerkSecretKey = '';
+    envModule.env.clerkJwtKey = '-----BEGIN PUBLIC KEY-----\nfake\n-----END PUBLIC KEY-----';
+    envModule.env.clerkWebhookSigningSecret = '';
+
+    expect(clerkService.isClerkConfigured()).toBe(false);
+    await expect(clerkService.assertActiveClerkSession('sess_1', 'user_1')).rejects.toMatchObject({
+      statusCode: 503,
+      code: 'CLERK_NOT_CONFIGURED',
+    });
+
+    envModule.env.clerkWebhookSigningSecret = WEBHOOK_SECRET;
+    expect(clerkService.isClerkConfigured()).toBe(true);
+    await expect(clerkService.assertActiveClerkSession('sess_1', 'user_1')).resolves.toBeUndefined();
+  });
+
+  it('reuses existing matching Clerk session, bounds active sessions, and prunes expired auth records', async () => {
+    const { pruneExpiredAuthRecords } = await import('../src/services/clerkAuth.service.js');
+    const clerkId = 'user_session_dedupe';
+    const sid = 'sess_session_dedupe';
+
+    const onboard = await request(app)
+      .post('/api/v1/auth/clerk/onboarding')
+      .set('Authorization', `Bearer ${mockClerkJwt(clerkId, sid)}`)
+      .send({ username: 'DedupeUser', consentAccepted: true, isAdultConfirmed: true });
+    expect(onboard.status).toBe(201);
+    const cookies = onboard.headers['set-cookie'] as unknown as string[];
+    const userId = onboard.body.data.user.id as string;
+
+    const beforeSessions = await mockPrisma.session.count({ where: { userId } });
+    const beforeAudits = await mockPrisma.securityAuditEvent.count({
+      where: { userId, eventType: 'CLERK_OAUTH_LOGIN' },
+    });
+
+    // Re-exchanging with existing matching cookie reuses the session without adding rows
+    const repeat = await request(app)
+      .post('/api/v1/auth/clerk/session')
+      .set('Cookie', cookies)
+      .set('Authorization', `Bearer ${mockClerkJwt(clerkId, sid)}`);
+    expect(repeat.status).toBe(200);
+    expect(await mockPrisma.session.count({ where: { userId } })).toBe(beforeSessions);
+    expect(
+      await mockPrisma.securityAuditEvent.count({ where: { userId, eventType: 'CLERK_OAUTH_LOGIN' } }),
+    ).toBe(beforeAudits);
+
+    // Creating many fresh sessions without reusing cookie caps active sessions at 10
+    for (let i = 0; i < 12; i++) {
+      await request(app)
+        .post('/api/v1/auth/clerk/session')
+        .set('Authorization', `Bearer ${mockClerkJwt(clerkId, `sess_multi_${i}`)}`);
+    }
+    const activeCount = await mockPrisma.session.count({
+      where: { userId, revokedAt: null },
+    });
+    expect(activeCount).toBeLessThanOrEqual(10);
+
+    // Prune removes expired sessions, expired challenges, and old webhook events
+    const oldDate = new Date(Date.now() - 40 * 24 * 60 * 60_000);
+    await mockPrisma.session.create({
+      data: {
+        userId,
+        tokenHash: 'expired-tok',
+        csrfToken: 'csrf',
+        expiresAt: oldDate,
+      },
+    });
+    await mockPrisma.authChallenge.create({
+      data: {
+        tokenHash: 'expired-chal',
+        userId,
+        browserBindingHash: 'bind',
+        expiresAt: oldDate,
+      },
+    });
+    await mockPrisma.clerkWebhookEvent.createMany({
+      data: { eventId: 'evt_old', eventType: 'session.ended', processedAt: oldDate },
+    });
+    const pruned = await pruneExpiredAuthRecords(mockPrisma as never);
+    expect(pruned.sessionsDeleted).toBeGreaterThanOrEqual(1);
+    expect(pruned.challengesDeleted).toBeGreaterThanOrEqual(1);
+    expect(pruned.webhookEventsDeleted).toBeGreaterThanOrEqual(1);
+  });
+
   it('blocks suspended users across both legacy and direct Clerk login', async () => {
     const reg = await request(app).post('/api/v1/auth/register').send({
       username: 'SuspendedUser',
@@ -664,7 +1060,7 @@ describe('Clerk Dual Authentication', () => {
     expect(meAfter.status).toBe(401);
   });
 
-  it('allows Clerk onboarding without isAdultConfirmed (stores null attestation, cannot issue guardian tokens)', async () => {
+  it('allows Clerk onboarding without isAdultConfirmed (stores null attestation, denies AI, cannot issue guardian tokens)', async () => {
     const token = mockClerkJwt('user_clerk_no_age_flag', 'sess_no_age_1');
     const res = await request(app)
       .post('/api/v1/auth/clerk/onboarding')
@@ -673,7 +1069,7 @@ describe('Clerk Dual Authentication', () => {
         username: 'NoAgeFlagUser',
         name: 'No Age Flag',
         consentAccepted: true,
-        aiConsent: false,
+        aiConsent: true,
       });
 
     expect(res.status).toBe(201);
@@ -682,9 +1078,35 @@ describe('Clerk Dual Authentication', () => {
     });
     expect(createdUser?.ageAttestation).toBeNull();
 
-    // Must NOT be allowed to issue parental consent tokens without ADULT attestation
     const cookies = res.headers['set-cookie'] as unknown as string[];
     const csrfToken = res.body.data.csrfToken;
+
+    // Unknown-age accounts MUST NOT have AI processing granted during onboarding
+    const consent = await request(app)
+      .get('/api/v1/privacy/consent')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrfToken);
+    expect(consent.body.data.current.AI_PROCESSING.granted).toBe(false);
+
+    // Unknown-age accounts MUST NOT enable AI processing later either
+    const enableAi = await request(app)
+      .put('/api/v1/privacy/consent')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ purpose: 'AI_PROCESSING', granted: true });
+    expect(enableAi.status).toBe(403);
+    expect(enableAi.body.error.code).toBe('AGE_VERIFICATION_REQUIRED');
+
+    // Unknown-age accounts MUST NOT call AI endpoints
+    const aiCall = await request(app)
+      .post('/api/v1/ai/generate-roadmap')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ prompt: 'Learn TypeScript' });
+    expect(aiCall.status).toBe(403);
+    expect(aiCall.body.error.code).toBe('AGE_VERIFICATION_REQUIRED');
+
+    // Must NOT be allowed to issue parental consent tokens without ADULT attestation
     const guardianRes = await request(app)
       .post('/api/v1/privacy/parental-consent')
       .set('Cookie', cookies)

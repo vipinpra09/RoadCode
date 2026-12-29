@@ -193,6 +193,12 @@ export function getPasswordChecks(password: string, policy: ClerkPasswordPolicy)
   return checks;
 }
 
+/**
+ * Reads the live SignInFuture resource.
+ * Note: pinned to @clerk/react 6.22.4 because `signIn.reset()` returns `{ error }`
+ * without the replacement instance; this centralized shim lets clicks continue
+ * synchronously before React receives the next signal update.
+ */
 export function readLiveSignIn(clerk: ClerkClientLike): SignInFutureResource | null {
   return clerk.client?.signIn?.__internal_future ?? null;
 }
@@ -201,8 +207,11 @@ export function readLiveSignUp(clerk: ClerkClientLike): SignUpFutureResource | n
   return clerk.client?.signUp?.__internal_future ?? null;
 }
 
-export async function getFreshClerkSignIn(clerk: ClerkClientLike): Promise<SignInFutureResource> {
-  const current = readLiveSignIn(clerk);
+export async function getFreshClerkSignIn(
+  clerk: ClerkClientLike,
+  initialSignIn?: SignInFutureResource | null,
+): Promise<SignInFutureResource> {
+  const current = readLiveSignIn(clerk) ?? initialSignIn ?? null;
   if (!current) {
     throw new Error('Authentication service is still loading. Please try again.');
   }
@@ -210,7 +219,7 @@ export async function getFreshClerkSignIn(clerk: ClerkClientLike): Promise<SignI
     const { error } = await current.reset();
     if (error) throw error;
   }
-  const fresh = readLiveSignIn(clerk);
+  const fresh = readLiveSignIn(clerk) ?? (current.id ? null : current);
   if (!fresh || fresh.id) {
     throw new Error('Could not start a fresh sign-in. Please try again.');
   }

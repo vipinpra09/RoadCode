@@ -116,8 +116,17 @@ export function AppShell() {
 
   const handleLogout = async () => {
     try {
-      await logout();
-      toast({ title: 'Signed out', description: 'Your session has been revoked.' });
+      const result = await logout();
+      if (result?.providerSignOutFailed) {
+        toast({
+          variant: 'warning',
+          title: 'Signed out of RoadCode',
+          description:
+            'Your Clerk session could not be ended. Use the retry banner if you are on a shared computer.',
+        });
+      } else {
+        toast({ title: 'Signed out', description: 'Your session has been revoked.' });
+      }
       navigate('/login');
     } catch {
       toast({ variant: 'error', title: 'Sign-out failed', description: 'Please try signing out again.' });

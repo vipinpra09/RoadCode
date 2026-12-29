@@ -1,6 +1,7 @@
 import { ATTACHMENT_MAX_FILE_SIZE_BYTES, ATTACHMENT_MAX_PER_ROADMAP } from '@roadcode/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '../src/db/prisma.js';
+import * as uploadthing from '../src/services/uploadthing.service.js';
 import {
   buildContentDisposition,
   deleteRoadmapAttachment,
@@ -183,6 +184,99 @@ describe('roadmapAttachment.service', () => {
           originalname: 'extra.xlsx',
         }),
       ).rejects.toThrowError(/Maximum limit of 5/i);
+    });
+
+    it('re-checks attachment quota inside the transaction and reconciles failed external uploads', async () => {
+      vi.spyOn(prisma.roadmap, 'findUnique').mockResolvedValue({
+        id: 'rm-race',
+        userId: 'owner-1',
+      } as never);
+      // Pre-check passes with 4, transactional re-check sees 5
+      vi.spyOn(prisma.roadmapAttachment, 'count').mockResolvedValue(4);
+      vi.spyOn(uploadthing, 'isUploadThingConfigured').mockReturnValue(true);
+      vi.spyOn(uploadthing, 'uploadAttachmentToUploadThing').mockResolvedValue({
+        key: 'ut-orphan-key',
+        ufsUrl: 'https://utfs.io/f/ut-orphan-key',
+        uploadId: 'upload-uuid-1',
+        name: 'extra.xlsx',
+        size: 64,
+      });
+      const deleteSpy = vi
+        .spyOn(uploadthing, 'deleteUploadThingFileByKey')
+        .mockResolvedValue({ deleted: true });
+      const cleanupDeleteSpy = vi
+        .spyOn(prisma.storageCleanupJob, 'deleteMany')
+        .mockResolvedValue({ count: 1 } as never);
+      const txCount = vi.fn().mockResolvedValue(ATTACHMENT_MAX_PER_ROADMAP);
+      const txCreate = vi.fn();
+      vi.spyOn(prisma, '$transaction').mockImplementation(async (fn: unknown) => {
+        if (typeof fn === 'function') {
+          return fn({
+            roadmapAttachment: { count: txCount, create: txCreate },
+          });
+        }
+        throw new Error('Unexpected transaction call');
+      });
+
+      await expect(
+        uploadRoadmapAttachment('rm-race', 'owner-1', {
+          buffer: makeValidXlsxBuffer(),
+          originalname: 'extra.xlsx',
+        }),
+      ).rejects.toThrowError(/Maximum limit of 5/i);
+
+      expect(txCount).toHaveBeenCalledTimes(1);
+      expect(txCreate).not.toHaveBeenCalled();
+      expect(deleteSpy).toHaveBeenCalledWith('ut-orphan-key');
+      expect(cleanupDeleteSpy).toHaveBeenCalledWith({
+        where: { fileKey: 'upload-uuid-1', action: 'STAGED' },
+      });
+    });
+
+    it('expedites staged cleanup when immediate deletion fails after transactional quota rejection', async () => {
+      vi.spyOn(prisma.roadmap, 'findUnique').mockResolvedValue({
+        id: 'rm-race-2',
+        userId: 'owner-1',
+      } as never);
+      vi.spyOn(prisma.roadmapAttachment, 'count').mockResolvedValue(4);
+      vi.spyOn(uploadthing, 'isUploadThingConfigured').mockReturnValue(true);
+      vi.spyOn(uploadthing, 'uploadAttachmentToUploadThing').mockResolvedValue({
+        key: 'ut-orphan-key-2',
+        ufsUrl: 'https://utfs.io/f/ut-orphan-key-2',
+        uploadId: 'upload-uuid-2',
+        name: 'extra.xlsx',
+        size: 64,
+      });
+      vi.spyOn(uploadthing, 'deleteUploadThingFileByKey').mockResolvedValue({
+        deleted: false,
+        error: 'timeout',
+      });
+      const updateCleanupSpy = vi
+        .spyOn(prisma.storageCleanupJob, 'updateMany')
+        .mockResolvedValue({ count: 1 } as never);
+      vi.spyOn(prisma, '$transaction').mockImplementation(async (fn: unknown) => {
+        if (typeof fn === 'function') {
+          return fn({
+            roadmapAttachment: {
+              count: vi.fn().mockResolvedValue(ATTACHMENT_MAX_PER_ROADMAP),
+              create: vi.fn(),
+            },
+          });
+        }
+        throw new Error('Unexpected transaction call');
+      });
+
+      await expect(
+        uploadRoadmapAttachment('rm-race-2', 'owner-1', {
+          buffer: makeValidXlsxBuffer(),
+          originalname: 'extra.xlsx',
+        }),
+      ).rejects.toThrowError(/Maximum limit of 5/i);
+
+      expect(updateCleanupSpy).toHaveBeenCalledWith({
+        where: { fileKey: 'upload-uuid-2', action: 'STAGED' },
+        data: { nextAttemptAt: expect.any(Date) },
+      });
     });
   });
 });
