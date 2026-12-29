@@ -3,3 +3,7 @@ declare module 'cloudflare:node' {
     fetch(request: Request, env: unknown, ctx: unknown): Promise<Response>;
   };
 }
+
+declare module 'cloudflare:workers' {
+  export const env: Record<string, unknown>;
+}

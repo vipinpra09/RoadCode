@@ -1,7 +1,12 @@
 import { PrismaNeon, PrismaNeonHTTP } from '@prisma/adapter-neon';
+import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@prisma/client';
 import { env } from '../config/env.js';
-import { isWorkersRuntime, requestPrismaStorage } from './requestContext.js';
+import {
+  getHyperdriveConnectionString,
+  isWorkersRuntime,
+  requestPrismaStorage,
+} from './requestContext.js';
 
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
@@ -9,9 +14,22 @@ const globalForPrisma = globalThis as unknown as {
 
 export type PrismaClientMode = 'ws' | 'http';
 
-export function createPrismaClient(mode: PrismaClientMode = 'ws'): PrismaClient {
+export function createPrismaClient(
+  mode: PrismaClientMode = 'ws',
+  hyperdriveOverride?: string,
+): PrismaClient {
   const log: ('warn' | 'error')[] =
     env.nodeEnv === 'development' ? ['warn', 'error'] : ['error'];
+
+  const hyperdriveUrl = hyperdriveOverride || getHyperdriveConnectionString();
+  if (isWorkersRuntime() && hyperdriveUrl) {
+    const adapter = new PrismaPg({
+      connectionString: hyperdriveUrl,
+      // Workers cap simultaneous subrequests/sockets per invocation at 6; leave headroom for external fetches.
+      max: 5,
+    });
+    return new PrismaClient({ adapter, log });
+  }
 
   const useNeonAdapter =
     isWorkersRuntime() || (Boolean(env.databaseUrl) && env.databaseUrl.includes('neon.tech'));

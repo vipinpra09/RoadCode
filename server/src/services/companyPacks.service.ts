@@ -1,5 +1,5 @@
 import { COMPANY_CATEGORIES } from '@roadcode/shared';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { toCompanySlug, type Difficulty, type UpdateCompanyPackInput } from '@roadcode/shared';
 import { prisma } from '../db/prisma.js';
 import { NotFoundError } from '../utils/errors.js';
@@ -114,6 +114,97 @@ export async function listPublicCompanyPacks(
       { role: { contains: q, mode: 'insensitive' } },
       { fileName: { contains: q, mode: 'insensitive' } },
     ];
+  }
+
+  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+    const conditions: Prisma.Sql[] = [Prisma.sql`cp."visibility" = 'PUBLIC'`];
+    if (company && company.toUpperCase() !== 'ALL') {
+      conditions.push(Prisma.sql`cp."companySlug" = ${toCompanySlug(company)}`);
+    } else if (opts.companyGroup) {
+      const group = COMPANY_CATEGORIES.find((category) => category.name === opts.companyGroup);
+      if (group && group.companies.length > 0) {
+        const slugs = group.companies.map((c) => Prisma.sql`${toCompanySlug(c)}`);
+        conditions.push(Prisma.sql`cp."companySlug" IN (${Prisma.join(slugs)})`);
+      }
+    }
+    if (role && role.toUpperCase() !== 'ALL') {
+      conditions.push(Prisma.sql`LOWER(cp."role") = LOWER(${role})`);
+    }
+    if (timeframe && timeframe.toUpperCase() !== 'ALL') {
+      conditions.push(Prisma.sql`LOWER(cp."timeframe") = LOWER(${timeframe})`);
+    }
+    if (
+      difficulty &&
+      ['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'EXPERT'].includes(difficulty)
+    ) {
+      conditions.push(Prisma.sql`cp."difficulty"::text = ${difficulty}`);
+    }
+    if (q) {
+      const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+      conditions.push(
+        Prisma.sql`(cp."company" ILIKE ${like} ESCAPE '\\' OR cp."title" ILIKE ${like} ESCAPE '\\' OR cp."description" ILIKE ${like} ESCAPE '\\' OR cp."role" ILIKE ${like} ESCAPE '\\' OR cp."fileName" ILIKE ${like} ESCAPE '\\')`,
+      );
+    }
+
+    type PublicPackRow = {
+      id: string;
+      company: string;
+      companySlug: string;
+      title: string;
+      description: string;
+      role: string;
+      timeframe: string;
+      difficulty: string;
+      questionCount: number | null;
+      fileName: string;
+      fileKey: string;
+      fileUrl: string;
+      mimeType: string;
+      sizeBytes: number;
+      downloadCount: number;
+      visibility: 'PUBLIC' | 'PRIVATE';
+      createdAt: Date;
+      updatedAt: Date;
+      ownerId: string;
+      ownerUsername: string;
+    };
+
+    const rawRows = await prisma.$queryRaw<PublicPackRow[]>`
+      SELECT
+        cp."id",
+        cp."company",
+        cp."companySlug",
+        cp."title",
+        cp."description",
+        cp."role",
+        cp."timeframe",
+        cp."difficulty"::text AS "difficulty",
+        cp."questionCount",
+        cp."fileName",
+        cp."fileKey",
+        cp."fileUrl",
+        cp."mimeType",
+        cp."sizeBytes",
+        cp."downloadCount",
+        cp."visibility"::text AS "visibility",
+        cp."createdAt",
+        cp."updatedAt",
+        u."id" AS "ownerId",
+        u."username" AS "ownerUsername"
+      FROM "CompanyPack" cp
+      INNER JOIN "User" u ON u."id" = cp."userId"
+      WHERE ${Prisma.join(conditions, ' AND ')}
+      ORDER BY cp."downloadCount" DESC, cp."createdAt" DESC, cp."id" DESC
+      LIMIT ${limit} OFFSET ${skip}
+    `;
+
+    return rawRows.map((row) => ({
+      ...serializeCompanyPack({
+        ...row,
+        user: { id: row.ownerId, username: row.ownerUsername },
+      }),
+      fileUrl: `/api/v1/company-packs/public/${row.id}/download`,
+    }));
   }
 
   const rows = await prisma.companyPack.findMany({

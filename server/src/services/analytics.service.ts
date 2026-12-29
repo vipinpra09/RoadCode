@@ -90,6 +90,151 @@ export function computeStreaks(
 
 export async function getAnalyticsOverview(userId: string, timeZone = 'UTC') {
   const tz = resolveTimeZone(timeZone);
+  const todayKey = toDateKey(new Date(), tz);
+  const sevenDaysAgoKey = addDaysToDateKey(todayKey, -6);
+
+  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+    type OverviewAggRow = {
+      totalRoadmaps: number;
+      activeRoadmaps: number;
+      completedRoadmaps: number;
+      totalTopics: number;
+      completedTopics: number;
+      inProgressTopics: number;
+      notStartedTopics: number;
+      onHoldTopics: number;
+      remainingEstimatedMinutes: number;
+      totalSessions: number;
+      totalLearningMinutes: number;
+      last7DaysMinutes: number;
+      quizAveragePercentage: number | null;
+    };
+    type DayRow = { day: string };
+
+    const [aggRows, activeDayRows, recentCompletedRaw] = await Promise.all([
+      prisma.$queryRaw<OverviewAggRow[]>`
+        SELECT
+          (SELECT COUNT(*)::int FROM "Roadmap" WHERE "userId" = ${userId}::uuid) AS "totalRoadmaps",
+          (SELECT COUNT(*)::int FROM "Roadmap" WHERE "userId" = ${userId}::uuid AND "status" = 'ACTIVE') AS "activeRoadmaps",
+          (SELECT COUNT(*)::int FROM "Roadmap" WHERE "userId" = ${userId}::uuid AND "status" = 'COMPLETED') AS "completedRoadmaps",
+          COALESCE(tp."totalTopics", 0)::int AS "totalTopics",
+          COALESCE(tp."completedTopics", 0)::int AS "completedTopics",
+          COALESCE(tp."inProgressTopics", 0)::int AS "inProgressTopics",
+          COALESCE(tp."notStartedTopics", 0)::int AS "notStartedTopics",
+          COALESCE(tp."onHoldTopics", 0)::int AS "onHoldTopics",
+          COALESCE(tp."remainingEstimatedMinutes", 0)::int AS "remainingEstimatedMinutes",
+          COALESCE(ss."totalSessions", 0)::int AS "totalSessions",
+          COALESCE(ss."totalLearningMinutes", 0)::int AS "totalLearningMinutes",
+          COALESCE(ss."last7DaysMinutes", 0)::int AS "last7DaysMinutes",
+          qz."quizAveragePercentage"
+        FROM (
+          SELECT
+            COUNT(*)::int AS "totalTopics",
+            COUNT(*) FILTER (WHERE "status" = 'COMPLETED')::int AS "completedTopics",
+            COUNT(*) FILTER (WHERE "status" = 'IN_PROGRESS')::int AS "inProgressTopics",
+            COUNT(*) FILTER (WHERE "status" = 'NOT_STARTED')::int AS "notStartedTopics",
+            COUNT(*) FILTER (WHERE "status" = 'ON_HOLD')::int AS "onHoldTopics",
+            COALESCE(SUM(GREATEST(0, COALESCE("estimatedMinutes", 0) - COALESCE("actualMinutes", 0))) FILTER (WHERE "status" <> 'COMPLETED'), 0)::int AS "remainingEstimatedMinutes"
+          FROM "Topic"
+          WHERE "userId" = ${userId}::uuid
+        ) tp
+        CROSS JOIN (
+          SELECT
+            COUNT(*)::int AS "totalSessions",
+            COALESCE(SUM(GREATEST(0, COALESCE("durationMinutes", 0))), 0)::int AS "totalLearningMinutes",
+            COALESCE(SUM(GREATEST(0, COALESCE("durationMinutes", 0))) FILTER (
+              WHERE to_char(("startedAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}, 'YYYY-MM-DD') >= ${sevenDaysAgoKey}
+            ), 0)::int AS "last7DaysMinutes"
+          FROM "StudySession"
+          WHERE "userId" = ${userId}::uuid AND "completed" = true
+        ) ss
+        CROSS JOIN (
+          SELECT CASE WHEN COUNT(*) > 0 THEN ROUND(AVG("percentage"))::int ELSE NULL END AS "quizAveragePercentage"
+          FROM "QuizAttempt"
+          WHERE "userId" = ${userId}::uuid
+        ) qz
+      `,
+      prisma.$queryRaw<DayRow[]>`
+        SELECT DISTINCT to_char(("startedAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}, 'YYYY-MM-DD') AS "day"
+        FROM "StudySession"
+        WHERE "userId" = ${userId}::uuid AND "completed" = true
+        UNION
+        SELECT DISTINCT to_char(("completedAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}, 'YYYY-MM-DD') AS "day"
+        FROM "Topic"
+        WHERE "userId" = ${userId}::uuid AND "completedAt" IS NOT NULL
+      `,
+      prisma.topic.findMany({
+        where: { userId, status: 'COMPLETED', completedAt: { not: null } },
+        select: {
+          id: true,
+          title: true,
+          completedAt: true,
+          roadmap: { select: { id: true, title: true } },
+        },
+        orderBy: { completedAt: 'desc' },
+        take: 6,
+      }),
+    ]);
+
+    const agg = aggRows[0];
+    const totalTopics = Number(agg?.totalTopics) || 0;
+    const completedTopics = Number(agg?.completedTopics) || 0;
+    const totalLearningMinutes = Number(agg?.totalLearningMinutes) || 0;
+    const totalSessions = Number(agg?.totalSessions) || 0;
+    const last7DaysMinutes = Number(agg?.last7DaysMinutes) || 0;
+    const remainingEstimatedMinutes = Number(agg?.remainingEstimatedMinutes) || 0;
+
+    const activeDayKeys = new Set<string>(activeDayRows.map((r) => r.day).filter(Boolean));
+    const { currentStreakDays, longestStreakDays } = computeStreaks(activeDayKeys, tz);
+    const avgDailyMinutesLast7d = Math.round(last7DaysMinutes / 7);
+    const avgSessionMinutes =
+      totalSessions > 0 ? Math.round(totalLearningMinutes / totalSessions) : 0;
+    const estimatedDaysToGoal =
+      remainingEstimatedMinutes === 0
+        ? 0
+        : avgDailyMinutesLast7d > 0
+          ? Math.ceil(remainingEstimatedMinutes / avgDailyMinutesLast7d)
+          : null;
+
+    return {
+      totalRoadmaps: Number(agg?.totalRoadmaps) || 0,
+      activeRoadmaps: Number(agg?.activeRoadmaps) || 0,
+      completedRoadmaps: Number(agg?.completedRoadmaps) || 0,
+      totalTopics,
+      completedTopics,
+      inProgressTopics: Number(agg?.inProgressTopics) || 0,
+      notStartedTopics: Number(agg?.notStartedTopics) || 0,
+      onHoldTopics: Number(agg?.onHoldTopics) || 0,
+      overallPercentage: totalTopics === 0 ? 0 : Math.round((completedTopics / totalTopics) * 100),
+      totalLearningMinutes,
+      totalLearningHours: Number((totalLearningMinutes / 60).toFixed(1)),
+      totalSessions,
+      currentStreakDays,
+      longestStreakDays,
+      quizAveragePercentage:
+        agg?.quizAveragePercentage !== null && agg?.quizAveragePercentage !== undefined
+          ? Number(agg.quizAveragePercentage)
+          : null,
+      recentCompletedTopics: recentCompletedRaw.map((t) => ({
+        id: t.id,
+        title: t.title,
+        completedAt: t.completedAt,
+        roadmapId: t.roadmap.id,
+        roadmapTitle: t.roadmap.title,
+      })),
+      timeZone: tz,
+      productivity: {
+        avgSessionMinutes,
+        avgDailyMinutesLast7d,
+        last7DaysMinutes,
+      },
+      goalPrediction: {
+        remainingEstimatedMinutes,
+        estimatedDaysToGoal,
+      },
+    };
+  }
+
   const [roadmaps, topics, recentCompletedRaw, sessions, quizStats] = await Promise.all([
     prisma.roadmap.findMany({
       where: { userId },
@@ -167,8 +312,6 @@ export async function getAnalyticsOverview(userId: string, timeZone = 'UTC') {
   const { currentStreakDays, longestStreakDays } = computeStreaks(activeDayKeys, tz);
 
   // Productivity & Goal Completion Prediction
-  const todayKey = toDateKey(new Date(), tz);
-  const sevenDaysAgoKey = addDaysToDateKey(todayKey, -6);
   const last7DaysMinutes = sessions
     .filter((s) => toDateKey(s.startedAt, tz) >= sevenDaysAgoKey)
     .reduce((sum, s) => sum + Math.max(0, s.durationMinutes || 0), 0);
@@ -233,27 +376,6 @@ export async function getAnalyticsActivity(
   const tz = resolveTimeZone(timeZone);
   const { startDateKey, queryStartDate, todayKey } = getRangeWindow(range, tz);
 
-  const [sessions, completedTopics] = await Promise.all([
-    prisma.studySession.findMany({
-      where: {
-        userId,
-        completed: true,
-        ...(queryStartDate ? { startedAt: { gte: queryStartDate } } : {}),
-      },
-      select: { startedAt: true, durationMinutes: true },
-      orderBy: { startedAt: 'asc' },
-    }),
-    prisma.topic.findMany({
-      where: {
-        userId,
-        status: 'COMPLETED',
-        completedAt: queryStartDate ? { gte: queryStartDate } : { not: null },
-      },
-      select: { id: true, completedAt: true },
-      orderBy: { completedAt: 'asc' },
-    }),
-  ]);
-
   const bucket = new Map<
     string,
     { date: string; studyMinutes: number; topicsCompleted: number; sessionsCount: number }
@@ -273,34 +395,131 @@ export async function getAnalyticsActivity(
     }
   }
 
-  for (const s of sessions) {
-    const key = toDateKey(s.startedAt, tz);
-    if (startDateKey && key < startDateKey) continue;
-    const entry = bucket.get(key) ?? {
-      date: key,
-      studyMinutes: 0,
-      topicsCompleted: 0,
-      sessionsCount: 0,
-    };
-    entry.studyMinutes += Math.max(0, s.durationMinutes || 0);
-    entry.sessionsCount += 1;
-    bucket.set(key, entry);
-  }
+  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+    type SessionDayRow = { day: string; studyMinutes: number; sessionsCount: number };
+    type TopicDayRow = { day: string; topicsCompleted: number };
 
-  const seenTopicIds = new Set<string>();
-  for (const t of completedTopics) {
-    if (!t.completedAt || seenTopicIds.has(t.id)) continue;
-    seenTopicIds.add(t.id);
-    const key = toDateKey(t.completedAt, tz);
-    if (startDateKey && key < startDateKey) continue;
-    const entry = bucket.get(key) ?? {
-      date: key,
-      studyMinutes: 0,
-      topicsCompleted: 0,
-      sessionsCount: 0,
-    };
-    entry.topicsCompleted += 1;
-    bucket.set(key, entry);
+    const [sessionRows, topicRows] = await Promise.all([
+      queryStartDate
+        ? prisma.$queryRaw<SessionDayRow[]>`
+            SELECT
+              to_char(("startedAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}, 'YYYY-MM-DD') AS "day",
+              COALESCE(SUM(GREATEST(0, COALESCE("durationMinutes", 0))), 0)::int AS "studyMinutes",
+              COUNT(*)::int AS "sessionsCount"
+            FROM "StudySession"
+            WHERE "userId" = ${userId}::uuid
+              AND "completed" = true
+              AND "startedAt" >= ${queryStartDate}
+            GROUP BY 1
+          `
+        : prisma.$queryRaw<SessionDayRow[]>`
+            SELECT
+              to_char(("startedAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}, 'YYYY-MM-DD') AS "day",
+              COALESCE(SUM(GREATEST(0, COALESCE("durationMinutes", 0))), 0)::int AS "studyMinutes",
+              COUNT(*)::int AS "sessionsCount"
+            FROM "StudySession"
+            WHERE "userId" = ${userId}::uuid
+              AND "completed" = true
+            GROUP BY 1
+          `,
+      queryStartDate
+        ? prisma.$queryRaw<TopicDayRow[]>`
+            SELECT
+              to_char(("completedAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}, 'YYYY-MM-DD') AS "day",
+              COUNT(*)::int AS "topicsCompleted"
+            FROM "Topic"
+            WHERE "userId" = ${userId}::uuid
+              AND "status" = 'COMPLETED'
+              AND "completedAt" >= ${queryStartDate}
+            GROUP BY 1
+          `
+        : prisma.$queryRaw<TopicDayRow[]>`
+            SELECT
+              to_char(("completedAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}, 'YYYY-MM-DD') AS "day",
+              COUNT(*)::int AS "topicsCompleted"
+            FROM "Topic"
+            WHERE "userId" = ${userId}::uuid
+              AND "status" = 'COMPLETED'
+              AND "completedAt" IS NOT NULL
+            GROUP BY 1
+          `,
+    ]);
+
+    for (const r of sessionRows) {
+      if (startDateKey && r.day < startDateKey) continue;
+      const entry = bucket.get(r.day) ?? {
+        date: r.day,
+        studyMinutes: 0,
+        topicsCompleted: 0,
+        sessionsCount: 0,
+      };
+      entry.studyMinutes += Number(r.studyMinutes) || 0;
+      entry.sessionsCount += Number(r.sessionsCount) || 0;
+      bucket.set(r.day, entry);
+    }
+
+    for (const r of topicRows) {
+      if (startDateKey && r.day < startDateKey) continue;
+      const entry = bucket.get(r.day) ?? {
+        date: r.day,
+        studyMinutes: 0,
+        topicsCompleted: 0,
+        sessionsCount: 0,
+      };
+      entry.topicsCompleted += Number(r.topicsCompleted) || 0;
+      bucket.set(r.day, entry);
+    }
+  } else {
+    const [sessions, completedTopics] = await Promise.all([
+      prisma.studySession.findMany({
+        where: {
+          userId,
+          completed: true,
+          ...(queryStartDate ? { startedAt: { gte: queryStartDate } } : {}),
+        },
+        select: { startedAt: true, durationMinutes: true },
+        orderBy: { startedAt: 'asc' },
+      }),
+      prisma.topic.findMany({
+        where: {
+          userId,
+          status: 'COMPLETED',
+          completedAt: queryStartDate ? { gte: queryStartDate } : { not: null },
+        },
+        select: { id: true, completedAt: true },
+        orderBy: { completedAt: 'asc' },
+      }),
+    ]);
+
+    for (const s of sessions) {
+      const key = toDateKey(s.startedAt, tz);
+      if (startDateKey && key < startDateKey) continue;
+      const entry = bucket.get(key) ?? {
+        date: key,
+        studyMinutes: 0,
+        topicsCompleted: 0,
+        sessionsCount: 0,
+      };
+      entry.studyMinutes += Math.max(0, s.durationMinutes || 0);
+      entry.sessionsCount += 1;
+      bucket.set(key, entry);
+    }
+
+    const seenTopicIds = new Set<string>();
+    for (const t of completedTopics) {
+      if (!t.completedAt || seenTopicIds.has(t.id)) continue;
+      seenTopicIds.add(t.id);
+      const key = toDateKey(t.completedAt, tz);
+      if (startDateKey && key < startDateKey) continue;
+      const entry = bucket.get(key) ?? {
+        date: key,
+        studyMinutes: 0,
+        topicsCompleted: 0,
+        sessionsCount: 0,
+      };
+      entry.topicsCompleted += 1;
+      bucket.set(key, entry);
+    }
   }
 
   const daily = Array.from(bucket.values()).sort((a, b) => a.date.localeCompare(b.date));

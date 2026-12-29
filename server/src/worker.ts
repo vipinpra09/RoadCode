@@ -19,6 +19,9 @@ type WorkerEnv = {
   ASSETS?: {
     fetch(request: Request): Promise<Response>;
   };
+  HYPERDRIVE?: {
+    connectionString: string;
+  };
   AUTH_RATE_LIMITER: RateLimiterBinding;
   DOWNLOAD_RATE_LIMITER?: RateLimiterBinding;
   AI_RATE_LIMITER?: RateLimiterBinding;
@@ -97,8 +100,24 @@ async function checkOptionalEdgeRateLimit(
   return null;
 }
 
+const EDGE_CACHEABLE_PUBLIC_PATHS = new Set([
+  '/api/v1/jobs',
+  '/api/v1/roadmaps/public',
+  '/api/v1/study-material/public',
+  '/api/v1/study-material/public/categories',
+  '/api/v1/notes/public',
+  '/api/v1/notes/public/categories',
+  '/api/v1/company-packs/public',
+  '/api/v1/company-packs/public/companies',
+  '/api/v1/resources/public',
+]);
+
 function isEdgeCacheablePublicGet(pathname: string): boolean {
-  return pathname === '/api/v1/jobs';
+  const normalized = pathname.length > 1 ? pathname.toLowerCase().replace(/\/+$/, '') : pathname.toLowerCase();
+  if (EDGE_CACHEABLE_PUBLIC_PATHS.has(normalized)) return true;
+  return /^\/api\/v1\/roadmaps\/public\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
+    normalized,
+  );
 }
 
 type WorkerHandler = {
@@ -108,16 +127,23 @@ type WorkerHandler = {
 let handler: WorkerHandler | null = null;
 let handlerInitialization: Promise<WorkerHandler> | null = null;
 
-async function getHandler(): Promise<WorkerHandler> {
+async function getHandler(workerEnv: WorkerEnv): Promise<WorkerHandler> {
   if (handler) return handler;
   if (handlerInitialization) return handlerInitialization;
 
   // Coalesce concurrent cold-start requests instead of starting multiple HTTP servers.
   handlerInitialization = (async () => {
-    const [{ createApp }, { env: appEnv }] = await Promise.all([
+    const [{ createApp }, { env: appEnv }, { setWorkersEnv }] = await Promise.all([
       import('./app.js'),
       import('./config/env.js'),
+      import('./db/requestContext.js'),
     ]);
+    try {
+      const cfWorkers = await import('cloudflare:workers');
+      setWorkersEnv(cfWorkers.env as { HYPERDRIVE?: { connectionString?: string } });
+    } catch {
+      setWorkersEnv(workerEnv);
+    }
     const app = createApp();
     const port = appEnv.port || 4000;
     app.listen(port);
@@ -151,7 +177,7 @@ function safeDecodeURIComponent(value: string): string | null {
   }
 }
 
-async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null> {
+async function resolveEdgeSeoMeta(pathname: string, env: WorkerEnv): Promise<PageSeoMeta | null> {
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   const staticMeta = getStaticRouteSeo(normalized);
   if (staticMeta) return staticMeta;
@@ -183,7 +209,7 @@ async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null>
     if (slug !== 'sheets') {
       try {
         const { createPrismaClient } = await import('./db/prisma.js');
-        const client = createPrismaClient('http');
+        const client = createPrismaClient('http', env.HYPERDRIVE?.connectionString);
         try {
           const count = await client.note.count({
             where: {
@@ -254,7 +280,7 @@ async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null>
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return missing;
     try {
       const { createPrismaClient } = await import('./db/prisma.js');
-      const client = createPrismaClient('http');
+      const client = createPrismaClient('http', env.HYPERDRIVE?.connectionString);
       try {
         const pack = await client.companyPack.findFirst({
           where: { companySlug: slug, visibility: 'PUBLIC' },
@@ -319,7 +345,7 @@ async function resolveEdgeSeoMeta(pathname: string): Promise<PageSeoMeta | null>
 
     try {
       const { createPrismaClient } = await import('./db/prisma.js');
-      const client = createPrismaClient('http');
+      const client = createPrismaClient('http', env.HYPERDRIVE?.connectionString);
       try {
         const roadmap = await client.roadmap.findFirst({
           where: { id, ...publicRoadmapWhere },
@@ -408,7 +434,7 @@ function applySecurityHeaders(headers: Headers): void {
 }
 
 export default {
-  async scheduled(): Promise<void> {
+  async scheduled(_controller: unknown, env?: WorkerEnv): Promise<void> {
     const [
       { createPrismaClient },
       { processStorageCleanup },
@@ -418,7 +444,7 @@ export default {
       import('./services/storageCleanup.service.js'),
       import('./services/clerkAuth.service.js'),
     ]);
-    const client = createPrismaClient('http');
+    const client = createPrismaClient('http', env?.HYPERDRIVE?.connectionString);
     try {
       await Promise.allSettled([
         processStorageCleanup(client),
@@ -461,7 +487,7 @@ export default {
         const assetResponse = await env.ASSETS.fetch(new Request(indexUrl, { method: 'GET' }));
         const contentType = assetResponse.headers.get('content-type') || '';
         if (contentType.includes('text/html')) {
-          const meta = await resolveEdgeSeoMeta(pathname);
+          const meta = await resolveEdgeSeoMeta(pathname, env);
           if (meta) {
             const headers = new Headers(assetResponse.headers);
             applySecurityHeaders(headers);
@@ -626,6 +652,10 @@ export default {
           hitHeaders.set('Server-Timing', `worker;dur=${elapsed}, edge-cache;desc="HIT"`);
           hitHeaders.set('X-Response-Time', `${elapsed}ms`);
           hitHeaders.set('X-Edge-Cache', 'HIT');
+          const cachedCc = hitHeaders.get('Cache-Control');
+          if (cachedCc && /\bmax-age=14400\b/.test(cachedCc)) {
+            hitHeaders.set('Cache-Control', cachedCc.replace(/\bmax-age=14400\b/, 'max-age=30'));
+          }
           return new Response(cached.body, {
             status: cached.status,
             statusText: cached.statusText,
@@ -637,7 +667,7 @@ export default {
       }
     }
 
-    const response = await (await getHandler()).fetch(request, env, ctx);
+    const response = await (await getHandler(env)).fetch(request, env, ctx);
 
     if (canEdgeCache && response.status === 200) {
       const cc = response.headers.get('cache-control') || '';

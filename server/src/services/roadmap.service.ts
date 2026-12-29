@@ -152,10 +152,48 @@ export async function listRoadmaps(
       totalEstimatedMinutes: number;
       totalActualMinutes: number;
       sectionPreviews: unknown;
+      likeCount: number;
+      bookmarkCount: number;
+      cloneCount: number;
+      userLiked: boolean;
+      userBookmarked: boolean;
+      feedbackCount: number;
+      avgHoursSpent: number | null;
+      topDifficulty: string | null;
       totalCount: number;
     };
 
+    const viewerLikedSql = userId
+      ? Prisma.sql`COALESCE(BOOL_OR(rr."liked" AND rr."userId" = ${userId}::uuid), false)`
+      : Prisma.sql`false`;
+    const viewerBookmarkedSql = userId
+      ? Prisma.sql`COALESCE(BOOL_OR(rr."bookmarked" AND rr."userId" = ${userId}::uuid), false)`
+      : Prisma.sql`false`;
+
     const rows = await prisma.$queryRaw<RoadmapSummaryRow[]>`
+      WITH paged AS (
+        SELECT
+          r."id",
+          r."userId",
+          r."title",
+          r."description",
+          r."category",
+          r."difficulty"::text AS "difficulty",
+          r."targetDurationDays",
+          r."targetCompletionDate",
+          r."dailyStudyMinutes",
+          r."visibility"::text AS "visibility",
+          r."isFeatured",
+          r."status"::text AS "status",
+          r."lastActivityAt",
+          r."createdAt",
+          r."updatedAt",
+          COUNT(*) OVER()::int AS "totalCount"
+        FROM "Roadmap" r
+        WHERE ${whereSql}
+        ORDER BY ${orderBySql}
+        LIMIT ${limit} OFFSET ${skip}
+      )
       SELECT
         r."id",
         r."userId",
@@ -163,13 +201,13 @@ export async function listRoadmaps(
         r."title",
         r."description",
         r."category",
-        r."difficulty"::text AS "difficulty",
+        r."difficulty",
         r."targetDurationDays",
         r."targetCompletionDate",
         r."dailyStudyMinutes",
-        r."visibility"::text AS "visibility",
+        r."visibility",
         r."isFeatured",
-        r."status"::text AS "status",
+        r."status",
         r."lastActivityAt",
         r."createdAt",
         r."updatedAt",
@@ -182,8 +220,16 @@ export async function listRoadmaps(
         COALESCE(tp."totalEstimatedMinutes", 0)::int AS "totalEstimatedMinutes",
         COALESCE(tp."totalActualMinutes", 0)::int AS "totalActualMinutes",
         COALESCE(sp."sectionPreviews", '[]'::json) AS "sectionPreviews",
-        COUNT(*) OVER()::int AS "totalCount"
-      FROM "Roadmap" r
+        COALESCE(rx."likeCount", 0)::int AS "likeCount",
+        COALESCE(rx."bookmarkCount", 0)::int AS "bookmarkCount",
+        COALESCE(rx."userLiked", false) AS "userLiked",
+        COALESCE(rx."userBookmarked", false) AS "userBookmarked",
+        COALESCE(cl."cloneCount", 0)::int AS "cloneCount",
+        COALESCE(fb."feedbackCount", 0)::int AS "feedbackCount",
+        fb."avgHoursSpent",
+        fb."topDifficulty",
+        r."totalCount"
+      FROM paged r
       INNER JOIN "User" u ON u."id" = r."userId"
       LEFT JOIN LATERAL (
         SELECT COUNT(*)::int AS "sectionCount"
@@ -206,6 +252,28 @@ export async function listRoadmaps(
         FROM "Topic" t
         WHERE t."roadmapId" = r."id"
       ) tp ON true
+      LEFT JOIN LATERAL (
+        SELECT
+          COUNT(*) FILTER (WHERE rr."liked" = true)::int AS "likeCount",
+          COUNT(*) FILTER (WHERE rr."bookmarked" = true)::int AS "bookmarkCount",
+          ${viewerLikedSql} AS "userLiked",
+          ${viewerBookmarkedSql} AS "userBookmarked"
+        FROM "RoadmapReaction" rr
+        WHERE rr."roadmapId" = r."id"
+      ) rx ON true
+      LEFT JOIN LATERAL (
+        SELECT COUNT(*)::int AS "cloneCount"
+        FROM "Roadmap" c
+        WHERE c."clonedFromId" = r."id"
+      ) cl ON true
+      LEFT JOIN LATERAL (
+        SELECT
+          COUNT(*)::int AS "feedbackCount",
+          ROUND(AVG(f."hoursSpent") FILTER (WHERE f."hoursSpent" > 0)::numeric, 1)::float AS "avgHoursSpent",
+          (MODE() WITHIN GROUP (ORDER BY f."perceivedDifficulty") FILTER (WHERE f."perceivedDifficulty" IS NOT NULL))::text AS "topDifficulty"
+        FROM "RoadmapFeedback" f
+        WHERE f."roadmapId" = r."id"
+      ) fb ON true
       LEFT JOIN LATERAL (
         SELECT json_agg(sec_json ORDER BY sec_json."orderIndex") AS "sectionPreviews"
         FROM (
@@ -230,9 +298,7 @@ export async function listRoadmaps(
           LIMIT 4
         ) sec_json
       ) sp ON true
-      WHERE ${whereSql}
       ORDER BY ${orderBySql}
-      LIMIT ${limit} OFFSET ${skip}
     `;
 
     const isPublicScope = scope === 'public';
@@ -243,7 +309,7 @@ export async function listRoadmaps(
           ? await prisma.roadmap.count({ where })
           : 0;
 
-    const itemsRaw = rows.map((rm) => {
+    const items = rows.map((rm) => {
       const totalTopics = Number(rm.totalTopics) || 0;
       const completedTopics = isPublicScope ? 0 : Number(rm.completedTopics) || 0;
       const inProgressTopics = isPublicScope ? 0 : Number(rm.inProgressTopics) || 0;
@@ -284,26 +350,26 @@ export async function listRoadmaps(
           totalEstimatedMinutes: Number(rm.totalEstimatedMinutes) || 0,
           totalActualMinutes: isPublicScope ? 0 : Number(rm.totalActualMinutes) || 0,
         },
+        community: {
+          likeCount: Number(rm.likeCount) || 0,
+          bookmarkCount: Number(rm.bookmarkCount) || 0,
+          cloneCount: Number(rm.cloneCount) || 0,
+          userLiked: Boolean(rm.userLiked),
+          userBookmarked: Boolean(rm.userBookmarked),
+          feedbackCount: Number(rm.feedbackCount) || 0,
+          avgHoursSpent:
+            typeof rm.avgHoursSpent === 'number' && Number.isFinite(rm.avgHoursSpent)
+              ? rm.avgHoursSpent
+              : null,
+          topDifficulty: (rm.topDifficulty as
+            | 'BEGINNER'
+            | 'INTERMEDIATE'
+            | 'ADVANCED'
+            | 'EXPERT'
+            | null) ?? null,
+        },
       };
     });
-
-    const communityMap = await getRoadmapCommunitySummaries(
-      itemsRaw.map((rm) => rm.id),
-      userId,
-    );
-    const items = itemsRaw.map((rm) => ({
-      ...rm,
-      community: communityMap.get(rm.id) ?? {
-        likeCount: 0,
-        bookmarkCount: 0,
-        cloneCount: 0,
-        userLiked: false,
-        userBookmarked: false,
-        feedbackCount: 0,
-        avgHoursSpent: null,
-        topDifficulty: null,
-      },
-    }));
 
     return {
       items,
@@ -457,6 +523,14 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
     sections: unknown;
     resources: unknown;
     attachments: unknown;
+    likeCount?: number;
+    bookmarkCount?: number;
+    cloneCount?: number;
+    userLiked?: boolean;
+    userBookmarked?: boolean;
+    feedbackCount?: number;
+    avgHoursSpent?: number | null;
+    topDifficulty?: string | null;
   };
 
   let roadmap: {
@@ -569,6 +643,16 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
       sizeBytes: number;
       createdAt: Date | string;
     }>;
+  } | null = null;
+  let inlinedCommunity: {
+    likeCount: number;
+    bookmarkCount: number;
+    cloneCount: number;
+    userLiked: boolean;
+    userBookmarked: boolean;
+    feedbackCount: number;
+    avgHoursSpent: number | null;
+    topDifficulty: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'EXPERT' | null;
   } | null = null;
 
   if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
@@ -715,15 +799,66 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
           )
           FROM "RoadmapAttachment" att
           WHERE att."roadmapId" = r."id"
-        ), '[]'::json) AS "attachments"
+        ), '[]'::json) AS "attachments",
+        COALESCE(rx."likeCount", 0)::int AS "likeCount",
+        COALESCE(rx."bookmarkCount", 0)::int AS "bookmarkCount",
+        COALESCE(rx."userLiked", false) AS "userLiked",
+        COALESCE(rx."userBookmarked", false) AS "userBookmarked",
+        (SELECT COUNT(*)::int FROM "Roadmap" c WHERE c."clonedFromId" = r."id") AS "cloneCount",
+        COALESCE(fb."feedbackCount", 0)::int AS "feedbackCount",
+        fb."avgHoursSpent",
+        fb."topDifficulty"
       FROM "Roadmap" r
       INNER JOIN "User" u ON u."id" = r."userId"
+      LEFT JOIN LATERAL (
+        SELECT
+          COUNT(*) FILTER (WHERE rr."liked" = true)::int AS "likeCount",
+          COUNT(*) FILTER (WHERE rr."bookmarked" = true)::int AS "bookmarkCount",
+          ${
+            userId
+              ? Prisma.sql`COALESCE(BOOL_OR(rr."liked" AND rr."userId" = ${userId}::uuid), false)`
+              : Prisma.sql`false`
+          } AS "userLiked",
+          ${
+            userId
+              ? Prisma.sql`COALESCE(BOOL_OR(rr."bookmarked" AND rr."userId" = ${userId}::uuid), false)`
+              : Prisma.sql`false`
+          } AS "userBookmarked"
+        FROM "RoadmapReaction" rr
+        WHERE rr."roadmapId" = r."id"
+      ) rx ON true
+      LEFT JOIN LATERAL (
+        SELECT
+          COUNT(*)::int AS "feedbackCount",
+          ROUND(AVG(f."hoursSpent") FILTER (WHERE f."hoursSpent" > 0)::numeric, 1)::float AS "avgHoursSpent",
+          (MODE() WITHIN GROUP (ORDER BY f."perceivedDifficulty") FILTER (WHERE f."perceivedDifficulty" IS NOT NULL))::text AS "topDifficulty"
+        FROM "RoadmapFeedback" f
+        WHERE f."roadmapId" = r."id"
+      ) fb ON true
       WHERE r."id" = ${roadmapId}::uuid
       LIMIT 1
     `;
 
     const row = rows[0];
     if (row) {
+      inlinedCommunity = {
+        likeCount: Number(row.likeCount) || 0,
+        bookmarkCount: Number(row.bookmarkCount) || 0,
+        cloneCount: Number(row.cloneCount) || 0,
+        userLiked: Boolean(row.userLiked),
+        userBookmarked: Boolean(row.userBookmarked),
+        feedbackCount: Number(row.feedbackCount) || 0,
+        avgHoursSpent:
+          typeof row.avgHoursSpent === 'number' && Number.isFinite(row.avgHoursSpent)
+            ? row.avgHoursSpent
+            : null,
+        topDifficulty: (row.topDifficulty as
+          | 'BEGINNER'
+          | 'INTERMEDIATE'
+          | 'ADVANCED'
+          | 'EXPERT'
+          | null) ?? null,
+      };
       roadmap = {
         ...row,
         user: { id: row.ownerId, username: row.ownerUsername },
@@ -851,8 +986,22 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
         shareProgressEnabled: false,
       };
 
-  const [communityMap, upstreamUpdate] = await Promise.all([
-    getRoadmapCommunitySummaries([roadmap.id], userId),
+  const [community, upstreamUpdate] = await Promise.all([
+    inlinedCommunity
+      ? Promise.resolve(inlinedCommunity)
+      : getRoadmapCommunitySummaries([roadmap.id], userId).then(
+          (m) =>
+            m.get(roadmap.id) ?? {
+              likeCount: 0,
+              bookmarkCount: 0,
+              cloneCount: 0,
+              userLiked: false,
+              userBookmarked: false,
+              feedbackCount: 0,
+              avgHoursSpent: null,
+              topDifficulty: null,
+            },
+        ),
     isOwner && roadmap.clonedFromId
       ? getUpstreamUpdateInfo({
           id: roadmap.id,
@@ -883,16 +1032,7 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
     ownerUsername: roadmap.user.username,
     isOwner,
     progress: calculateRoadmapProgress(allTopics),
-    community: communityMap.get(roadmap.id) ?? {
-      likeCount: 0,
-      bookmarkCount: 0,
-      cloneCount: 0,
-      userLiked: false,
-      userBookmarked: false,
-      feedbackCount: 0,
-      avgHoursSpent: null,
-      topDifficulty: null,
-    },
+    community,
     upstreamUpdate,
   };
 }

@@ -1,4 +1,4 @@
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../db/prisma.js';
 import { NotFoundError } from '../utils/errors.js';
 import { recordAdminAuditLog } from './admin/audit.service.js';
@@ -86,10 +86,74 @@ export async function listPublicNotes(opts: { search?: string; category?: string
   const remaining = limit - curatedPage.length;
   if (remaining === 0) return curatedPage.map((sheet) => ({ ...sheet, downloadCount: undefined }));
 
+  const dbSkip = Math.max(0, skip - curated.length);
+  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+    const conditions: Prisma.Sql[] = [Prisma.sql`n."visibility" = 'PUBLIC'`];
+    if (category && category.toUpperCase() !== 'ALL') {
+      conditions.push(Prisma.sql`LOWER(n."category") = LOWER(${category})`);
+    }
+    if (q) {
+      const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+      conditions.push(
+        Prisma.sql`(n."title" ILIKE ${like} ESCAPE '\\' OR n."description" ILIKE ${like} ESCAPE '\\' OR n."fileName" ILIKE ${like} ESCAPE '\\' OR n."category" ILIKE ${like} ESCAPE '\\')`,
+      );
+    }
+    type PublicNoteRow = {
+      id: string;
+      title: string;
+      description: string;
+      category: string;
+      fileName: string;
+      fileKey: string;
+      fileUrl: string;
+      mimeType: string;
+      sizeBytes: number;
+      downloadCount: number;
+      visibility: 'PUBLIC' | 'PRIVATE';
+      createdAt: Date;
+      updatedAt: Date;
+      ownerId: string;
+      ownerUsername: string;
+    };
+    const rawRows = await prisma.$queryRaw<PublicNoteRow[]>`
+      SELECT
+        n."id",
+        n."title",
+        n."description",
+        n."category",
+        n."fileName",
+        n."fileKey",
+        n."fileUrl",
+        n."mimeType",
+        n."sizeBytes",
+        n."downloadCount",
+        n."visibility"::text AS "visibility",
+        n."createdAt",
+        n."updatedAt",
+        u."id" AS "ownerId",
+        u."username" AS "ownerUsername"
+      FROM "Note" n
+      INNER JOIN "User" u ON u."id" = n."userId"
+      WHERE ${Prisma.join(conditions, ' AND ')}
+      ORDER BY n."downloadCount" DESC, n."createdAt" DESC, n."id" DESC
+      LIMIT ${remaining} OFFSET ${dbSkip}
+    `;
+    return [
+      ...curatedPage.map((sheet) => ({ ...sheet, downloadCount: undefined })),
+      ...rawRows.map((row) => ({
+        ...serializeNote({
+          ...row,
+          user: { id: row.ownerId, username: row.ownerUsername },
+        }),
+        fileUrl: `/api/v1/study-material/public/${row.id}/download`,
+      })),
+    ];
+  }
+
   const rows = await prisma.note.findMany({
     where,
     orderBy: [{ downloadCount: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
-    skip: Math.max(0, skip - curated.length),
+    skip: dbSkip,
     take: remaining,
     select: {
       id: true,

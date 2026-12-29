@@ -128,14 +128,7 @@ export async function getRoadmapCommunitySummaries(
           f."roadmapId",
           COUNT(*)::int AS "feedbackCount",
           ROUND(AVG(f."hoursSpent") FILTER (WHERE f."hoursSpent" > 0)::numeric, 1)::float AS "avgHoursSpent",
-          (
-            SELECT f2."perceivedDifficulty"::text
-            FROM "RoadmapFeedback" f2
-            WHERE f2."roadmapId" = f."roadmapId" AND f2."perceivedDifficulty" IS NOT NULL
-            GROUP BY f2."perceivedDifficulty"
-            ORDER BY COUNT(*) DESC
-            LIMIT 1
-          ) AS "topDifficulty"
+          (MODE() WITHIN GROUP (ORDER BY f."perceivedDifficulty") FILTER (WHERE f."perceivedDifficulty" IS NOT NULL))::text AS "topDifficulty"
         FROM "RoadmapFeedback" f
         WHERE f."roadmapId" IN (${idParams})
         GROUP BY f."roadmapId"

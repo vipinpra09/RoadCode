@@ -11,6 +11,12 @@
     "nodejs_compat_populate_process_env"
   ],
   "triggers": { "crons": ["*/5 * * * *"] },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "e41df6b43b6a437ab64ff5c4b689e795"
+    }
+  ],
   "ratelimits": [
     {
       "name": "AUTH_RATE_LIMITER",

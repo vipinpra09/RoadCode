@@ -10,6 +10,13 @@ const leaderboardCache = new Map<
     expiresAt: number;
   }
 >();
+const userRankCache = new Map<
+  string,
+  {
+    entry: Omit<LeaderboardEntry, 'isCurrentUser'> | null;
+    expiresAt: number;
+  }
+>();
 
 export const XP_PER_COMPLETED_TOPIC = 200;
 export const XP_PER_STUDY_MINUTE = 2;
@@ -69,6 +76,23 @@ export async function getXpLeaderboard(
                 isCurrentUser: u.userId === currentUserId,
               })),
             currentUser: { ...hitCurrent, isCurrentUser: true },
+            totalRankedUsers: cached.totalRankedUsers,
+            xpRules,
+          };
+        }
+
+        const cachedUser = userRankCache.get(currentUserId);
+        if (cachedUser && cachedUser.expiresAt > Date.now()) {
+          return {
+            topUsers: cached.topUsers
+              .slice(0, safeLimit)
+              .map((u) => ({
+                ...u,
+                isCurrentUser: u.userId === currentUserId,
+              })),
+            currentUser: cachedUser.entry
+              ? { ...cachedUser.entry, isCurrentUser: true }
+              : null,
             totalRankedUsers: cached.totalRankedUsers,
             xpRules,
           };
@@ -174,6 +198,12 @@ export async function getXpLeaderboard(
       leaderboardCache.set(cacheKey, {
         topUsers: cachedTopUsers.map(({ isCurrentUser: _ignored, ...rest }) => rest),
         totalRankedUsers,
+        expiresAt: Date.now() + LEADERBOARD_CACHE_TTL_MS,
+      });
+      const currentEntry = mapped.find((entry) => entry.isCurrentUser) ?? null;
+      if (userRankCache.size > 500) userRankCache.clear();
+      userRankCache.set(currentUserId, {
+        entry: currentEntry ? (({ isCurrentUser: _ignored, ...rest }) => rest)(currentEntry) : null,
         expiresAt: Date.now() + LEADERBOARD_CACHE_TTL_MS,
       });
     }

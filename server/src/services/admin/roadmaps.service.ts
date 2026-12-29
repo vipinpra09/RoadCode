@@ -92,28 +92,51 @@ export async function listAdminRoadmaps(opts: {
     };
 
     const rows = await prisma.$queryRaw<AdminRoadmapRow[]>`
+      WITH paged AS (
+        SELECT
+          r."id",
+          r."title",
+          r."category",
+          r."difficulty"::text AS "difficulty",
+          r."visibility"::text AS "visibility",
+          r."status"::text AS "status",
+          r."isFeatured",
+          r."moderationStatus"::text AS "moderationStatus",
+          r."moderationReason",
+          r."moderatedAt",
+          r."createdAt",
+          r."updatedAt",
+          u."id" AS "creatorId",
+          u."username" AS "creatorUsername",
+          u."name" AS "creatorName",
+          COUNT(*) OVER()::int AS "totalCount"
+        FROM "Roadmap" r
+        INNER JOIN "User" u ON u."id" = r."userId"
+        ${whereSql}
+        ORDER BY r."updatedAt" DESC
+        LIMIT ${limit} OFFSET ${skip}
+      )
       SELECT
         r."id",
         r."title",
         r."category",
-        r."difficulty"::text AS "difficulty",
-        r."visibility"::text AS "visibility",
-        r."status"::text AS "status",
+        r."difficulty",
+        r."visibility",
+        r."status",
         r."isFeatured",
-        r."moderationStatus"::text AS "moderationStatus",
+        r."moderationStatus",
         r."moderationReason",
         r."moderatedAt",
         r."createdAt",
         r."updatedAt",
-        u."id" AS "creatorId",
-        u."username" AS "creatorUsername",
-        u."name" AS "creatorName",
+        r."creatorId",
+        r."creatorUsername",
+        r."creatorName",
         COALESCE(sc."phaseCount", 0)::int AS "phaseCount",
         COALESCE(tc."topicCount", 0)::int AS "topicCount",
         COALESCE(cc."cloneCount", 0)::int AS "cloneCount",
-        COUNT(*) OVER()::int AS "totalCount"
-      FROM "Roadmap" r
-      INNER JOIN "User" u ON u."id" = r."userId"
+        r."totalCount"
+      FROM paged r
       LEFT JOIN LATERAL (
         SELECT COUNT(*)::int AS "phaseCount" FROM "Section" s WHERE s."roadmapId" = r."id"
       ) sc ON true
@@ -123,9 +146,7 @@ export async function listAdminRoadmaps(opts: {
       LEFT JOIN LATERAL (
         SELECT COUNT(*)::int AS "cloneCount" FROM "Roadmap" c WHERE c."clonedFromId" = r."id"
       ) cc ON true
-      ${whereSql}
       ORDER BY r."updatedAt" DESC
-      LIMIT ${limit} OFFSET ${skip}
     `;
 
     const total =

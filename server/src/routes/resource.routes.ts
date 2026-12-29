@@ -23,7 +23,7 @@ resourceRouter.get('/public', async (req, res, next) => {
       page: req.query.page ? Number(req.query.page) : 1,
       limit: req.query.limit ? Number(req.query.limit) : 100,
     });
-    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=120');
     res.json({ success: true, data: items });
   } catch (err) {
     next(err);

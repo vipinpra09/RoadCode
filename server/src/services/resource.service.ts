@@ -77,10 +77,80 @@ export async function listResources(
     const remaining = limit - curatedPage.length;
     if (!remaining) return curatedPage;
 
+    const dbSkip = Math.max(0, skip - curated.length);
+    if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+      const conditions: Prisma.Sql[] = [
+        Prisma.sql`res."visibility" = 'PUBLIC'`,
+        Prisma.sql`res."moderationStatus" IN ('NONE', 'APPROVED')`,
+      ];
+      if (opts.type && opts.type !== 'ALL') {
+        conditions.push(Prisma.sql`res."type"::text = ${opts.type}`);
+      }
+      if (opts.roadmapId) {
+        conditions.push(Prisma.sql`res."roadmapId" = ${opts.roadmapId}::uuid`);
+        conditions.push(
+          Prisma.sql`EXISTS (SELECT 1 FROM "Roadmap" rm WHERE rm."id" = res."roadmapId" AND rm."visibility" = 'PUBLIC' AND rm."moderationStatus" IN ('NONE', 'APPROVED') AND rm."status" IN ('ACTIVE', 'COMPLETED', 'PAUSED'))`,
+        );
+      }
+      if (opts.topicId) {
+        conditions.push(Prisma.sql`res."topicId" = ${opts.topicId}::uuid`);
+        conditions.push(
+          Prisma.sql`EXISTS (SELECT 1 FROM "Topic" tp INNER JOIN "Roadmap" rm ON rm."id" = tp."roadmapId" WHERE tp."id" = res."topicId" AND rm."visibility" = 'PUBLIC' AND rm."moderationStatus" IN ('NONE', 'APPROVED') AND rm."status" IN ('ACTIVE', 'COMPLETED', 'PAUSED'))`,
+        );
+      }
+      if (opts.search?.trim()) {
+        const like = `%${opts.search.trim().replace(/[\\%_]/g, '\\$&')}%`;
+        conditions.push(
+          Prisma.sql`(res."title" ILIKE ${like} ESCAPE '\\' OR res."description" ILIKE ${like} ESCAPE '\\')`,
+        );
+      }
+
+      type PublicResourceRow = {
+        id: string;
+        title: string;
+        url: string | null;
+        description: string;
+        type: string;
+        visibility: string;
+        verified: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        userId: string;
+        ownerUsername: string;
+      };
+      const rawRows = await prisma.$queryRaw<PublicResourceRow[]>`
+        SELECT
+          res."id",
+          res."title",
+          res."url",
+          res."description",
+          res."type"::text AS "type",
+          res."visibility"::text AS "visibility",
+          res."verified",
+          res."createdAt",
+          res."updatedAt",
+          res."userId",
+          u."username" AS "ownerUsername"
+        FROM "Resource" res
+        INNER JOIN "User" u ON u."id" = res."userId"
+        WHERE ${Prisma.join(conditions, ' AND ')}
+        ORDER BY res."createdAt" DESC, res."id" DESC
+        LIMIT ${remaining} OFFSET ${dbSkip}
+      `;
+      return [
+        ...curatedPage,
+        ...rawRows.map(({ userId: ownerId, ownerUsername, ...resource }) => ({
+          ...resource,
+          ownerUsername: ownerUsername ?? 'Learner',
+          isOwner: ownerId === userId,
+        })),
+      ];
+    }
+
     const rows = await prisma.resource.findMany({
       where,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      skip: Math.max(0, skip - curated.length),
+      skip: dbSkip,
       take: remaining,
       select: {
         id: true, title: true, url: true, description: true, type: true,

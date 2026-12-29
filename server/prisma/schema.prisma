@@ -271,6 +271,8 @@ model Roadmap {
   @@index([userId])
   @@index([userId, lastActivityAt])
   @@index([visibility, status])
+  @@index([visibility, moderationStatus, status, isFeatured, lastActivityAt], map: "Roadmap_vis_mod_status_feat_act_idx")
+  @@index([updatedAt])
   @@index([category])
   @@index([moderationStatus])
   @@index([clonedFromId])
@@ -388,6 +390,7 @@ model StudySession {
 
   @@index([userId, startedAt])
   @@index([userId, completed])
+  @@index([userId, completed, startedAt])
   @@index([topicId])
 }
 
@@ -480,6 +483,7 @@ model QuizAttempt {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, completedAt])
+  @@index([userId, quizId, completedAt, id])
   @@index([quizId])
 }
 
@@ -683,6 +687,7 @@ model RoadmapFeedback {
 
   @@unique([roadmapId, userId])
   @@index([roadmapId, createdAt])
+  @@index([roadmapId, perceivedDifficulty])
   @@index([userId])
 }
 
