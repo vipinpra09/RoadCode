@@ -181,13 +181,25 @@ export function RoadmapWorkspace({
     () => youtubeTopics.map((topic) => topic.title),
     [youtubeTopics],
   );
-  const youtubeResources = useMemo(
-    () => [
+  const youtubeResources = useMemo(() => {
+    const links = [
       ...(roadmap.resources ?? []),
       ...Array.from(model.byId.values()).flatMap((topic) => topic.resources ?? []),
-    ],
-    [model.byId, roadmap.resources],
-  );
+    ];
+    for (const node of roadmap.graphData?.nodes ?? []) {
+      const safeUrl = getSafeUrl(node.url, false);
+      if (!safeUrl) continue;
+      links.push({
+        id: `node:${node.id}`,
+        title: node.title,
+        url: safeUrl,
+        description: node.description ?? '',
+        type: 'OTHER',
+        verified: false,
+      });
+    }
+    return links;
+  }, [model.byId, roadmap.graphData?.nodes, roadmap.resources]);
   const activeStudyAttachment =
     attachment && attachmentList.some((item) => item.id === attachment.id)
       ? attachment
