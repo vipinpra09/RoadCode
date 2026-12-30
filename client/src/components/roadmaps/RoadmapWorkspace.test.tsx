@@ -208,6 +208,18 @@ describe('RoadmapWorkspace Study Studio', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Standard' }));
     expect(heightSep.getAttribute('aria-valuenow')).toBe('360');
 
+    // Collapsing Attached Docs in Side by Side mode removes it from grid placement so Playlist + Zuno AI share 2 columns
+    const docsToggle = screen.getByRole('button', { name: /^Attached Docs/i, pressed: true });
+    fireEvent.click(docsToggle);
+    expect(companion.className).toContain('md:grid-cols-2');
+    expect(companion.className).not.toContain('lg:grid-cols-3');
+    const collapsedDocsBox = screen.getByLabelText('Attached Docs box');
+    expect(collapsedDocsBox.classList.contains('hidden')).toBe(true);
+    expect(collapsedDocsBox.classList.contains('flex')).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: /^Attached Docs/i, pressed: false }));
+    expect(companion.className).toContain('lg:grid-cols-3');
+    expect(screen.getByLabelText('Attached Docs box').classList.contains('hidden')).toBe(false);
+
     // Quick Ask Zuno AI chip reopens Zuno AI box and dispatches prompt event
     const zunoAskSpy = vi.fn();
     window.addEventListener('roadcode:zuno-ask', zunoAskSpy);
@@ -284,6 +296,15 @@ describe('RoadmapWorkspace Study Studio', () => {
 
     expect(screen.getByText(/Ready to watch & learn/i)).toBeTruthy();
     expect(screen.getByText(/No attached documents or sheets yet/i)).toBeTruthy();
+  });
+
+  it('hides YouTube stage size presets below the desktop breakpoint', () => {
+    stubDesktopMatchMedia(false);
+    renderWorkspace('/roadmaps/00000000-0000-4000-8000-000000000001?mode=study');
+
+    expect(screen.getByLabelText('Study Studio')).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'YouTube stage size' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Standard' })).toBeNull();
   });
 
   it('includes YouTube URLs saved on graph nodes in Study Studio', () => {
