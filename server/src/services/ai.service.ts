@@ -900,7 +900,7 @@ Learning Preferences: ${input.learningPreferences || 'Balanced theory and projec
 
 Include 3 to 6 well-structured learning phases (sections), each with 3 to 6 concrete topics, subtopics, prerequisites, and clear learning objectives.`;
 
-    const { result: draft, quota } = await withAiQuota(userId, () =>
+    const { result: rawDraft, quota } = await withAiQuota(userId, () =>
       callGeminiStructured(generatedRoadmapSchema, {
         systemInstruction,
         userPrompt,
@@ -910,6 +910,20 @@ Include 3 to 6 well-structured learning phases (sections), each with 3 to 6 conc
         feature: 'generate_roadmap',
       }),
     );
+
+    const draft: GeneratedRoadmap = {
+      ...rawDraft,
+      sections: rawDraft.sections.map((section) => ({
+        ...section,
+        topics: section.topics.map((topic) => ({
+          ...topic,
+          recommendedResources: (topic.recommendedResources ?? []).map((resource) => ({
+            ...resource,
+            verified: false,
+          })),
+        })),
+      })),
+    };
 
     setCached(cacheKey, { draft });
     return { draft, cached: false, quota };
@@ -1097,7 +1111,7 @@ User Instruction: ${input.instruction}
 Current Roadmap JSON:
 ${JSON.stringify(compactRoadmap)}`;
 
-  const { result: proposal, quota } = await withAiQuota(userId, () =>
+  const { result: rawProposal, quota } = await withAiQuota(userId, () =>
     callGeminiStructured(improvedRoadmapResponseSchema, {
       systemInstruction,
       userPrompt,
@@ -1107,6 +1121,23 @@ ${JSON.stringify(compactRoadmap)}`;
       feature: 'improve_roadmap',
     }),
   );
+
+  const proposal = {
+    ...rawProposal,
+    proposedRoadmap: {
+      ...rawProposal.proposedRoadmap,
+      sections: rawProposal.proposedRoadmap.sections.map((section) => ({
+        ...section,
+        topics: section.topics.map((topic) => ({
+          ...topic,
+          recommendedResources: (topic.recommendedResources ?? []).map((resource) => ({
+            ...resource,
+            verified: false,
+          })),
+        })),
+      })),
+    },
+  };
 
   return { proposal, quota };
 }
@@ -1754,34 +1785,46 @@ async function searchTinyFishResources(
     }
 
     const data = (await response.json()) as { results?: TinyFishSearchResult[] };
-    const rawResults = (data.results || []).filter((r) => r.url && r.title);
+    const rawResults = (data.results || []).filter(
+      (r) => typeof r.title === 'string' && r.title.trim().length > 0,
+    );
     if (rawResults.length === 0) return null;
 
     const resources = rawResults.slice(0, 8).map((r) => {
-      const rawUrl = r.url!.trim().slice(0, 1000);
-      const url = isSafeResourceUrl(rawUrl, false) ? rawUrl : null;
+      const trimmedUrl = typeof r.url === 'string' ? r.url.trim() : '';
+      const url =
+        trimmedUrl.length > 0 && trimmedUrl.length <= 1000 && isSafeResourceUrl(trimmedUrl, false)
+          ? trimmedUrl
+          : null;
       const rawTitle = r.title!.trim();
       const title = rawTitle.length > 200 ? `${rawTitle.slice(0, 197).trimEnd()}...` : rawTitle;
       const type = inferResourceType(url ?? '', r.site_name, title);
-      const rawDesc = r.snippet || `Live search result from ${r.site_name || url || 'web search'}`;
+      const rawDesc =
+        r.snippet || `Search result from ${r.site_name || url || 'TinyFish web search'}`;
+      const verificationStatus = url ? ('SEARCH_RETRIEVED' as const) : ('UNVERIFIED' as const);
       return {
         title,
         type,
         url,
         searchHint: (r.site_name ? `${r.site_name} — ${query}` : query).slice(0, 160),
         description: rawDesc.slice(0, 1800),
-        whyUseful:
-          `Verified live resource from ${r.site_name || 'web search'} matching "${query}".`.slice(
-            0,
-            1000,
-          ),
-        verified: true,
+        whyUseful: (url
+          ? `Search result from ${r.site_name || 'TinyFish web search'} matching "${query}". Link has not been independently verified.`
+          : `Search result from ${r.site_name || 'TinyFish web search'} matching "${query}". URL was missing or rejected; use the search hint instead.`
+        ).slice(0, 1000),
+        verified: false,
+        provider: 'tinyfish' as const,
+        verificationStatus,
       };
     });
 
+    const hasSearchRetrievedUrl = resources.some((r) => r.verificationStatus === 'SEARCH_RETRIEVED');
     return {
       topic: query,
-      verificationNotice: 'Live-verified learning resources retrieved via TinyFish Search API.',
+      provider: 'tinyfish',
+      verificationNotice: hasSearchRetrievedUrl
+        ? 'Links retrieved via TinyFish Search API. Search-retrieved links are not independently verified—review before relying on them.'
+        : 'TinyFish returned results, but no links passed URL validation. Use the search hints instead.',
       resources,
     };
   } catch (err) {
@@ -1895,12 +1938,26 @@ Return ONLY valid JSON:
       }),
     );
 
-    const sanitizedResult = {
-      ...result,
-      resources: result.resources.map((item) => ({
-        ...item,
-        url: item.url && isSafeResourceUrl(item.url, false) ? item.url : null,
-      })),
+    const sanitizedResult: z.infer<typeof foundResourcesResponseSchema> = {
+      topic: result.topic,
+      provider: 'gemini',
+      verificationNotice:
+        'AI suggestions from Gemini are not search-retrieved or independently verified. Verify URLs or use the search hints before saving.',
+      resources: result.resources.map((item) => {
+        const trimmedUrl = typeof item.url === 'string' ? item.url.trim() : '';
+        return {
+          ...item,
+          url:
+            trimmedUrl.length > 0 &&
+            trimmedUrl.length <= 1000 &&
+            isSafeResourceUrl(trimmedUrl, false)
+              ? trimmedUrl
+              : null,
+          verified: false,
+          provider: 'gemini',
+          verificationStatus: 'UNVERIFIED',
+        };
+      }),
     };
 
     setCached(cacheKey, sanitizedResult);

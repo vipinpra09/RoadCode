@@ -193,7 +193,7 @@ describe('DSA Complete Mastery Roadmap — Data Integrity & API', () => {
     expect(detailRes.body.data.sections).toHaveLength(12);
     expect(detailRes.body.data.progress.totalTopics).toBe(58);
 
-    // Authenticated clone preserves source roadmap
+    // Regular USER under default MAX_RESOURCES_PER_USER=5 is rejected cleanly without partial clones
     const reg = await request(app).post('/api/v1/auth/register').send({
       username: 'DsaLearner',
       password: 'StrongPass123!',
@@ -203,16 +203,65 @@ describe('DSA Complete Mastery Roadmap — Data Integrity & API', () => {
     });
     const cookies = reg.headers['set-cookie'] as unknown as string[];
     const csrf = reg.body.data.csrfToken as string;
+    const learnerId = reg.body.data.user.id as string;
 
-    const cloneRes = await request(app)
+    const blockedClone = await request(app)
       .post(`/api/v1/roadmaps/${roadmap.id}/clone`)
       .set('Cookie', cookies)
       .set('X-CSRF-Token', csrf);
+    expect(blockedClone.status).toBe(400);
+    expect(blockedClone.body.error.code).toBe('RESOURCE_LIMIT_REACHED');
+    expect(await mockPrisma.roadmap.count({ where: { userId: learnerId } })).toBe(0);
+    expect(await mockPrisma.resource.count({ where: { userId: learnerId } })).toBe(0);
 
-    expect(cloneRes.status).toBe(201);
-    expect(cloneRes.body.data.visibility).toBe('PRIVATE');
-    expect(cloneRes.body.data.sections).toHaveLength(12);
-    expect(cloneRes.body.data.progress.totalTopics).toBe(58);
+    // Regular USER can clone when MAX_RESOURCES_PER_USER accommodates the bundled resources
+    const { env: envObj } = await import('../src/config/env.js');
+    const prevLimit = envObj.maxResourcesPerUser;
+    const sourceResourceCount = await mockPrisma.resource.count({
+      where: { roadmapId: roadmap.id },
+    });
+    envObj.maxResourcesPerUser = sourceResourceCount;
+    try {
+      const cloneRes = await request(app)
+        .post(`/api/v1/roadmaps/${roadmap.id}/clone`)
+        .set('Cookie', cookies)
+        .set('X-CSRF-Token', csrf);
+
+      expect(cloneRes.status).toBe(201);
+      expect(cloneRes.body.data.visibility).toBe('PRIVATE');
+      expect(cloneRes.body.data.sections).toHaveLength(12);
+      expect(cloneRes.body.data.progress.totalTopics).toBe(58);
+      expect(await mockPrisma.resource.count({ where: { userId: learnerId } })).toBe(
+        sourceResourceCount,
+      );
+    } finally {
+      envObj.maxResourcesPerUser = prevLimit;
+    }
+
+    // ADMIN bypasses MAX_RESOURCES_PER_USER when cloning the curated roadmap
+    const adminReg = await request(app).post('/api/v1/auth/register').send({
+      username: 'DsaAdmin',
+      password: 'StrongPass123!',
+      confirmPassword: 'StrongPass123!',
+      consentAccepted: true,
+      isAdultConfirmed: true,
+    });
+    const adminCookies = adminReg.headers['set-cookie'] as unknown as string[];
+    const adminCsrf = adminReg.body.data.csrfToken as string;
+    const adminId = adminReg.body.data.user.id as string;
+    await mockPrisma.user.update({ where: { id: adminId }, data: { role: 'ADMIN' } });
+
+    const adminCloneRes = await request(app)
+      .post(`/api/v1/roadmaps/${roadmap.id}/clone`)
+      .set('Cookie', adminCookies)
+      .set('X-CSRF-Token', adminCsrf);
+    expect(adminCloneRes.status).toBe(201);
+    expect(adminCloneRes.body.data.visibility).toBe('PRIVATE');
+    expect(adminCloneRes.body.data.sections).toHaveLength(12);
+    expect(adminCloneRes.body.data.progress.totalTopics).toBe(58);
+    expect(await mockPrisma.resource.count({ where: { userId: adminId } })).toBe(
+      sourceResourceCount,
+    );
 
     // Source roadmap remains PUBLIC and unchanged
     const sourceAfter = await request(app).get(`/api/v1/roadmaps/public/${roadmap.id}`);

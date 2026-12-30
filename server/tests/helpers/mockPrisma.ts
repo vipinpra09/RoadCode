@@ -492,6 +492,8 @@ export function createMockPrisma() {
           defaults.compactSidebar = data.compactSidebar ?? false;
           defaults.aiRequestsToday = data.aiRequestsToday ?? 0;
           defaults.aiRequestsResetAt = data.aiRequestsResetAt ?? now;
+          defaults.tinyfishRequestsUsed = data.tinyfishRequestsUsed ?? 0;
+          defaults.tinyfishRequestsResetAt = data.tinyfishRequestsResetAt ?? now;
         }
         if (model === 'authChallenge') {
           defaults.purpose = 'LEGACY_CLERK_VERIFY';

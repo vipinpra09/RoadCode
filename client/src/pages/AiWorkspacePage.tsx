@@ -48,7 +48,7 @@ const tabs: Array<{ id: AiTab; label: string; shortDesc: string; icon: typeof Sp
   { id: 'analyst', label: 'Progress Analyst', shortDesc: 'Real-data insights', icon: BarChart2 },
   { id: 'quiz', label: 'Knowledge Tester', shortDesc: 'Adaptive quizzes', icon: BookOpen },
   { id: 'mentor', label: 'Learning Mentor', shortDesc: 'Context-aware chat', icon: MessageSquare },
-  { id: 'resources', label: 'Resource Finder', shortDesc: 'Verified links', icon: Search },
+  { id: 'resources', label: 'Resource Finder', shortDesc: 'Web search links', icon: Search },
 ];
 
 const GENERATOR_PRESETS = [
@@ -592,6 +592,7 @@ export function AiWorkspacePage() {
   const [foundResources, setFoundResources] = useState<{
     topic: string;
     verificationNotice: string;
+    provider?: 'tinyfish' | 'gemini';
     resources: Array<{
       title: string;
       type: ResourceType;
@@ -600,6 +601,8 @@ export function AiWorkspacePage() {
       description: string;
       whyUseful: string;
       verified: boolean;
+      provider?: 'tinyfish' | 'gemini';
+      verificationStatus?: 'VERIFIED' | 'SEARCH_RETRIEVED' | 'UNVERIFIED';
     }>;
   } | null>(null);
 
@@ -637,7 +640,7 @@ export function AiWorkspacePage() {
           description: safeDescription,
           type: r.type,
           notes: (r.whyUseful || '').slice(0, 5000),
-          verified: r.verified,
+          verified: false,
         }),
       });
     },
@@ -1888,7 +1891,7 @@ export function AiWorkspacePage() {
             <CardHeader>
               <CardTitle>AI Resource Finder</CardTitle>
               <CardDescription>
-                Discover live-verified documentation, video courses, GitHub repos, and tutorials
+                Discover search-retrieved documentation, video courses, GitHub repos, and tutorials
                 via TinyFish Web Search ({tinyfishQuotaSummary}).
               </CardDescription>
             </CardHeader>
@@ -1921,21 +1924,56 @@ export function AiWorkspacePage() {
 
           {foundResources && (
             <div className="space-y-4">
-              {foundResources.resources.some((r) => r.verified) ? (
-                <div className="flex items-start gap-2.5 rounded-xl border border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] p-4 text-xs text-[var(--rc-success-text)]">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--rc-success)]" />
-                  <span>{foundResources.verificationNotice}</span>
-                </div>
-              ) : (
-                <div className="flex items-start gap-2.5 rounded-xl border border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] p-4 text-xs text-[var(--rc-warning-text)]">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--rc-warning)]" />
-                  <span>{foundResources.verificationNotice}</span>
-                </div>
-              )}
+              {(() => {
+                const hasVerified = foundResources.resources.some(
+                  (r) =>
+                    r.verificationStatus === 'VERIFIED' &&
+                    r.verified &&
+                    Boolean(getSafeUrl(r.url, false)),
+                );
+                const hasTinyFishSearchLinks =
+                  foundResources.provider === 'tinyfish' &&
+                  foundResources.resources.some(
+                    (r) =>
+                      r.provider === 'tinyfish' &&
+                      r.verificationStatus === 'SEARCH_RETRIEVED' &&
+                      Boolean(getSafeUrl(r.url, false)),
+                  );
+                if (hasVerified) {
+                  return (
+                    <div className="flex items-start gap-2.5 rounded-xl border border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] p-4 text-xs text-[var(--rc-success-text)]">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--rc-success)]" />
+                      <span>{foundResources.verificationNotice}</span>
+                    </div>
+                  );
+                }
+                if (hasTinyFishSearchLinks) {
+                  return (
+                    <div className="flex items-start gap-2.5 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-wash)] p-4 text-xs text-[var(--rc-text)]">
+                      <Search className="mt-0.5 h-4 w-4 shrink-0 text-[var(--rc-primary)]" />
+                      <span>{foundResources.verificationNotice}</span>
+                    </div>
+                  );
+                }
+                return (
+                  <div className="flex items-start gap-2.5 rounded-xl border border-[var(--rc-warning-border)] bg-[var(--rc-warning-bg)] p-4 text-xs text-[var(--rc-warning-text)]">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--rc-warning)]" />
+                    <span>{foundResources.verificationNotice}</span>
+                  </div>
+                );
+              })()}
 
               <div className="grid gap-4 md:grid-cols-2">
                 {foundResources.resources.map((res, idx) => {
                   const safeUrl = getSafeUrl(res.url, false);
+                  const isIndependentlyVerified =
+                    res.verificationStatus === 'VERIFIED' &&
+                    res.verified &&
+                    Boolean(safeUrl);
+                  const isTinyFishSearchLink =
+                    res.provider === 'tinyfish' &&
+                    res.verificationStatus === 'SEARCH_RETRIEVED' &&
+                    Boolean(safeUrl);
                   return (
                   <Card key={idx}>
                     <CardContent className="p-5 space-y-2.5">
@@ -1943,8 +1981,12 @@ export function AiWorkspacePage() {
                         <Badge variant="blue">
                           {RESOURCE_TYPE_LABELS[res.type] || res.type}
                         </Badge>
-                        {res.verified ? (
-                          <Badge variant="green">Verified via TinyFish</Badge>
+                        {isIndependentlyVerified ? (
+                          <Badge variant="green">Independently Verified</Badge>
+                        ) : isTinyFishSearchLink ? (
+                          <Badge variant="blue">Search Result · TinyFish</Badge>
+                        ) : res.provider === 'tinyfish' ? (
+                          <Badge variant="amber">Unverified Link · TinyFish</Badge>
                         ) : (
                           <Badge variant="amber">Unverified AI Suggestion</Badge>
                         )}

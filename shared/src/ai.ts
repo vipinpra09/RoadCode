@@ -194,9 +194,20 @@ export const findResourcesRequestSchema = z.object({
   model: aiModelSchema,
 });
 
+export const ResourceProviderEnum = z.enum(['tinyfish', 'gemini']);
+export type ResourceProvider = z.infer<typeof ResourceProviderEnum>;
+
+export const ResourceVerificationStatusEnum = z.enum([
+  'VERIFIED',
+  'SEARCH_RETRIEVED',
+  'UNVERIFIED',
+]);
+export type ResourceVerificationStatus = z.infer<typeof ResourceVerificationStatusEnum>;
+
 export const foundResourcesResponseSchema = z.object({
   topic: z.string(),
   verificationNotice: z.string(),
+  provider: ResourceProviderEnum.optional(),
   resources: z.array(
     z.object({
       title: z.string(),
@@ -206,6 +217,8 @@ export const foundResourcesResponseSchema = z.object({
       description: z.string(),
       whyUseful: z.string(),
       verified: z.boolean(),
+      provider: ResourceProviderEnum.optional(),
+      verificationStatus: ResourceVerificationStatusEnum.optional(),
     }),
   ),
 });

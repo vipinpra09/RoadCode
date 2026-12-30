@@ -82,23 +82,81 @@ export const graphEdgeSchema = z.object({
   label: z.string().trim().max(60).optional().default(''),
 });
 
-export const createRoadmapFromGraphSchema = z.object({
-  title: z.string().trim().min(2, 'Title must be at least 2 characters').max(140),
-  description: z.string().trim().max(10000).optional().default(''),
-  category: z.string().trim().min(1, 'Category is required').max(60),
-  difficulty: DifficultyEnum.default('BEGINNER'),
-  visibility: VisibilityEnum.default('PRIVATE'),
-  nodes: z.array(graphNodeSchema).min(1, 'Add at least one node to save').max(150),
-  edges: z.array(graphEdgeSchema).max(400).default([]),
-});
-
-export const updateRoadmapGraphSchema = z.object({
-  nodes: z.array(graphNodeSchema).min(1).max(150),
-  edges: z.array(graphEdgeSchema).max(400).default([]),
-});
-
 export type GraphNodeInput = z.infer<typeof graphNodeSchema>;
 export type GraphEdgeInput = z.infer<typeof graphEdgeSchema>;
+
+function validateGraphIntegrity(
+  data: { nodes: GraphNodeInput[]; edges: GraphEdgeInput[] },
+  ctx: z.RefinementCtx,
+): void {
+  const nodeIds = new Set<string>();
+  data.nodes.forEach((node, index) => {
+    if (nodeIds.has(node.id)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['nodes', index, 'id'],
+        message: `Duplicate node ID "${node.id}"`,
+      });
+    } else {
+      nodeIds.add(node.id);
+    }
+  });
+
+  const edgeIds = new Set<string>();
+  data.edges.forEach((edge, index) => {
+    if (edgeIds.has(edge.id)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['edges', index, 'id'],
+        message: `Duplicate edge ID "${edge.id}"`,
+      });
+    } else {
+      edgeIds.add(edge.id);
+    }
+
+    if (!nodeIds.has(edge.source)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['edges', index, 'source'],
+        message: `Edge "${edge.id}" references missing source node "${edge.source}"`,
+      });
+    }
+    if (!nodeIds.has(edge.target)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['edges', index, 'target'],
+        message: `Edge "${edge.id}" references missing target node "${edge.target}"`,
+      });
+    }
+    if (edge.source === edge.target) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['edges', index],
+        message: `Edge "${edge.id}" cannot connect node "${edge.source}" to itself`,
+      });
+    }
+  });
+}
+
+export const createRoadmapFromGraphSchema = z
+  .object({
+    title: z.string().trim().min(2, 'Title must be at least 2 characters').max(140),
+    description: z.string().trim().max(10000).optional().default(''),
+    category: z.string().trim().min(1, 'Category is required').max(60),
+    difficulty: DifficultyEnum.default('BEGINNER'),
+    visibility: VisibilityEnum.default('PRIVATE'),
+    nodes: z.array(graphNodeSchema).min(1, 'Add at least one node to save').max(150),
+    edges: z.array(graphEdgeSchema).max(400).default([]),
+  })
+  .superRefine(validateGraphIntegrity);
+
+export const updateRoadmapGraphSchema = z
+  .object({
+    nodes: z.array(graphNodeSchema).min(1).max(150),
+    edges: z.array(graphEdgeSchema).max(400).default([]),
+  })
+  .superRefine(validateGraphIntegrity);
+
 export type CreateRoadmapFromGraphInput = z.infer<typeof createRoadmapFromGraphSchema>;
 export type UpdateRoadmapGraphInput = z.infer<typeof updateRoadmapGraphSchema>;
 

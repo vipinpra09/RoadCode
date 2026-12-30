@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AiWorkspacePage } from './AiWorkspacePage';
@@ -107,5 +107,111 @@ describe('AiWorkspacePage hourly quota wording and API-reported limits', () => {
 
     expect(await screen.findByText('9 / 12 left / hr')).toBeTruthy();
     expect(screen.getByText(/3 of 12 used this hour/i)).toBeTruthy();
+  });
+
+  it('never labels Gemini suggestions or invalid TinyFish URLs as verified and distinguishes search-retrieved links', async () => {
+    const savedBodies: Array<Record<string, unknown>> = [];
+    apiRequestMock.mockImplementation((path: string, init?: RequestInit) => {
+      if (path === '/ai/status') {
+        return Promise.resolve({
+          configured: true,
+          model: 'gemini-3.5-flash-lite',
+          availableModels: [{ id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite' }],
+          dailyLimit: 12,
+          usedToday: 0,
+          remainingToday: 12,
+          unlimited: false,
+          windowMinutes: 60,
+          tinyfish: {
+            configured: true,
+            model: 'TinyFish Web Search',
+            limit: 8,
+            used: 0,
+            remaining: 8,
+            unlimited: false,
+            windowMinutes: 60,
+          },
+        });
+      }
+      if (path === '/ai/find-resources') {
+        return Promise.resolve({
+          result: {
+            topic: 'React',
+            provider: 'tinyfish',
+            verificationNotice:
+              'Links retrieved via TinyFish Search API. Search-retrieved links are not independently verified—review before relying on them.',
+            resources: [
+              {
+                title: 'React Docs Search Hit',
+                type: 'DOCUMENTATION',
+                url: 'https://react.dev/learn',
+                searchHint: 'React docs',
+                description: 'Official docs from search',
+                whyUseful: 'Search hit',
+                verified: false,
+                provider: 'tinyfish',
+                verificationStatus: 'SEARCH_RETRIEVED',
+              },
+              {
+                title: 'TinyFish Bad URL',
+                type: 'ARTICLE',
+                url: 'javascript:alert(1)',
+                searchHint: 'Use React docs instead',
+                description: 'Rejected URL',
+                whyUseful: 'Invalid link',
+                verified: true,
+                provider: 'tinyfish',
+                verificationStatus: 'SEARCH_RETRIEVED',
+              },
+              {
+                title: 'Gemini Spoofed Suggestion',
+                type: 'COURSE',
+                url: 'https://example.com/spoof',
+                searchHint: 'Search official course',
+                description: 'Spoofed verified flag from Gemini',
+                whyUseful: 'Unverified',
+                verified: true,
+                provider: 'gemini',
+                verificationStatus: 'UNVERIFIED',
+              },
+              {
+                title: 'Legacy No-Provenance Result',
+                type: 'OTHER',
+                url: 'https://example.com/legacy',
+                searchHint: 'Search docs',
+                description: 'Missing provider metadata',
+                whyUseful: 'Legacy',
+                verified: true,
+              },
+            ],
+          },
+        });
+      }
+      if (path === '/resources' && init?.method === 'POST') {
+        savedBodies.push(JSON.parse(String(init.body)));
+        return Promise.resolve({ id: 'res-1' });
+      }
+      if (path.startsWith('/roadmaps')) return Promise.resolve({ items: [] });
+      return Promise.resolve({});
+    });
+
+    renderWorkspace('/ai?tab=resources');
+
+    fireEvent.change(
+      await screen.findByPlaceholderText(/Distributed Systems consensus algorithms/i),
+      { target: { value: 'React hooks' } },
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Find Resources/i }));
+
+    expect(await screen.findByText('Search Result · TinyFish')).toBeTruthy();
+    expect(screen.getByText('Unverified Link · TinyFish')).toBeTruthy();
+    expect(screen.getAllByText('Unverified AI Suggestion')).toHaveLength(2);
+    expect(document.body.textContent).not.toContain('Verified via TinyFish');
+    expect(document.body.textContent).not.toContain('Independently Verified');
+
+    const saveButtons = screen.getAllByRole('button', { name: /Save to Library/i });
+    fireEvent.click(saveButtons[0]);
+    await waitFor(() => expect(savedBodies).toHaveLength(1));
+    expect(savedBodies[0].verified).toBe(false);
   });
 });

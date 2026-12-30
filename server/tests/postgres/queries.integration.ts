@@ -5,6 +5,10 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { createPrismaClient, prisma } from '../../src/db/prisma.js';
+import { env } from '../../src/config/env.js';
+import { deleteRoadmap } from '../../src/services/roadmap.service.js';
+import { uploadRoadmapAttachment } from '../../src/services/roadmapAttachment.service.js';
+import * as uploadthing from '../../src/services/uploadthing.service.js';
 import { getAdminAiMonitor } from '../../src/services/admin/ai-monitor.service.js';
 import { getAdminPlatformAnalytics } from '../../src/services/admin/analytics.service.js';
 import { getAdminDashboardOverview } from '../../src/services/admin/dashboard.service.js';
@@ -558,5 +562,262 @@ describe('Parameterized queries against migrated PostgreSQL', () => {
       (await app.get('/sitemap.xml').expect('Cache-Control', 'private, no-store')).text,
     ).not.toContain(roadmapId);
     await app.get('/api/v1/auth/me').set('Cookie', ownerSession).expect(401);
+  });
+
+  it('preserves section-linked resources on real PostgreSQL ON DELETE SET NULL schemas when editing graphs', async () => {
+    const userId = randomUUID();
+    const token = `pg-graph-${randomUUID()}`;
+    const csrf = 'csrf-pg-graph';
+    const cookie = `roadcode_session=${token}; roadcode_csrf=${csrf}`;
+    await prisma.user.create({
+      data: { id: userId, username: 'pg_graph', usernameLower: `pg_graph_${userId.slice(0, 6)}` },
+    });
+    await prisma.session.create({
+      data: {
+        userId,
+        tokenHash: hashSessionToken(token),
+        csrfToken: csrf,
+        expiresAt: new Date(Date.now() + 3600000),
+      },
+    });
+
+    const created = await app
+      .post('/api/v1/roadmaps/from-graph')
+      .set('Cookie', cookie)
+      .set('X-CSRF-Token', csrf)
+      .send({
+        title: 'PG Graph Roadmap',
+        category: 'SQL',
+        nodes: [
+          { id: 'p1', kind: 'PHASE', title: 'Phase One', x: 50, y: 50 },
+          { id: 't1', kind: 'TOPIC', title: 'MVCC', x: 300, y: 50 },
+        ],
+        edges: [{ id: 'e1', source: 'p1', target: 't1', label: '' }],
+      })
+      .expect(201);
+    const rmId = created.body.data.id as string;
+    const origSecId = created.body.data.sections[0].id as string;
+    const origTopicId = created.body.data.sections[0].topics[0].id as string;
+
+    const secRes = await prisma.resource.create({
+      data: {
+        userId,
+        roadmapId: rmId,
+        sectionId: origSecId,
+        title: 'Section Playlist',
+        url: 'https://example.com/playlist',
+        type: 'YOUTUBE',
+      },
+    });
+
+    await app
+      .put(`/api/v1/roadmaps/${rmId}/graph`)
+      .set('Cookie', cookie)
+      .set('X-CSRF-Token', csrf)
+      .send({
+        nodes: [
+          { id: 'p1', kind: 'PHASE', title: 'Phase One Renamed', x: 80, y: 80 },
+          { id: 't1', kind: 'TOPIC', title: 'MVCC', x: 350, y: 80 },
+          { id: 't2', kind: 'TOPIC', title: 'VACUUM', x: 600, y: 80 },
+        ],
+        edges: [
+          { id: 'e1', source: 'p1', target: 't1', label: '' },
+          { id: 'e2', source: 't1', target: 't2', label: '' },
+        ],
+      })
+      .expect(200);
+
+    const reloadedRes = await prisma.resource.findUniqueOrThrow({ where: { id: secRes.id } });
+    expect(reloadedRes.sectionId).toBe(origSecId);
+    const reloadedTopic = await prisma.topic.findUniqueOrThrow({ where: { id: origTopicId } });
+    expect(reloadedTopic.sectionId).toBe(origSecId);
+  });
+
+  it('enforces destination resource quota under concurrent clones on PostgreSQL without partial clones', async () => {
+    const authorId = randomUUID();
+    const destId = randomUUID();
+    const destToken = `pg-clone-${randomUUID()}`;
+    const csrf = 'csrf-pg-clone';
+    const cookie = `roadcode_session=${destToken}; roadcode_csrf=${csrf}`;
+    const prevLimit = env.maxResourcesPerUser;
+    env.maxResourcesPerUser = 5;
+
+    try {
+      await prisma.user.createMany({
+        data: [
+          { id: authorId, username: 'pg_clone_src', usernameLower: `pg_src_${authorId.slice(0, 6)}` },
+          { id: destId, username: 'pg_clone_dst', usernameLower: `pg_dst_${destId.slice(0, 6)}` },
+        ],
+      });
+      await prisma.session.create({
+        data: {
+          userId: destId,
+          tokenHash: hashSessionToken(destToken),
+          csrfToken: csrf,
+          expiresAt: new Date(Date.now() + 3600000),
+        },
+      });
+      const sourceRm = await prisma.roadmap.create({
+        data: {
+          userId: authorId,
+          title: 'Concurrent Clone Source',
+          category: 'SQL',
+          visibility: 'PUBLIC',
+        },
+      });
+      await prisma.resource.createMany({
+        data: [
+          { userId: authorId, roadmapId: sourceRm.id, title: 'Src 1', type: 'ARTICLE' },
+          { userId: authorId, roadmapId: sourceRm.id, title: 'Src 2', type: 'ARTICLE' },
+        ],
+      });
+      // Destination already has 2 resources; limit is 5 -> only ONE clone adding 2 resources (4/5) may succeed
+      await prisma.resource.createMany({
+        data: [
+          { userId: destId, title: 'Dst 1', type: 'ARTICLE' },
+          { userId: destId, title: 'Dst 2', type: 'ARTICLE' },
+        ],
+      });
+
+      const [r1, r2] = await Promise.all([
+        app
+          .post(`/api/v1/roadmaps/${sourceRm.id}/clone`)
+          .set('Cookie', cookie)
+          .set('X-CSRF-Token', csrf),
+        app
+          .post(`/api/v1/roadmaps/${sourceRm.id}/clone`)
+          .set('Cookie', cookie)
+          .set('X-CSRF-Token', csrf),
+      ]);
+
+      const statuses = [r1.status, r2.status].sort((a, b) => a - b);
+      expect(statuses[0]).toBe(201);
+      expect([400, 409]).toContain(statuses[1]);
+      if (statuses[1] === 400) {
+        const failed = r1.status === 400 ? r1 : r2;
+        expect(failed.body.error.code).toBe('RESOURCE_LIMIT_REACHED');
+      }
+      expect(await prisma.roadmap.count({ where: { userId: destId } })).toBe(1);
+      expect(await prisma.resource.count({ where: { userId: destId } })).toBe(4);
+    } finally {
+      env.maxResourcesPerUser = prevLimit;
+    }
+  });
+
+  it('serializes overlapping attachment upload and roadmap deletion with FOR UPDATE so no fileKey is orphaned', async () => {
+    const owner = randomUUID();
+    await prisma.user.create({
+      data: { id: owner, username: 'pg_att_race', usernameLower: `pg_att_${owner.slice(0, 6)}` },
+    });
+    const xlsx = Buffer.from('PK\x03\x04[Content_Types].xml_xl/workbook.xml');
+
+    // Scenario A: upload starts and acquires FOR UPDATE lock before deleteRoadmap starts.
+    const rmA = await prisma.roadmap.create({
+      data: { userId: owner, title: 'Upload-Then-Delete', category: 'SQL' },
+    });
+    const keyA = `ut-race-a-${randomUUID()}`;
+    const uploadIdA = `up-race-a-${randomUUID()}`;
+    await prisma.storageCleanupJob.create({
+      data: {
+        fileKey: uploadIdA,
+        action: 'STAGED',
+        nextAttemptAt: new Date(Date.now() + 3600_000),
+      },
+    });
+
+    vi.spyOn(uploadthing, 'isUploadThingConfigured').mockReturnValue(true);
+    vi.spyOn(uploadthing, 'uploadAttachmentToUploadThing').mockResolvedValueOnce({
+      key: keyA,
+      ufsUrl: `https://utfs.io/f/${keyA}`,
+      uploadId: uploadIdA,
+      name: 'race-a.xlsx',
+      size: xlsx.length,
+    });
+    const deleteRemoteSpy = vi
+      .spyOn(uploadthing, 'deleteUploadThingFileByKey')
+      .mockResolvedValue({ deleted: true });
+
+    const originalRetain = uploadthing.retainUploadedFile;
+    let signalUploadHoldingLock!: () => void;
+    const uploadHoldingLock = new Promise<void>((resolve) => {
+      signalUploadHoldingLock = resolve;
+    });
+    let releaseUpload!: () => void;
+    const allowUploadCommit = new Promise<void>((resolve) => {
+      releaseUpload = resolve;
+    });
+    const retainSpy = vi
+      .spyOn(uploadthing, 'retainUploadedFile')
+      .mockImplementationOnce(async (tx, uploadId) => {
+        signalUploadHoldingLock();
+        await allowUploadCommit;
+        return originalRetain(tx, uploadId);
+      });
+
+    const uploadPromiseA = uploadRoadmapAttachment(rmA.id, owner, {
+      buffer: xlsx,
+      originalname: 'race-a.xlsx',
+    });
+    await uploadHoldingLock;
+    const deletePromiseA = deleteRoadmap(rmA.id, owner);
+    // Give deleteRoadmap time to hit the FOR UPDATE lock on rmA before upload commits
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    releaseUpload();
+
+    const [createdA] = await Promise.all([uploadPromiseA, deletePromiseA]);
+    expect(createdA.id).toBeTruthy();
+    expect(await prisma.roadmap.findUnique({ where: { id: rmA.id } })).toBeNull();
+    expect(await prisma.roadmapAttachment.count({ where: { roadmapId: rmA.id } })).toBe(0);
+    // CRITICAL: keyA MUST have been queued for DELETE even though it committed after deleteRoadmap started!
+    expect(
+      await prisma.storageCleanupJob.findUnique({
+        where: { fileKey_action: { fileKey: keyA, action: 'DELETE' } },
+      }),
+    ).toBeTruthy();
+    expect(
+      await prisma.storageCleanupJob.findUnique({
+        where: { fileKey_action: { fileKey: uploadIdA, action: 'STAGED' } },
+      }),
+    ).toBeNull();
+
+    // Scenario B: deleteRoadmap commits while upload is in-flight -> upload sees missing row and deletes remote object.
+    const rmB = await prisma.roadmap.create({
+      data: { userId: owner, title: 'Delete-Then-Upload', category: 'SQL' },
+    });
+    const keyB = `ut-race-b-${randomUUID()}`;
+    const uploadIdB = `up-race-b-${randomUUID()}`;
+    vi.spyOn(uploadthing, 'uploadAttachmentToUploadThing').mockImplementationOnce(async () => {
+      await prisma.storageCleanupJob.create({
+        data: {
+          fileKey: uploadIdB,
+          action: 'STAGED',
+          nextAttemptAt: new Date(Date.now() + 3600_000),
+        },
+      });
+      // Delete the roadmap while external upload is completing
+      await deleteRoadmap(rmB.id, owner);
+      return {
+        key: keyB,
+        ufsUrl: `https://utfs.io/f/${keyB}`,
+        uploadId: uploadIdB,
+        name: 'race-b.xlsx',
+        size: xlsx.length,
+      };
+    });
+
+    await expect(
+      uploadRoadmapAttachment(rmB.id, owner, { buffer: xlsx, originalname: 'race-b.xlsx' }),
+    ).rejects.toThrowError(/Roadmap not found/i);
+
+    expect(deleteRemoteSpy).toHaveBeenCalledWith(keyB);
+    expect(await prisma.roadmapAttachment.count({ where: { roadmapId: rmB.id } })).toBe(0);
+    expect(
+      await prisma.storageCleanupJob.findUnique({
+        where: { fileKey_action: { fileKey: uploadIdB, action: 'STAGED' } },
+      }),
+    ).toBeNull();
+
+    retainSpy.mockRestore();
+    vi.restoreAllMocks();
   });
 });
