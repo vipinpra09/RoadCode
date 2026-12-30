@@ -1173,11 +1173,12 @@ function graphMaterialSignature(
     kind: string;
     title: string;
     description?: string;
+    url?: string;
     difficulty?: string;
     priority?: string;
     estimatedMinutes?: number;
   }>,
-  edges: Array<{ source: string; target: string }>,
+  edges: Array<{ source: string; target: string; label?: string }>,
 ): string {
   const normNodes = [...nodes]
     .map((n) => ({
@@ -1185,14 +1186,17 @@ function graphMaterialSignature(
       kind: n.kind,
       title: n.title,
       description: n.description ?? '',
+      url: n.url?.trim() || null,
       difficulty: n.difficulty ?? null,
       priority: n.priority ?? null,
       estimatedMinutes: n.estimatedMinutes ?? null,
     }))
     .sort((a, b) => a.id.localeCompare(b.id));
   const normEdges = [...edges]
-    .map((e) => ({ source: e.source, target: e.target }))
-    .sort((a, b) => `${a.source}->${a.target}`.localeCompare(`${b.source}->${b.target}`));
+    .map((e) => ({ source: e.source, target: e.target, label: e.label?.trim() || '' }))
+    .sort((a, b) =>
+      `${a.source}->${a.target}:${a.label}`.localeCompare(`${b.source}->${b.target}:${b.label}`),
+    );
   return JSON.stringify({ nodes: normNodes, edges: normEdges });
 }
 

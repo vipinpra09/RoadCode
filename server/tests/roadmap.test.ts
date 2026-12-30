@@ -873,5 +873,93 @@ describe('Roadmaps, Topics, Progress Calculation & User Isolation', () => {
       .set('X-CSRF-Token', author.csrf)
       .send({ description: 'Updated when moderation disabled' });
     expect((await getStatus()).moderationStatus).toBe('APPROVED');
+
+    // Re-enable moderation and verify graph node URL or edge label edits trigger PENDING_REVIEW
+    await mockPrisma.platformSetting.update({
+      where: { key: 'global_platform_settings' },
+      data: {
+        value: {
+          maintenanceMode: false,
+          allowPublicRoadmapSubmissions: true,
+          allowResourceSubmissions: true,
+          requireModerationForPublicRoadmaps: true,
+          aiAssistantEnabled: true,
+          platformAnnouncement: '',
+        },
+      },
+    });
+    const baseNodes = [
+      {
+        id: 'phase-1',
+        kind: 'PHASE',
+        title: 'Phase 1',
+        description: '',
+        difficulty: 'BEGINNER',
+        priority: 'MEDIUM',
+        estimatedMinutes: 60,
+        x: 100,
+        y: 100,
+      },
+      {
+        id: 'topic-1',
+        kind: 'TOPIC',
+        title: 'HTTP',
+        description: 'Basics',
+        url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP',
+        difficulty: 'BEGINNER',
+        priority: 'MEDIUM',
+        estimatedMinutes: 60,
+        x: 100,
+        y: 240,
+      },
+    ];
+    const baseEdges = [{ id: 'edge-1', source: 'phase-1', target: 'topic-1', label: 'next' }];
+    await request(app)
+      .put(`/api/v1/roadmaps/${roadmapId}/graph`)
+      .set('Cookie', author.cookies)
+      .set('X-CSRF-Token', author.csrf)
+      .send({ nodes: baseNodes, edges: baseEdges });
+
+    // Pure coordinate move on approved graph must stay APPROVED
+    await approve();
+    const moveRes = await request(app)
+      .put(`/api/v1/roadmaps/${roadmapId}/graph`)
+      .set('Cookie', author.cookies)
+      .set('X-CSRF-Token', author.csrf)
+      .send({
+        nodes: baseNodes.map((n) => ({ ...n, x: n.x + 20, y: n.y + 10 })),
+        edges: baseEdges,
+      });
+    expect(moveRes.status).toBe(200);
+    expect((await getStatus()).moderationStatus).toBe('APPROVED');
+
+    // Changing only a graph node URL must trigger PENDING_REVIEW
+    const urlRes = await request(app)
+      .put(`/api/v1/roadmaps/${roadmapId}/graph`)
+      .set('Cookie', author.cookies)
+      .set('X-CSRF-Token', author.csrf)
+      .send({
+        nodes: baseNodes.map((n) =>
+          n.id === 'topic-1' ? { ...n, url: 'https://example.org/changed-link' } : n,
+        ),
+        edges: baseEdges,
+      });
+    expect(urlRes.status).toBe(200);
+    expect((await getStatus()).moderationStatus).toBe('PENDING_REVIEW');
+
+    // Changing only an edge label must trigger PENDING_REVIEW
+    await approve();
+    const labelRes = await request(app)
+      .put(`/api/v1/roadmaps/${roadmapId}/graph`)
+      .set('Cookie', author.cookies)
+      .set('X-CSRF-Token', author.csrf)
+      .send({
+        nodes: baseNodes.map((n) =>
+          n.id === 'topic-1' ? { ...n, url: 'https://example.org/changed-link' } : n,
+        ),
+        edges: [{ ...baseEdges[0], label: 'requires' }],
+      });
+    expect(labelRes.status).toBe(200);
+    expect((await getStatus()).moderationStatus).toBe('PENDING_REVIEW');
   });
 });
