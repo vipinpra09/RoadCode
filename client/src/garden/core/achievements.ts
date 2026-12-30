@@ -1,7 +1,7 @@
 import type { AchievementDef, GardenAreaId } from './types';
 import { GARDEN_COLLECTIBLES, countCollectedByKind } from './collectibles';
 import { isPrehistoricSpecies } from './dinosaurIsland';
-import { isIceAgeSpecies } from './frostboundIsland';
+import { isRealIceAgeSpecies } from './frostboundIsland';
 
 const MAINLAND_AREA_IDS: readonly GardenAreaId[] = [
   'entrance',
@@ -137,7 +137,7 @@ export function evaluateUnlockedAchievements(input: AchievementEvalInput): strin
   }
 
   const iceAgeCount = input.discoveredSpecies
-    ? Array.from(input.discoveredSpecies).filter(isIceAgeSpecies).length
+    ? Array.from(input.discoveredSpecies).filter(isRealIceAgeSpecies).length
     : 0;
   if (input.discoveredAreas.has('frostbound_island') && iceAgeCount >= 3) {
     unlocked.push('frostbound-explorer');

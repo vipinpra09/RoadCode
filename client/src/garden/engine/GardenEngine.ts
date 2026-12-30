@@ -1011,14 +1011,14 @@ export class GardenEngine {
     }
   }
 
-  private async ensureFrostWorldLoaded(): Promise<void> {
+  private async ensureFrostWorldLoaded(force = false): Promise<void> {
     if (this.frostWorld || this.frostLoading || this.disposed) return;
     this.frostLoading = true;
     try {
       const mod = await import('./frostboundIslandWorld');
       if (this.disposed) return;
       const dist = Math.hypot(this.px - FROSTBOUND_ISLAND_CENTER.x, this.pz - FROSTBOUND_ISLAND_CENTER.z);
-      if (dist > 220) return;
+      if (!force && dist > 220) return;
       const bundle = mod.createFrostboundIslandWorld(this.seed, this.settings.quality);
       bundle.syncState(this.frostDiscoveryIds, this.frostTreasureIds);
       this.frostWorld = bundle;
@@ -1080,7 +1080,7 @@ export class GardenEngine {
       this.ferryTimeoutId = null;
       if (this.disposed) return;
       if (toFrost) {
-        await this.ensureFrostWorldLoaded();
+        await this.ensureFrostWorldLoaded(true);
       }
       const landing = toFrost ? FROST_LANDMARKS.islandLanding : FROST_LANDMARKS.mainlandLanding;
       this.px = landing.x;
@@ -1240,8 +1240,23 @@ export class GardenEngine {
       return;
     }
     if (areaId === 'frostbound_island') {
-      void this.ensureFrostWorldLoaded();
+      if (!this.frostWorld) {
+        gardenStore.patch({
+          activePanel: 'none',
+          ferryTransition: { active: true, label: 'Traveling to Frostbound Island…' },
+        });
+        void this.ensureFrostWorldLoaded(true).then(() => {
+          if (this.disposed) return;
+          gardenStore.patch({ ferryTransition: null });
+          this.completeFastTravel(areaId, target);
+        });
+        return;
+      }
     }
+    this.completeFastTravel(areaId, target);
+  }
+
+  private completeFastTravel(areaId: GardenAreaId, target: (typeof AREA_BY_ID)[GardenAreaId]): void {
     // Use explicit safe landing point on islands rather than blind region center
     const safePt =
       areaId === 'dinosaur_island'
@@ -1699,7 +1714,7 @@ export class GardenEngine {
           if (isPrehistoricSpecies(activeWarn.species)) {
             this.audio.playDinosaurAmbience('warning');
           } else if (isIceAgeSpecies(activeWarn.species)) {
-            this.audio.playFrostAmbience('yeti');
+            this.audio.playFrostAmbience('warning');
           } else {
             this.audio.playZuno('sleepy');
           }

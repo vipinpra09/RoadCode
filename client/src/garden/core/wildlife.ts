@@ -288,8 +288,8 @@ export const SPECIES_CATALOG: Record<WildlifeSpeciesId, SpeciesInfo> = {
     areaId: 'frostbound_island',
     temperament: 'Mysterious, Rare & Peaceful',
     behaviorFact: 'A mythical snow-dwelling legend spotted only amidst swirling summit mist. Leave giant footprints alone and Zuno will wave calmly from the lookout!',
-    discoverDist: 30,
-    photoDist: 36,
+    discoverDist: 12,
+    photoDist: 28,
   },
 };
 

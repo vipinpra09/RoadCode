@@ -432,7 +432,7 @@ export const FROST_TREASURES: readonly FrostTreasureDef[] = [
     label: 'Crystal Lake Shelf Chest',
     x: 28.0,
     z: 219.5,
-    rewardText: '+4 Bamboo & +14 Zuno Bond',
+    rewardText: '+4 Bamboo, +14 Bond & Glacial Crystal Lamp Decor',
     rewardBamboo: 4,
     rewardBond: 14,
   },

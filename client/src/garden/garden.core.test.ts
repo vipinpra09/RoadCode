@@ -644,7 +644,8 @@ describe('Roadcode Garden 2.0 — Pure Core', () => {
     for (const id of FROST_QUEST_IDS) {
       expect(fQuests.find((q) => q.def.id === id)?.completed).toBe(true);
     }
-    const fAch = evaluateUnlockedAchievements({
+    // Yeti is mythical and does NOT count toward the 3 real Ice Age species achievement
+    const fAchWithYeti = evaluateUnlockedAchievements({
       totalSteps: 50,
       collectedIds: new Set(),
       discoveredAreas: new Set(['entrance', 'frostbound_island']),
@@ -653,6 +654,19 @@ describe('Roadcode Garden 2.0 — Pure Core', () => {
       zunoPetCount: 0,
       secretUnlocked: false,
       discoveredSpecies: new Set(['woolly_mammoth', 'smilodon', 'yeti']),
+    });
+    expect(fAchWithYeti).not.toContain('frostbound-explorer');
+    expect(fAchWithYeti).toContain('yeti-legend');
+
+    const fAch = evaluateUnlockedAchievements({
+      totalSteps: 50,
+      collectedIds: new Set(),
+      discoveredAreas: new Set(['entrance', 'frostbound_island']),
+      zunoBond: 40,
+      zunoFeedCount: 0,
+      zunoPetCount: 0,
+      secretUnlocked: false,
+      discoveredSpecies: new Set(['woolly_mammoth', 'smilodon', 'arctic_fox', 'yeti']),
     });
     expect(fAch).toContain('frostbound-explorer');
     expect(fAch).toContain('yeti-legend');
