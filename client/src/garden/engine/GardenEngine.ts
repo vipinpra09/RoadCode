@@ -70,6 +70,7 @@ import {
   detectFrostboundSubregionAt,
   isIceAgeSpecies,
   resolveIglooWallCollision,
+  sampleFrostboundBridgeHeight,
   sampleFrostboundIslandMask,
   sampleFrostboundSeaMask,
 } from '../core/frostboundIsland';
@@ -1869,9 +1870,10 @@ export class GardenEngine {
     this.px = bounded.x;
     this.pz = bounded.z;
 
-    // Gentle safe-shore recovery if wading out into deep Frostbound icy strait
+    // Gentle safe-shore recovery if wading out into deep Frostbound icy strait (keep bridge safe!)
     if (
       Math.hypot(this.px - FROSTBOUND_ISLAND_CENTER.x, this.pz - FROSTBOUND_ISLAND_CENTER.z) < 98 &&
+      sampleFrostboundBridgeHeight(this.px, this.pz) === null &&
       sampleFrostboundSeaMask(this.px, this.pz, this.seed) > 0.25 &&
       groundHeightAt(this.px, this.pz, this.seed) < WATER_LEVEL - 1.25
     ) {

@@ -42,10 +42,12 @@ import {
   ICE_AGE_SPECIES_IDS,
   detectFrostboundSubregionAt,
   findIglooAt,
+  frostboundBridgeDeckY,
   isIceAgeSpecies,
   isMythicalSpecies,
   isRealIceAgeSpecies,
   resolveIglooWallCollision,
+  sampleFrostboundBridgeHeight,
   sampleFrostboundIslandMask,
   sampleFrostboundSeaMask,
   sampleFrozenLakeMask,
@@ -713,5 +715,36 @@ describe('Roadcode Garden 2.0 — Pure Core', () => {
     expect(legacySave.frostTreasureIds).toEqual([]);
     expect(legacySave.frostCavernFound).toBe(false);
     expect(legacySave.visitedYetiPeak).toBe(false);
+  });
+
+  it('Frostbound Island: strait bridge connects mainland ferry promenade to Frosthaven Village', () => {
+    const start = FROST_LANDMARKS.bridgeStart;
+    const end = FROST_LANDMARKS.bridgeEnd;
+    const mid = FROST_LANDMARKS.bridgeCenter;
+
+    // Both bridgeheads sit cleanly on dry ground and connect to approach trails
+    expect(groundHeightAt(start.x, start.z, DEFAULT_WORLD_SEED)).toBeGreaterThan(WATER_LEVEL + 0.5);
+    expect(groundHeightAt(end.x, end.z, DEFAULT_WORLD_SEED)).toBeGreaterThan(WATER_LEVEL + 0.5);
+    expect(sampleRoadDistance(start.x, start.z)).toBeLessThan(0.5);
+    expect(sampleRoadDistance(end.x, end.z)).toBeLessThan(0.5);
+
+    // Ends match deck height smoothly
+    expect(sampleFrostboundBridgeHeight(start.x, start.z)).toBeCloseTo(frostboundBridgeDeckY(0), 2);
+    expect(sampleFrostboundBridgeHeight(end.x, end.z)).toBeCloseTo(frostboundBridgeDeckY(1), 2);
+
+    // Mid-span spans deep icy strait below WATER_LEVEL while deck arches high above it
+    expect(groundHeightAt(mid.x, mid.z, DEFAULT_WORLD_SEED)).toBeLessThan(WATER_LEVEL - 1.5);
+    const midDeckY = sampleFrostboundBridgeHeight(mid.x, mid.z);
+    expect(midDeckY).not.toBeNull();
+    expect(midDeckY!).toBeCloseTo(frostboundBridgeDeckY(0.5), 2);
+    expect(midDeckY!).toBeGreaterThan(WATER_LEVEL + 3.0);
+
+    // Walkable height & water check respect the bridge over the icy strait
+    expect(walkableHeightAt(mid.x, mid.z, midDeckY!, DEFAULT_WORLD_SEED)).toBeCloseTo(midDeckY!, 2);
+    expect(isWalkableWater(mid.x, mid.z, DEFAULT_WORLD_SEED)).toBe(false);
+
+    // Ferry dock & off-bridge points stay unobstructed
+    expect(sampleFrostboundBridgeHeight(FROST_LANDMARKS.mainlandDock.x, FROST_LANDMARKS.mainlandDock.z)).toBeNull();
+    expect(sampleFrostboundBridgeHeight(FROST_LANDMARKS.islandDock.x, FROST_LANDMARKS.islandDock.z)).toBeNull();
   });
 });
