@@ -58,3 +58,7 @@ export const prisma = new Proxy(defaultPrisma, {
 if (env.nodeEnv !== 'production') {
   globalForPrisma.prisma = defaultPrisma;
 }
+
+export async function checkDatabaseConnection(): Promise<void> {
+  await prisma.$queryRaw`SELECT 1`;
+}

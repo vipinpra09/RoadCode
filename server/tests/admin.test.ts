@@ -4,7 +4,7 @@ import { createMockPrisma } from './helpers/mockPrisma.js';
 
 const mockPrisma = createMockPrisma();
 vi.mock('../src/db/prisma.js', () => ({
-  prisma: mockPrisma,
+  prisma: mockPrisma, checkDatabaseConnection: async () => undefined,
   ensureRemediationSchema: async () => undefined,
 }));
 

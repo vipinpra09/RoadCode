@@ -35,10 +35,10 @@ export async function getAdminPlatformAnalytics(range: AdminDateRange) {
     category: string;
     topicCount: number;
     cloneCount: number;
-  }> = [];
+  }>;
   const aiFeatureMap = new Map<string, number>();
 
-  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+  if (typeof prisma.$queryRaw === 'function') {
     type AdminAnalyticsKpiRow = {
       totalUsers: number;
       newUsers: number;

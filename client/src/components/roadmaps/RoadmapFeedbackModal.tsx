@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import { apiRequest } from '../../lib/api';
-import { queryClient } from '../../lib/queryClient';
+import { queryClient, publicContentQueryOptions } from '../../lib/queryClient';
 import { DIFFICULTY_LABELS } from '../../lib/utils';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
@@ -42,8 +42,10 @@ export function RoadmapFeedbackModal({
 
   const endpoint = user ? `/roadmaps/${roadmapId}/feedback` : `/roadmaps/public/${roadmapId}/feedback`;
 
+  const feedbackKey = ['roadmap-feedback', roadmapId, user?.id ?? 'guest'] as const;
   const query = useQuery({
-    queryKey: ['roadmap-feedback', roadmapId, Boolean(user)],
+    ...publicContentQueryOptions,
+    queryKey: feedbackKey,
     queryFn: () => apiRequest<FeedbackResponse>(endpoint),
     enabled: open && Boolean(roadmapId),
   });
@@ -57,7 +59,7 @@ export function RoadmapFeedbackModal({
   }, [query.data?.myFeedback]);
 
   const submitMutation = useMutation({
-    mutationFn: () =>
+    mutationFn: (_key: typeof feedbackKey) =>
       apiRequest<FeedbackResponse>(`/roadmaps/${roadmapId}/feedback`, {
         method: 'PUT',
         body: JSON.stringify({
@@ -66,8 +68,8 @@ export function RoadmapFeedbackModal({
           comment: comment.trim(),
         }),
       }),
-    onSuccess: (data) => {
-      queryClient.setQueryData(['roadmap-feedback', roadmapId, true], data);
+    onSuccess: (data, submittedKey) => {
+      queryClient.setQueryData(submittedKey, data);
       queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
       queryClient.invalidateQueries({ queryKey: ['roadmap', roadmapId] });
       toast({ variant: 'success', title: 'Feedback saved' });
@@ -121,7 +123,7 @@ export function RoadmapFeedbackModal({
             className="space-y-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4"
             onSubmit={(e) => {
               e.preventDefault();
-              submitMutation.mutate();
+              submitMutation.mutate(feedbackKey);
             }}
           >
             <p className="text-xs font-bold uppercase tracking-wider text-[var(--rc-text-secondary)]">

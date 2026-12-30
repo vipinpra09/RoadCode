@@ -16,7 +16,6 @@ export const notesRouter = Router();
 
 notesRouter.get('/public/categories', async (_req, res, next) => {
   try {
-    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=120');
     res.json({ success: true, data: await listPublicNoteCategories() });
   } catch (err) {
     next(err);
@@ -32,7 +31,6 @@ notesRouter.get('/public', async (req, res, next) => {
       search: typeof req.query.search === 'string' ? req.query.search : undefined,
       category: typeof req.query.category === 'string' ? req.query.category : undefined,
     });
-    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=120');
     res.json({ success: true, data: items });
   } catch (err) {
     next(err);

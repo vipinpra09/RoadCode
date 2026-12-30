@@ -75,7 +75,7 @@ export async function getRoadmapCommunitySummaries(
     result.set(id, emptyCommunitySummary());
   }
 
-  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+  if (typeof prisma.$queryRaw === 'function') {
     const idParams = Prisma.join(roadmapIds.map((id) => Prisma.sql`${id}::uuid`));
 
     type ReactionAggRow = {

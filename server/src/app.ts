@@ -86,13 +86,11 @@ export function createApp() {
     }),
   );
 
-  app.use((req, res, next) => {
+  app.use((_req, res, next) => {
     res.setHeader('Permissions-Policy', 'geolocation=(), camera=(), microphone=()');
-    if (req.path.toLowerCase() === '/api/v1/jobs' && req.method === 'GET') {
-      res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=120, stale-while-revalidate=300');
-    } else {
-      res.setHeader('Cache-Control', 'private, no-store');
-    }
+    res.setHeader('Cache-Control', 'private, no-store');
+    // Include the CORS variant even when the supplied origin is rejected.
+    res.vary('Origin');
     next();
   });
 

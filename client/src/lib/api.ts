@@ -52,6 +52,8 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   let payload;
   try {
     res = await fetch(`${API_BASE}${path}`, {
+      // Bypass any browser entries left by the previous API cache policy.
+      cache: path.split('?')[0] === '/jobs' ? 'default' : 'no-store',
       ...options,
       headers,
       credentials: 'include',
