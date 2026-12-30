@@ -26,7 +26,7 @@ export async function getAdminAiMonitor(opts: {
   if (opts.success === 'true') where.success = true;
   if (opts.success === 'false') where.success = false;
 
-  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+  if (typeof prisma.$queryRaw === 'function') {
     const conditions: Prisma.Sql[] = [];
     if (start) conditions.push(Prisma.sql`"createdAt" >= ${start}`);
     if (opts.feature && opts.feature !== 'ALL') {

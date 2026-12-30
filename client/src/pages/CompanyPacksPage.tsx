@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { publicContentQueryOptions } from '../lib/queryClient';
 import {
   COMPANY_CATEGORIES,
   COMPANY_PACK_ROLES,
@@ -73,6 +74,7 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
   const isAdmin = user?.role === 'ADMIN';
 
   const query = useInfiniteQuery({
+    ...publicContentQueryOptions,
     queryKey: ['company-packs', 'public', selectedSlug, companyCategory, search.trim(), roleFilter, timeframeFilter, difficultyFilter],
     initialPageParam: 1,
     queryFn: ({ pageParam, signal }) => {
@@ -86,6 +88,7 @@ export function CompanyPacksPage({ standalone = false }: { standalone?: boolean 
     getNextPageParam: (last, _pages, page) => last.length === 24 ? page + 1 : undefined,
   });
   const directoryQuery = useQuery({
+    ...publicContentQueryOptions,
     queryKey: ['company-packs', 'directory'],
     queryFn: ({ signal }) => apiRequest<Array<{ slug: string; name: string; count: number }>>('/company-packs/public/companies', { signal }),
   });

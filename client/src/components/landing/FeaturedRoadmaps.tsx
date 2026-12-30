@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { publicContentQueryOptions } from '../../lib/queryClient';
 import { ArrowUpRight, Code2, GitBranch, Server } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { apiRequest } from '../../lib/api';
@@ -22,13 +23,12 @@ export function FeaturedRoadmaps() {
   const { ref, nearby } = useNearViewport<HTMLElement>();
 
   const catalog = useQuery({
+    ...publicContentQueryOptions,
     queryKey: ['landing-public-roadmaps'],
     queryFn: ({ signal }) =>
       apiRequest<{ items: RoadmapListItem[] }>('/roadmaps/public?limit=24', { signal }),
     enabled: nearby,
-    staleTime: 5 * 60_000,
     retry: false,
-    refetchOnWindowFocus: false,
   });
 
   const items = catalog.data?.items ?? [];

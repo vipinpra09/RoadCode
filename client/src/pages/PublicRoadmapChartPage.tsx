@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { publicContentQueryOptions } from '../lib/queryClient';
 import { ArrowLeft, GitFork, Lock, Moon, Sun } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -36,12 +37,13 @@ export function PublicRoadmapChartPage() {
   }, []);
 
   const query = useQuery({
+    ...publicContentQueryOptions,
     queryKey: ['public-roadmap-detail', id],
     queryFn: () => apiRequest<RoadmapFull>(`/roadmaps/public/${id}`),
     enabled: Boolean(id),
   });
 
-  const roadmap = query.data;
+  const roadmap = query.isError ? undefined : query.data;
   const canonicalPath = id ? `/roadmaps/public/${id}` : '/explore';
   const seoTitle = roadmap
     ? `${roadmap.title} (${roadmap.category}) Roadmap | RoadCode`

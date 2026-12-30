@@ -116,7 +116,7 @@ export async function listPublicCompanyPacks(
     ];
   }
 
-  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+  if (typeof prisma.$queryRaw === 'function') {
     const conditions: Prisma.Sql[] = [Prisma.sql`cp."visibility" = 'PUBLIC'`];
     if (company && company.toUpperCase() !== 'ALL') {
       conditions.push(Prisma.sql`cp."companySlug" = ${toCompanySlug(company)}`);

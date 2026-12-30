@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { publicContentQueryOptions } from '../lib/queryClient';
 import type { ShareProgressCardData } from '@roadcode/shared';
 import { ArrowRight, CheckCircle2, Clock, Layers } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
@@ -14,9 +15,9 @@ export function ShareProgressCardPage() {
   const { slug } = useParams();
 
   const query = useQuery({
+    ...publicContentQueryOptions,
     queryKey: ['share-progress-card', slug],
     queryFn: ({ signal }) => apiRequest<ShareProgressCardData>(`/roadmaps/share/${slug}`, { signal }),
-    staleTime: 0,
     gcTime: 0,
     refetchOnWindowFocus: true,
     enabled: Boolean(slug),

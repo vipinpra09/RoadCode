@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { publicContentQueryOptions } from '../../lib/queryClient';
 import type { RoadmapAttachmentItem } from '@roadcode/shared';
 import { ArrowUpRight, Clock3, Paperclip, Play } from 'lucide-react';
 import { lazy, Suspense, useCallback, useRef, useState } from 'react';
@@ -36,6 +37,7 @@ export function DiscoveryRoadmapPreview({
   const [showVideoTools, setShowVideoTools] = useState(false);
   const [attachment, setAttachment] = useState<RoadmapAttachmentItem>();
   const preview = useQuery({
+    ...publicContentQueryOptions,
     queryKey: ['roadmap', 'public-preview', item.id],
     queryFn: ({ signal }) => apiRequest<RoadmapFull>(`/roadmaps/public/${item.id}`, { signal }),
   });

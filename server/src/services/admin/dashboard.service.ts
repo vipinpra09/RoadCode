@@ -52,7 +52,7 @@ export async function getAdminDashboardOverview(range: AdminDateRange) {
   let reportedResources = 0;
   let pendingGrievances = 0;
 
-  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+  if (typeof prisma.$queryRaw === 'function') {
     type AdminKpiRow = {
       totalUsers: number;
       activeUsers: number;
@@ -159,7 +159,7 @@ export async function getAdminDashboardOverview(range: AdminDateRange) {
   const aiErrByDay = new Map<string, number>();
   const dauByDay = new Map<string, number>();
 
-  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+  if (typeof prisma.$queryRaw === 'function') {
     type DayCountRow = { day: string; count: number };
     type DayAiRow = { day: string; okCount: number; errCount: number };
 

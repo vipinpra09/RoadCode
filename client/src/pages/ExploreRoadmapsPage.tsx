@@ -21,7 +21,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
-import { queryClient } from '../lib/queryClient';
+import { queryClient, publicContentQueryOptions } from '../lib/queryClient';
 import { SITE_URL } from '../lib/seo';
 import { cn, DIFFICULTY_LABELS } from '../lib/utils';
 
@@ -110,6 +110,7 @@ export function ExploreRoadmapsPage({ standalone = false }: { standalone?: boole
   const reset = () => updateParams({ q: '', category: '', difficulty: '', duration: '', sort: '' });
   const catalogKey = ['roadmaps', 'explore-catalog', user?.id ?? 'guest'] as const;
   const catalog = useInfiniteQuery({
+    ...publicContentQueryOptions,
     queryKey: catalogKey,
     initialPageParam: 1,
     queryFn: ({ pageParam, signal }) =>
@@ -119,7 +120,6 @@ export function ExploreRoadmapsPage({ standalone = false }: { standalone?: boole
       ),
     getNextPageParam: ({ pagination }) =>
       pagination.page < pagination.totalPages ? pagination.page + 1 : undefined,
-    staleTime: 60_000,
   });
   const { fetchNextPage, hasNextPage, isFetching, isError } = catalog;
   useEffect(() => {

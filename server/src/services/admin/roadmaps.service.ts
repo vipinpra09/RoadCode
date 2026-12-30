@@ -48,7 +48,7 @@ export async function listAdminRoadmaps(opts: {
     ];
   }
 
-  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+  if (typeof prisma.$queryRaw === 'function') {
     const conditions: Prisma.Sql[] = [];
     if (opts.visibility === 'PUBLIC' || opts.visibility === 'PRIVATE') {
       conditions.push(Prisma.sql`r."visibility"::text = ${opts.visibility}`);
@@ -149,12 +149,16 @@ export async function listAdminRoadmaps(opts: {
       ORDER BY r."updatedAt" DESC
     `;
 
-    const total =
-      rows.length > 0
-        ? Number(rows[0].totalCount)
-        : skip > 0
-          ? await prisma.roadmap.count({ where })
-          : 0;
+    let total = Number(rows[0]?.totalCount ?? 0);
+    if (rows.length === 0 && skip > 0) {
+      const [result] = await prisma.$queryRaw<{ count: number }[]>`
+        SELECT COUNT(*)::int AS "count"
+        FROM "Roadmap" r
+        INNER JOIN "User" u ON u."id" = r."userId"
+        ${whereSql}
+      `;
+      total = result.count;
+    }
 
     return {
       items: rows.map((r) => ({
