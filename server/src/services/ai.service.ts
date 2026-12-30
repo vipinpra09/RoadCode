@@ -1474,7 +1474,7 @@ export async function chatWithAi(
     ? await prisma.chatConversation.findUnique({
         where: { id: input.conversationId },
         include: {
-          messages: { orderBy: { createdAt: 'asc' }, take: 20 },
+          messages: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 20 },
         },
       })
     : null;
@@ -1553,7 +1553,11 @@ ${rm.sections
     .filter(Boolean)
     .join('\n');
 
-  const historyText = conversation?.messages.map((m) => `${m.role}: ${m.content}`).join('\n\n');
+  const historyText = conversation?.messages
+    .slice()
+    .reverse()
+    .map((m) => `${m.role}: ${m.content}`)
+    .join('\n\n');
 
   const systemInstruction = `You are Zuno AI, an intelligent, concise, supportive learning mentor inside the ROADCODE platform.
 Help the learner understand concepts, decide what to study next, debug misconceptions, and stay consistent.

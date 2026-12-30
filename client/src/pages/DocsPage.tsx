@@ -1,3 +1,4 @@
+import { PRIVACY_CONTACT } from '@roadcode/shared';
 import {
   ArrowUpRight,
   BarChart3,
@@ -494,10 +495,10 @@ export function DocsPage() {
                 </Link>
                 . For any support or issues, contact{' '}
                 <a
-                  href="mailto:roadcode.support@gmail.com"
+                  href={`mailto:${PRIVACY_CONTACT.email}`}
                   className="font-semibold text-[var(--rc-primary)] underline"
                 >
-                  roadcode.support@gmail.com
+                  {PRIVACY_CONTACT.email}
                 </a>
                 .
               </p>

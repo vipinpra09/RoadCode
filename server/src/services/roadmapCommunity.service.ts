@@ -9,6 +9,7 @@ import type {
 import { Prisma } from '@prisma/client';
 import { prisma } from '../db/prisma.js';
 import { AppError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+import { getPlatformSettings } from './admin/settings.service.js';
 
 function emptyCommunitySummary(): RoadmapCommunitySummary {
   return {
@@ -553,11 +554,25 @@ export async function syncRoadmapFromUpstream(roadmapId: string, userId: string)
       }
     }
 
+    const needsRenewedModeration =
+      (addedSections > 0 || addedTopics > 0) &&
+      local.visibility === 'PUBLIC' &&
+      local.moderationStatus === 'APPROVED' &&
+      (await getPlatformSettings()).settings.requireModerationForPublicRoadmaps;
+
     await tx.roadmap.update({
       where: { id: local.id },
       data: {
         upstreamSyncedAt: new Date(),
         lastActivityAt: new Date(),
+        ...(needsRenewedModeration
+          ? {
+              moderationStatus: 'PENDING_REVIEW' as const,
+              moderationReason: '',
+              moderatedAt: null,
+              moderatedById: null,
+            }
+          : {}),
       },
     });
 

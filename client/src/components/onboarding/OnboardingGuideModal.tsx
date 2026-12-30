@@ -55,6 +55,16 @@ export function markOnboardingCompleted(userId: string) {
   }
 }
 
+export function clearOnboardingAccountData(userId: string) {
+  if (!userId || typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(`${COMPLETED_PREFIX}${userId}`);
+    window.localStorage.removeItem(`${PENDING_PREFIX}${userId}`);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function openOnboardingGuide() {
   window.dispatchEvent(new CustomEvent(OPEN_ONBOARDING_EVENT));
 }

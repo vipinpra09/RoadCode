@@ -47,7 +47,7 @@ const POWERUP_META: Record<PowerUpKind, { label: string; colorClass: string }> =
   glider: { label: 'Glider', colorClass: 'border-teal-300/60 bg-teal-700/90' },
 };
 
-export function BambooRunGame() {
+export function BambooRunGame({ accountId }: { accountId?: string } = {}) {
   const { isDark } = useTheme();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<ActiveBambooEngine | null>(null);
@@ -64,7 +64,7 @@ export function BambooRunGame() {
   const [hud, setHud] = useState<BambooRunHudSnapshot>(() => ({
     phase: 'READY',
     score: 0,
-    highScore: readHighScore(),
+    highScore: readHighScore(accountId),
     distanceMeters: 0,
     multiplier: 1,
     shootsCollected: 0,
@@ -78,7 +78,7 @@ export function BambooRunGame() {
     activePowerUps: [],
     milestoneText: null,
     achievementToast: null,
-    unlockedAchievements: readUnlockedAchievements(),
+    unlockedAchievements: readUnlockedAchievements(accountId),
     isNewBest: false,
   }));
 
@@ -106,6 +106,7 @@ export function BambooRunGame() {
     if (!canvas) return;
 
     const callbacks = {
+      accountId,
       onHudUpdate: setHud,
       getIsDark: () => isDarkRef.current,
       getIsMuted: () => mutedRef.current,
@@ -171,7 +172,7 @@ export function BambooRunGame() {
       engine.destroy();
       engineRef.current = null;
     };
-  }, []);
+  }, [accountId]);
 
   const toggleMute = () => {
     setMuted((prev) => {

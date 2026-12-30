@@ -1,4 +1,4 @@
-import { DPDP_NOTICE_VERSION } from '@roadcode/shared';
+import { DPDP_NOTICE_VERSION, PRIVACY_CONTACT } from '@roadcode/shared';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -123,24 +123,24 @@ export function PrivacyPolicyPage() {
           </CardHeader>
           <CardContent className="space-y-2 text-sm text-[var(--rc-text-secondary)]">
             <p>
-              <strong className="text-[var(--rc-text)]">{lang === 'en' ? 'Data Fiduciary:' : 'डेटा न्यासी:'}</strong> RoadCode — Your True Study Companion
+              <strong className="text-[var(--rc-text)]">{lang === 'en' ? 'Data Fiduciary:' : 'डेटा न्यासी:'}</strong> {PRIVACY_CONTACT.dataFiduciary}
             </p>
             <p>
-              <strong className="text-[var(--rc-text)]">{lang === 'en' ? 'Support & Grievance Officer:' : 'सहायता और शिकायत अधिकारी:'}</strong> Vipin —{' '}
+              <strong className="text-[var(--rc-text)]">{lang === 'en' ? 'Support & Grievance Officer:' : 'सहायता और शिकायत अधिकारी:'}</strong> {PRIVACY_CONTACT.officerShortName} —{' '}
               <a
-                href="mailto:roadcode.support@gmail.com"
+                href={`mailto:${PRIVACY_CONTACT.email}`}
                 className="font-semibold text-[var(--rc-primary)] hover:underline"
               >
-                roadcode.support@gmail.com
+                {PRIVACY_CONTACT.email}
               </a>
             </p>
             <p>
-              <strong className="text-[var(--rc-text)]">{lang === 'en' ? 'Address:' : 'पता:'}</strong> Bengaluru, Karnataka, India
+              <strong className="text-[var(--rc-text)]">{lang === 'en' ? 'Address:' : 'पता:'}</strong> {PRIVACY_CONTACT.address}
             </p>
             <p className="text-xs text-[var(--rc-text-secondary)]">
               {lang === 'en'
-                ? 'Acknowledgement within 24 hours; resolution target within 7 days via the in-app Grievance Portal or email.'
-                : '24 घंटे के भीतर पावती और 7 दिनों के भीतर समाधान का लक्ष्य।'}
+                ? `Acknowledgement within ${PRIVACY_CONTACT.acknowledgementSlaHours} hours; resolution target within ${PRIVACY_CONTACT.resolutionSlaDays} days via the in-app Grievance Portal or email.`
+                : `${PRIVACY_CONTACT.acknowledgementSlaHours} घंटे के भीतर पावती और ${PRIVACY_CONTACT.resolutionSlaDays} दिनों के भीतर समाधान का लक्ष्य।`}
             </p>
           </CardContent>
         </Card>
@@ -266,12 +266,14 @@ export function PrivacyPolicyPage() {
                   </tr>
                   <tr>
                     <td className="py-3 pr-4 font-medium">
-                      {lang === 'en' ? 'Zuno AI Prompts & Learning Context (Optional)' : 'Zuno AI प्रॉम्प्ट (वैकल्पिक)'}
+                      {lang === 'en'
+                        ? 'Zuno AI Prompts & Resource Finder Queries (Optional)'
+                        : 'Zuno AI प्रॉम्प्ट और रिसोर्स फ़ाइंडर खोज (वैकल्पिक)'}
                     </td>
                     <td className="py-3 pr-4">
                       {lang === 'en'
-                        ? 'Generating roadmaps, quizzes, and study advice via Google Gemini API. Outbound prompts automatically mask Indian PII (Aadhaar, PAN, UPI, phone, email).'
-                        : 'Google Gemini API द्वारा रोडमैप और क्विज़ बनाना। बाहर जाने वाले प्रॉम्प्ट से भारतीय PII स्वचालित रूप से छिपाया जाता है।'}
+                        ? 'Generating roadmaps, quizzes, and study advice via Google Gemini API, and discovering live learning resources via TinyFish Search API (which receives your masked search query and preferred resource types, falling back to Gemini if unavailable). Outbound prompts and search queries automatically mask Indian PII (Aadhaar, PAN, UPI, phone, email, IFSC).'
+                        : 'Google Gemini API द्वारा रोडमैप, क्विज़ व अध्ययन सलाह बनाना, और TinyFish Search API द्वारा लाइव लर्निंग संसाधन खोजना (इसे आपकी मास्क की गई खोज क्वेरी और पसंदीदा संसाधन प्रकार भेजे जाते हैं; अनुपलब्ध होने पर Gemini का उपयोग होता है)। बाहर जाने वाले प्रॉम्प्ट और खोज क्वेरी से भारतीय PII (आधार, PAN, UPI, फ़ोन, ईमेल, IFSC) स्वचालित रूप से छिपाया जाता है।'}
                     </td>
                     <td className="py-3 text-xs">
                       {lang === 'en' ? 'Separate Explicit Consent (Sec 6)' : 'पृथक स्पष्ट सहमति (धारा 6)'}
@@ -329,8 +331,8 @@ export function PrivacyPolicyPage() {
               <li>
                 <strong>{lang === 'en' ? 'Right of Grievance Redressal (Sec 13):' : 'शिकायत निवारण का अधिकार (धारा 13):'}</strong>{' '}
                 {lang === 'en'
-                  ? 'Submit a grievance in Settings or email privacy@roadcode.app. You may also manage consent through a registered Consent Manager (Sec 6(7)) once notified.'
-                  : 'सेटिंग्स में शिकायत दर्ज करें या privacy@roadcode.app पर ईमेल करें।'}
+                  ? `Submit a grievance in Settings or email ${PRIVACY_CONTACT.email}. You may also manage consent through a registered Consent Manager (Sec 6(7)) once notified.`
+                  : `सेटिंग्स में शिकायत दर्ज करें या ${PRIVACY_CONTACT.email} पर ईमेल करें।`}
               </li>
               <li>
                 <strong>{lang === 'en' ? 'Right to Nominate (Sec 14):' : 'नामांकन का अधिकार (धारा 14):'}</strong>{' '}
@@ -383,8 +385,8 @@ export function PrivacyPolicyPage() {
             </CardHeader>
             <CardContent className="text-sm leading-relaxed text-[var(--rc-text-secondary)]">
               {lang === 'en'
-                ? 'Optional Zuno AI prompts are processed by Google Gemini API (subject to Central Government notifications under Sec 16). Account data is retained while active; deleting your account removes your RoadCode account and learning records, queues uploaded files for deletion, retains anonymized security/AI/admin audit entries without user links, and attempts to delete your linked Clerk identity (Google/GitHub accounts are unaffected). Security safeguards (Rule 6) include TLS, Argon2id hashing, HttpOnly cookies, and breach intimation readiness (Rule 7).'
-                : 'वैकल्पिक Zuno AI प्रॉम्प्ट Google Gemini API द्वारा संसाधित होते हैं। खाता हटाने पर आपका RoadCode खाता व लर्निंग डेटा हटा दिया जाता है, अपलोड की गई फ़ाइलें स्टोरेज से हटाने के लिए कतारबद्ध की जाती हैं, और लिंक की गई Clerk पहचान हटाने का प्रयास किया जाता है (Google/GitHub खाते प्रभावित नहीं होते)। गुमनाम सुरक्षा/ऑडिट लॉग बिना उपयोगकर्ता लिंक के सुरक्षित रह सकते हैं। सुरक्षा उपायों में TLS, Argon2id हैशिंग और डेटा उल्लंघन सूचना तत्परता शामिल है।'}
+                ? 'Optional Zuno AI prompts are processed by Google Gemini API, and optional Resource Finder searches are processed by TinyFish Search API with masked queries and preferred resource types (falling back to Gemini if unavailable), subject to Central Government notifications under Sec 16. Account data is retained while active; deleting your account removes your RoadCode account and learning records, queues uploaded files for deletion, retains anonymized security/AI/admin audit entries without user links, and attempts to delete your linked Clerk identity (Google/GitHub accounts are unaffected). Security safeguards (Rule 6) include TLS, Argon2id hashing, HttpOnly cookies, and breach intimation readiness (Rule 7).'
+                : 'वैकल्पिक Zuno AI प्रॉम्प्ट Google Gemini API द्वारा और वैकल्पिक रिसोर्स फ़ाइंडर खोजें मास्क की गई क्वेरी व पसंदीदा संसाधन प्रकारों के साथ TinyFish Search API द्वारा संसाधित होती हैं (अनुपलब्ध होने पर Gemini पर फ़ॉलबैक)। खाता हटाने पर आपका RoadCode खाता व लर्निंग डेटा हटा दिया जाता है, अपलोड की गई फ़ाइलें स्टोरेज से हटाने के लिए कतारबद्ध की जाती हैं, और लिंक की गई Clerk पहचान हटाने का प्रयास किया जाता है (Google/GitHub खाते प्रभावित नहीं होते)। गुमनाम सुरक्षा/ऑडिट लॉग बिना उपयोगकर्ता लिंक के सुरक्षित रह सकते हैं। सुरक्षा उपायों में TLS, Argon2id हैशिंग और डेटा उल्लंघन सूचना तत्परता शामिल है।'}
             </CardContent>
           </Card>
         </div>

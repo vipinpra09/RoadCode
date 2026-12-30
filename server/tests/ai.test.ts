@@ -559,4 +559,62 @@ describe('Zuno AI Structured Output Validation & Quiz Grading', () => {
     expect(freshB.body.data.quota).toEqual({ remaining: 1, limit: 2, unlimited: false });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it('includes the latest 20 conversation messages in chronological order for Zuno AI chat', async () => {
+    envObj.geminiApiKey = 'test-gemini-key';
+    const user = await registerUser('ChatHistUser');
+    const me = await request(app).get('/api/v1/auth/me').set('Cookie', user.cookies);
+    const userId = me.body.data.user.id as string;
+
+    const conv = await mockPrisma.chatConversation.create({
+      data: {
+        userId,
+        roadmapId: null,
+        title: 'Long chat',
+      },
+    });
+    const conversationId = conv.id as string;
+
+    const baseTime = Date.parse('2026-12-01T00:00:00.000Z');
+    for (let i = 1; i <= 25; i++) {
+      await mockPrisma.chatMessage.create({
+        data: {
+          conversationId,
+          role: i % 2 === 1 ? 'USER' : 'ASSISTANT',
+          content: `MESSAGE_${String(i).padStart(2, '0')}`,
+          createdAt: new Date(baseTime + i * 1000),
+        },
+      });
+    }
+
+    let capturedPrompt = '';
+    globalThis.fetch = vi.fn().mockImplementation(async (_url, init) => {
+      const parsed = JSON.parse(String(init?.body ?? '{}'));
+      capturedPrompt = parsed.contents?.[0]?.parts?.[0]?.text ?? '';
+      return {
+        ok: true,
+        json: async () => ({
+          candidates: [{ content: { parts: [{ text: 'Latest context received.' }] } }],
+        }),
+      };
+    }) as unknown as typeof fetch;
+
+    const chatRes = await request(app)
+      .post('/api/v1/ai/chat')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ conversationId, message: 'FOLLOW_UP_QUERY' });
+    expect(chatRes.status).toBe(200);
+
+    // Must exclude oldest 5 messages (01..05) and include latest 20 (06..25) in ascending order
+    for (let i = 1; i <= 5; i++) {
+      expect(capturedPrompt).not.toContain(`MESSAGE_${String(i).padStart(2, '0')}`);
+    }
+    const idx06 = capturedPrompt.indexOf('MESSAGE_06');
+    const idx25 = capturedPrompt.indexOf('MESSAGE_25');
+    const idxFollowUp = capturedPrompt.indexOf('FOLLOW_UP_QUERY');
+    expect(idx06).toBeGreaterThan(-1);
+    expect(idx25).toBeGreaterThan(idx06);
+    expect(idxFollowUp).toBeGreaterThan(idx25);
+  });
 });

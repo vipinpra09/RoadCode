@@ -33,10 +33,31 @@ function makeDijkstraSteps(): VisualizerStep[] {
   }
 
   const dist: Record<string, number> = { A: 0, B: Infinity, C: Infinity, D: Infinity, E: Infinity, F: Infinity };
+  const parents: Record<string, string[]> = { A: [], B: [], C: [], D: [], E: [], F: [] };
   const settled = new Set<string>();
   const pq: Array<{ node: string; d: number }> = [{ node: 'A', d: 0 }];
   const steps: VisualizerStep[] = [];
   let id = 0;
+
+  const reconstructPaths = (source: string, target: string): string[][] => {
+    const results: string[][] = [];
+    const dfs = (curr: string, trail: string[], seen: Set<string>) => {
+      if (curr === source) {
+        results.push([...trail].reverse());
+        return;
+      }
+      for (const prev of parents[curr] ?? []) {
+        if (seen.has(prev)) continue;
+        seen.add(prev);
+        trail.push(prev);
+        dfs(prev, trail, seen);
+        trail.pop();
+        seen.delete(prev);
+      }
+    };
+    dfs(target, [target], new Set([target]));
+    return results;
+  };
 
   const snap = (title: string, explanation: string, activeLine: number, action: VisualizerStep['action'], active?: string, relaxed?: [string, string]) => {
     const graphEdges: TreeGraphEdge[] = edges.map(([u, v, w]) => {
@@ -94,13 +115,20 @@ function makeDijkstraSteps(): VisualizerStep[] {
       if (d + w < dist[v]) {
         const old = dist[v] === Infinity ? '∞' : String(dist[v]);
         dist[v] = d + w;
+        parents[v] = [u];
         pq.push({ node: v, d: dist[v] });
         snap(`Relax edge ${u}–${v} (w=${w}): ${old} → ${dist[v]}`, `Found shorter path to ${v} via ${u}: ${d} + ${w} = ${dist[v]} < ${old}. Push (${v}, ${dist[v]}) into PQ.`, 5, 'update', u, [u, v]);
+      } else if (d + w === dist[v] && !parents[v].includes(u)) {
+        parents[v].push(u);
       }
     }
   }
 
-  snap('All shortest paths settled!', `Shortest distance from A to F is ${dist.F} (A → C → B → D → E → F or A → C → B → D → F).`, 6, 'done');
+  const shortestPaths = reconstructPaths('A', 'F')
+    .sort((a, b) => a.length - b.length || a.join('').localeCompare(b.join('')))
+    .map((p) => p.join(' → '));
+  const pathSummary = shortestPaths.length > 0 ? ` (${shortestPaths.join(' or ')})` : '';
+  snap('All shortest paths settled!', `Shortest distance from A to F is ${dist.F}${pathSummary}.`, 6, 'done');
   return steps;
 }
 

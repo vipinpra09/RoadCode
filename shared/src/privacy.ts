@@ -2,6 +2,20 @@ import { z } from 'zod';
 
 export const DPDP_NOTICE_VERSION = '2026.1';
 
+/**
+ * Verified RoadCode privacy & support contact details (single source of truth).
+ * See commit 61ddeb3 for the verified support email address.
+ */
+export const PRIVACY_CONTACT = {
+  dataFiduciary: 'RoadCode — Your True Study Companion',
+  officerName: 'Vipin (Data Protection & Grievance Officer)',
+  officerShortName: 'Vipin',
+  email: 'roadcode.support@gmail.com',
+  address: 'Bengaluru, Karnataka, India',
+  acknowledgementSlaHours: 24,
+  resolutionSlaDays: 7,
+} as const;
+
 export const CONSENT_PURPOSES = [
   'CORE_ACCOUNT',
   'AI_PROCESSING',

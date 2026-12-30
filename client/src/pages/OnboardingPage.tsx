@@ -925,7 +925,7 @@ function OnboardingInner() {
                       {...onboardingForm.register('aiConsent')}
                     />
                     <span>
-                      <strong className="text-[var(--rc-text)]">Optional:</strong> Allow AI prompts to be processed by Google Gemini (personal details masked).
+                      <strong className="text-[var(--rc-text)]">Optional:</strong> Allow AI prompts to be processed by Google Gemini and resource search queries by TinyFish Search API (personal details masked).
                       {showParentalConsent || !isAdultConfirmed ? ' Available after 18+ confirmation.' : ''}
                     </span>
                   </label>

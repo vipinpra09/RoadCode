@@ -1,3 +1,4 @@
+import { PRIVACY_CONTACT } from '@roadcode/shared';
 import { Link } from 'react-router-dom';
 import { RoadcodeLogo } from '../layout/RoadcodeLogo';
 
@@ -137,10 +138,10 @@ export function LandingFooter() {
                 </li>
                 <li>
                   <a
-                    href="mailto:roadcode.support@gmail.com"
+                    href={`mailto:${PRIVACY_CONTACT.email}`}
                     className="transition-colors hover:text-[var(--rc-text)]"
                   >
-                    Support: roadcode.support@gmail.com
+                    Support: {PRIVACY_CONTACT.email}
                   </a>
                 </li>
               </ul>

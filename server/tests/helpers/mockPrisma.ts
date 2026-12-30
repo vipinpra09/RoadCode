@@ -595,6 +595,7 @@ export function createMockPrisma() {
         if (model === 'roadmap') {
           db.section = db.section.filter((s) => s.roadmapId !== removed.id);
           db.topic = db.topic.filter((t) => t.roadmapId !== removed.id);
+          db.roadmapAttachment = db.roadmapAttachment.filter((a) => a.roadmapId !== removed.id);
         }
         if (model === 'section') {
           db.topic = db.topic.filter((t) => t.sectionId !== removed.id);

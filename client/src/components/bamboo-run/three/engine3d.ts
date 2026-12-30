@@ -137,7 +137,7 @@ export class BambooRunEngine3D {
   private lastTime = 0;
   private phase: GamePhase = 'READY';
   private score = 0;
-  private highScore = readHighScore();
+  private highScore = 0;
   private distance = 0;
   private shootsCollected = 0;
   private collectStreak = 0;
@@ -153,7 +153,7 @@ export class BambooRunEngine3D {
   private milestoneTimer = 0;
   private achievementToast: AchievementBadge | null = null;
   private achievementTimer = 0;
-  private unlockedAchievements = new Set<string>(readUnlockedAchievements());
+  private unlockedAchievements = new Set<string>();
 
   private powerUps: Record<PowerUpKind, number> = {
     magnet: 0,
@@ -187,6 +187,8 @@ export class BambooRunEngine3D {
   constructor(canvas: HTMLCanvasElement, callbacks: BambooRunEngineCallbacks) {
     this.canvas = canvas;
     this.callbacks = callbacks;
+    this.highScore = readHighScore(callbacks.accountId);
+    this.unlockedAchievements = new Set<string>(readUnlockedAchievements(callbacks.accountId));
 
     this.renderer = new THREE.WebGLRenderer({
       canvas,
@@ -829,7 +831,7 @@ export class BambooRunEngine3D {
   private unlockAchievement(id: string, label: string) {
     if (this.unlockedAchievements.has(id)) return;
     this.unlockedAchievements.add(id);
-    writeUnlockedAchievements(Array.from(this.unlockedAchievements));
+    writeUnlockedAchievements(Array.from(this.unlockedAchievements), this.callbacks.accountId);
     this.achievementToast = { id, label };
     this.achievementTimer = 3.2;
     playBambooRunSound('achievement', this.callbacks.getIsMuted());
@@ -974,7 +976,7 @@ export class BambooRunEngine3D {
       if (this.score > this.highScore) {
         this.highScore = Math.floor(this.score);
         this.isNewBest = true;
-        writeHighScore(this.highScore);
+        writeHighScore(this.highScore, this.callbacks.accountId);
       }
       this.syncAmbience();
       playBambooRunSound('caught', this.callbacks.getIsMuted());

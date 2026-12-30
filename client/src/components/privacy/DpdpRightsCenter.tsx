@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   GRIEVANCE_CATEGORIES,
+  PRIVACY_CONTACT,
   type ConsentPurpose,
   type GrievanceCategory,
 } from '@roadcode/shared';
@@ -16,6 +17,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import { ApiError, apiRequest, setCsrfToken } from '../../lib/api';
+import { clearAccountBrowserData } from '../../lib/accountStorage';
 import { queryClient } from '../../lib/queryClient';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
@@ -211,9 +213,10 @@ export function DpdpRightsCenter() {
 
   const eraseMutation = useMutation({
     mutationFn: async () => {
+      const erasedUserId = user?.id ?? null;
       const isOAuthOnly = user?.hasPassword === false;
       if (!isOAuthOnly) {
-        return apiRequest<{
+        const res = await apiRequest<{
           erased: boolean;
           scope?: {
             roadcodeDataDeleted?: boolean;
@@ -225,6 +228,7 @@ export function DpdpRightsCenter() {
           method: 'DELETE',
           body: JSON.stringify({ currentPassword: deletePassword, confirmationText: deleteConfirmText }),
         });
+        return { ...res, erasedUserId };
       }
       const performErase = async (): Promise<
         | {
@@ -284,17 +288,23 @@ export function DpdpRightsCenter() {
       if (!result || typeof result !== 'object' || !('erased' in result)) {
         throw new Error('Recent verification is required to delete your account. Please try again.');
       }
-      return result as {
-        erased: boolean;
-        scope?: {
-          roadcodeDataDeleted?: boolean;
-          storageFilesQueuedForDeletion?: number;
-          clerkIdentityStatus?: 'not_linked' | 'deleted' | 'not_configured' | 'failed';
-          auditLogsRetainedAnonymized?: boolean;
-        };
+      return {
+        ...(result as {
+          erased: boolean;
+          scope?: {
+            roadcodeDataDeleted?: boolean;
+            storageFilesQueuedForDeletion?: number;
+            clerkIdentityStatus?: 'not_linked' | 'deleted' | 'not_configured' | 'failed';
+            auditLogsRetainedAnonymized?: boolean;
+          };
+        }),
+        erasedUserId,
       };
     },
     onSuccess: async (res) => {
+      if (res?.erased && res.erasedUserId) {
+        clearAccountBrowserData(res.erasedUserId);
+      }
       let clerkSignOutFailed = false;
       try {
         await clearClerkSession();
@@ -315,7 +325,7 @@ export function DpdpRightsCenter() {
         details.push('Your sign-in identity was also deleted.');
       } else if (clerkStatus === 'failed' || clerkStatus === 'not_configured') {
         details.push(
-          'Your external sign-in identity could not be deleted automatically — contact privacy@roadcode.app if you want it removed.',
+          `Your external sign-in identity could not be deleted automatically — contact ${PRIVACY_CONTACT.email} if you want it removed.`,
         );
       }
       details.push('Anonymized security/audit records retain no user link.');
@@ -406,9 +416,11 @@ export function DpdpRightsCenter() {
         <CardContent className="space-y-4">
           <div className="flex flex-col gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-semibold text-[var(--rc-text)]">Zuno AI Processing (Google Gemini)</p>
+              <p className="text-sm font-semibold text-[var(--rc-text)]">
+                Zuno AI Processing (Google Gemini &amp; TinyFish Search)
+              </p>
               <p className="text-xs text-[var(--rc-text-secondary)]">
-                Allows sending roadmap and study prompts to Gemini with personal details automatically hidden.
+                Allows sending roadmap and study prompts to Google Gemini and Resource Finder queries (with preferred resource types) to TinyFish Search API, falling back to Gemini if unavailable. Personal details are automatically masked.
               </p>
             </div>
             <Button

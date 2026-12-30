@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom';
 import { SimpleAnalyticsFooter } from '../components/analytics/SimpleAnalyticsBadge';
 import { BambooRunGame } from '../components/bamboo-run';
 import { SeoHead } from '../components/seo/SeoHead';
+import { useAuth } from '../hooks/useAuth';
 import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
 
 export function BambooRunPage({ standalone = false }: { standalone?: boolean }) {
+  const { user, loading } = useAuth();
   return (
     <div className={standalone ? 'mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8' : 'space-y-6'}>
       <SeoHead
@@ -33,7 +35,7 @@ export function BambooRunPage({ standalone = false }: { standalone?: boolean }) 
         )}
       </div>
 
-      <BambooRunGame />
+      {!loading && <BambooRunGame key={user?.id ?? 'guest'} accountId={user?.id} />}
 
       <div className="grid gap-3 sm:grid-cols-3">
         <Card className="border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-[var(--rc-shadow)]">
