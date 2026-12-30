@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, dampAngle } from '../core/characterMath';
 import { SpatialCircleGrid } from '../core/collision';
 import { clampToWorldBounds, walkableHeightAt } from '../core/terrain';
+import { resolveIglooWallCollision } from '../core/frostboundIsland';
 import { ZunoStateMachine } from '../core/zunoStateMachine';
 import type {
   GardenAreaId,
@@ -235,7 +236,8 @@ export class ZunoController {
       const stepX = dirX * this.speed * dt;
       const stepZ = dirZ * this.speed * dt;
       const resolved = this.collision.resolveMove(this.x, this.z, stepX, stepZ, this.radius);
-      const bounded = clampToWorldBounds(resolved.x, resolved.z);
+      const iglooSafe = resolveIglooWallCollision(resolved.x, resolved.z, this.radius * 0.8);
+      const bounded = clampToWorldBounds(iglooSafe.x, iglooSafe.z);
       this.x = bounded.x;
       this.z = bounded.z;
 
@@ -274,7 +276,8 @@ export class ZunoController {
     this.rig.group.rotation.y = this.yaw;
 
     this.lookTarget.set(input.playerX, input.playerY + 1.1, input.playerZ);
-    this.rig.update(dt, input.elapsed, nextState, this.brain.emotion, this.speed, this.lookTarget, input.showEmotionBadge);
+    const inColdWeather = input.currentArea === 'frostbound_island';
+    this.rig.update(dt, input.elapsed, nextState, this.brain.emotion, this.speed, this.lookTarget, input.showEmotionBadge, inColdWeather);
   }
 
   dispose(): void {

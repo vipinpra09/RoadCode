@@ -384,11 +384,12 @@ export function createWildlifeEcosystem(seed: number): WildlifeEcosystemBundle {
   const rigs: AnimalRig[] = [];
   const agents: WildlifeAgent[] = [];
 
-  // Exhaustive species registry — every species maps to its own distinct rig (no lion fallback!)
-  const rigRegistry: Record<
+  // Exhaustive species registry for eager mainland & Dinosaur Island wildlife
+  // (Frostbound Island Ice Age species are lazy-loaded in frostboundIslandWorld.ts!)
+  const rigRegistry: Partial<Record<
     WildlifeSpeciesId,
     (variant: number, disp: Array<{ dispose: () => void }>) => AnimalRigParts
-  > = {
+  >> = {
     deer: buildDeerRig,
     cow: buildCowRig,
     lion: buildLionRig,
@@ -410,8 +411,10 @@ export function createWildlifeEcosystem(seed: number): WildlifeEcosystemBundle {
   };
 
   WILDLIFE_SPAWNS.forEach((def, idx) => {
+    const builder = rigRegistry[def.species];
+    if (!builder) return; // Skip lazy-loaded Frostbound Island species
     const agent = new WildlifeAgent(def, seed + 500 + idx * 71);
-    const built = rigRegistry[def.species](def.variant ?? 0, disposables);
+    const built = builder(def.variant ?? 0, disposables);
     const y = def.species === 'pteranodon' ? agent.flightY : groundHeightAt(agent.x, agent.z, seed);
     built.group.position.set(agent.x, y, agent.z);
     built.group.rotation.y = agent.yaw;

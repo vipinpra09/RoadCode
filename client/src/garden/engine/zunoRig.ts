@@ -14,6 +14,7 @@ export interface ZunoRig {
     speed: number,
     lookAtTarget: THREE.Vector3 | null,
     showEmotionBadge: boolean,
+    coldWeather?: boolean,
   ) => void;
   dispose: () => void;
 }
@@ -108,6 +109,28 @@ export function createZunoRig(): ZunoRig {
   bell.position.set(0, 0.72, 0.62);
   bodyRoot.add(collar, bell);
 
+  // Cozy knitted Frostbound winter scarf tails (visible when scarf === 'frost_knit')
+  const winterScarfGroup = new THREE.Group();
+  const frostScarfMat = new THREE.MeshStandardMaterial({ color: '#7cc4e8', roughness: 0.92 });
+  const frostStripeMat = new THREE.MeshStandardMaterial({ color: '#eef5fc', roughness: 0.94 });
+  const wTailL = new THREE.Group();
+  wTailL.position.set(-0.14, 0.77, 0.56);
+  const wStripL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.34, 0.045), frostScarfMat);
+  wStripL.position.y = -0.15;
+  const wTrimL = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.06, 0.05), frostStripeMat);
+  wTrimL.position.y = -0.28;
+  wTailL.add(wStripL, wTrimL);
+  const wTailR = new THREE.Group();
+  wTailR.position.set(0.14, 0.77, 0.54);
+  const wStripR = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.27, 0.045), frostScarfMat);
+  wStripR.position.y = -0.12;
+  const wTrimR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.055, 0.05), frostStripeMat);
+  wTrimR.position.y = -0.22;
+  wTailR.add(wStripR, wTrimR);
+  winterScarfGroup.add(wTailL, wTailR);
+  winterScarfGroup.visible = false;
+  bodyRoot.add(winterScarfGroup);
+
   // Customizable Backpacks
   const packSatchel = new THREE.Mesh(
     new THREE.CapsuleGeometry(0.15, 0.16, 5, 10),
@@ -164,8 +187,28 @@ export function createZunoRig(): ZunoRig {
   packFossil.add(fBag, fAmber, fStrap);
   packFossil.position.set(0, 0.78, -0.42);
 
-  packSatchel.visible = packBamboo.visible = packDev.visible = packFossil.visible = false;
-  bodyRoot.add(packSatchel, packBamboo, packDev, packFossil);
+  // Frostbound Island reward backpack: Glacier Explorer Pack with glowing ice lantern
+  const packIce = new THREE.Group();
+  const iBag = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.16, 0.2, 6, 10),
+    new THREE.MeshStandardMaterial({ color: '#3b6d8c', roughness: 0.78 }),
+  );
+  iBag.scale.set(1.3, 1.0, 0.74);
+  const iCrystal = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.09, 0),
+    new THREE.MeshStandardMaterial({ color: '#8ee8ff', emissive: '#38bdf8', emissiveIntensity: 1.05, roughness: 0.16 }),
+  );
+  iCrystal.position.set(0, 0.1, -0.15);
+  const iTrim = new THREE.Mesh(
+    new THREE.BoxGeometry(0.34, 0.07, 0.24),
+    new THREE.MeshStandardMaterial({ color: '#eef5fc', roughness: 0.9 }),
+  );
+  iTrim.position.set(0, 0.16, 0);
+  packIce.add(iBag, iCrystal, iTrim);
+  packIce.position.set(0, 0.78, -0.42);
+
+  packSatchel.visible = packBamboo.visible = packDev.visible = packFossil.visible = packIce.visible = false;
+  bodyRoot.add(packSatchel, packBamboo, packDev, packFossil, packIce);
 
   // Customizable Seasonal Aura Ring
   const auraGroup = new THREE.Group();
@@ -275,8 +318,29 @@ export function createZunoRig(): ZunoRig {
     hatCrown.add(tip);
   }
   hatCrown.position.set(0, 0.46, 0.02);
-  hatStraw.visible = hatExplorer.visible = hatWizard.visible = hatCrown.visible = false;
-  headPivot.add(hatStraw, hatExplorer, hatWizard, hatCrown);
+
+  // Frostbound Knit Beanie with cozy fluffy white pom-pom
+  const hatBeanie = new THREE.Group();
+  const bCuff = new THREE.Mesh(
+    new THREE.TorusGeometry(0.285, 0.068, 8, 18),
+    new THREE.MeshStandardMaterial({ color: '#eef5fc', roughness: 0.95 }),
+  );
+  bCuff.rotation.x = Math.PI / 2;
+  const bCap = new THREE.Mesh(
+    new THREE.SphereGeometry(0.275, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58),
+    new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.88 }),
+  );
+  bCap.position.y = 0.02;
+  const bPom = new THREE.Mesh(
+    new THREE.SphereGeometry(0.088, 10, 8),
+    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.96 }),
+  );
+  bPom.position.y = 0.31;
+  hatBeanie.add(bCuff, bCap, bPom);
+  hatBeanie.position.set(0, 0.35, 0.01);
+
+  hatStraw.visible = hatExplorer.visible = hatWizard.visible = hatCrown.visible = hatBeanie.visible = false;
+  headPivot.add(hatStraw, hatExplorer, hatWizard, hatCrown, hatBeanie);
 
   // Iconic dark teardrop eye patches
   const patchL = new THREE.Mesh(new THREE.SphereGeometry(0.152, 14, 12), blackMat);
@@ -321,6 +385,17 @@ export function createZunoRig(): ZunoRig {
   smile.position.set(0, -0.12, 0.478);
   smile.rotation.z = Math.PI;
   headPivot.add(snout, nose, smile);
+
+  // Subtle cold-weather warm breath puff sprite (active only in freezing regions)
+  const breathMat = new THREE.MeshBasicMaterial({
+    color: '#eef6ff',
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  });
+  const breathPuff = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), breathMat);
+  breathPuff.position.set(0, -0.09, 0.56);
+  headPivot.add(breathPuff);
 
   // Bamboo snack held when eating
   const snackBamboo = new THREE.Group();
@@ -394,21 +469,25 @@ export function createZunoRig(): ZunoRig {
       sunburst: '#f5b041',
       galaxy: '#8b5cf6',
       amber_band: '#E4A34D',
+      frost_knit: '#7cc4e8',
       none: '#2b7a5d',
     };
     collar.visible = cust.scarf !== 'none';
     bell.visible = cust.scarf !== 'none';
+    winterScarfGroup.visible = cust.scarf === 'frost_knit';
     collarMat.color.set(scarfColors[cust.scarf] ?? '#2b7a5d');
 
     hatStraw.visible = cust.hat === 'straw';
     hatExplorer.visible = cust.hat === 'explorer';
     hatWizard.visible = cust.hat === 'wizard';
     hatCrown.visible = cust.hat === 'crown';
+    hatBeanie.visible = cust.hat === 'winter_beanie';
 
     packSatchel.visible = cust.backpack === 'satchel';
     packBamboo.visible = cust.backpack === 'bamboo_pack';
     packDev.visible = cust.backpack === 'dev_pack';
     packFossil.visible = cust.backpack === 'fossil_pack';
+    packIce.visible = cust.backpack === 'ice_pack';
 
     auraGroup.visible = cust.aura !== 'none';
     auraMat.color.set(cust.aura === 'firefly_halo' ? '#ffd89c' : '#efa8ba');
@@ -417,7 +496,7 @@ export function createZunoRig(): ZunoRig {
   return {
     group,
     applyCustomization,
-    update: (dt, elapsed, state, emotion, speed, _lookAtTarget, showEmotionBadge) => {
+    update: (dt, elapsed, state, emotion, speed, _lookAtTarget, showEmotionBadge, coldWeather = false) => {
       if (auraGroup.visible) {
         auraGroup.rotation.y = elapsed * 1.15;
         auraOrbs.forEach((orb, idx) => {
@@ -507,7 +586,33 @@ export function createZunoRig(): ZunoRig {
       tailPivot.rotation.y = Math.sin(elapsed * (state === 'INTERACT' || emotion === 'excited' ? 14 : 4.2)) * 0.35;
 
       snackBamboo.visible = state === 'EAT';
-      blushMat.opacity = state === 'INTERACT' || emotion === 'excited' ? 0.85 : emotion === 'happy' ? 0.56 : 0.26;
+      blushMat.opacity = state === 'INTERACT' || emotion === 'excited' ? 0.85 : coldWeather ? 0.72 : emotion === 'happy' ? 0.56 : 0.26;
+
+      // Subtle cozy cold-weather idle shiver, breath puff & winter scarf flutter
+      if (winterScarfGroup.visible) {
+        const swayBase = moving ? 0.32 : coldWeather ? 0.22 : 0.08;
+        wTailL.rotation.x = Math.sin(elapsed * 3.8) * swayBase + (moving ? 0.28 : 0.08);
+        wTailL.rotation.z = Math.cos(elapsed * 2.9) * swayBase * 0.65;
+        wTailR.rotation.x = Math.sin(elapsed * 3.8 + 0.9) * swayBase + (moving ? 0.25 : 0.06);
+        wTailR.rotation.z = -Math.cos(elapsed * 3.1) * swayBase * 0.65;
+      }
+      if (coldWeather) {
+        if (!moving && state === 'IDLE') {
+          const shiverPulse = Math.max(0, Math.sin(elapsed * 1.15) - 0.62) * 2.6;
+          bodyRoot.rotation.z += Math.sin(elapsed * 34) * 0.025 * shiverPulse;
+        }
+        const breathCycle = (elapsed * 0.55) % 1;
+        if (breathCycle < 0.45) {
+          const bt = breathCycle / 0.45;
+          breathMat.opacity = (1 - bt) * 0.44;
+          breathPuff.position.set(0, -0.09 + bt * 0.14, 0.56 + bt * 0.32);
+          breathPuff.scale.setScalar(0.75 + bt * 1.55);
+        } else {
+          breathMat.opacity = 0;
+        }
+      } else {
+        breathMat.opacity = 0;
+      }
 
       const showBadge =
         showEmotionBadge &&

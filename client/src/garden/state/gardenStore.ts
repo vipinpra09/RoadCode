@@ -67,6 +67,10 @@ export interface GardenHudState {
   islandPuzzleSolved: boolean;
   islandCaveFound: boolean;
   visitedOverlook: boolean;
+  frostDiscoveryIds: string[];
+  frostTreasureIds: string[];
+  frostCavernFound: boolean;
+  visitedYetiPeak: boolean;
   currentSubregionName: string | null;
 }
 
@@ -138,6 +142,10 @@ function createInitialState(): GardenHudState {
     islandPuzzleSolved: false,
     islandCaveFound: false,
     visitedOverlook: false,
+    frostDiscoveryIds: [],
+    frostTreasureIds: [],
+    frostCavernFound: false,
+    visitedYetiPeak: false,
     currentSubregionName: null,
   };
 }

@@ -1,6 +1,7 @@
 import type { AchievementDef, GardenAreaId } from './types';
 import { GARDEN_COLLECTIBLES, countCollectedByKind } from './collectibles';
 import { isPrehistoricSpecies } from './dinosaurIsland';
+import { isIceAgeSpecies } from './frostboundIsland';
 
 const MAINLAND_AREA_IDS: readonly GardenAreaId[] = [
   'entrance',
@@ -64,6 +65,18 @@ export const GARDEN_ACHIEVEMENTS: readonly AchievementDef[] = [
     description: 'Find the crystal cave, solve Fossil Canyon, and log 3 island discoveries.',
     icon: 'sparkles',
   },
+  {
+    id: 'frostbound-explorer',
+    title: 'Ice Age Explorer',
+    description: 'Sail to Frostbound Island and discover 3 Ice Age species.',
+    icon: 'compass',
+  },
+  {
+    id: 'yeti-legend',
+    title: "Legend of Yeti's Peak",
+    description: "Follow the giant footprints up Yeti's Peak and meet the mythical Yeti.",
+    icon: 'crown',
+  },
 ];
 
 export interface AchievementEvalInput {
@@ -78,6 +91,7 @@ export interface AchievementEvalInput {
   islandDiscoveryIds?: ReadonlySet<string>;
   islandCaveFound?: boolean;
   islandPuzzleSolved?: boolean;
+  frostDiscoveryIds?: ReadonlySet<string>;
 }
 
 export function evaluateUnlockedAchievements(input: AchievementEvalInput): string[] {
@@ -120,6 +134,16 @@ export function evaluateUnlockedAchievements(input: AchievementEvalInput): strin
     (input.islandDiscoveryIds?.size ?? 0) >= 3
   ) {
     unlocked.push('island-chronicler');
+  }
+
+  const iceAgeCount = input.discoveredSpecies
+    ? Array.from(input.discoveredSpecies).filter(isIceAgeSpecies).length
+    : 0;
+  if (input.discoveredAreas.has('frostbound_island') && iceAgeCount >= 3) {
+    unlocked.push('frostbound-explorer');
+  }
+  if (input.discoveredSpecies?.has('yeti')) {
+    unlocked.push('yeti-legend');
   }
 
   return unlocked;

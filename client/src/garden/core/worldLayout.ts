@@ -7,6 +7,13 @@ import {
   ISLAND_PATHS,
   sampleDinosaurIslandMask,
 } from './dinosaurIsland';
+import {
+  FROSTBOUND_ISLAND_CENTER,
+  FROSTBOUND_ISLAND_RADIUS,
+  FROSTBOUND_PATHS,
+  FROST_LANDMARKS,
+  sampleFrostboundIslandMask,
+} from './frostboundIsland';
 
 export const WORLD_RADIUS = 380;
 export const WATER_LEVEL = -0.35;
@@ -106,6 +113,14 @@ export const GARDEN_AREAS: readonly GardenAreaDef[] = [
     radius: DINOSAUR_ISLAND_RADIUS + 4,
     accentColor: '#e4a34d',
   },
+  {
+    id: 'frostbound_island',
+    name: 'Frostbound Island',
+    subtitle: 'The Ice Age · Glacial peaks, igloos, mammoths & auroras',
+    center: { x: FROSTBOUND_ISLAND_CENTER.x, z: FROSTBOUND_ISLAND_CENTER.z },
+    radius: FROSTBOUND_ISLAND_RADIUS + 4,
+    accentColor: '#7cc4e8',
+  },
 ];
 
 export const AREA_BY_ID: Record<GardenAreaId, GardenAreaDef> = Object.fromEntries(
@@ -142,6 +157,11 @@ export const WORLD_LANDMARKS = {
   dinoWaterfallBottom: ISLAND_LANDMARKS.waterfallBottom,
   dinoCave: ISLAND_LANDMARKS.crystalCave,
   dinoVolcanoPeak: ISLAND_LANDMARKS.volcanoPeak,
+  frostMainlandDock: FROST_LANDMARKS.mainlandDock,
+  frostIslandDock: FROST_LANDMARKS.islandDock,
+  frostLakeCenter: FROST_LANDMARKS.frozenLakeCenter,
+  frostCavern: FROST_LANDMARKS.cavernEntrance,
+  frostYetiPeak: FROST_LANDMARKS.yetiPeak,
 } as const;
 
 /** Winding dirt/stone pathways connecting every garden area. */
@@ -258,6 +278,7 @@ export const GARDEN_PATHS: ReadonlyArray<ReadonlyArray<Vec2>> = [
     { x: 165, z: -135 },
   ],
   ...ISLAND_PATHS,
+  ...FROSTBOUND_PATHS,
 ];
 
 /** Signed-ish unsigned distance to the nearest garden path centerline. */
@@ -309,15 +330,18 @@ export function getWorldMapBounds(pad = 24): {
   return { minX, maxX, minZ, maxZ, width: maxX - minX, height: maxZ - minZ };
 }
 
-/** Returns area definition if the player/Zuno is inside one of the 11 areas. */
+/** Returns area definition if the player/Zuno is inside one of the 12 areas. */
 export function detectAreaAt(x: number, z: number): GardenAreaDef {
   if (sampleDinosaurIslandMask(x, z) > 0.22) {
     return AREA_BY_ID.dinosaur_island;
   }
+  if (sampleFrostboundIslandMask(x, z) > 0.22) {
+    return AREA_BY_ID.frostbound_island;
+  }
   let best: GardenAreaDef = GARDEN_AREAS[0];
   let bestScore = Infinity;
   for (const area of GARDEN_AREAS) {
-    if (area.id === 'dinosaur_island') continue;
+    if (area.id === 'dinosaur_island' || area.id === 'frostbound_island') continue;
     const d = Math.hypot(x - area.center.x, z - area.center.z);
     if (d <= area.radius) {
       const score = d / area.radius;

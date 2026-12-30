@@ -17,7 +17,8 @@ export type GardenAreaId =
   | 'savannah'
   | 'islands'
   | 'enchanted'
-  | 'dinosaur_island';
+  | 'dinosaur_island'
+  | 'frostbound_island';
 
 export type CollectibleKind =
   | 'golden_leaf'
@@ -122,7 +123,12 @@ export interface InteractablePrompt {
     | 'ferry_to_mainland'
     | 'island_discovery'
     | 'excavation_pedestal'
-    | 'island_sign';
+    | 'island_sign'
+    | 'ferry_to_frostbound'
+    | 'ferry_to_mainland_frost'
+    | 'frost_discovery'
+    | 'frost_treasure'
+    | 'frost_sign';
   label: string;
   keyHint: string;
   sublabel?: string;
@@ -190,6 +196,7 @@ export const GardenSaveSchema = z.object({
         'islands',
         'enchanted',
         'dinosaur_island',
+        'frostbound_island',
       ]),
     )
     .default(['entrance']),
@@ -218,11 +225,15 @@ export const GardenSaveSchema = z.object({
   islandPuzzleSolved: z.boolean().default(false),
   islandCaveFound: z.boolean().default(false),
   visitedOverlook: z.boolean().default(false),
+  frostDiscoveryIds: z.array(z.string()).default([]),
+  frostTreasureIds: z.array(z.string()).default([]),
+  frostCavernFound: z.boolean().default(false),
+  visitedYetiPeak: z.boolean().default(false),
   customization: z
     .object({
-      scarf: z.enum(['emerald', 'sakura', 'sunburst', 'galaxy', 'amber_band', 'none']).default('emerald'),
-      hat: z.enum(['none', 'explorer', 'straw', 'wizard', 'crown']).default('none'),
-      backpack: z.enum(['none', 'satchel', 'bamboo_pack', 'dev_pack', 'fossil_pack']).default('none'),
+      scarf: z.enum(['emerald', 'sakura', 'sunburst', 'galaxy', 'amber_band', 'frost_knit', 'none']).default('emerald'),
+      hat: z.enum(['none', 'explorer', 'straw', 'wizard', 'crown', 'winter_beanie']).default('none'),
+      backpack: z.enum(['none', 'satchel', 'bamboo_pack', 'dev_pack', 'fossil_pack', 'ice_pack']).default('none'),
       aura: z.enum(['none', 'sakura_petals', 'firefly_halo']).default('none'),
     })
     .default({
@@ -231,7 +242,7 @@ export const GardenSaveSchema = z.object({
       backpack: 'none',
       aura: 'none',
     }),
-  homeDecor: z.array(z.enum(['cozy_rug', 'lantern_string', 'bonsai', 'trophy_shelf', 'amber_fossil'])).default(['cozy_rug']),
+  homeDecor: z.array(z.enum(['cozy_rug', 'lantern_string', 'bonsai', 'trophy_shelf', 'amber_fossil', 'ice_crystal_lamp'])).default(['cozy_rug']),
   settings: z
     .object({
       quality: z.enum(['low', 'medium', 'high', 'ultra']).default('medium'),

@@ -18,6 +18,13 @@ import {
   sampleIslandLagoonMask,
   sampleIslandObservationHeight,
 } from './dinosaurIsland';
+import {
+  FROSTBOUND_ISLAND_CENTER,
+  FROST_LANDMARKS,
+  sampleFrostboundIslandMask,
+  sampleFrostboundSeaMask,
+  sampleFrozenLakeMask,
+} from './frostboundIsland';
 
 export const DEFAULT_WORLD_SEED = 202604;
 
@@ -154,6 +161,81 @@ export function groundHeightAt(x: number, z: number, seed = DEFAULT_WORLD_SEED):
     // Blend smoothly down into surrounding seabed at shoreline
     const shoreBlend = smoothstep(0.0, 0.36, dinoMask);
     const edgeDrop = Math.hypot(x - DINOSAUR_ISLAND_CENTER.x, z - DINOSAUR_ISLAND_CENTER.z) < 76 ? islandH : h;
+    h = h * (1 - shoreBlend) + edgeDrop * shoreBlend;
+  }
+
+  // Frostbound Island — The Ice Age: icy sea strait & 7 snowy glacial subregions
+  const frostSea = sampleFrostboundSeaMask(x, z, seed);
+  if (frostSea > 0) {
+    h = h * (1 - frostSea) + (WATER_LEVEL - 2.3) * frostSea;
+  }
+
+  // Keep mainland Frostbound ferry landing dry and inviting
+  const fMainPad = 1 - smoothstep(4.0, 12.0, Math.hypot(x - FROST_LANDMARKS.mainlandLanding.x, z - FROST_LANDMARKS.mainlandLanding.z));
+  if (fMainPad > 0) {
+    h = h * (1 - fMainPad) + 0.72 * fMainPad;
+  }
+
+  const frostMask = sampleFrostboundIslandMask(x, z, seed);
+  if (frostMask > 0) {
+    const fNoise = fractalNoise2(x * 0.04, z * 0.04, seed + 7213, 3);
+    const fMicro = fractalNoise2(x * 0.12, z * 0.12, seed + 7417, 2) - 0.5;
+    let iceH = WATER_LEVEL + 0.45 + frostMask * (2.5 + fNoise * 2.1) + fMicro * 0.48;
+
+    // 1. Frosthaven Village gentle snow-packed cove shelf for cozy igloos & campfire
+    const vilFlat = 1 - smoothstep(8, 22, Math.hypot(x - -4, z - 165));
+    iceH = iceH * (1 - vilFlat * 0.85) + 1.05 * (vilFlat * 0.85);
+
+    // 2. Mammoth Valley broad windswept grazing bowl
+    const valFlat = 1 - smoothstep(10, 26, Math.hypot(x - -28, z - 196));
+    iceH = iceH * (1 - valFlat * 0.78) + 1.95 * (valFlat * 0.78);
+
+    // 3. Sabertooth Forest rolling pine hills
+    const forestDist = Math.hypot(x - 24, z - 184);
+    if (forestDist < 24) {
+      const fHill = 1 - smoothstep(5, 24, forestDist);
+      iceH += fHill * (1.2 + fMicro * 1.1);
+    }
+
+    // 4. Frozen Crystal Lake — flat walkable translucent glacial ice sheet slightly above sea!
+    const lakeMask = sampleFrozenLakeMask(x, z);
+    if (lakeMask > 0) {
+      iceH = iceH * (1 - lakeMask) + 0.42 * lakeMask;
+    }
+
+    // 5. Glacier Mountains dramatic alpine ridge & spires across southern interior
+    const glDist = Math.hypot((x - -8) * 0.78, z - 234);
+    if (glDist < 34) {
+      const glRise = 1 - smoothstep(7, 34, glDist);
+      const glNoise = 0.78 + 0.45 * fractalNoise2(x * 0.05, z * 0.05, seed + 7823, 3);
+      iceH += glRise * glRise * 12.5 * glNoise;
+    }
+
+    // 6. Crystal Caverns flat explorable entrance apron & interior chamber carved into glacier wall
+    const cavDist = Math.hypot(x - FROST_LANDMARKS.cavernInterior.x, z - (FROST_LANDMARKS.cavernInterior.z - 2.2));
+    const cavFlat = 1 - smoothstep(5.5, 11.5, cavDist);
+    iceH = iceH * (1 - cavFlat * 0.9) + 3.2 * (cavFlat * 0.9);
+    const cavEntFlat = 1 - smoothstep(4, 10, Math.hypot(x - FROST_LANDMARKS.cavernEntrance.x, z - FROST_LANDMARKS.cavernEntrance.z));
+    iceH = iceH * (1 - cavEntFlat * 0.85) + 2.6 * (cavEntFlat * 0.85);
+
+    // 7. Yeti's Peak commanding misty summit overlooking the entire snowy island
+    const yetiDist = Math.hypot(x - FROST_LANDMARKS.yetiPeak.x, z - FROST_LANDMARKS.yetiPeak.z);
+    if (yetiDist < 30) {
+      const yCone = 1 - smoothstep(5.5, 30, yetiDist);
+      const yFlat = 1 - smoothstep(2.5, 7.5, yetiDist);
+      iceH += yCone * yCone * 16.5;
+      iceH = iceH * (1 - yFlat * 0.35) + 17.5 * (yFlat * 0.35);
+    }
+
+    // Frozen waterfall cliff rising south-east of Frozen Crystal Lake
+    const fwDist = Math.hypot(x - 25.5, z - 228.5);
+    if (fwDist < 15) {
+      const fw = 1 - smoothstep(4.5, 15, fwDist);
+      iceH += fw * 9.8;
+    }
+
+    const shoreBlend = smoothstep(0.0, 0.34, frostMask);
+    const edgeDrop = Math.hypot(x - FROSTBOUND_ISLAND_CENTER.x, z - FROSTBOUND_ISLAND_CENTER.z) < 78 ? iceH : h;
     h = h * (1 - shoreBlend) + edgeDrop * shoreBlend;
   }
 

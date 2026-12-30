@@ -300,6 +300,36 @@ export class GardenAudio {
     }
   }
 
+  /** Subtle icy crystalline chime or gentle Yeti mountain horn for Frostbound Island. */
+  playFrostAmbience(kind: 'chime' | 'yeti'): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    if (kind === 'yeti') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(110, t);
+      osc.frequency.exponentialRampToValueAtTime(76, t + 1.1);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.08, t + 0.22);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 1.15);
+      osc.connect(g).connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 1.2);
+    } else {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, t);
+      osc.frequency.exponentialRampToValueAtTime(1318.5, t + 0.35);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.055, t + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+      osc.connect(g).connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.52);
+    }
+  }
+
   dispose(): void {
     this.active = false;
     try {

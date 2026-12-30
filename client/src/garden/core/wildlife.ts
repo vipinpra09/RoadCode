@@ -11,9 +11,15 @@ export type WildlifeSpeciesId =
   | 'stegosaurus'
   | 'tyrannosaurus'
   | 'velociraptor'
-  | 'pteranodon';
+  | 'pteranodon'
+  | 'woolly_mammoth'
+  | 'smilodon'
+  | 'woolly_rhinoceros'
+  | 'arctic_fox'
+  | 'snowy_owl'
+  | 'yeti';
 
-export type WildlifeCategory = 'sanctuary' | 'dinosaur' | 'pterosaur';
+export type WildlifeCategory = 'sanctuary' | 'dinosaur' | 'pterosaur' | 'ice_age' | 'mythical';
 
 export type WildlifeState =
   | 'IDLE'
@@ -38,7 +44,7 @@ export interface SpeciesInfo {
   category: WildlifeCategory;
   classificationLabel: string;
   era: string;
-  diet: 'Herbivore' | 'Carnivore';
+  diet: 'Herbivore' | 'Carnivore' | 'Omnivore';
   habitat: string;
   areaId: GardenAreaId;
   temperament: string;
@@ -192,6 +198,99 @@ export const SPECIES_CATALOG: Record<WildlifeSpeciesId, SpeciesInfo> = {
     discoverDist: 44,
     photoDist: 52,
   },
+  woolly_mammoth: {
+    id: 'woolly_mammoth',
+    name: 'Woolly Mammoth',
+    emoji: '🦣',
+    category: 'ice_age',
+    classificationLabel: 'Ice Age Elephantid',
+    era: 'Pleistocene (Ice Age)',
+    diet: 'Herbivore',
+    habitat: 'Mammoth Valley, Frostbound Island',
+    areaId: 'frostbound_island',
+    temperament: 'Gentle Herd Giant',
+    behaviorFact: 'Thick shaggy coats and towering curved ivory tusks shield these calm giants as they sweep snow away to graze in close-knit family herds.',
+    discoverDist: 34,
+    photoDist: 40,
+  },
+  smilodon: {
+    id: 'smilodon',
+    name: 'Smilodon',
+    emoji: '🐅',
+    category: 'ice_age',
+    classificationLabel: 'Saber-Toothed Cat (Felidae)',
+    era: 'Pleistocene (Ice Age)',
+    diet: 'Carnivore',
+    habitat: 'Sabertooth Forest, Frostbound Island',
+    areaId: 'frostbound_island',
+    temperament: 'Territorial (Observe Safely)',
+    behaviorFact: 'Built with powerful muscular shoulders and long curved canine teeth, Smilodon stalks quietly among frosted pines and warns visitors to keep a respectful distance.',
+    discoverDist: 26,
+    photoDist: 32,
+    dangerRadius: 12.5,
+    warningTitle: 'Smilodon Territory Warning',
+    warningSubtitle: 'Give the saber-toothed cat room among the frosted pines and photograph safely from afar.',
+  },
+  woolly_rhinoceros: {
+    id: 'woolly_rhinoceros',
+    name: 'Woolly Rhinoceros',
+    emoji: '🦏',
+    category: 'ice_age',
+    classificationLabel: 'Ice Age Perissodactyl',
+    era: 'Pleistocene (Ice Age)',
+    diet: 'Herbivore',
+    habitat: 'Mammoth Valley Edge, Frostbound Island',
+    areaId: 'frostbound_island',
+    temperament: 'Sturdy & Calm',
+    behaviorFact: 'Covered in dense rust-brown wool with two prominent keratin horns, it uses its broad front horn like a plow across frozen steppe meadows.',
+    discoverDist: 26,
+    photoDist: 32,
+  },
+  arctic_fox: {
+    id: 'arctic_fox',
+    name: 'Arctic Fox',
+    emoji: '🦊',
+    category: 'ice_age',
+    classificationLabel: 'Polar Canid',
+    era: 'Pleistocene–Modern',
+    diet: 'Carnivore',
+    habitat: 'Frosthaven Village Fringe & Sabertooth Forest',
+    areaId: 'frostbound_island',
+    temperament: 'Playful & Quick',
+    behaviorFact: 'Its fluffy snow-white winter coat and bushy tail act as insulation as it bounds playfully between snowdrifts and frosted boulders.',
+    discoverDist: 20,
+    photoDist: 24,
+  },
+  snowy_owl: {
+    id: 'snowy_owl',
+    name: 'Snowy Owl',
+    emoji: '🦉',
+    category: 'ice_age',
+    classificationLabel: 'Arctic Raptor (Bird)',
+    era: 'Pleistocene–Modern',
+    diet: 'Carnivore',
+    habitat: 'Sabertooth Forest Pines & Frozen Crystal Lake',
+    areaId: 'frostbound_island',
+    temperament: 'Watchful & Serene',
+    behaviorFact: 'Rests silently on high snow-draped pine perches before taking smooth, nearly soundless flights across Frozen Crystal Lake.',
+    discoverDist: 30,
+    photoDist: 36,
+  },
+  yeti: {
+    id: 'yeti',
+    name: 'Frostbound Yeti',
+    emoji: '👣',
+    category: 'mythical',
+    classificationLabel: 'Mythical Creature (Folklore — NOT a real species)',
+    era: 'Legend & Folklore',
+    diet: 'Omnivore',
+    habitat: "Yeti's Peak, Frostbound Island",
+    areaId: 'frostbound_island',
+    temperament: 'Mysterious, Rare & Peaceful',
+    behaviorFact: 'A mythical snow-dwelling legend spotted only amidst swirling summit mist. Leave giant footprints alone and Zuno will wave calmly from the lookout!',
+    discoverDist: 30,
+    photoDist: 36,
+  },
 };
 
 export const ALL_SPECIES_IDS = Object.keys(SPECIES_CATALOG) as WildlifeSpeciesId[];
@@ -251,6 +350,32 @@ export const WILDLIFE_SPAWNS: readonly WildlifeSpawnDef[] = [
   // Pteranodon — soaring flying prehistoric reptiles (NOT dinosaurs)
   { id: 'ptera-1', species: 'pteranodon', homeX: -208, homeZ: -134, territoryRadius: 24, variant: 0, flightAltitude: 19 },
   { id: 'ptera-2', species: 'pteranodon', homeX: -204, homeZ: -112, territoryRadius: 20, variant: 1, flightAltitude: 16.5 },
+
+  // ── Frostbound Island — The Ice Age Wildlife Ecosystem ────────────────────
+  // Woolly Mammoth family herd roaming Mammoth Valley
+  { id: 'mammoth-1', species: 'woolly_mammoth', homeX: -28, homeZ: 196, territoryRadius: 9.5, variant: 0 },
+  { id: 'mammoth-2', species: 'woolly_mammoth', homeX: -35, homeZ: 189, territoryRadius: 9.0, variant: 1 },
+  { id: 'mammoth-3', species: 'woolly_mammoth', homeX: -22, homeZ: 203, territoryRadius: 8.5, variant: 0 },
+
+  // Woolly Rhinoceros grazing alongside Mammoth Valley rim
+  { id: 'rhino-1', species: 'woolly_rhinoceros', homeX: -19, homeZ: 191, territoryRadius: 8.0, variant: 0 },
+  { id: 'rhino-2', species: 'woolly_rhinoceros', homeX: -34, homeZ: 206, territoryRadius: 7.5, variant: 1 },
+
+  // Smilodon stalking peacefully inside Sabertooth Forest
+  { id: 'smilodon-1', species: 'smilodon', homeX: 25, homeZ: 186, territoryRadius: 9.5, variant: 0 },
+  { id: 'smilodon-2', species: 'smilodon', homeX: 30, homeZ: 176, territoryRadius: 8.5, variant: 1 },
+
+  // Arctic Foxes darting playfully around Frosthaven edge & forest trail
+  { id: 'fox-1', species: 'arctic_fox', homeX: 11, homeZ: 171, territoryRadius: 9.0, variant: 0 },
+  { id: 'fox-2', species: 'arctic_fox', homeX: -14, homeZ: 175, territoryRadius: 8.5, variant: 1 },
+  { id: 'fox-3', species: 'arctic_fox', homeX: 15, homeZ: 198, territoryRadius: 8.0, variant: 0 },
+
+  // Snowy Owls — perched watchfully & periodically gliding over Crystal Lake
+  { id: 'owl-1', species: 'snowy_owl', homeX: 21, homeZ: 210, territoryRadius: 15, variant: 0, flightAltitude: 11.5 },
+  { id: 'owl-2', species: 'snowy_owl', homeX: 26, homeZ: 184, territoryRadius: 13, variant: 1, flightAltitude: 12.5 },
+
+  // Rare Mythical Yeti dwelling peacefully on Yeti's Peak
+  { id: 'yeti-1', species: 'yeti', homeX: -34, homeZ: 236.5, territoryRadius: 5.5, variant: 0 },
 ];
 
 export type GroundValidPredicate = (x: number, z: number) => boolean;
@@ -288,6 +413,8 @@ export class WildlifeAgent {
     this.timer = this.rng.range(1.2, 4.5);
     if (def.species === 'pteranodon') {
       this.state = 'GLIDE';
+    } else if (def.species === 'snowy_owl') {
+      this.state = def.variant === 0 ? 'GLIDE' : 'IDLE';
     }
   }
 
@@ -347,10 +474,51 @@ export class WildlifeAgent {
       return this.state;
     }
 
+    // ── Snowy Owl: alternate serene tree/rock perching and smooth gliding ───
+    if (this.def.species === 'snowy_owl') {
+      this.timer -= clampedDt;
+      if (this.timer <= 0) {
+        if (this.state === 'GLIDE') {
+          this.state = 'IDLE';
+          this.timer = this.rng.range(4.5, 8.0);
+        } else {
+          this.state = 'GLIDE';
+          this.timer = this.rng.range(6.5, 11.5);
+        }
+      }
+      if (this.state === 'GLIDE') {
+        this.flightAngle += 0.28 * clampedDt;
+        const rx = this.def.territoryRadius;
+        const rz = this.def.territoryRadius * 0.72;
+        const nx = this.def.homeX + Math.cos(this.flightAngle) * rx;
+        const nz = this.def.homeZ + Math.sin(this.flightAngle) * rz;
+        const dx = nx - this.x;
+        const dz = nz - this.z;
+        this.x = nx;
+        this.z = nz;
+        const baseAlt = this.def.flightAltitude ?? 11.5;
+        this.flightY = baseAlt + Math.sin(this.flightAngle * 2.4) * 1.4;
+        this.speed = Math.hypot(dx, dz) / Math.max(clampedDt, 0.001);
+        if (Math.hypot(dx, dz) > 0.001) {
+          this.yaw = dampAngle(this.yaw, Math.atan2(dx, dz), 5.0, clampedDt);
+        }
+      } else {
+        this.speed = 0;
+        const faceP = Math.atan2(playerX - this.x, playerZ - this.z);
+        this.yaw = dampAngle(this.yaw, faceP, 1.8, clampedDt);
+        this.flightY = this.def.variant === 1 ? 5.6 : 4.8;
+      }
+      return this.state;
+    }
+
     const distToPlayer = Math.hypot(playerX - this.x, playerZ - this.z);
 
-    // ── Territorial Safety Behaviour: Lion & T. rex (never attacks/kills!) ──
-    if (this.def.species === 'lion' || this.def.species === 'tyrannosaurus') {
+    // ── Territorial Safety Behaviour: Lion, T. rex & Smilodon (never kills!) ─
+    if (
+      this.def.species === 'lion' ||
+      this.def.species === 'tyrannosaurus' ||
+      this.def.species === 'smilodon'
+    ) {
       const dangerR = SPECIES_CATALOG[this.def.species].dangerRadius ?? 11.5;
       if (distToPlayer < dangerR * 0.72) {
         this.state = 'DEFEND_TERRITORY';
@@ -370,15 +538,21 @@ export class WildlifeAgent {
       }
     }
 
-    // ── Shy / Flee Behaviour: Deer & Velociraptor ───────────────────────────
+    // ── Shy / Flee Behaviour: Deer, Velociraptor & playful Arctic Fox ───────
     if (
       (this.def.species === 'deer' && distToPlayer < 6.8) ||
-      (this.def.species === 'velociraptor' && distToPlayer < 7.8)
+      (this.def.species === 'velociraptor' && distToPlayer < 7.8) ||
+      (this.def.species === 'arctic_fox' && distToPlayer < 6.2)
     ) {
       const awayX = this.x - playerX;
       const awayZ = this.z - playerZ;
       const len = Math.hypot(awayX, awayZ) || 1;
-      const fleeSpeed = this.def.species === 'velociraptor' ? 5.9 : 5.4;
+      const fleeSpeed =
+        this.def.species === 'velociraptor'
+          ? 5.9
+          : this.def.species === 'arctic_fox'
+            ? 5.6
+            : 5.4;
       const nextX = this.x + (awayX / len) * fleeSpeed * clampedDt;
       const nextZ = this.z + (awayZ / len) * fleeSpeed * clampedDt;
       const hDist = Math.hypot(nextX - this.def.homeX, nextZ - this.def.homeZ);
@@ -403,20 +577,26 @@ export class WildlifeAgent {
       return this.state;
     }
 
-    // ── Gentle look when player approaches calm herbivores ──────────────────
+    // ── Gentle look when player approaches calm herbivores or mythical Yeti ─
     const lookDist =
-      this.def.species === 'brachiosaurus'
-        ? 9.5
-        : this.def.species === 'triceratops' || this.def.species === 'stegosaurus'
-          ? 6.5
-          : this.def.species === 'cow'
-            ? 5.0
-            : 0;
+      this.def.species === 'yeti'
+        ? 15.0
+        : this.def.species === 'woolly_mammoth'
+          ? 10.5
+          : this.def.species === 'woolly_rhinoceros'
+            ? 7.5
+            : this.def.species === 'brachiosaurus'
+              ? 9.5
+              : this.def.species === 'triceratops' || this.def.species === 'stegosaurus'
+                ? 6.5
+                : this.def.species === 'cow'
+                  ? 5.0
+                  : 0;
     if (lookDist > 0 && distToPlayer < lookDist) {
-      this.state = 'LOOK_AROUND';
+      this.state = this.def.species === 'yeti' && distToPlayer < 9.5 ? 'REACT' : 'LOOK_AROUND';
       this.speed = 0;
       const faceP = Math.atan2(playerX - this.x, playerZ - this.z);
-      this.yaw = dampAngle(this.yaw, faceP, this.def.species === 'brachiosaurus' ? 1.1 : 2.6, clampedDt);
+      this.yaw = dampAngle(this.yaw, faceP, this.def.species === 'brachiosaurus' || this.def.species === 'woolly_mammoth' ? 1.15 : 2.6, clampedDt);
       return this.state;
     }
 
@@ -424,7 +604,7 @@ export class WildlifeAgent {
     this.timer -= clampedDt;
     if (this.timer <= 0) {
       const roll = this.rng.next();
-      if (this.def.species === 'lion' || this.def.species === 'tyrannosaurus') {
+      if (this.def.species === 'lion' || this.def.species === 'tyrannosaurus' || this.def.species === 'smilodon') {
         if (roll < 0.48) {
           this.state = 'PATROL';
           this.pickPointInTerritory(isValidGround);
@@ -438,6 +618,48 @@ export class WildlifeAgent {
         } else {
           this.state = 'ROAR';
           this.timer = 2.4;
+        }
+      } else if (this.def.species === 'yeti') {
+        if (roll < 0.36) {
+          this.state = 'WALK';
+          this.pickPointInTerritory(isValidGround);
+          this.timer = this.rng.range(3.5, 6.2);
+        } else if (roll < 0.66) {
+          this.state = 'LOOK_AROUND';
+          this.timer = this.rng.range(3.2, 5.5);
+        } else if (roll < 0.85) {
+          this.state = 'REST';
+          this.timer = this.rng.range(4.5, 7.0);
+        } else {
+          this.state = 'IDLE';
+          this.timer = this.rng.range(2.8, 4.8);
+        }
+      } else if (this.def.species === 'arctic_fox') {
+        if (roll < 0.52) {
+          this.state = 'PATROL';
+          this.pickPointInTerritory(isValidGround);
+          this.timer = this.rng.range(2.0, 4.0);
+        } else if (roll < 0.78) {
+          this.state = 'LOOK_AROUND';
+          this.timer = this.rng.range(1.6, 3.0);
+        } else {
+          this.state = 'REST';
+          this.timer = this.rng.range(3.0, 5.0);
+        }
+      } else if (this.def.species === 'woolly_mammoth') {
+        if (roll < 0.38) {
+          this.state = 'WALK';
+          this.pickPointInTerritory(isValidGround);
+          this.timer = this.rng.range(5.0, 9.0);
+        } else if (roll < 0.74) {
+          this.state = 'GRAZE';
+          this.timer = this.rng.range(4.5, 8.0);
+        } else if (roll < 0.9) {
+          this.state = 'LOOK_AROUND';
+          this.timer = this.rng.range(3.2, 5.5);
+        } else {
+          this.state = 'REST';
+          this.timer = this.rng.range(4.8, 8.0);
         }
       } else if (this.def.species === 'brachiosaurus') {
         if (roll < 0.34) {
@@ -490,21 +712,31 @@ export class WildlifeAgent {
       const dist = Math.hypot(dx, dz);
       if (dist > 0.6) {
         const moveSpd =
-          this.def.species === 'brachiosaurus'
-            ? 1.15
-            : this.def.species === 'triceratops'
+          this.def.species === 'woolly_mammoth'
+            ? 1.25
+            : this.def.species === 'woolly_rhinoceros'
               ? 1.35
-              : this.def.species === 'stegosaurus'
-                ? 1.2
-                : this.def.species === 'tyrannosaurus'
-                  ? 2.25
-                  : this.def.species === 'velociraptor'
-                    ? 3.1
-                    : this.def.species === 'lion'
-                      ? 2.1
-                      : this.def.species === 'deer'
-                        ? 2.3
-                        : 1.15;
+              : this.def.species === 'smilodon'
+                ? 2.4
+                : this.def.species === 'arctic_fox'
+                  ? 3.4
+                  : this.def.species === 'yeti'
+                    ? 1.65
+                    : this.def.species === 'brachiosaurus'
+                      ? 1.15
+                      : this.def.species === 'triceratops'
+                        ? 1.35
+                        : this.def.species === 'stegosaurus'
+                          ? 1.2
+                          : this.def.species === 'tyrannosaurus'
+                            ? 2.25
+                            : this.def.species === 'velociraptor'
+                              ? 3.1
+                              : this.def.species === 'lion'
+                                ? 2.1
+                                : this.def.species === 'deer'
+                                  ? 2.3
+                                  : 1.15;
         this.speed = clamp(moveSpd, 0, dist * 2);
         const nextX = this.x + (dx / dist) * this.speed * clampedDt;
         const nextZ = this.z + (dz / dist) * this.speed * clampedDt;
@@ -526,7 +758,9 @@ export class WildlifeAgent {
         this.state =
           this.def.species === 'lion' ||
           this.def.species === 'tyrannosaurus' ||
-          this.def.species === 'velociraptor'
+          this.def.species === 'smilodon' ||
+          this.def.species === 'velociraptor' ||
+          this.def.species === 'yeti'
             ? 'LOOK_AROUND'
             : this.def.species === 'brachiosaurus'
               ? 'BROWSE'

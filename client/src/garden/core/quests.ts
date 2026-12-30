@@ -1,6 +1,7 @@
 import type { GardenAreaId, QuestDef } from './types';
 import { countCollectedByKind } from './collectibles';
 import { isPrehistoricSpecies } from './dinosaurIsland';
+import { isIceAgeSpecies } from './frostboundIsland';
 
 export const GARDEN_QUESTS: readonly QuestDef[] = [
   {
@@ -81,6 +82,35 @@ export const GARDEN_QUESTS: readonly QuestDef[] = [
     target: 2,
     rewardText: 'Unlocks Amber Fossil Home Display',
   },
+  // ── Frostbound Island — The Ice Age Quest Chain ───────────────────────────
+  {
+    id: 'frost-arrive',
+    title: 'Sail to Frostbound Island',
+    description: 'Head south past Grand Flower Valley and take the ferry across the icy strait to Frosthaven Village.',
+    target: 1,
+    rewardText: "Unlocks Zuno's Cozy Winter Scarf & Fast Travel",
+  },
+  {
+    id: 'frost-mammoth-watch',
+    title: 'Mammoth Observation',
+    description: 'Spot and photograph a majestic Woolly Mammoth roaming Mammoth Valley.',
+    target: 2,
+    rewardText: "Unlocks Zuno's Frostbound Knit Beanie",
+  },
+  {
+    id: 'frost-fossils',
+    title: 'Frozen Fossil Collection',
+    description: 'Log 3 frozen fossils, crystals, tracks, or relics across Crystal Caverns & trails.',
+    target: 3,
+    rewardText: 'Unlocks Glacial Crystal Lamp Decor',
+  },
+  {
+    id: 'frost-yeti-trail',
+    title: "Follow the Giant Footprints",
+    description: "Follow the huge tracks up Yeti's Peak to encounter the mythical Yeti.",
+    target: 1,
+    rewardText: "Unlocks Zuno's Glacier Explorer Pack",
+  },
 ];
 
 export interface QuestEvaluationInput {
@@ -93,6 +123,9 @@ export interface QuestEvaluationInput {
   islandDiscoveryIds?: ReadonlySet<string>;
   islandCaveFound?: boolean;
   islandPuzzleSolved?: boolean;
+  frostDiscoveryIds?: ReadonlySet<string>;
+  frostTreasureIds?: ReadonlySet<string>;
+  frostCavernFound?: boolean;
 }
 
 export interface QuestStatus {
@@ -111,6 +144,14 @@ export function evaluateQuests(input: QuestEvaluationInput): QuestStatus[] {
     : 0;
   const islandDiscoveries = input.islandDiscoveryIds?.size ?? 0;
   const caveAndPuzzle = (input.islandCaveFound ? 1 : 0) + (input.islandPuzzleSolved ? 1 : 0);
+  const mammothWatch =
+    (input.discoveredSpecies?.has('woolly_mammoth') ? 1 : 0) +
+    (input.photographedSpecies?.has('woolly_mammoth') ? 1 : 0);
+  const frostDiscoveries = input.frostDiscoveryIds?.size ?? 0;
+  const iceAgeDiscovered = input.discoveredSpecies
+    ? Array.from(input.discoveredSpecies).filter(isIceAgeSpecies).length
+    : 0;
+  void iceAgeDiscovered;
 
   return GARDEN_QUESTS.map((def) => {
     let progress = 0;
@@ -147,6 +188,18 @@ export function evaluateQuests(input: QuestEvaluationInput): QuestStatus[] {
         break;
       case 'island-cave-excavation':
         progress = Math.min(def.target, caveAndPuzzle);
+        break;
+      case 'frost-arrive':
+        progress = input.discoveredAreas.has('frostbound_island') ? 1 : 0;
+        break;
+      case 'frost-mammoth-watch':
+        progress = Math.min(def.target, mammothWatch);
+        break;
+      case 'frost-fossils':
+        progress = Math.min(def.target, frostDiscoveries);
+        break;
+      case 'frost-yeti-trail':
+        progress = input.discoveredSpecies?.has('yeti') ? 1 : 0;
         break;
     }
     return {
