@@ -14,6 +14,12 @@ import {
   FROST_LANDMARKS,
   sampleFrostboundIslandMask,
 } from './frostboundIsland';
+import {
+  MONKEY_PARADISE_CENTER,
+  MONKEY_PARADISE_PATHS,
+  MONKEY_PARADISE_RADIUS,
+  sampleMonkeyParadiseMask,
+} from './monkeyParadise';
 
 export const WORLD_RADIUS = 380;
 export const WATER_LEVEL = -0.35;
@@ -120,6 +126,14 @@ export const GARDEN_AREAS: readonly GardenAreaDef[] = [
     center: { x: FROSTBOUND_ISLAND_CENTER.x, z: FROSTBOUND_ISLAND_CENTER.z },
     radius: FROSTBOUND_ISLAND_RADIUS + 4,
     accentColor: '#7cc4e8',
+  },
+  {
+    id: 'monkey_paradise',
+    name: 'Monkey Paradise',
+    subtitle: 'Lush tropical jungle with banana groves, waterfalls & playful monkeys',
+    center: { x: MONKEY_PARADISE_CENTER.x, z: MONKEY_PARADISE_CENTER.z },
+    radius: MONKEY_PARADISE_RADIUS,
+    accentColor: '#facc15',
   },
 ];
 
@@ -282,6 +296,7 @@ export const GARDEN_PATHS: ReadonlyArray<ReadonlyArray<Vec2>> = [
   ],
   ...ISLAND_PATHS,
   ...FROSTBOUND_PATHS,
+  ...MONKEY_PARADISE_PATHS,
 ];
 
 /** Signed-ish unsigned distance to the nearest garden path centerline. */
@@ -341,10 +356,17 @@ export function detectAreaAt(x: number, z: number): GardenAreaDef {
   if (sampleFrostboundIslandMask(x, z) > 0.22) {
     return AREA_BY_ID.frostbound_island;
   }
+  if (sampleMonkeyParadiseMask(x, z) > 0.28) {
+    return AREA_BY_ID.monkey_paradise;
+  }
   let best: GardenAreaDef = GARDEN_AREAS[0];
   let bestScore = Infinity;
   for (const area of GARDEN_AREAS) {
-    if (area.id === 'dinosaur_island' || area.id === 'frostbound_island') continue;
+    if (
+      area.id === 'dinosaur_island' ||
+      area.id === 'frostbound_island' ||
+      area.id === 'monkey_paradise'
+    ) continue;
     const d = Math.hypot(x - area.center.x, z - area.center.z);
     if (d <= area.radius) {
       const score = d / area.radius;

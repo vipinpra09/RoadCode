@@ -77,6 +77,18 @@ export const GARDEN_ACHIEVEMENTS: readonly AchievementDef[] = [
     description: "Follow the giant footprints up Yeti's Peak and meet the mythical Yeti.",
     icon: 'crown',
   },
+  {
+    id: 'jungle-explorer',
+    title: 'Jungle Explorer',
+    description: 'Discover Monkey Paradise and uncover the Hidden Monkey Sanctuary.',
+    icon: 'compass',
+  },
+  {
+    id: 'monkey-friend',
+    title: 'Friend of the Troop',
+    description: 'Offer bananas to friendly monkeys and harvest 3 tropical fruits.',
+    icon: 'heart',
+  },
 ];
 
 export interface AchievementEvalInput {
@@ -92,6 +104,9 @@ export interface AchievementEvalInput {
   islandCaveFound?: boolean;
   islandPuzzleSolved?: boolean;
   frostDiscoveryIds?: ReadonlySet<string>;
+  monkeySanctuaryFound?: boolean;
+  monkeyFedCount?: number;
+  collectedFruitCount?: number;
 }
 
 export function evaluateUnlockedAchievements(input: AchievementEvalInput): string[] {
@@ -144,6 +159,12 @@ export function evaluateUnlockedAchievements(input: AchievementEvalInput): strin
   }
   if (input.discoveredSpecies?.has('yeti')) {
     unlocked.push('yeti-legend');
+  }
+  if (input.discoveredAreas.has('monkey_paradise') && input.monkeySanctuaryFound) {
+    unlocked.push('jungle-explorer');
+  }
+  if ((input.monkeyFedCount ?? 0) >= 1 && (input.collectedFruitCount ?? 0) >= 3) {
+    unlocked.push('monkey-friend');
   }
 
   return unlocked;

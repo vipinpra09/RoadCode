@@ -17,9 +17,17 @@ export type WildlifeSpeciesId =
   | 'woolly_rhinoceros'
   | 'arctic_fox'
   | 'snowy_owl'
-  | 'yeti';
+  | 'yeti'
+  | 'tropical_monkey'
+  | 'golden_langur';
 
-export type WildlifeCategory = 'sanctuary' | 'dinosaur' | 'pterosaur' | 'ice_age' | 'mythical';
+export type WildlifeCategory =
+  | 'sanctuary'
+  | 'dinosaur'
+  | 'pterosaur'
+  | 'ice_age'
+  | 'mythical'
+  | 'tropical';
 
 export type WildlifeState =
   | 'IDLE'
@@ -290,6 +298,36 @@ export const SPECIES_CATALOG: Record<WildlifeSpeciesId, SpeciesInfo> = {
     behaviorFact: 'A mythical snow-dwelling legend spotted only amidst swirling summit mist. Leave giant footprints alone and Zuno will wave calmly from the lookout!',
     discoverDist: 12,
     photoDist: 28,
+  },
+  tropical_monkey: {
+    id: 'tropical_monkey',
+    name: 'Paradise Macaque',
+    emoji: '🐒',
+    category: 'tropical',
+    classificationLabel: 'Tropical Rainforest Primate',
+    era: 'Modern Era',
+    diet: 'Omnivore',
+    habitat: 'Golden Banana Grove & Papaya Terrace, Monkey Paradise',
+    areaId: 'monkey_paradise',
+    temperament: 'Playful, Curious & Banana-Loving',
+    behaviorFact: 'Climbs banana and papaya trees, swings between canopy vines, peels ripe bananas before eating, grooms troop mates, and climbs back up high when startled!',
+    discoverDist: 20,
+    photoDist: 26,
+  },
+  golden_langur: {
+    id: 'golden_langur',
+    name: 'Golden Sanctuary Langur',
+    emoji: '🐵',
+    category: 'tropical',
+    classificationLabel: 'Rare Canopy Primate',
+    era: 'Modern Era',
+    diet: 'Herbivore',
+    habitat: 'Hidden Monkey Sanctuary, Monkey Paradise',
+    areaId: 'monkey_paradise',
+    temperament: 'Serene, Wise & Gentle',
+    behaviorFact: 'A rare creamy-golden rainforest primate that watches peacefully over the lantern-lit Hidden Monkey Sanctuary beside Twin Falls Gorge.',
+    discoverDist: 16,
+    photoDist: 24,
   },
 };
 

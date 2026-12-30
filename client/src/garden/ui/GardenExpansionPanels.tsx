@@ -7,6 +7,7 @@ import {
 } from '../core/wildlife';
 import { ISLAND_LANDMARKS } from '../core/dinosaurIsland';
 import { FROST_LANDMARKS } from '../core/frostboundIsland';
+import { MONKEY_LANDMARKS } from '../core/monkeyParadise';
 import {
   AURA_OPTIONS,
   BACKPACK_OPTIONS,
@@ -54,6 +55,8 @@ export function GardenExpansionPanels({
   const islandPuzzleSolved = useGardenSelector((s) => s.islandPuzzleSolved);
   const frostDiscoveryIds = useGardenSelector((s) => s.frostDiscoveryIds);
   const frostTreasureIds = useGardenSelector((s) => s.frostTreasureIds);
+  const collectedFruitIds = useGardenSelector((s) => s.collectedFruitIds);
+  const monkeySanctuaryFound = useGardenSelector((s) => s.monkeySanctuaryFound);
   const mapCoords = useGardenSelector((s) => s.mapCoords);
   const [mapZoom, setMapZoom] = useState(1);
   const [speciesFilter, setSpeciesFilter] = useState<'all' | WildlifeCategory>('all');
@@ -80,6 +83,9 @@ export function GardenExpansionPanels({
     discoveredYeti: discoveredSpecies.includes('yeti'),
     frostDiscoveryCount: frostDiscoveryIds.length,
     frostTreasureCount: frostTreasureIds.length,
+    discoveredMonkeyParadise: discoveredAreas.includes('monkey_paradise'),
+    collectedFruitCount: collectedFruitIds.length,
+    monkeySanctuaryFound,
   });
 
   if (activePanel === 'wildlife') {
@@ -93,6 +99,7 @@ export function GardenExpansionPanels({
       { id: 'dinosaur', label: 'Dinosaurs' },
       { id: 'pterosaur', label: 'Pterosaurs' },
       { id: 'ice_age', label: 'Ice Age' },
+      { id: 'tropical', label: 'Tropical' },
       { id: 'mythical', label: 'Mythical' },
     ];
     return (
@@ -403,6 +410,8 @@ export function GardenExpansionPanels({
   const fIslDockPt = toNorm(FROST_LANDMARKS.islandDock.x, FROST_LANDMARKS.islandDock.z);
   const fMainBridgePt = toNorm(FROST_LANDMARKS.bridgeStart.x, FROST_LANDMARKS.bridgeStart.z);
   const fIslBridgePt = toNorm(FROST_LANDMARKS.bridgeEnd.x, FROST_LANDMARKS.bridgeEnd.z);
+  const monkeyTrailStart = toNorm(64, -14);
+  const monkeyTrailEnd = toNorm(MONKEY_LANDMARKS.entranceArch.x, MONKEY_LANDMARKS.entranceArch.z);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a1914]/70 p-4 backdrop-blur-sm">
@@ -501,6 +510,16 @@ export function GardenExpansionPanels({
               strokeDasharray="1.6 1.2"
               opacity="0.9"
             />
+            <line
+              x1={monkeyTrailStart.px}
+              y1={monkeyTrailStart.py}
+              x2={monkeyTrailEnd.px}
+              y2={monkeyTrailEnd.py}
+              stroke="#facc15"
+              strokeWidth="0.8"
+              strokeDasharray="1.4 1.1"
+              opacity="0.9"
+            />
           </svg>
 
           {/* Regions (click discovered region to fast travel!) */}
@@ -509,6 +528,7 @@ export function GardenExpansionPanels({
             const found = discoveredAreas.includes(a.id);
             const isIsland = a.id === 'dinosaur_island';
             const isFrost = a.id === 'frostbound_island';
+            const isMonkey = a.id === 'monkey_paradise';
             return (
               <button
                 key={a.id}
@@ -521,7 +541,9 @@ export function GardenExpansionPanels({
                       ? 'Board the ferry from the west coast past Ancient Wilderness!'
                       : isFrost
                         ? 'Head south past Grand Flower Valley and take the ferry to Frostbound Island!'
-                        : `Unexplored: ${a.name}`
+                        : isMonkey
+                          ? 'Follow the winding eastern rainforest trail beyond Bamboo Kingdom!'
+                          : `Unexplored: ${a.name}`
                 }
                 style={{ left: pos.left, top: pos.top }}
                 className="group absolute -translate-x-1/2 -translate-y-1/2 text-center focus:outline-none"
@@ -530,7 +552,7 @@ export function GardenExpansionPanels({
                   className={`mx-auto flex size-12 items-center justify-center rounded-full border transition ${
                     found
                       ? 'opacity-70 group-hover:scale-110 group-hover:opacity-95'
-                      : isIsland || isFrost
+                      : isIsland || isFrost || isMonkey
                         ? 'opacity-60 border-dashed'
                         : 'opacity-25'
                   }`}
@@ -538,9 +560,10 @@ export function GardenExpansionPanels({
                 >
                   {isIsland && <span className="text-base">🦕</span>}
                   {isFrost && <span className="text-base">🦣</span>}
+                  {isMonkey && <span className="text-base">🐒</span>}
                 </div>
-                <p className="mt-0.5 whitespace-nowrap rounded bg-[#0a1914]/75 px-1 text-[9px] font-bold drop-shadow" style={{ color: found || isIsland || isFrost ? a.accentColor : '#8fa396' }}>
-                  {found ? a.name : isIsland ? 'Dinosaur Island (Ferry)' : isFrost ? 'Frostbound Island (Ferry)' : '???'}
+                <p className="mt-0.5 whitespace-nowrap rounded bg-[#0a1914]/75 px-1 text-[9px] font-bold drop-shadow" style={{ color: found || isIsland || isFrost || isMonkey ? a.accentColor : '#8fa396' }}>
+                  {found ? a.name : isIsland ? 'Dinosaur Island (Ferry)' : isFrost ? 'Frostbound Island (Ferry)' : isMonkey ? 'Monkey Paradise (East Trail)' : '???'}
                 </p>
               </button>
             );
@@ -628,6 +651,7 @@ export function GardenExpansionPanels({
           <span>🔵 You</span>
           <span>🐼 Zuno</span>
           <span>🦕 Dinosaur Island</span>
+          <span>🐒 Monkey Paradise</span>
           <span>🛶 Ferry</span>
           <span>🏠 Home</span>
           <span>🎁 Treasure</span>

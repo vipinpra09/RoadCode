@@ -207,8 +207,31 @@ export function createZunoRig(): ZunoRig {
   packIce.add(iBag, iCrystal, iTrim);
   packIce.position.set(0, 0.78, -0.42);
 
-  packSatchel.visible = packBamboo.visible = packDev.visible = packFossil.visible = packIce.visible = false;
-  bodyRoot.add(packSatchel, packBamboo, packDev, packFossil, packIce);
+  // Monkey Paradise reward backpack: Woven Tropical Fruit Basket with golden bananas
+  const packTropical = new THREE.Group();
+  const tbBasket = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.22, 0.16, 0.28, 12),
+    new THREE.MeshStandardMaterial({ color: '#b57b3c', roughness: 0.88 }),
+  );
+  const tbRim = new THREE.Mesh(
+    new THREE.TorusGeometry(0.22, 0.035, 8, 14),
+    new THREE.MeshStandardMaterial({ color: '#8f5d2a', roughness: 0.85 }),
+  );
+  tbRim.rotation.x = Math.PI / 2;
+  tbRim.position.y = 0.14;
+  const tbBananaGeo = new THREE.TorusGeometry(0.11, 0.032, 6, 10, Math.PI * 0.85);
+  const tbBananaMat = new THREE.MeshStandardMaterial({ color: '#f7c934', roughness: 0.55 });
+  const tbB1 = new THREE.Mesh(tbBananaGeo, tbBananaMat);
+  tbB1.position.set(-0.06, 0.19, 0.02);
+  tbB1.rotation.set(0.3, 0.2, 0.9);
+  const tbB2 = new THREE.Mesh(tbBananaGeo, tbBananaMat);
+  tbB2.position.set(0.06, 0.2, -0.02);
+  tbB2.rotation.set(-0.2, -0.4, 1.1);
+  packTropical.add(tbBasket, tbRim, tbB1, tbB2);
+  packTropical.position.set(0, 0.78, -0.43);
+
+  packSatchel.visible = packBamboo.visible = packDev.visible = packFossil.visible = packIce.visible = packTropical.visible = false;
+  bodyRoot.add(packSatchel, packBamboo, packDev, packFossil, packIce, packTropical);
 
   // Customizable Seasonal Aura Ring
   const auraGroup = new THREE.Group();
@@ -470,6 +493,7 @@ export function createZunoRig(): ZunoRig {
       galaxy: '#8b5cf6',
       amber_band: '#E4A34D',
       frost_knit: '#7cc4e8',
+      banana_band: '#facc15',
       none: '#2b7a5d',
     };
     collar.visible = cust.scarf !== 'none';
@@ -488,6 +512,7 @@ export function createZunoRig(): ZunoRig {
     packDev.visible = cust.backpack === 'dev_pack';
     packFossil.visible = cust.backpack === 'fossil_pack';
     packIce.visible = cust.backpack === 'ice_pack';
+    packTropical.visible = cust.backpack === 'tropical_basket';
 
     auraGroup.visible = cust.aura !== 'none';
     auraMat.color.set(cust.aura === 'firefly_halo' ? '#ffd89c' : '#efa8ba');

@@ -26,6 +26,13 @@ import {
   sampleFrostboundSeaMask,
   sampleFrozenLakeMask,
 } from './frostboundIsland';
+import {
+  MONKEY_LANDMARKS,
+  MONKEY_STREAM_WATER_Y,
+  sampleMonkeyBridgeHeight,
+  sampleMonkeyParadiseMask,
+  sampleMonkeyStreamMask,
+} from './monkeyParadise';
 
 export const DEFAULT_WORLD_SEED = 202604;
 
@@ -243,6 +250,40 @@ export function groundHeightAt(x: number, z: number, seed = DEFAULT_WORLD_SEED):
     h = h * (1 - shoreBlend) + edgeDrop * shoreBlend;
   }
 
+  // Monkey Paradise — East Tropical Rainforest valley, stream, Twin Falls & Hidden Sanctuary
+  const monkeyMask = sampleMonkeyParadiseMask(x, z, seed);
+  if (monkeyMask > 0) {
+    const jNoise = fractalNoise2(x * 0.045, z * 0.045, seed + 8821, 3);
+    const jMicro = fractalNoise2(x * 0.11, z * 0.11, seed + 8941, 2) - 0.5;
+    let jungleH = 0.65 + jNoise * 2.1 + jMicro * 0.35;
+
+    // Flat sunny Golden Banana Grove clearing
+    const banFlat = 1 - smoothstep(8, 22, Math.hypot(x - 196, z - 4));
+    jungleH = jungleH * (1 - banFlat * 0.72) + 0.85 * (banFlat * 0.72);
+
+    // Gentle terraced slope rising northward for Papaya Terrace orchard
+    const papHill = 1 - smoothstep(8, 26, Math.hypot(x - 204, z - -34));
+    jungleH += papHill * 3.1;
+
+    // Twin Falls cliff rising cleanly north of upper plunge pool
+    const cliffDist = Math.hypot((x - 223.0) * 0.72, z - -35.5);
+    const cliffRise = 1 - smoothstep(5.0, 14.5, cliffDist);
+    jungleH += cliffRise * 9.8;
+
+    // Hidden Monkey Sanctuary tranquil elevated clearing
+    const sancFlat = 1 - smoothstep(5, 13, Math.hypot(x - MONKEY_LANDMARKS.sanctuaryCenter.x, z - MONKEY_LANDMARKS.sanctuaryCenter.z));
+    jungleH = jungleH * (1 - sancFlat * 0.85) + 1.08 * (sancFlat * 0.85);
+
+    // Winding turquoise stream channel & waterfall plunge pools carved cleanly below water level
+    const stream = sampleMonkeyStreamMask(x, z);
+    if (stream > 0) {
+      jungleH = jungleH * (1 - stream) + (MONKEY_STREAM_WATER_Y - 1.25) * stream;
+    }
+
+    const blend = smoothstep(0.0, 0.35, monkeyMask);
+    h = h * (1 - blend) + jungleH * blend;
+  }
+
   // Wide distant outer horizon mountains framing the entire open world
   const edgeDist = Math.hypot(x, z);
   if (edgeDist > WORLD_RADIUS - 70) {
@@ -280,6 +321,11 @@ export function walkableHeightAt(
     h = frostBridgeY;
   }
 
+  const monkeyBridgeY = sampleMonkeyBridgeHeight(x, z);
+  if (monkeyBridgeY !== null && monkeyBridgeY > h) {
+    h = monkeyBridgeY;
+  }
+
   const thY = sampleTreehouseHeight(x, z);
   if (thY !== null && currentY >= thY - 1.55 && thY > h) {
     h = thY;
@@ -315,6 +361,7 @@ export function isWalkableWater(x: number, z: number, seed = DEFAULT_WORLD_SEED)
   if (sampleBridgeHeight(x, z) !== null) return false;
   if (sampleDinosaurBridgeHeight(x, z) !== null) return false;
   if (sampleFrostboundBridgeHeight(x, z) !== null) return false;
+  if (sampleMonkeyBridgeHeight(x, z) !== null) return false;
   if (sampleIslandObservationHeight(x, z) !== null) return false;
   return groundHeightAt(x, z, seed) < WATER_LEVEL - 0.15;
 }

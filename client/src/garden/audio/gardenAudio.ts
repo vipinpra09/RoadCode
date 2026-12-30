@@ -343,6 +343,43 @@ export class GardenAudio {
     }
   }
 
+  /** Playful tropical monkey trill or happy munch when offering a banana. */
+  playMonkeyChatter(kind: 'happy' | 'eat' | 'sanctuary'): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    const t = ctx.currentTime;
+    if (kind === 'sanctuary') {
+      const notes = [392.0, 523.25, 659.25, 783.99];
+      notes.forEach((f, i) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        const st = t + i * 0.09;
+        osc.frequency.setValueAtTime(f, st);
+        g.gain.setValueAtTime(0.08, st);
+        g.gain.exponentialRampToValueAtTime(0.001, st + 0.45);
+        osc.connect(g).connect(this.masterGain!);
+        osc.start(st);
+        osc.stop(st + 0.48);
+      });
+      return;
+    }
+    const bursts = kind === 'eat' ? 3 : 2;
+    for (let i = 0; i < bursts; i++) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = kind === 'eat' ? 'triangle' : 'sine';
+      const st = t + i * 0.11;
+      osc.frequency.setValueAtTime(kind === 'eat' ? 340 + i * 40 : 620 + i * 110, st);
+      osc.frequency.exponentialRampToValueAtTime(kind === 'eat' ? 210 : 880, st + 0.08);
+      g.gain.setValueAtTime(0.09, st);
+      g.gain.exponentialRampToValueAtTime(0.001, st + 0.1);
+      osc.connect(g).connect(this.masterGain);
+      osc.start(st);
+      osc.stop(st + 0.11);
+    }
+  }
+
   dispose(): void {
     this.active = false;
     try {
