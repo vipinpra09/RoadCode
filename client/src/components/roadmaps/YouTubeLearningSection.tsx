@@ -74,6 +74,8 @@ interface YouTubeLearningSectionProps {
   compact?: boolean;
   inResourcePanel?: boolean;
   showVideoTools?: boolean;
+  autoSelectFirstSaved?: boolean;
+  studyStudio?: boolean;
   initialTopicId?: string;
   onClosePreview?: () => void;
   playlistContainer?: HTMLElement | null;
@@ -113,6 +115,8 @@ export function YouTubeLearningSection({
   compact = false,
   inResourcePanel = false,
   showVideoTools = false,
+  autoSelectFirstSaved = false,
+  studyStudio = false,
   initialTopicId,
   onClosePreview,
   playlistContainer = null,
@@ -121,6 +125,7 @@ export function YouTubeLearningSection({
   const { toast } = useToast();
   const sectionRef = useRef<HTMLDivElement | null>(null);
   const lastHandledNonceRef = useRef<number | null>(null);
+  const didAutoSelectRef = useRef(false);
   const defaultQuery = `${roadmapTitle} tutorial`;
   const [searchQuery, setSearchQuery] = useState(defaultQuery);
   const [urlInput, setUrlInput] = useState('');
@@ -542,10 +547,26 @@ export function YouTubeLearningSection({
     });
     setIsPlayerLoaded(true);
 
-    if (!inResourcePanel) {
+    if (!inResourcePanel && !studyStudio) {
       requestAnimationFrame(() => sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
     }
-  }, [externalSelection, flushStudyTime, roadmapTitle, savedVideos, inResourcePanel]);
+  }, [externalSelection, flushStudyTime, roadmapTitle, savedVideos, inResourcePanel, studyStudio]);
+
+  useEffect(() => {
+    if (!autoSelectFirstSaved || didAutoSelectRef.current) return;
+    if (externalSelection || activePreview || savedVideos.length === 0) return;
+    didAutoSelectRef.current = true;
+    const first = savedVideos[0];
+    setUrlError(null);
+    setIsPlayerLoaded(false);
+    setIsPlaying(false);
+    setSidebarTab(first.parsed.playlistId ? 'playlist' : 'saved');
+    setActivePreview({
+      title: first.title,
+      parsed: first.parsed,
+      isSaved: true,
+    });
+  }, [autoSelectFirstSaved, externalSelection, activePreview, savedVideos, setIsPlaying]);
 
   return (
     <Card
@@ -725,11 +746,27 @@ export function YouTubeLearningSection({
         </div>
         )}
 
-        {showVideoTools && !savedVideos.length && !activePreview && (
+        {showVideoTools && !savedVideos.length && !activePreview && !studyStudio && (
           <p className="text-sm text-[var(--rc-text-secondary)]">No videos are attached to this roadmap yet.</p>
         )}
+        {studyStudio && !activePreview && (
+          <div className="relative flex aspect-video w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest-deep)] px-6 text-center text-[#edf4ec]">
+            <div className="flex h-16 w-16 items-center justify-center rounded-xl border border-red-400/40 bg-red-500/15 text-red-300 shadow-lg">
+              <Youtube className="h-8 w-8" aria-hidden="true" />
+            </div>
+            <div className="max-w-md space-y-1.5">
+              <p className="text-base font-bold text-[#edf4ec]">
+                Ready to watch &amp; learn
+              </p>
+              <p className="text-xs leading-relaxed text-[var(--rc-forest-muted)]">
+                Paste any YouTube video or playlist URL above, click Search YouTube, or pick a
+                video from the Playlist or Attached Docs box.
+              </p>
+            </div>
+          </div>
+        )}
         {/* Saved YouTube Resources from Roadmap (shown as grid until player opens) */}
-        {savedVideos.length > 0 && !activePreview && (
+        {savedVideos.length > 0 && !activePreview && !(studyStudio && playlistContainer) && (
           <div className="space-y-2.5">
             <p className="text-xs font-semibold uppercase tracking-wider text-[var(--rc-text-secondary)]">
               Attached Roadmap Videos ({savedVideos.length})
@@ -974,7 +1011,7 @@ export function YouTubeLearningSection({
               </div>
             )}
 
-            {(!compact || inResourcePanel) && (
+            {(!compact || inResourcePanel || studyStudio) && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-4 py-2.5 text-xs text-[var(--rc-text-secondary)]">
               <p>
                 If playback is unavailable due to embedding or age restrictions, open it directly
@@ -1011,7 +1048,7 @@ export function YouTubeLearningSection({
               className={cn(
                 'flex min-h-0 flex-col overflow-hidden bg-[var(--rc-surface)] text-[var(--rc-text)]',
                 playlistContainer
-                  ? 'h-full flex-1'
+                  ? 'h-full flex-1 rounded-none border-0 shadow-none'
                   : 'h-[280px] rounded-xl border border-[var(--rc-border)] shadow-soft lg:h-auto lg:flex-1',
               )}
             >
@@ -1335,11 +1372,40 @@ export function YouTubeLearningSection({
           : null}
         {!activePreview && playlistContainer
           ? createPortal(
-              <div className="flex h-full flex-col">
+              <div className="flex h-full min-h-0 flex-col bg-[var(--rc-surface)]">
                 {quickAddPlaylistBar}
-                <div className="flex flex-1 items-center justify-center p-6 text-center text-xs text-[var(--rc-text-secondary)]">
-                  Load a YouTube video or playlist to view its videos here.
-                </div>
+                {savedVideos.length > 0 ? (
+                  <div className="min-h-0 flex-1 divide-y divide-[var(--rc-border)] overflow-y-auto overscroll-contain p-2">
+                    {savedVideos.map((item, idx) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center gap-2 rounded-lg p-2 transition-colors hover:bg-[var(--rc-wash)]"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleSelectSaved(item, false)}
+                          className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                        >
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--rc-bg-secondary)] text-[11px] font-bold text-[var(--rc-text-secondary)]">
+                            {idx + 1}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-xs font-semibold text-[var(--rc-text)]">
+                              {item.title}
+                            </span>
+                            <span className="mt-0.5 block text-[10px] capitalize text-[var(--rc-text-secondary)]">
+                              {item.parsed.kind}
+                            </span>
+                          </span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex flex-1 items-center justify-center p-6 text-center text-xs text-[var(--rc-text-secondary)]">
+                    Load a YouTube video or playlist to view its videos here.
+                  </div>
+                )}
               </div>,
               playlistContainer,
             )
