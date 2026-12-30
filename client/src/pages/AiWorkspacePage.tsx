@@ -125,6 +125,7 @@ export function AiWorkspacePage() {
         usedToday: number;
         remainingToday: number | null;
         unlimited?: boolean;
+        windowMinutes?: number;
         tinyfish?: {
           configured: boolean;
           model: string;
@@ -132,6 +133,7 @@ export function AiWorkspacePage() {
           used: number;
           remaining: number | null;
           unlimited?: boolean;
+          windowMinutes?: number;
         };
       }>('/ai/status'),
   });
@@ -652,25 +654,60 @@ export function AiWorkspacePage() {
     },
   });
 
+  const formatQuotaWindow = (minutes: number) => {
+    if (minutes === 60) {
+      return {
+        unit: 'hour',
+        perLabel: 'per hour',
+        shortPer: '/ hr',
+        adjective: 'hourly',
+        resetLabel: '1 hour',
+      };
+    }
+    return {
+      unit: `${minutes}-minute window`,
+      perLabel: `per ${minutes} minutes`,
+      shortPer: `/ ${minutes}m`,
+      adjective: `${minutes}-minute`,
+      resetLabel: `${minutes} minutes`,
+    };
+  };
+
   const aiConfigured = statusQuery.data?.configured ?? true;
   const aiUnlimited = Boolean(statusQuery.data?.unlimited);
+  const aiWindow = formatQuotaWindow(statusQuery.data?.windowMinutes ?? 60);
   const usedToday = statusQuery.data?.usedToday ?? 0;
-  const dailyLimit = statusQuery.data?.dailyLimit ?? 5;
-  const remainingToday = statusQuery.data?.remainingToday ?? dailyLimit;
-  const quotaPct = aiUnlimited
-    ? 0
-    : Math.min(100, Math.round((usedToday / Math.max(1, dailyLimit)) * 100));
+  const dailyLimit = statusQuery.data?.dailyLimit ?? null;
+  const remainingToday = statusQuery.data?.remainingToday ?? null;
+  const quotaPct =
+    aiUnlimited || dailyLimit === null
+      ? 0
+      : Math.min(100, Math.round((usedToday / Math.max(1, dailyLimit)) * 100));
 
   const isResourceTab = activeTab === 'resources';
   const tfStatus = statusQuery.data?.tinyfish;
   const tfConfigured = tfStatus?.configured ?? false;
   const tfUnlimited = Boolean(tfStatus?.unlimited ?? aiUnlimited);
-  const tfLimit = tfStatus?.limit ?? 5;
+  const tfWindow = formatQuotaWindow(tfStatus?.windowMinutes ?? 60);
+  const tfLimit = tfStatus?.limit ?? null;
   const tfUsed = tfStatus?.used ?? 0;
-  const tfRemaining = tfStatus?.remaining ?? tfLimit;
-  const tfPct = tfUnlimited
-    ? 0
-    : Math.min(100, Math.round((tfUsed / Math.max(1, tfLimit)) * 100));
+  const tfRemaining = tfStatus?.remaining ?? null;
+  const tfPct =
+    tfUnlimited || tfLimit === null
+      ? 0
+      : Math.min(100, Math.round((tfUsed / Math.max(1, tfLimit)) * 100));
+
+  const aiQuotaCopy = aiUnlimited
+    ? 'your unlimited Zuno AI quota'
+    : dailyLimit !== null
+      ? `your ${aiWindow.adjective} Zuno AI quota of ${dailyLimit} requests ${aiWindow.perLabel}`
+      : `your ${aiWindow.adjective} Zuno AI quota`;
+  const tinyfishQuotaSummary =
+    tfUnlimited
+      ? `unlimited searches for admin accounts, separate from ${aiQuotaCopy}`
+      : tfLimit !== null
+        ? `up to ${tfLimit} searches ${tfWindow.perLabel}, separate from ${aiQuotaCopy}`
+        : `separate from ${aiQuotaCopy}`;
 
   return (
     <div className="space-y-6">
@@ -729,7 +766,11 @@ export function AiWorkspacePage() {
                             : 'bg-[#263d2f] text-[var(--rc-mint)]',
                       )}
                     >
-                      {tfUnlimited ? 'Unlimited' : `${tfRemaining} / ${tfLimit} left / hr`}
+                      {tfUnlimited
+                        ? 'Unlimited'
+                        : tfLimit !== null && tfRemaining !== null
+                          ? `${tfRemaining} / ${tfLimit} left ${tfWindow.shortPer}`
+                          : 'Unavailable'}
                     </span>
                   </div>
 
@@ -758,7 +799,9 @@ export function AiWorkspacePage() {
                     <p className="text-[10px] text-[var(--rc-forest-muted)]">
                       {tfUnlimited
                         ? 'Unlimited searches • Admin account'
-                        : `${tfUsed} of ${tfLimit} used this hour • Resets every 1 hour`}
+                        : tfLimit !== null
+                          ? `${tfUsed} of ${tfLimit} used this ${tfWindow.unit} • Resets every ${tfWindow.resetLabel}`
+                          : 'Usage limit unavailable'}
                     </p>
                   </div>
                 </>
@@ -778,7 +821,11 @@ export function AiWorkspacePage() {
                             : 'bg-[#263d2f] text-[var(--rc-mint)]',
                       )}
                     >
-                      {aiUnlimited ? 'Unlimited' : `${remainingToday} / ${dailyLimit} left / hr`}
+                      {aiUnlimited
+                        ? 'Unlimited'
+                        : dailyLimit !== null && remainingToday !== null
+                          ? `${remainingToday} / ${dailyLimit} left ${aiWindow.shortPer}`
+                          : 'Unavailable'}
                     </span>
                   </div>
 
@@ -795,16 +842,25 @@ export function AiWorkspacePage() {
                     ))}
                   </select>
 
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--rc-forest)]">
-                    <div
-                      className={cn(
-                        'h-full rounded-full transition-all duration-300',
-                        !aiUnlimited && remainingToday === 0
-                          ? 'bg-[var(--rc-danger-button)]'
-                          : 'bg-[var(--rc-mint)]',
-                      )}
-                      style={{ width: `${100 - quotaPct}%` }}
-                    />
+                  <div className="space-y-1">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--rc-forest)]">
+                      <div
+                        className={cn(
+                          'h-full rounded-full transition-all duration-300',
+                          !aiUnlimited && remainingToday === 0
+                            ? 'bg-[var(--rc-danger-button)]'
+                            : 'bg-[var(--rc-mint)]',
+                        )}
+                        style={{ width: `${100 - quotaPct}%` }}
+                      />
+                    </div>
+                    <p className="text-[10px] text-[var(--rc-forest-muted)]">
+                      {aiUnlimited
+                        ? 'Unlimited requests • Admin account'
+                        : dailyLimit !== null
+                          ? `${usedToday} of ${dailyLimit} used this ${aiWindow.unit} • Resets every ${aiWindow.resetLabel}`
+                          : 'Usage limit unavailable'}
+                    </p>
                   </div>
                 </>
               )}
@@ -1833,8 +1889,7 @@ export function AiWorkspacePage() {
               <CardTitle>AI Resource Finder</CardTitle>
               <CardDescription>
                 Discover live-verified documentation, video courses, GitHub repos, and tutorials
-                via TinyFish Web Search (up to 5 searches per user, separate from daily Gemini AI
-                quota).
+                via TinyFish Web Search ({tinyfishQuotaSummary}).
               </CardDescription>
             </CardHeader>
             <CardContent>

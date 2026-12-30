@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import type { AuthUser, Difficulty } from '@roadcode/shared';
+import { PRIVACY_CONTACT, type AuthUser, type Difficulty } from '@roadcode/shared';
 import {
   CheckCircle2,
   Clock,
@@ -908,10 +908,10 @@ export function SettingsPage() {
         <CardContent className="flex flex-wrap items-center justify-between gap-2 py-4 text-xs text-[var(--rc-text-secondary)]">
           <span>For any support or issues, reach out to our team:</span>
           <a
-            href="mailto:roadcode.support@gmail.com"
+            href={`mailto:${PRIVACY_CONTACT.email}`}
             className="font-semibold text-[var(--rc-primary)] hover:text-[var(--rc-primary-hover)] hover:underline"
           >
-            roadcode.support@gmail.com
+            {PRIVACY_CONTACT.email}
           </a>
         </CardContent>
       </Card>

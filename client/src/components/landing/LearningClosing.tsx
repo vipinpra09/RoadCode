@@ -1,3 +1,4 @@
+import { PRIVACY_CONTACT } from '@roadcode/shared';
 import { ArrowRight, ArrowUpRight, Sprout } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { SimpleAnalyticsBadge } from '../analytics/SimpleAnalyticsBadge';
@@ -122,7 +123,7 @@ export function LearningFooter() {
                 ))}
                 {label === 'Help' && (
                   <li>
-                    <a href="mailto:roadcode.support@gmail.com">Contact support</a>
+                    <a href={`mailto:${PRIVACY_CONTACT.email}`}>Contact support</a>
                   </li>
                 )}
               </ul>

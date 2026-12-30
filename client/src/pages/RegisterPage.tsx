@@ -570,7 +570,7 @@ function PasswordRegisterPage() {
                 />
                 <span>
                   <strong className="text-[var(--rc-text)]">Optional:</strong> I consent to sending my AI prompts to Google Gemini
-                  (with personal details automatically masked). You can toggle this anytime in Settings.
+                  and resource search queries to TinyFish Search API (with personal details automatically masked). You can toggle this anytime in Settings.
                 </span>
               </label>
             </div>

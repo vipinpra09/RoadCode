@@ -335,4 +335,32 @@ describe('DPDP Act 2023 Compliance & Rights', () => {
       .send({ purpose: 'CORE_ACCOUNT', granted: false });
     expect(coreWithdraw.status).toBe(400);
   });
+
+  it('discloses TinyFish Search API and uses centralized verified contact details', async () => {
+    const { PRIVACY_CONTACT } = await import('@roadcode/shared');
+    const { cookies, csrfToken } = await registerWithConsent('disclosure_user');
+
+    const exportRes = await request(app)
+      .get('/api/v1/privacy/export')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrfToken);
+
+    expect(exportRes.status).toBe(200);
+    expect(exportRes.body.data.dataFiduciary.email).toBe(PRIVACY_CONTACT.email);
+    expect(exportRes.body.data.dataFiduciary.email).toBe('roadcode.support@gmail.com');
+
+    const aiPurpose = exportRes.body.data.processingSummary.purposes.find(
+      (p: { purpose: string }) => p.purpose === 'AI_PROCESSING',
+    );
+    expect(aiPurpose.processor).toContain('Google Gemini API');
+    expect(aiPurpose.processor).toContain('TinyFish Search API');
+    expect(aiPurpose.fields.join(' ')).toContain('TinyFish');
+
+    const grvList = await request(app)
+      .get('/api/v1/privacy/grievances')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', csrfToken);
+    expect(grvList.status).toBe(200);
+    expect(grvList.body.data.officer.email).toBe(PRIVACY_CONTACT.email);
+  });
 });

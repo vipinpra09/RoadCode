@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import {
   CONSENT_PURPOSES,
   DPDP_NOTICE_VERSION,
+  PRIVACY_CONTACT,
   type ConsentPurpose,
   type CreateGrievanceInput,
   type EraseAccountInput,
@@ -16,11 +17,11 @@ import { assertAdministratorCanBeDeleted } from './admin/users.service.js';
 import { deleteClerkUserIdentity } from './clerk.service.js';
 
 export const GRIEVANCE_OFFICER = {
-  name: 'Vipin (Data Protection & Grievance Officer)',
-  email: 'privacy@roadcode.app',
-  address: 'ROADCODE — Your True Study Companion, Bengaluru, Karnataka, India',
-  acknowledgementSlaHours: 24,
-  resolutionSlaDays: 7,
+  name: PRIVACY_CONTACT.officerName,
+  email: PRIVACY_CONTACT.email,
+  address: `${PRIVACY_CONTACT.dataFiduciary}, ${PRIVACY_CONTACT.address}`,
+  acknowledgementSlaHours: PRIVACY_CONTACT.acknowledgementSlaHours,
+  resolutionSlaDays: PRIVACY_CONTACT.resolutionSlaDays,
 };
 
 export async function recordConsent(input: {
@@ -336,8 +337,15 @@ export async function exportUserData(userId: string) {
         {
           purpose: 'AI_PROCESSING',
           basis: 'Explicit Consent (Sec 6)',
-          processor: 'Google Gemini API (cross-border transfer disclosed under Sec 16)',
-          fields: ['learningStyle', 'prompts', 'roadmap/topic context (Indian PII masked)', 'aiUsageLogs'],
+          processor:
+            'Google Gemini API & TinyFish Search API (Resource Finder; cross-border transfer disclosed under Sec 16)',
+          fields: [
+            'learningStyle',
+            'prompts',
+            'roadmap/topic context (Indian PII masked)',
+            'resource search query & preferred resource types (Indian PII masked, sent to TinyFish Search API with Gemini fallback)',
+            'aiUsageLogs',
+          ],
         },
         {
           purpose: 'EXTERNAL_INTEGRATIONS',
