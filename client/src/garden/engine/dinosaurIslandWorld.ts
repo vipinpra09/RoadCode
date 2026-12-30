@@ -3,6 +3,7 @@ import {
   EXCAVATION_PEDESTALS,
   ISLAND_DISCOVERIES,
   ISLAND_LANDMARKS,
+  dinosaurBridgeDeckY,
   type IslandDiscoveryDef,
 } from '../core/dinosaurIsland';
 import { groundHeightAt } from '../core/terrain';
@@ -275,6 +276,161 @@ export function createDinosaurIslandWorld(seed: number): DinosaurIslandWorldBund
     'Sail Back to Ancient Wilderness',
     'Press E to Return to Mainland',
   );
+
+  // ── Amber Strait Bridge (Walkable Arched Timber & Stone Bridge to Dinosaur Island) ──
+  const br = ISLAND_LANDMARKS.bridgeCenter;
+  const dinoBridge = new THREE.Group();
+  dinoBridge.name = 'DinosaurIslandBridge';
+  dinoBridge.position.set(br.x, 0, br.z);
+  dinoBridge.rotation.y = br.yaw;
+
+  const brPlankParts: THREE.BufferGeometry[] = [];
+  const brPostParts: THREE.BufferGeometry[] = [];
+  const brStoneParts: THREE.BufferGeometry[] = [];
+  const brPlankCount = 68;
+  const brLeftRopePts: THREE.Vector3[] = [];
+  const brRightRopePts: THREE.Vector3[] = [];
+  const brLeftLowRopePts: THREE.Vector3[] = [];
+  const brRightLowRopePts: THREE.Vector3[] = [];
+  const sinYaw = Math.sin(br.yaw);
+  const cosYaw = Math.cos(br.yaw);
+
+  const deckSlopeAt = (s: number): number =>
+    Math.atan(((br.endY - br.startY) + 4 * (1 - 2 * s) * br.archHeight) / br.length);
+
+  for (let i = 0; i < brPlankCount; i++) {
+    const s = i / (brPlankCount - 1);
+    const lz = (s - 0.5) * br.length;
+    const deckY = dinosaurBridgeDeckY(s);
+    const slope = deckSlopeAt(s);
+    const plankDepth = (br.length / brPlankCount) * 0.94;
+    const plank = new THREE.BoxGeometry(br.width, 0.2, plankDepth);
+    plank.rotateX(-slope);
+    plank.translate(0, deckY - 0.1, lz);
+    brPlankParts.push(plank);
+
+    if (i % 6 === 0 || i === brPlankCount - 1) {
+      const postH = 1.24;
+      for (const side of [-1, 1]) {
+        const px = side * (br.width * 0.49);
+        const post = new THREE.CylinderGeometry(0.095, 0.115, postH, 8);
+        post.translate(px, deckY + postH * 0.42, lz);
+        brPostParts.push(post);
+      }
+      brLeftRopePts.push(new THREE.Vector3(-br.width * 0.49, deckY + 1.04, lz));
+      brRightRopePts.push(new THREE.Vector3(br.width * 0.49, deckY + 1.04, lz));
+      brLeftLowRopePts.push(new THREE.Vector3(-br.width * 0.49, deckY + 0.56, lz));
+      brRightLowRopePts.push(new THREE.Vector3(br.width * 0.49, deckY + 0.56, lz));
+
+      // Warm amber lanterns on every other post pair so the bridge glows across the strait
+      if (i > 0 && i < brPlankCount - 1 && i % 12 === 0) {
+        for (const side of [-1, 1]) {
+          const lx = side * (br.width * 0.49);
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.28), darkWoodMat);
+          cap.position.set(lx, deckY + 1.48, lz);
+          const orb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), lanternMat);
+          orb.position.set(lx, deckY + 1.26, lz);
+          const halo = new THREE.Sprite(glowSpriteMat);
+          halo.position.set(lx, deckY + 1.26, lz);
+          halo.scale.set(2.2, 2.2, 1);
+          dinoBridge.add(cap, orb, halo);
+        }
+      }
+    }
+  }
+
+  // Twin curved structural timber stringers beneath the deck
+  for (const side of [-1, 1]) {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 16; i++) {
+      const s = i / 16;
+      const lz = (s - 0.5) * br.length;
+      pts.push(new THREE.Vector3(side * (br.width * 0.42), dinosaurBridgeDeckY(s) - 0.28, lz));
+    }
+    brPostParts.push(buildTaperedTube(new THREE.CatmullRomCurve3(pts), 28, 6, 0.2, 0.2));
+  }
+
+  // Heavy stone piers anchored solidly down into the seabed beneath the sea strait
+  for (const s of [0.16, 0.33, 0.5, 0.67, 0.84]) {
+    const lz = (s - 0.5) * br.length;
+    const deckY = dinosaurBridgeDeckY(s);
+    const crossBeam = new THREE.BoxGeometry(br.width + 0.4, 0.28, 0.58);
+    crossBeam.translate(0, deckY - 0.36, lz);
+    brPostParts.push(crossBeam);
+
+    for (const side of [-1, 1]) {
+      const lx = side * (br.width * 0.38);
+      const wx = br.x + lx * cosYaw + lz * sinYaw;
+      const wz = br.z - lx * sinYaw + lz * cosYaw;
+      const bedY = Math.min(groundHeightAt(wx, wz, seed) - 1.2, WATER_LEVEL - 1.6);
+      const topY = deckY - 0.32;
+      const pierH = Math.max(2.2, topY - bedY);
+      const pier = new THREE.CylinderGeometry(0.32, 0.44, pierH, 8);
+      pier.translate(lx, bedY + pierH * 0.5, lz);
+      brStoneParts.push(pier);
+
+      // Wider waterline plinth collar for grounded engineering weight
+      const collar = new THREE.CylinderGeometry(0.54, 0.62, 0.85, 8);
+      collar.translate(lx, WATER_LEVEL + 0.1, lz);
+      brStoneParts.push(collar);
+    }
+  }
+
+  // Stone bank abutments & entry approach ramps anchored into both shores
+  for (const [endS, signZ] of [[0, -1], [1, 1]] as const) {
+    const endDeckY = dinosaurBridgeDeckY(endS);
+    const endLz = (endS - 0.5) * br.length;
+    const ab = new THREE.BoxGeometry(br.width + 1.2, 2.2, 2.4);
+    ab.translate(0, endDeckY - 1.15, endLz + signZ * 0.45);
+    brStoneParts.push(ab);
+
+    // Grand sanctuary archway portals welcoming explorers onto the bridge
+    for (const side of [-1, 1]) {
+      const px = side * (br.width * 0.52 + 0.25);
+      const pillar = new THREE.BoxGeometry(0.58, 3.6, 0.58);
+      pillar.translate(px, endDeckY + 1.6, endLz + signZ * 0.1);
+      brStoneParts.push(pillar);
+      const cap = new THREE.BoxGeometry(0.78, 0.26, 0.78);
+      cap.translate(px, endDeckY + 3.45, endLz + signZ * 0.1);
+      brStoneParts.push(cap);
+    }
+    const lintel = new THREE.BoxGeometry(br.width + 1.85, 0.36, 0.56);
+    lintel.translate(0, endDeckY + 3.68, endLz + signZ * 0.1);
+    brPostParts.push(lintel);
+
+    const archOrb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), lanternMat);
+    archOrb.position.set(0, endDeckY + 3.22, endLz + signZ * 0.1);
+    const archHalo = new THREE.Sprite(glowSpriteMat);
+    archHalo.position.copy(archOrb.position);
+    archHalo.scale.set(2.8, 2.8, 1);
+    dinoBridge.add(archOrb, archHalo);
+  }
+
+  const brPlankGeo = safeMerge(brPlankParts);
+  const brPostGeo = safeMerge(brPostParts);
+  const brStoneGeo = safeMerge(brStoneParts);
+  const brRopeLGeo = buildTaperedTube(new THREE.CatmullRomCurve3(brLeftRopePts), 36, 6, 0.055, 0.055);
+  const brRopeRGeo = buildTaperedTube(new THREE.CatmullRomCurve3(brRightRopePts), 36, 6, 0.055, 0.055);
+  const brLowRopeLGeo = buildTaperedTube(new THREE.CatmullRomCurve3(brLeftLowRopePts), 36, 6, 0.04, 0.04);
+  const brLowRopeRGeo = buildTaperedTube(new THREE.CatmullRomCurve3(brRightLowRopePts), 36, 6, 0.04, 0.04);
+
+  const brPlankMesh = new THREE.Mesh(brPlankGeo, woodMat);
+  brPlankMesh.castShadow = true;
+  brPlankMesh.receiveShadow = true;
+  const brPostMesh = new THREE.Mesh(brPostGeo, darkWoodMat);
+  brPostMesh.castShadow = true;
+  brPostMesh.receiveShadow = true;
+  const brStoneMesh = new THREE.Mesh(brStoneGeo, stoneMat);
+  brStoneMesh.castShadow = true;
+  brStoneMesh.receiveShadow = true;
+  const brRopeL = new THREE.Mesh(brRopeLGeo, ropeMat);
+  const brRopeR = new THREE.Mesh(brRopeRGeo, ropeMat);
+  const brLowRopeL = new THREE.Mesh(brLowRopeLGeo, ropeMat);
+  const brLowRopeR = new THREE.Mesh(brLowRopeRGeo, ropeMat);
+
+  dinoBridge.add(brPlankMesh, brPostMesh, brStoneMesh, brRopeL, brRopeR, brLowRopeL, brLowRopeR);
+  group.add(dinoBridge);
+  disposables.push(brPlankGeo, brPostGeo, brStoneGeo, brRopeLGeo, brRopeRGeo, brLowRopeLGeo, brLowRopeRGeo);
 
   // ── Amber Cove Welcome Sign & Giant Driftwood ─────────────────────────────
   const cs = ISLAND_LANDMARKS.coveSign;

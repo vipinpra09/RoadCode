@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SeededRng, fractalNoise2 } from './core/random';
 import { dampAngle, projectCameraRelativeXZ, wrapAngleDelta } from './core/characterMath';
 import { SpatialCircleGrid } from './core/collision';
-import { DEFAULT_WORLD_SEED, groundHeightAt, walkableHeightAt } from './core/terrain';
+import { DEFAULT_WORLD_SEED, groundHeightAt, isWalkableWater, walkableHeightAt } from './core/terrain';
 import {
   GARDEN_AREAS,
   WATER_LEVEL,
@@ -21,9 +21,11 @@ import {
   ISLAND_QUEST_IDS,
   PREHISTORIC_SPECIES_IDS,
   detectIslandSubregionAt,
+  dinosaurBridgeDeckY,
   isDinosaurOnlySpecies,
   isExcavationPuzzleSolved,
   isPrehistoricSpecies,
+  sampleDinosaurBridgeHeight,
   sampleDinosaurIslandMask,
   sampleDinosaurSeaMask,
   sampleIslandLagoonMask,
@@ -383,6 +385,37 @@ describe('Roadcode Garden 2.0 — Pure Core', () => {
       expect(a.center.z - a.radius).toBeGreaterThanOrEqual(bounds.minZ);
       expect(a.center.z + a.radius).toBeLessThanOrEqual(bounds.maxZ);
     }
+  });
+
+  it('Dinosaur Island: Amber Strait Bridge connects mainland to island cleanly', () => {
+    const start = ISLAND_LANDMARKS.bridgeStart;
+    const end = ISLAND_LANDMARKS.bridgeEnd;
+    const mid = ISLAND_LANDMARKS.bridgeCenter;
+
+    // Both bridgeheads sit on dry ground and align with approach paths
+    expect(groundHeightAt(start.x, start.z, DEFAULT_WORLD_SEED)).toBeGreaterThan(WATER_LEVEL + 0.5);
+    expect(groundHeightAt(end.x, end.z, DEFAULT_WORLD_SEED)).toBeGreaterThan(WATER_LEVEL + 0.5);
+    expect(sampleRoadDistance(start.x, start.z)).toBeLessThan(0.5);
+    expect(sampleRoadDistance(end.x, end.z)).toBeLessThan(0.5);
+
+    // Ends match deck height smoothly
+    expect(sampleDinosaurBridgeHeight(start.x, start.z)).toBeCloseTo(dinosaurBridgeDeckY(0), 2);
+    expect(sampleDinosaurBridgeHeight(end.x, end.z)).toBeCloseTo(dinosaurBridgeDeckY(1), 2);
+
+    // Mid-span spans deep water below WATER_LEVEL while deck arches high above it
+    expect(groundHeightAt(mid.x, mid.z, DEFAULT_WORLD_SEED)).toBeLessThan(WATER_LEVEL - 1.5);
+    const midDeckY = sampleDinosaurBridgeHeight(mid.x, mid.z);
+    expect(midDeckY).not.toBeNull();
+    expect(midDeckY!).toBeCloseTo(dinosaurBridgeDeckY(0.5), 2);
+    expect(midDeckY!).toBeGreaterThan(WATER_LEVEL + 3.0);
+
+    // Walkable height & water check respect the bridge over the strait
+    expect(walkableHeightAt(mid.x, mid.z, midDeckY!, DEFAULT_WORLD_SEED)).toBeCloseTo(midDeckY!, 2);
+    expect(isWalkableWater(mid.x, mid.z, DEFAULT_WORLD_SEED)).toBe(false);
+
+    // Points off the bridge return null
+    expect(sampleDinosaurBridgeHeight(mid.x + 12, mid.z)).toBeNull();
+    expect(sampleDinosaurBridgeHeight(ISLAND_LANDMARKS.mainlandDock.x, ISLAND_LANDMARKS.mainlandDock.z)).toBeNull();
   });
 
   it('Dinosaur Island: species catalog, Pteranodon classification, AI bounds, quests, rewards & v1 saves', () => {
