@@ -475,7 +475,7 @@ export function RoadmapsPage() {
                   </div>
 
                   <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-                    <Link to={`/roadmaps/${heroRoadmap.id}`}>
+                    <Link to={`/roadmaps/${heroRoadmap.id}${heroHasStarted ? '?mode=study' : ''}`}>
                       <button
                         type="button"
                         className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#fffdf8] px-5 text-sm font-semibold text-[var(--rc-forest-deep)] shadow-sm transition hover:bg-[var(--rc-wash)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-mint)]"
@@ -681,7 +681,7 @@ export function RoadmapsPage() {
 
                       <div className="mt-5 pt-1">
                         <Link
-                          to={`/roadmaps/${rm.id}`}
+                          to={`/roadmaps/${rm.id}${hasStarted ? '?mode=study' : ''}`}
                           className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--rc-primary)] transition-colors hover:text-[var(--rc-primary-hover)]"
                         >
                           <span>{hasStarted ? 'Resume Learning' : 'Start Learning'}</span>
@@ -740,7 +740,7 @@ export function RoadmapsPage() {
                       </div>
 
                       <div className="flex shrink-0 items-center gap-2">
-                        <Link to={`/roadmaps/${rm.id}`}>
+                        <Link to={`/roadmaps/${rm.id}${hasStarted ? '?mode=study' : ''}`}>
                           <Button variant={hasStarted ? 'primary' : 'outline'} size="sm" className="rounded-lg">
                             {hasStarted ? 'Resume Learning' : 'Start Learning'}
                             <ArrowRight className="h-3.5 w-3.5" />

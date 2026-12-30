@@ -344,5 +344,81 @@ describe('roadmapAttachment.service', () => {
       expect(txQueueCreateMany).not.toHaveBeenCalled();
       expect(txDelete).toHaveBeenCalledWith({ where: { id: 'att-legacy-1' } });
     });
+
+    it('cleans up uploaded external file when parent roadmap row disappears before upload lock is acquired', async () => {
+      const roadmapId = '00000000-0000-4000-8000-000000000123';
+      vi.spyOn(prisma.roadmap, 'findUnique').mockResolvedValue({
+        id: roadmapId,
+        userId: 'owner-1',
+      } as never);
+      vi.spyOn(prisma.roadmapAttachment, 'count').mockResolvedValue(0);
+      vi.spyOn(uploadthing, 'isUploadThingConfigured').mockReturnValue(true);
+      vi.spyOn(uploadthing, 'uploadAttachmentToUploadThing').mockResolvedValue({
+        key: 'ut-deleted-parent-key',
+        ufsUrl: 'https://utfs.io/f/ut-deleted-parent-key',
+        uploadId: 'upload-deleted-parent',
+        name: 'race.xlsx',
+        size: 64,
+      });
+      const deleteSpy = vi
+        .spyOn(uploadthing, 'deleteUploadThingFileByKey')
+        .mockResolvedValue({ deleted: true });
+      const cleanupDeleteSpy = vi
+        .spyOn(prisma.storageCleanupJob, 'deleteMany')
+        .mockResolvedValue({ count: 1 } as never);
+      const txQueryRaw = vi.fn().mockResolvedValue([]);
+      const txCreate = vi.fn();
+      vi.spyOn(prisma, '$transaction').mockImplementation(async (fn: unknown) => {
+        if (typeof fn === 'function') {
+          return fn({
+            $queryRaw: txQueryRaw,
+            roadmapAttachment: { count: vi.fn(), create: txCreate },
+          });
+        }
+        throw new Error('Unexpected transaction call');
+      });
+
+      await expect(
+        uploadRoadmapAttachment(roadmapId, 'owner-1', {
+          buffer: makeValidXlsxBuffer(),
+          originalname: 'race.xlsx',
+        }),
+      ).rejects.toThrowError(/Roadmap not found/i);
+
+      expect(txQueryRaw).toHaveBeenCalledTimes(1);
+      expect(txCreate).not.toHaveBeenCalled();
+      expect(deleteSpy).toHaveBeenCalledWith('ut-deleted-parent-key');
+      expect(cleanupDeleteSpy).toHaveBeenCalledWith({
+        where: { fileKey: 'upload-deleted-parent', action: 'STAGED' },
+      });
+    });
+
+    it('acquires parent roadmap FOR UPDATE lock when deleting an attachment', async () => {
+      const roadmapId = '00000000-0000-4000-8000-000000000456';
+      vi.spyOn(prisma.roadmap, 'findUnique').mockResolvedValue({
+        id: roadmapId,
+        userId: 'owner-1',
+      } as never);
+      const txQueryRaw = vi.fn().mockResolvedValue([{ id: roadmapId, userId: 'owner-1' }]);
+      const txDelete = vi.fn().mockResolvedValue({ id: 'att-1' });
+      vi.spyOn(prisma, '$transaction').mockImplementation(async (fn: unknown) => {
+        if (typeof fn === 'function') {
+          return fn({
+            $queryRaw: txQueryRaw,
+            roadmapAttachment: {
+              findFirst: vi.fn().mockResolvedValue({ id: 'att-1', fileKey: 'ut-lock-key' }),
+              delete: txDelete,
+            },
+            storageCleanupJob: { createMany: vi.fn().mockResolvedValue({ count: 1 }) },
+          });
+        }
+        throw new Error('Unexpected transaction call');
+      });
+
+      await deleteRoadmapAttachment(roadmapId, 'att-1', 'owner-1');
+
+      expect(txQueryRaw).toHaveBeenCalledTimes(1);
+      expect(txDelete).toHaveBeenCalledWith({ where: { id: 'att-1' } });
+    });
   });
 });

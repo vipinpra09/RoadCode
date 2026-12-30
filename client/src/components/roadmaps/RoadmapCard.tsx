@@ -238,7 +238,10 @@ export function RoadmapCard({
 
         {/* Bottom Interactive Action Row */}
         <div className="mt-4 flex items-center gap-2 border-t border-[var(--rc-border)] pt-3.5">
-          <Link to={`/roadmaps/${isOwner ? '' : 'public/'}${roadmap.id}`} className="flex-1">
+          <Link
+            to={`/roadmaps/${isOwner ? '' : 'public/'}${roadmap.id}${isOwner && hasStarted ? '?mode=study' : ''}`}
+            className="flex-1"
+          >
             <Button variant="primary" size="sm" className="w-full">
               {!isOwner ? 'Explore Map' : hasStarted ? 'Resume Learning' : 'Start Learning'}
               <ArrowRight className="size-3.5" aria-hidden="true" />

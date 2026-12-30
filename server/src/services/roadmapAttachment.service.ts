@@ -173,6 +173,28 @@ export async function listRoadmapAttachments(
   return rows.map(serializeAttachment);
 }
 
+async function lockOwnedRoadmapForUpdate(
+  tx: Prisma.TransactionClient,
+  roadmapId: string,
+  userId: string,
+  forbiddenMessage: string,
+): Promise<void> {
+  if (typeof tx.$queryRaw !== 'function') return;
+  const rows = await tx.$queryRaw<Array<{ id: string; userId: string }>>`
+    SELECT "id", "userId"
+    FROM "Roadmap"
+    WHERE "id" = ${roadmapId}::uuid
+    FOR UPDATE
+  `;
+  const locked = rows[0];
+  if (!locked) {
+    throw new NotFoundError('Roadmap not found');
+  }
+  if (locked.userId !== userId) {
+    throw new ForbiddenError(forbiddenMessage);
+  }
+}
+
 export async function uploadRoadmapAttachment(
   roadmapId: string,
   userId: string,
@@ -211,42 +233,42 @@ export async function uploadRoadmapAttachment(
     });
 
     try {
-      return await prisma.$transaction(
-        async (tx) => {
-          if (typeof tx.$queryRaw === 'function') {
-            await tx.$queryRaw`SELECT "id" FROM "Roadmap" WHERE "id" = ${roadmapId}::uuid FOR UPDATE`;
-          }
-          const currentCount = await tx.roadmapAttachment.count({
-            where: { roadmapId },
-          });
-          if (currentCount >= ATTACHMENT_MAX_PER_ROADMAP) {
-            throw new AppError(
-              `Maximum limit of ${ATTACHMENT_MAX_PER_ROADMAP} attachments per flowchart reached.`,
-              400,
-              'ATTACHMENT_LIMIT_REACHED',
-            );
-          }
+      return await prisma.$transaction(async (tx) => {
+        await lockOwnedRoadmapForUpdate(
+          tx,
+          roadmapId,
+          userId,
+          'Only the roadmap owner can attach files',
+        );
+        const currentCount = await tx.roadmapAttachment.count({
+          where: { roadmapId },
+        });
+        if (currentCount >= ATTACHMENT_MAX_PER_ROADMAP) {
+          throw new AppError(
+            `Maximum limit of ${ATTACHMENT_MAX_PER_ROADMAP} attachments per flowchart reached.`,
+            400,
+            'ATTACHMENT_LIMIT_REACHED',
+          );
+        }
 
-          const created = await tx.roadmapAttachment.create({
-            data: {
-              roadmapId,
-              userId,
-              fileName: validated.fileName,
-              fileType: validated.fileType,
-              mimeType: validated.mimeType,
-              sizeBytes: uploaded.size || validated.sizeBytes,
-              fileKey: uploaded.key,
-              fileUrl: uploaded.ufsUrl,
-              data: null,
-            },
-            select: ATTACHMENT_METADATA_SELECT,
-          });
+        const created = await tx.roadmapAttachment.create({
+          data: {
+            roadmapId,
+            userId,
+            fileName: validated.fileName,
+            fileType: validated.fileType,
+            mimeType: validated.mimeType,
+            sizeBytes: uploaded.size || validated.sizeBytes,
+            fileKey: uploaded.key,
+            fileUrl: uploaded.ufsUrl,
+            data: null,
+          },
+          select: ATTACHMENT_METADATA_SELECT,
+        });
 
-          await retainUploadedFile(tx, uploaded.uploadId);
-          return serializeAttachment(created);
-        },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-      );
+        await retainUploadedFile(tx, uploaded.uploadId);
+        return serializeAttachment(created);
+      });
     } catch (err) {
       // Immediately reconcile the external upload so failed/raced inserts don't leave orphaned objects.
       const deletion = await deleteUploadThingFileByKey(uploaded.key);
@@ -284,41 +306,41 @@ export async function uploadRoadmapAttachment(
     );
   }
 
-  return prisma.$transaction(
-    async (tx) => {
-      if (typeof tx.$queryRaw === 'function') {
-        await tx.$queryRaw`SELECT "id" FROM "Roadmap" WHERE "id" = ${roadmapId}::uuid FOR UPDATE`;
-      }
-      const currentCount = await tx.roadmapAttachment.count({
-        where: { roadmapId },
-      });
-      if (currentCount >= ATTACHMENT_MAX_PER_ROADMAP) {
-        throw new AppError(
-          `Maximum limit of ${ATTACHMENT_MAX_PER_ROADMAP} attachments per flowchart reached.`,
-          400,
-          'ATTACHMENT_LIMIT_REACHED',
-        );
-      }
+  return prisma.$transaction(async (tx) => {
+    await lockOwnedRoadmapForUpdate(
+      tx,
+      roadmapId,
+      userId,
+      'Only the roadmap owner can attach files',
+    );
+    const currentCount = await tx.roadmapAttachment.count({
+      where: { roadmapId },
+    });
+    if (currentCount >= ATTACHMENT_MAX_PER_ROADMAP) {
+      throw new AppError(
+        `Maximum limit of ${ATTACHMENT_MAX_PER_ROADMAP} attachments per flowchart reached.`,
+        400,
+        'ATTACHMENT_LIMIT_REACHED',
+      );
+    }
 
-      const created = await tx.roadmapAttachment.create({
-        data: {
-          roadmapId,
-          userId,
-          fileName: validated.fileName,
-          fileType: validated.fileType,
-          mimeType: validated.mimeType,
-          sizeBytes: validated.sizeBytes,
-          fileKey: null,
-          fileUrl: null,
-          data: new Uint8Array(file.buffer),
-        },
-        select: ATTACHMENT_METADATA_SELECT,
-      });
+    const created = await tx.roadmapAttachment.create({
+      data: {
+        roadmapId,
+        userId,
+        fileName: validated.fileName,
+        fileType: validated.fileType,
+        mimeType: validated.mimeType,
+        sizeBytes: validated.sizeBytes,
+        fileKey: null,
+        fileUrl: null,
+        data: new Uint8Array(file.buffer),
+      },
+      select: ATTACHMENT_METADATA_SELECT,
+    });
 
-      return serializeAttachment(created);
-    },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-  );
+    return serializeAttachment(created);
+  });
 }
 
 export async function getRoadmapAttachmentFile(
@@ -453,6 +475,12 @@ export async function deleteRoadmapAttachment(
   }
 
   await prisma.$transaction(async (tx) => {
+    await lockOwnedRoadmapForUpdate(
+      tx,
+      roadmapId,
+      userId,
+      'Only the roadmap owner can delete attachments',
+    );
     const existing = await tx.roadmapAttachment.findFirst({
       where: { id: attachmentId, roadmapId },
       select: { id: true, fileKey: true },

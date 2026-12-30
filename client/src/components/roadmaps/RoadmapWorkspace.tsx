@@ -5,8 +5,12 @@ import {
   ChevronDown,
   ChevronRight,
   Clock3,
+  FileSpreadsheet,
   GitFork,
   List,
+  ListVideo,
+  Maximize2,
+  Minimize2,
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightClose,
@@ -14,18 +18,21 @@ import {
   Paperclip,
   Play,
   Search,
+  Sparkles,
   Youtube,
 } from 'lucide-react';
 import {
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
   type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { cn, formatMinutes, getSafeUrl } from '../../lib/utils';
 import type { RoadmapFull } from '../../pages/RoadmapDetailPage';
@@ -42,8 +49,12 @@ import { WorkspaceStatus, topicStateLabel } from './visualizer/WorkspaceStatus';
 import { WorkspaceTopicPanel, type WorkspaceTopicActions } from './visualizer/WorkspaceTopicPanel';
 import { getWorkspaceTopics } from './visualizer/workspaceTopics';
 
-type WorkspaceView = 'graph' | 'timeline' | 'classic';
+type WorkspaceView = 'graph' | 'timeline' | 'study' | 'classic';
 type Panel = 'topic' | 'youtube' | 'attachment';
+type StudyBoxKey = 'playlist' | 'ai' | 'docs';
+const DEFAULT_STUDY_LEFT_PCT = 66;
+const MIN_STUDY_LEFT_PCT = 40;
+const MAX_STUDY_LEFT_PCT = 82;
 const desktopQuery = '(min-width: 1024px)';
 const borders = 'border-[var(--rc-border)]';
 const surface = 'bg-[var(--rc-surface)]';
@@ -105,7 +116,9 @@ export function RoadmapWorkspace({
     () => false,
   );
   const { user } = useAuth();
-  const [view, setView] = useState<WorkspaceView>('graph');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialStudyMode = searchParams.get('mode') === 'study';
+  const [view, setView] = useState<WorkspaceView>(() => (initialStudyMode ? 'study' : 'graph'));
   const [selectedId, setSelectedId] = useState<string>();
   const [reveal, setReveal] = useState<{ topicId?: string; phaseId?: string } | null>(null);
   const [query, setQuery] = useState('');
@@ -117,8 +130,21 @@ export function RoadmapWorkspace({
   const [panel, setPanel] = useState<Panel>('topic');
   const [attachmentsOpen, setAttachmentsOpen] = useState(false);
   const [attachmentList, setAttachmentList] = useState(roadmap.attachments ?? []);
-  const [attachment, setAttachment] = useState<RoadmapAttachmentItem>();
+  const [attachment, setAttachment] = useState<RoadmapAttachmentItem | undefined>(
+    () => roadmap.attachments?.[0],
+  );
   const [externalVideo, setExternalVideo] = useState<YouTubeExternalSelection | null>(null);
+  const [studyBoxes, setStudyBoxes] = useState<Record<StudyBoxKey, boolean>>({
+    playlist: true,
+    ai: true,
+    docs: true,
+  });
+  const [theaterMode, setTheaterMode] = useState(false);
+  const [studyLeftPct, setStudyLeftPct] = useState<number>(DEFAULT_STUDY_LEFT_PCT);
+  const [isStudyResizing, setIsStudyResizing] = useState(false);
+  const [studyPlaylistSlot, setStudyPlaylistSlot] = useState<HTMLDivElement | null>(null);
+  const [studyAiSlot, setStudyAiSlot] = useState<HTMLDivElement | null>(null);
+  const studySplitRef = useRef<HTMLDivElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
   const outlineRef = useRef<HTMLElement>(null);
   const model = useMemo(() => getWorkspaceTopics(roadmap.sections), [roadmap.sections]);
@@ -151,6 +177,10 @@ export function RoadmapWorkspace({
       Array.from(model.byId.values(), ({ id, title: topicTitle }) => ({ id, title: topicTitle })),
     [model.byId],
   );
+  const youtubeTopicTitles = useMemo(
+    () => youtubeTopics.map((topic) => topic.title),
+    [youtubeTopics],
+  );
   const youtubeResources = useMemo(
     () => [
       ...(roadmap.resources ?? []),
@@ -158,6 +188,89 @@ export function RoadmapWorkspace({
     ],
     [model.byId, roadmap.resources],
   );
+  const activeStudyAttachment =
+    attachment && attachmentList.some((item) => item.id === attachment.id)
+      ? attachment
+      : attachmentList[0];
+
+  useEffect(() => {
+    if (searchParams.get('mode') === 'study') {
+      setView('study');
+      setStudyBoxes({ playlist: true, ai: true, docs: true });
+      setTheaterMode(false);
+      window.dispatchEvent(
+        new CustomEvent('roadcode:sidebar-collapsed', { detail: { collapsed: true } }),
+      );
+    }
+  }, [searchParams]);
+
+  const handleStudyResizeStart = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const container = studySplitRef.current;
+    if (!container) return;
+    setIsStudyResizing(true);
+
+    const onMove = (moveEvent: PointerEvent) => {
+      const rect = container.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const pct = ((moveEvent.clientX - rect.left) / rect.width) * 100;
+      setStudyLeftPct(
+        Math.min(MAX_STUDY_LEFT_PCT, Math.max(MIN_STUDY_LEFT_PCT, Number(pct.toFixed(1)))),
+      );
+    };
+
+    const onUp = () => {
+      setIsStudyResizing(false);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  }, []);
+
+  const handleStudyResizeKeyDown = useCallback((event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      setStudyLeftPct((prev) => Math.max(MIN_STUDY_LEFT_PCT, Number((prev - 3).toFixed(1))));
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      setStudyLeftPct((prev) => Math.min(MAX_STUDY_LEFT_PCT, Number((prev + 3).toFixed(1))));
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      setStudyLeftPct(MIN_STUDY_LEFT_PCT);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      setStudyLeftPct(MAX_STUDY_LEFT_PCT);
+    }
+  }, []);
+
+  const toggleStudyBox = useCallback((box: StudyBoxKey) => {
+    setTheaterMode(false);
+    setStudyBoxes((prev) => ({ ...prev, [box]: !prev[box] }));
+  }, []);
+
+  const soloStudyBox = useCallback((box: StudyBoxKey) => {
+    setTheaterMode(false);
+    setStudyBoxes((prev) => {
+      const isSolo =
+        prev[box] &&
+        Object.entries(prev).every(([key, open]) => (key === box ? open : !open));
+      if (isSolo) {
+        return { playlist: true, ai: true, docs: true };
+      }
+      return {
+        playlist: box === 'playlist',
+        ai: box === 'ai',
+        docs: box === 'docs',
+      };
+    });
+  }, []);
+
+  const hasOpenStudyBox = studyBoxes.playlist || studyBoxes.ai || studyBoxes.docs;
+  const showStudySideColumn = !theaterMode && hasOpenStudyBox;
+  const openStudyBoxCount =
+    Number(studyBoxes.playlist) + Number(studyBoxes.ai) + Number(studyBoxes.docs);
 
   const openPanel = useCallback(
     (next: Panel) => {
@@ -196,10 +309,49 @@ export function RoadmapWorkspace({
     });
   };
 
+  const syncModeParam = useCallback(
+    (next: WorkspaceView) => {
+      const nextParams = new URLSearchParams(searchParams);
+      if (next === 'study') {
+        nextParams.set('mode', 'study');
+      } else {
+        nextParams.delete('mode');
+      }
+      if (nextParams.toString() !== searchParams.toString()) {
+        setSearchParams(nextParams, { replace: true });
+      }
+    },
+    [searchParams, setSearchParams],
+  );
+
+  const openStudyStudio = useCallback(() => {
+    const nextTopic = model.currentId ?? active?.id;
+    if (nextTopic) setSelectedId(nextTopic);
+    if (!attachment && attachmentList.length > 0) {
+      setAttachment(attachmentList[0]);
+    }
+    setStudyBoxes({ playlist: true, ai: true, docs: true });
+    setTheaterMode(false);
+    setView('study');
+    const wasStudyParam = searchParams.get('mode') === 'study';
+    syncModeParam('study');
+    if (wasStudyParam) {
+      window.dispatchEvent(
+        new CustomEvent('roadcode:sidebar-collapsed', { detail: { collapsed: true } }),
+      );
+    }
+  }, [active?.id, attachment, attachmentList, model.currentId, searchParams, syncModeParam]);
+
   const changeView = (next: WorkspaceView) => {
     setView(next);
+    syncModeParam(next);
     if (next === 'graph' && active) setReveal({ topicId: active.id });
     if (next === 'timeline' && active) setExpandedId(active.id);
+    if (next === 'study') {
+      if (!attachment && attachmentList.length > 0) setAttachment(attachmentList[0]);
+      setStudyBoxes({ playlist: true, ai: true, docs: true });
+      setTheaterMode(false);
+    }
   };
 
   const getDownloadUrl = useCallback(
@@ -212,7 +364,9 @@ export function RoadmapWorkspace({
   );
   const onOpenVideo = (url: string, videoTitle?: string) => {
     setExternalVideo({ url, title: videoTitle, nonce: Date.now() });
-    openPanel('youtube');
+    if (view !== 'study') {
+      openPanel('youtube');
+    }
   };
 
   const panelTitle =
@@ -390,16 +544,21 @@ export function RoadmapWorkspace({
                 >
                   <List size={15} /> Timeline
                 </Button>
+                <Button
+                  size="sm"
+                  variant={view === 'study' ? 'outline' : 'ghost'}
+                  aria-pressed={view === 'study'}
+                  onClick={() => changeView('study')}
+                >
+                  <Youtube size={15} /> Study Studio
+                </Button>
               </div>
             )}
             <Button
               variant="primary"
               className="h-11 px-3 text-xs"
-              disabled={!active}
-              onClick={() => {
-                const next = model.currentId ?? active?.id;
-                if (next) jumpToTopic(next);
-              }}
+              aria-pressed={view === 'study'}
+              onClick={openStudyStudio}
             >
               <Play size={14} aria-hidden="true" />{' '}
               {model.currentId ? 'Resume Learning' : 'Review Roadmap'}
@@ -413,12 +572,10 @@ export function RoadmapWorkspace({
       <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3 py-1.5 sm:px-5">
         <Button
           size="sm"
-          variant="ghost"
+          variant={view === 'study' ? 'secondary' : 'ghost'}
           className="h-11 lg:h-8"
-          onClick={() => {
-            if (view === 'classic') setView('graph');
-            openPanel('youtube');
-          }}
+          aria-pressed={view === 'study'}
+          onClick={openStudyStudio}
         >
           <Youtube size={16} /> Videos
         </Button>
@@ -447,6 +604,374 @@ export function RoadmapWorkspace({
 
       {view === 'classic' ? (
         <div className="min-w-0 p-3 sm:p-5">{classic}</div>
+      ) : view === 'study' ? (
+        <div
+          aria-label="Study Studio"
+          className={cn('flex min-w-0 flex-col lg:min-h-0 lg:flex-1', surface)}
+        >
+          {/* Flexible Study Studio controls */}
+          <div
+            className={cn(
+              'flex shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-[var(--rc-bg-secondary)] px-3 py-2 sm:px-5',
+              borders,
+            )}
+          >
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-[var(--rc-text-secondary)]">
+                Boxes:
+              </span>
+              <Button
+                size="sm"
+                variant={studyBoxes.playlist && !theaterMode ? 'primary' : 'outline'}
+                aria-pressed={studyBoxes.playlist && !theaterMode}
+                onClick={() => toggleStudyBox('playlist')}
+                className="h-8 text-xs"
+              >
+                <ListVideo size={14} aria-hidden="true" /> Playlist
+              </Button>
+              <Button
+                size="sm"
+                variant={studyBoxes.ai && !theaterMode ? 'primary' : 'outline'}
+                aria-pressed={studyBoxes.ai && !theaterMode}
+                onClick={() => toggleStudyBox('ai')}
+                className="h-8 text-xs"
+              >
+                <Sparkles size={14} aria-hidden="true" /> Zuno AI
+              </Button>
+              <Button
+                size="sm"
+                variant={studyBoxes.docs && !theaterMode ? 'primary' : 'outline'}
+                aria-pressed={studyBoxes.docs && !theaterMode}
+                onClick={() => toggleStudyBox('docs')}
+                className="h-8 text-xs"
+              >
+                <Paperclip size={14} aria-hidden="true" /> Attached Docs
+                {attachmentList.length > 0 ? ` (${attachmentList.length})` : ''}
+              </Button>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <Button
+                size="sm"
+                variant={theaterMode ? 'primary' : 'outline'}
+                aria-pressed={theaterMode}
+                onClick={() => setTheaterMode((prev) => !prev)}
+                className="h-8 text-xs"
+              >
+                {theaterMode ? (
+                  <>
+                    <Minimize2 size={14} aria-hidden="true" /> Show Side Boxes
+                  </>
+                ) : (
+                  <>
+                    <Maximize2 size={14} aria-hidden="true" /> Wide Video
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+
+          {/* Big Flexible YouTube Stage + Resizable Playlist / Zuno AI / Attached Docs Column */}
+          <div
+            ref={studySplitRef}
+            className="flex min-h-0 flex-1 flex-col lg:flex-row lg:items-stretch"
+          >
+            <section
+              aria-label="YouTube video workspace"
+              style={
+                desktop && showStudySideColumn
+                  ? { width: `${studyLeftPct}%` }
+                  : { width: '100%' }
+              }
+              className={cn(
+                'min-h-0 min-w-0 p-3 sm:p-4 lg:shrink-0 lg:overflow-y-auto lg:overscroll-contain',
+                isStudyResizing && 'pointer-events-none select-none',
+              )}
+            >
+              <YouTubeLearningSection
+                compact
+                studyStudio
+                showVideoTools
+                autoSelectFirstSaved
+                roadmapId={roadmap.id}
+                roadmapTitle={roadmap.title}
+                isOwner={roadmap.isOwner}
+                trackStudyTime={true}
+                enableAiChat={Boolean(user)}
+                initialTopicId={active?.id}
+                topicTitles={youtubeTopicTitles}
+                topics={youtubeTopics}
+                resources={youtubeResources}
+                externalSelection={externalVideo}
+                playlistContainer={studyPlaylistSlot}
+                aiContainer={studyAiSlot}
+              />
+            </section>
+
+            {desktop && showStudySideColumn && (
+              <div
+                role="separator"
+                tabIndex={0}
+                aria-orientation="vertical"
+                aria-label="Resize YouTube video and study panels"
+                aria-valuemin={MIN_STUDY_LEFT_PCT}
+                aria-valuemax={MAX_STUDY_LEFT_PCT}
+                aria-valuenow={Math.round(studyLeftPct)}
+                title="Drag or use arrow keys to resize (double-click to reset)"
+                onPointerDown={handleStudyResizeStart}
+                onKeyDown={handleStudyResizeKeyDown}
+                onDoubleClick={() => setStudyLeftPct(DEFAULT_STUDY_LEFT_PCT)}
+                className="flex w-2 shrink-0 cursor-col-resize items-center justify-center border-x border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] transition-colors hover:bg-[var(--rc-wash)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--rc-primary)]"
+              >
+                <span className="h-12 w-0.5 rounded-full bg-[#8a9b86] dark:bg-[#556e5f]" />
+              </div>
+            )}
+
+            <aside
+              aria-label="Study companion boxes"
+              hidden={!showStudySideColumn}
+              className={cn(
+                'min-h-0 min-w-0 flex-1 flex-col gap-2.5 bg-[var(--rc-bg-secondary)] p-3 lg:overflow-y-auto lg:overscroll-contain',
+                showStudySideColumn ? 'flex' : 'hidden',
+                isStudyResizing && 'pointer-events-none select-none',
+              )}
+            >
+              {/* 1. Playlist Box */}
+              <section
+                aria-label="Playlist box"
+                className={cn(
+                  'flex flex-col overflow-hidden rounded-xl border bg-[var(--rc-surface)] shadow-soft',
+                  borders,
+                  studyBoxes.playlist
+                    ? openStudyBoxCount === 1
+                      ? 'min-h-[360px] flex-1'
+                      : 'min-h-[220px] flex-1 lg:min-h-[210px]'
+                    : 'shrink-0',
+                )}
+              >
+                <div
+                  className={cn(
+                    'flex shrink-0 items-center justify-between gap-2 bg-[var(--rc-bg-secondary)] px-3 py-2',
+                    studyBoxes.playlist && 'border-b border-[var(--rc-border)]',
+                  )}
+                >
+                  <button
+                    type="button"
+                    aria-expanded={studyBoxes.playlist}
+                    onClick={() => toggleStudyBox('playlist')}
+                    className="flex min-w-0 flex-1 items-center gap-2 text-left text-xs font-bold uppercase tracking-wider text-[var(--rc-text)]"
+                  >
+                    <ListVideo className="h-3.5 w-3.5 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
+                    <span className="truncate">Playlist</span>
+                    <ChevronDown
+                      size={14}
+                      className={cn(
+                        'ml-auto shrink-0 text-[var(--rc-text-secondary)] transition-transform',
+                        !studyBoxes.playlist && '-rotate-90',
+                      )}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => soloStudyBox('playlist')}
+                    aria-label={
+                      studyBoxes.playlist && openStudyBoxCount === 1
+                        ? 'Show all side boxes'
+                        : 'Expand Playlist box'
+                    }
+                    title={
+                      studyBoxes.playlist && openStudyBoxCount === 1
+                        ? 'Show all side boxes'
+                        : 'Expand Playlist box'
+                    }
+                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
+                  >
+                    {studyBoxes.playlist && openStudyBoxCount === 1 ? (
+                      <Minimize2 size={12} aria-hidden="true" />
+                    ) : (
+                      <Maximize2 size={12} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+                <div
+                  ref={setStudyPlaylistSlot}
+                  className={cn(
+                    'min-h-0 flex-1 flex-col overflow-hidden',
+                    studyBoxes.playlist ? 'flex' : 'hidden',
+                  )}
+                />
+              </section>
+
+              {/* 2. Zuno AI Box */}
+              <section
+                aria-label="Zuno AI box"
+                className={cn(
+                  'flex flex-col overflow-hidden rounded-xl border bg-[var(--rc-surface)] shadow-soft',
+                  borders,
+                  studyBoxes.ai
+                    ? openStudyBoxCount === 1
+                      ? 'min-h-[380px] flex-1'
+                      : 'min-h-[260px] flex-1 lg:min-h-[230px]'
+                    : 'shrink-0',
+                )}
+              >
+                <div
+                  className={cn(
+                    'flex shrink-0 items-center justify-between gap-2 bg-[var(--rc-bg-secondary)] px-3 py-2',
+                    studyBoxes.ai && 'border-b border-[var(--rc-border)]',
+                  )}
+                >
+                  <button
+                    type="button"
+                    aria-expanded={studyBoxes.ai}
+                    onClick={() => toggleStudyBox('ai')}
+                    className="flex min-w-0 flex-1 items-center gap-2 text-left text-xs font-bold uppercase tracking-wider text-[var(--rc-text)]"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--rc-primary)]" aria-hidden="true" />
+                    <span className="truncate">Zuno AI</span>
+                    <ChevronDown
+                      size={14}
+                      className={cn(
+                        'ml-auto shrink-0 text-[var(--rc-text-secondary)] transition-transform',
+                        !studyBoxes.ai && '-rotate-90',
+                      )}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => soloStudyBox('ai')}
+                    aria-label={
+                      studyBoxes.ai && openStudyBoxCount === 1
+                        ? 'Show all side boxes'
+                        : 'Expand Zuno AI box'
+                    }
+                    title={
+                      studyBoxes.ai && openStudyBoxCount === 1
+                        ? 'Show all side boxes'
+                        : 'Expand Zuno AI box'
+                    }
+                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
+                  >
+                    {studyBoxes.ai && openStudyBoxCount === 1 ? (
+                      <Minimize2 size={12} aria-hidden="true" />
+                    ) : (
+                      <Maximize2 size={12} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+                <div
+                  ref={setStudyAiSlot}
+                  className={cn(
+                    'min-h-0 flex-1 flex-col overflow-hidden',
+                    studyBoxes.ai ? 'flex' : 'hidden',
+                  )}
+                />
+              </section>
+
+              {/* 3. Attached Docs Box */}
+              <section
+                aria-label="Attached Docs box"
+                className={cn(
+                  'flex flex-col overflow-hidden rounded-xl border bg-[var(--rc-surface)] shadow-soft',
+                  borders,
+                  studyBoxes.docs
+                    ? openStudyBoxCount === 1
+                      ? 'min-h-[380px] flex-1'
+                      : 'min-h-[240px] flex-1 lg:min-h-[220px]'
+                    : 'shrink-0',
+                )}
+              >
+                <div
+                  className={cn(
+                    'flex shrink-0 items-center justify-between gap-2 bg-[var(--rc-bg-secondary)] px-3 py-2',
+                    studyBoxes.docs && 'border-b border-[var(--rc-border)]',
+                  )}
+                >
+                  <button
+                    type="button"
+                    aria-expanded={studyBoxes.docs}
+                    onClick={() => toggleStudyBox('docs')}
+                    className="flex min-w-0 flex-1 items-center gap-2 text-left text-xs font-bold uppercase tracking-wider text-[var(--rc-text)]"
+                  >
+                    <FileSpreadsheet className="h-3.5 w-3.5 shrink-0 text-[var(--rc-success-text)]" aria-hidden="true" />
+                    <span className="truncate">
+                      Attached Docs{attachmentList.length ? ` (${attachmentList.length})` : ''}
+                    </span>
+                    <ChevronDown
+                      size={14}
+                      className={cn(
+                        'ml-auto shrink-0 text-[var(--rc-text-secondary)] transition-transform',
+                        !studyBoxes.docs && '-rotate-90',
+                      )}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setAttachmentsOpen(true)}
+                      className="rounded-md border border-[var(--rc-border)] bg-[var(--rc-surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--rc-text)] hover:bg-[var(--rc-wash)]"
+                    >
+                      Manage
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => soloStudyBox('docs')}
+                      aria-label={
+                        studyBoxes.docs && openStudyBoxCount === 1
+                          ? 'Show all side boxes'
+                          : 'Expand Attached Docs box'
+                      }
+                      title={
+                        studyBoxes.docs && openStudyBoxCount === 1
+                          ? 'Show all side boxes'
+                          : 'Expand Attached Docs box'
+                      }
+                      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
+                    >
+                      {studyBoxes.docs && openStudyBoxCount === 1 ? (
+                        <Minimize2 size={12} aria-hidden="true" />
+                      ) : (
+                        <Maximize2 size={12} aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+                {studyBoxes.docs && (
+                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                    {activeStudyAttachment ? (
+                      <RoadmapAttachmentViewerPanel
+                        embedded
+                        attachment={activeStudyAttachment}
+                        attachments={attachmentList}
+                        getDownloadUrl={getDownloadUrl}
+                        onSelect={setAttachment}
+                        onClose={() => toggleStudyBox('docs')}
+                        onOpenYouTube={onOpenVideo}
+                      />
+                    ) : (
+                      <div className="flex flex-1 flex-col items-center justify-center gap-2.5 p-5 text-center text-xs text-[var(--rc-text-secondary)]">
+                        <Paperclip className="h-5 w-5 text-[var(--rc-primary)]" aria-hidden="true" />
+                        <p>No attached documents or sheets yet.</p>
+                        {roadmap.isOwner && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setAttachmentsOpen(true)}
+                          >
+                            <Paperclip size={13} aria-hidden="true" /> Attach Sheet
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </section>
+            </aside>
+          </div>
+        </div>
       ) : (
         <div
           className={cn('grid min-w-0 lg:min-h-0 lg:flex-1', surface)}
@@ -775,7 +1300,12 @@ export function RoadmapWorkspace({
         onOpenFile={(file) => {
           setAttachmentsOpen(false);
           setAttachment(file);
-          openPanel('attachment');
+          if (view === 'study') {
+            setTheaterMode(false);
+            setStudyBoxes((prev) => ({ ...prev, docs: true }));
+          } else {
+            openPanel('attachment');
+          }
         }}
       />
     </div>

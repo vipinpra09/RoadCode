@@ -962,4 +962,424 @@ describe('Roadmaps, Topics, Progress Calculation & User Isolation', () => {
     expect(labelRes.status).toBe(200);
     expect((await getStatus()).moderationStatus).toBe('PENDING_REVIEW');
   });
+
+  it('preserves custom graphData, remaps topicNodeMap and sectionNodeMap, drops foreign IDs, and keeps cloned progress independent', async () => {
+    const author = await registerUser('GraphCloneAuthor');
+    const cloner = await registerUser('GraphCloneUser');
+
+    const createRes = await request(app)
+      .post('/api/v1/roadmaps/from-graph')
+      .set('Cookie', author.cookies)
+      .set('X-CSRF-Token', author.csrf)
+      .send({
+        title: 'Custom Flowchart Path',
+        description: 'With positions and edge labels',
+        category: 'Architecture',
+        difficulty: 'INTERMEDIATE',
+        visibility: 'PUBLIC',
+        nodes: [
+          {
+            id: 'p1',
+            kind: 'PHASE',
+            title: 'Core Phase',
+            description: 'Phase description',
+            difficulty: 'BEGINNER',
+            priority: 'HIGH',
+            estimatedMinutes: 60,
+            x: 111,
+            y: 222,
+          },
+          {
+            id: 't1',
+            kind: 'TOPIC',
+            title: 'Queues',
+            description: 'Message brokers',
+            url: 'https://example.org/queues',
+            difficulty: 'INTERMEDIATE',
+            priority: 'CRITICAL',
+            estimatedMinutes: 90,
+            x: 444,
+            y: 333,
+          },
+          {
+            id: 't2',
+            kind: 'TOPIC',
+            title: 'Streams',
+            description: 'Event logs',
+            difficulty: 'ADVANCED',
+            priority: 'HIGH',
+            estimatedMinutes: 120,
+            x: 777,
+            y: 444,
+          },
+        ],
+        edges: [
+          { id: 'e1', source: 'p1', target: 't1', label: 'begins' },
+          { id: 'e2', source: 't1', target: 't2', label: 'leads-to' },
+        ],
+      });
+    expect(createRes.status).toBe(201);
+    const sourceRm = createRes.body.data;
+    const sourceSecId = sourceRm.sections[0].id as string;
+    const sourceT1Id = sourceRm.sections[0].topics[0].id as string;
+    const sourceT2Id = sourceRm.sections[0].topics[1].id as string;
+
+    // Inject extra graph metadata and a stale/foreign topic ID to ensure it is never retained
+    await mockPrisma.roadmap.update({
+      where: { id: sourceRm.id },
+      data: {
+        graphData: {
+          ...sourceRm.graphData,
+          viewport: { x: 25, y: 40, zoom: 1.2 },
+          topicNodeMap: {
+            ...sourceRm.graphData.topicNodeMap,
+            staleNode: '00000000-0000-4000-8000-000000000099',
+          },
+        },
+      },
+    });
+
+    // Author completes topic 1 and adds notes/bookmark
+    await request(app)
+      .put(`/api/v1/topics/${sourceT1Id}`)
+      .set('Cookie', author.cookies)
+      .set('X-CSRF-Token', author.csrf)
+      .send({ status: 'COMPLETED', notes: 'Author private progress', actualMinutes: 80 });
+    await request(app)
+      .patch(`/api/v1/topics/${sourceT1Id}/bookmark`)
+      .set('Cookie', author.cookies)
+      .set('X-CSRF-Token', author.csrf);
+
+    const cloneRes = await request(app)
+      .post(`/api/v1/roadmaps/${sourceRm.id}/clone`)
+      .set('Cookie', cloner.cookies)
+      .set('X-CSRF-Token', cloner.csrf);
+    expect(cloneRes.status).toBe(201);
+    const cloned = cloneRes.body.data;
+
+    expect(cloned.graphData.nodes).toEqual(sourceRm.graphData.nodes);
+    expect(cloned.graphData.edges).toEqual(sourceRm.graphData.edges);
+    expect(cloned.graphData.viewport).toEqual({ x: 25, y: 40, zoom: 1.2 });
+
+    const clonedSecId = cloned.sections[0].id as string;
+    const clonedT1 = cloned.sections[0].topics.find((t: { title: string }) => t.title === 'Queues');
+    const clonedT2 = cloned.sections[0].topics.find((t: { title: string }) => t.title === 'Streams');
+
+    expect(clonedSecId).not.toBe(sourceSecId);
+    expect(clonedT1.id).not.toBe(sourceT1Id);
+    expect(clonedT2.id).not.toBe(sourceT2Id);
+    expect(cloned.graphData.topicNodeMap).toEqual({
+      t1: clonedT1.id,
+      t2: clonedT2.id,
+    });
+    expect(cloned.graphData.topicNodeMap).not.toHaveProperty('staleNode');
+    expect(cloned.graphData.sectionNodeMap).toEqual({ p1: clonedSecId });
+
+    // Cloned progress starts clean and updating it does not affect the original
+    expect(clonedT1.status).toBe('NOT_STARTED');
+    expect(clonedT1.actualMinutes).toBe(0);
+    expect(clonedT1.notes ?? '').toBe('');
+    expect(Boolean(clonedT1.isBookmarked)).toBe(false);
+
+    await request(app)
+      .patch(`/api/v1/topics/${clonedT2.id}/status`)
+      .set('Cookie', cloner.cookies)
+      .set('X-CSRF-Token', cloner.csrf)
+      .send({ status: 'IN_PROGRESS' });
+
+    const authorAfter = await request(app)
+      .get(`/api/v1/roadmaps/${sourceRm.id}`)
+      .set('Cookie', author.cookies);
+    expect(
+      authorAfter.body.data.sections[0].topics.find((t: { id: string }) => t.id === sourceT1Id)
+        .status,
+    ).toBe('COMPLETED');
+    expect(
+      authorAfter.body.data.sections[0].topics.find((t: { id: string }) => t.id === sourceT2Id)
+        .status,
+    ).toBe('NOT_STARTED');
+  });
+
+  it('preserves section-linked resources, topics, progress, and bookmarks when editing graphs', async () => {
+    const user = await registerUser('GraphSecResUser');
+
+    const createRes = await request(app)
+      .post('/api/v1/roadmaps/from-graph')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({
+        title: 'Section Resource Graph',
+        category: 'Backend',
+        nodes: [
+          { id: 'p1', kind: 'PHASE', title: 'Practice', x: 80, y: 100 },
+          { id: 'p2', kind: 'PHASE', title: 'Advanced', x: 80, y: 340 },
+          { id: 't1', kind: 'TOPIC', title: 'Indexing', x: 380, y: 100 },
+          { id: 't2', kind: 'TOPIC', title: 'Replication', x: 380, y: 340 },
+        ],
+        edges: [
+          { id: 'e1', source: 'p1', target: 't1', label: '' },
+          { id: 'e2', source: 'p2', target: 't2', label: '' },
+        ],
+      });
+    expect(createRes.status).toBe(201);
+    const roadmap = createRes.body.data;
+    const origP1SecId = roadmap.sections[0].id as string;
+    const origP2SecId = roadmap.sections[1].id as string;
+    const origT1Id = roadmap.sections[0].topics[0].id as string;
+
+    // Attach section-level resources directly to both sections and mark topic progress + bookmark
+    const secRes1 = await mockPrisma.resource.create({
+      data: {
+        userId: roadmap.userId,
+        roadmapId: roadmap.id,
+        sectionId: origP1SecId,
+        topicId: null,
+        title: 'Phase 1 Playlist',
+        url: 'https://youtube.com/playlist?list=p1',
+        type: 'YOUTUBE',
+        visibility: 'PRIVATE',
+        notes: '',
+      },
+    });
+    const secRes2 = await mockPrisma.resource.create({
+      data: {
+        userId: roadmap.userId,
+        roadmapId: roadmap.id,
+        sectionId: origP2SecId,
+        topicId: null,
+        title: 'Phase 2 Playlist',
+        url: 'https://youtube.com/playlist?list=p2',
+        type: 'YOUTUBE',
+        visibility: 'PRIVATE',
+        notes: '',
+      },
+    });
+    await request(app)
+      .patch(`/api/v1/topics/${origT1Id}/status`)
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ status: 'COMPLETED' });
+    await request(app)
+      .patch(`/api/v1/topics/${origT1Id}/bookmark`)
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf);
+
+    // Insert an earlier duplicate-titled phase, rename p1, reorder p2 above p1, and replace p2 with p2-new
+    const updRes = await request(app)
+      .put(`/api/v1/roadmaps/${roadmap.id}/graph`)
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({
+        nodes: [
+          { id: 'p-new', kind: 'PHASE', title: 'Practice', x: 80, y: 20 },
+          { id: 'p2-new', kind: 'PHASE', title: 'Replaced Advanced', x: 80, y: 180 },
+          { id: 'p1', kind: 'PHASE', title: 'Practice Renamed', x: 80, y: 400 },
+          { id: 't1', kind: 'TOPIC', title: 'Indexing', x: 380, y: 400 },
+          { id: 't2', kind: 'TOPIC', title: 'Replication', x: 380, y: 180 },
+        ],
+        edges: [
+          { id: 'e1', source: 'p1', target: 't1', label: '' },
+          { id: 'e2', source: 'p2-new', target: 't2', label: '' },
+        ],
+      });
+    expect(updRes.status).toBe(200);
+    const updated = updRes.body.data;
+    expect(updated.sections).toHaveLength(3);
+    expect(updated.graphData.sectionNodeMap.p1).toBe(origP1SecId);
+    expect(updated.graphData.sectionNodeMap['p2-new']).toBe(origP2SecId);
+    expect(updated.graphData.sectionNodeMap['p-new']).not.toBe(origP1SecId);
+
+    const savedRes1 = await mockPrisma.resource.findUnique({ where: { id: secRes1.id } });
+    const savedRes2 = await mockPrisma.resource.findUnique({ where: { id: secRes2.id } });
+    expect(savedRes1?.sectionId).toBe(origP1SecId);
+    expect(savedRes2?.sectionId).toBe(origP2SecId);
+
+    const keptT1 = updated.sections
+      .flatMap((s: { topics: Array<{ id: string; status: string; isBookmarked: boolean }> }) => s.topics)
+      .find((t: { id: string }) => t.id === origT1Id);
+    expect(keptT1.status).toBe('COMPLETED');
+    expect(keptT1.isBookmarked).toBe(true);
+  });
+
+  it('enforces destination resource quota atomically when cloning and allows admins to bypass', async () => {
+    const { env: envObj } = await import('../src/config/env.js');
+    const prevLimit = envObj.maxResourcesPerUser;
+    envObj.maxResourcesPerUser = 5;
+
+    try {
+      const author = await registerUser('ResQuotaAuthor');
+      const user = await registerUser('ResQuotaDest');
+      const admin = await registerUser('ResQuotaAdmin');
+      const adminMe = await request(app).get('/api/v1/auth/me').set('Cookie', admin.cookies);
+      await mockPrisma.user.update({
+        where: { id: adminMe.body.data.user.id },
+        data: { role: 'ADMIN' },
+      });
+
+      const pubRes = await request(app)
+        .post('/api/v1/roadmaps')
+        .set('Cookie', author.cookies)
+        .set('X-CSRF-Token', author.csrf)
+        .send({ title: 'Resource Heavy Path', category: 'CS', visibility: 'PUBLIC' });
+      const pubRmId = pubRes.body.data.id as string;
+      for (let i = 1; i <= 3; i++) {
+        await request(app)
+          .post('/api/v1/resources')
+          .set('Cookie', author.cookies)
+          .set('X-CSRF-Token', author.csrf)
+          .send({ title: `Src Res ${i}`, roadmapId: pubRmId, type: 'ARTICLE' });
+      }
+
+      // Destination user fills 3 of 5 resource slots -> cloning 3 more (total 6 > 5) must fail cleanly
+      for (let i = 1; i <= 3; i++) {
+        await request(app)
+          .post('/api/v1/resources')
+          .set('Cookie', user.cookies)
+          .set('X-CSRF-Token', user.csrf)
+          .send({ title: `Existing Res ${i}`, type: 'ARTICLE' });
+      }
+
+      const failClone = await request(app)
+        .post(`/api/v1/roadmaps/${pubRmId}/clone`)
+        .set('Cookie', user.cookies)
+        .set('X-CSRF-Token', user.csrf);
+      expect(failClone.status).toBe(400);
+      expect(failClone.body.error.code).toBe('RESOURCE_LIMIT_REACHED');
+      expect(failClone.body.error.message).toMatch(/requires 3 resource slots.*2 of 5 remaining/i);
+
+      // Verify zero partial roadmap or resources were created
+      const userRoadmaps = await request(app).get('/api/v1/roadmaps').set('Cookie', user.cookies);
+      expect(userRoadmaps.body.data.items).toHaveLength(0);
+      const userResources = await request(app).get('/api/v1/resources').set('Cookie', user.cookies);
+      expect(userResources.body.data).toHaveLength(3);
+
+      // Deleting 1 resource leaves 3 slots available -> clone succeeds with exact fit (2 + 3 = 5)
+      await request(app)
+        .delete(`/api/v1/resources/${userResources.body.data[0].id}`)
+        .set('Cookie', user.cookies)
+        .set('X-CSRF-Token', user.csrf);
+      const okClone = await request(app)
+        .post(`/api/v1/roadmaps/${pubRmId}/clone`)
+        .set('Cookie', user.cookies)
+        .set('X-CSRF-Token', user.csrf);
+      expect(okClone.status).toBe(201);
+      const afterResources = await request(app).get('/api/v1/resources').set('Cookie', user.cookies);
+      expect(afterResources.body.data).toHaveLength(5);
+
+      // Cloning a 0-resource roadmap still succeeds when user is already at 5/5 resources
+      const emptyRm = await request(app)
+        .post('/api/v1/roadmaps')
+        .set('Cookie', author.cookies)
+        .set('X-CSRF-Token', author.csrf)
+        .send({ title: 'Zero Resource Path', category: 'CS', visibility: 'PUBLIC' });
+      const zeroResClone = await request(app)
+        .post(`/api/v1/roadmaps/${emptyRm.body.data.id}/clone`)
+        .set('Cookie', user.cookies)
+        .set('X-CSRF-Token', user.csrf);
+      expect(zeroResClone.status).toBe(201);
+
+      // Admin bypasses resource quota limits
+      for (let i = 1; i <= 5; i++) {
+        await request(app)
+          .post('/api/v1/resources')
+          .set('Cookie', admin.cookies)
+          .set('X-CSRF-Token', admin.csrf)
+          .send({ title: `Admin Res ${i}`, type: 'ARTICLE' });
+      }
+      const adminClone = await request(app)
+        .post(`/api/v1/roadmaps/${pubRmId}/clone`)
+        .set('Cookie', admin.cookies)
+        .set('X-CSRF-Token', admin.csrf);
+      expect(adminClone.status).toBe(201);
+    } finally {
+      envObj.maxResourcesPerUser = prevLimit;
+    }
+  });
+
+  it('rejects duplicate node IDs, duplicate edge IDs, invalid endpoints, and self-links in graph API and service', async () => {
+    const user = await registerUser('GraphValidateUser');
+    const validBase = {
+      title: 'Valid Graph Base',
+      category: 'CS',
+      nodes: [
+        { id: 'n1', kind: 'TOPIC', title: 'One', x: 50, y: 50 },
+        { id: 'n2', kind: 'TOPIC', title: 'Two', x: 250, y: 50 },
+      ],
+      edges: [{ id: 'e1', source: 'n1', target: 'n2', label: '' }],
+    };
+
+    const badCases = [
+      {
+        name: 'duplicate node ID',
+        nodes: [validBase.nodes[0], { ...validBase.nodes[1], id: 'n1' }],
+        edges: [],
+        pattern: /Duplicate node ID "n1"/i,
+      },
+      {
+        name: 'duplicate edge ID',
+        nodes: validBase.nodes,
+        edges: [
+          { id: 'e1', source: 'n1', target: 'n2', label: '' },
+          { id: 'e1', source: 'n2', target: 'n1', label: '' },
+        ],
+        pattern: /Duplicate edge ID "e1"/i,
+      },
+      {
+        name: 'missing edge source',
+        nodes: validBase.nodes,
+        edges: [{ id: 'e-bad', source: 'ghost', target: 'n2', label: '' }],
+        pattern: /missing source node "ghost"/i,
+      },
+      {
+        name: 'missing edge target',
+        nodes: validBase.nodes,
+        edges: [{ id: 'e-bad', source: 'n1', target: 'missing', label: '' }],
+        pattern: /missing target node "missing"/i,
+      },
+      {
+        name: 'self-link',
+        nodes: validBase.nodes,
+        edges: [{ id: 'e-self', source: 'n1', target: 'n1', label: '' }],
+        pattern: /cannot connect node "n1" to itself/i,
+      },
+    ];
+
+    for (const tc of badCases) {
+      const res = await request(app)
+        .post('/api/v1/roadmaps/from-graph')
+        .set('Cookie', user.cookies)
+        .set('X-CSRF-Token', user.csrf)
+        .send({ title: 'Bad Graph', category: 'CS', nodes: tc.nodes, edges: tc.edges });
+      expect(res.status, tc.name).toBe(400);
+      expect(res.body.error.code, tc.name).toBe('VALIDATION_ERROR');
+      expect(res.body.error.message, tc.name).toMatch(tc.pattern);
+    }
+
+    const created = await request(app)
+      .post('/api/v1/roadmaps/from-graph')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send(validBase);
+    expect(created.status).toBe(201);
+
+    for (const tc of badCases) {
+      const res = await request(app)
+        .put(`/api/v1/roadmaps/${created.body.data.id}/graph`)
+        .set('Cookie', user.cookies)
+        .set('X-CSRF-Token', user.csrf)
+        .send({ nodes: tc.nodes, edges: tc.edges });
+      expect(res.status, `update ${tc.name}`).toBe(400);
+      expect(res.body.error.code, `update ${tc.name}`).toBe('VALIDATION_ERROR');
+      expect(res.body.error.message, `update ${tc.name}`).toMatch(tc.pattern);
+    }
+
+    // Direct service validation defense-in-depth
+    const { assertValidGraphData } = await import('../src/services/roadmap.service.js');
+    expect(() =>
+      assertValidGraphData(
+        [{ id: 'n1', kind: 'TOPIC', title: 'One', description: '', difficulty: 'BEGINNER', priority: 'MEDIUM', estimatedMinutes: 60, x: 0, y: 0 }],
+        [{ id: 'e-self', source: 'n1', target: 'n1', label: '' }],
+      ),
+    ).toThrowError(/cannot connect node "n1" to itself/i);
+  });
 });

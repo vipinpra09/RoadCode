@@ -9,6 +9,8 @@ let app: ReturnType<(typeof import('../src/app.js'))['createApp']>;
 let envObj: (typeof import('../src/config/env.js'))['env'];
 let clearAiResponseCacheFn: () => void;
 let defaultGeminiModels: string[] = [];
+let defaultAiDailyRequestLimit = 5;
+let defaultTinyfishUserLimit = 5;
 const originalFetch = globalThis.fetch;
 
 beforeAll(async () => {
@@ -16,6 +18,8 @@ beforeAll(async () => {
   const envMod = await import('../src/config/env.js');
   envObj = envMod.env;
   defaultGeminiModels = [...envObj.geminiModels];
+  defaultAiDailyRequestLimit = envObj.aiDailyRequestLimit;
+  defaultTinyfishUserLimit = envObj.tinyfishUserLimit;
   const aiMod = await import('../src/services/ai.service.js');
   clearAiResponseCacheFn = aiMod.clearAiResponseCache;
   const appMod = await import('../src/app.js');
@@ -30,7 +34,10 @@ beforeEach(() => {
 afterEach(() => {
   globalThis.fetch = originalFetch;
   envObj.geminiApiKey = '';
+  envObj.tinyfishApiKey = '';
   envObj.geminiModels = [...defaultGeminiModels];
+  envObj.aiDailyRequestLimit = defaultAiDailyRequestLimit;
+  envObj.tinyfishUserLimit = defaultTinyfishUserLimit;
 });
 
 async function registerUser(username: string) {
@@ -616,5 +623,232 @@ describe('Zuno AI Structured Output Validation & Quiz Grading', () => {
     expect(idx06).toBeGreaterThan(-1);
     expect(idx25).toBeGreaterThan(idx06);
     expect(idxFollowUp).toBeGreaterThan(idx25);
+  });
+
+  it('assigns Gemini provenance and forces verified=false even when Gemini spoofs TinyFish metadata', async () => {
+    envObj.geminiApiKey = 'test-gemini-key';
+    envObj.tinyfishApiKey = '';
+    const user = await registerUser('AiProvenanceGemini');
+
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    topic: 'React',
+                    provider: 'tinyfish',
+                    verificationNotice: 'Live-verified via TinyFish Search API!',
+                    resources: [
+                      {
+                        title: 'Spoofed Verified Link',
+                        type: 'DOCUMENTATION',
+                        url: 'https://react.dev/learn',
+                        searchHint: 'React official docs',
+                        description: 'Claimed verified by Gemini',
+                        whyUseful: 'Great docs',
+                        verified: true,
+                        provider: 'tinyfish',
+                        verificationStatus: 'VERIFIED',
+                      },
+                      {
+                        title: 'Unsafe Javascript Link',
+                        type: 'ARTICLE',
+                        url: 'javascript:alert(1)',
+                        searchHint: 'React tutorial',
+                        description: 'Bad URL',
+                        whyUseful: 'Unsafe',
+                        verified: true,
+                      },
+                    ],
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    }) as unknown as typeof fetch;
+
+    const res = await request(app)
+      .post('/api/v1/ai/find-resources')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ query: 'React' });
+
+    expect(res.status).toBe(200);
+    const result = res.body.data.result;
+    expect(result.provider).toBe('gemini');
+    expect(result.verificationNotice).not.toMatch(/tinyfish/i);
+    expect(result.verificationNotice).toMatch(/not search-retrieved or independently verified/i);
+    expect(result.resources[0]).toMatchObject({
+      title: 'Spoofed Verified Link',
+      url: 'https://react.dev/learn',
+      verified: false,
+      provider: 'gemini',
+      verificationStatus: 'UNVERIFIED',
+    });
+    expect(result.resources[1]).toMatchObject({
+      title: 'Unsafe Javascript Link',
+      url: null,
+      verified: false,
+      provider: 'gemini',
+      verificationStatus: 'UNVERIFIED',
+    });
+
+    // Roadmap generation also forces recommendedResources[].verified = false
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    title: 'Spoof Check Roadmap',
+                    description: 'Checks server-enforced verified=false',
+                    category: 'Web',
+                    difficulty: 'BEGINNER',
+                    targetDurationDays: 30,
+                    dailyStudyMinutes: 60,
+                    sections: [
+                      {
+                        title: 'Start',
+                        phaseLabel: 'Phase 1',
+                        description: '',
+                        topics: [
+                          {
+                            title: 'Basics',
+                            description: '',
+                            difficulty: 'BEGINNER',
+                            priority: 'MEDIUM',
+                            estimatedMinutes: 30,
+                            prerequisites: [],
+                            learningObjectives: [],
+                            subtopics: [],
+                            recommendedResources: [
+                              {
+                                title: 'Spoofed Doc',
+                                type: 'DOCUMENTATION',
+                                url: 'https://react.dev',
+                                description: 'Spoofed verified flag',
+                                verified: true,
+                              },
+                            ],
+                          },
+                        ],
+                      },
+                    ],
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    }) as unknown as typeof fetch;
+
+    const rmGen = await request(app)
+      .post('/api/v1/ai/generate-roadmap')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ prompt: 'Create a simple React basics roadmap' });
+    expect(rmGen.status).toBe(200);
+    expect(rmGen.body.data.draft.sections[0].topics[0].recommendedResources[0].verified).toBe(
+      false,
+    );
+  });
+
+  it('distinguishes TinyFish search-retrieved links from unverified missing/rejected URLs', async () => {
+    envObj.tinyfishApiKey = 'test-tinyfish-key';
+    const user = await registerUser('AiProvenanceTinyFish');
+
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        results: [
+          {
+            title: 'MDN Web Docs',
+            site_name: 'MDN',
+            url: 'https://developer.mozilla.org/en-US/docs/Web',
+            snippet: 'Web docs',
+          },
+          {
+            title: 'Rejected JS URL',
+            site_name: 'BadSite',
+            url: 'javascript:alert(1)',
+            snippet: 'Bad scheme',
+          },
+          {
+            title: 'Missing URL Result',
+            site_name: 'NoUrlSite',
+            url: '   ',
+            snippet: 'No link',
+          },
+          {
+            title: 'Oversized URL Result',
+            site_name: 'LongSite',
+            url: `https://example.com/${'a'.repeat(1005)}`,
+            snippet: 'Too long',
+          },
+        ],
+      }),
+    }) as unknown as typeof fetch;
+
+    const res = await request(app)
+      .post('/api/v1/ai/find-resources')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ query: 'Web Development' });
+
+    expect(res.status).toBe(200);
+    const result = res.body.data.result;
+    expect(result.provider).toBe('tinyfish');
+    expect(result.verificationNotice).toMatch(/not independently verified/i);
+    expect(result.resources).toHaveLength(4);
+    expect(result.resources[0]).toMatchObject({
+      title: 'MDN Web Docs',
+      url: 'https://developer.mozilla.org/en-US/docs/Web',
+      verified: false,
+      provider: 'tinyfish',
+      verificationStatus: 'SEARCH_RETRIEVED',
+    });
+    for (const idx of [1, 2, 3]) {
+      expect(result.resources[idx]).toMatchObject({
+        url: null,
+        verified: false,
+        provider: 'tinyfish',
+        verificationStatus: 'UNVERIFIED',
+      });
+    }
+
+    // All rejected/missing URLs -> warning notice with no SEARCH_RETRIEVED status
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        results: [
+          { title: 'Only Bad Link', site_name: 'Bad', url: 'ftp://example.com/file' },
+        ],
+      }),
+    }) as unknown as typeof fetch;
+
+    const badOnly = await request(app)
+      .post('/api/v1/ai/find-resources')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ query: 'FTP Guide' });
+    expect(badOnly.status).toBe(200);
+    expect(badOnly.body.data.result.provider).toBe('tinyfish');
+    expect(badOnly.body.data.result.verificationNotice).toMatch(/no links passed URL validation/i);
+    expect(badOnly.body.data.result.resources[0]).toMatchObject({
+      url: null,
+      verified: false,
+      provider: 'tinyfish',
+      verificationStatus: 'UNVERIFIED',
+    });
   });
 });
