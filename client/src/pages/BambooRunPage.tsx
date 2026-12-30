@@ -1,5 +1,6 @@
 import { ArrowLeft, Shield, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { SimpleAnalyticsFooter } from '../components/analytics/SimpleAnalyticsBadge';
 import { BambooRunGame } from '../components/bamboo-run';
 import { SeoHead } from '../components/seo/SeoHead';
 import { Button } from '../components/ui/button';
@@ -85,6 +86,7 @@ export function BambooRunPage({ standalone = false }: { standalone?: boolean }) 
           </CardContent>
         </Card>
       </div>
+      {standalone && <SimpleAnalyticsFooter className="mt-6 bg-transparent px-0 sm:px-0 lg:px-0" />}
     </div>
   );
 }

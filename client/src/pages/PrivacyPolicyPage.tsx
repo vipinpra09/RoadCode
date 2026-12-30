@@ -10,17 +10,29 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { SimpleAnalyticsFooter } from '../components/analytics/SimpleAnalyticsBadge';
 import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
 import { SeoHead } from '../components/seo/SeoHead';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { useAuth } from '../hooks/useAuth';
+import { ANALYTICS_PREFERENCE_KEY } from '../lib/analyticsPreference';
 
 type NoticeLang = 'en' | 'hi';
 
 export function PrivacyPolicyPage() {
   const { user } = useAuth();
   const [lang, setLang] = useState<NoticeLang>('en');
+  const [preferenceResetFailed, setPreferenceResetFailed] = useState(false);
+
+  const resetAnalyticsPreference = () => {
+    try {
+      window.localStorage.removeItem(ANALYTICS_PREFERENCE_KEY);
+      window.location.reload();
+    } catch {
+      setPreferenceResetFailed(true);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[var(--rc-bg)] text-[var(--rc-text)]">
@@ -214,6 +226,46 @@ export function PrivacyPolicyPage() {
                   </tr>
                   <tr>
                     <td className="py-3 pr-4 font-medium">
+                      {lang === 'en'
+                        ? 'Cookie-Free Traffic Analytics (Simple Analytics)'
+                        : 'कुकी-रहित ट्रैफ़िक एनालिटिक्स (Simple Analytics)'}
+                    </td>
+                    <td className="py-3 pr-4">
+                      {lang === 'en'
+                        ? 'If you allow analytics in the privacy banner, Simple Analytics measures page views, referrers, and device categories without analytics cookies. See the '
+                        : 'यदि आप गोपनीयता बैनर में एनालिटिक्स की अनुमति देते हैं, तो Simple Analytics बिना एनालिटिक्स कुकी के पेजव्यू, रेफ़रर और डिवाइस श्रेणियों को मापता है। '}
+                      <a
+                        href="https://www.simpleanalytics.com/privacy-policy"
+                        className="underline"
+                      >
+                        {lang === 'en' ? 'Simple Analytics privacy policy' : 'Simple Analytics की गोपनीयता नीति'}
+                      </a>
+                      {lang === 'en' ? ' for details.' : ' में विवरण देखें।'}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="mt-2 flex"
+                        onClick={resetAnalyticsPreference}
+                      >
+                        {lang === 'en' ? 'Reset analytics preference' : 'एनालिटिक्स की पसंद रीसेट करें'}
+                      </Button>
+                      {preferenceResetFailed && (
+                        <p role="alert" className="mt-2 text-sm">
+                          {lang === 'en'
+                            ? 'Your browser did not allow the saved preference to be cleared.'
+                            : 'आपके ब्राउज़र ने सहेजी गई पसंद हटाने की अनुमति नहीं दी।'}
+                        </p>
+                      )}
+                    </td>
+                    <td className="py-3 text-xs">
+                      {lang === 'en'
+                        ? 'Non-personal, aggregated metrics (no profiling)'
+                        : 'गैर-व्यक्तिगत, समेकित आंकड़े (कोई प्रोफ़ाइलिंग नहीं)'}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-medium">
                       {lang === 'en' ? 'Zuno AI Prompts & Learning Context (Optional)' : 'Zuno AI प्रॉम्प्ट (वैकल्पिक)'}
                     </td>
                     <td className="py-3 pr-4">
@@ -347,6 +399,7 @@ export function PrivacyPolicyPage() {
           </CardContent>
         </Card>
       </main>
+      <SimpleAnalyticsFooter />
     </div>
   );
 }

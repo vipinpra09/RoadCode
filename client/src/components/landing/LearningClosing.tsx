@@ -1,5 +1,6 @@
 import { ArrowRight, ArrowUpRight, Sprout } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { SimpleAnalyticsBadge } from '../analytics/SimpleAnalyticsBadge';
 import { RoadcodeLogo } from '../layout/RoadcodeLogo';
 import { useNearViewport } from './useNearViewport';
 
@@ -107,6 +108,7 @@ export function LearningFooter() {
             <span>RoadCode</span>
           </Link>
           <p>Interactive roadmaps and study tools for developers.</p>
+          <SimpleAnalyticsBadge className="mt-4" />
         </div>
         <nav aria-label="Footer">
           {footerLinks.map(({ label, links }) => (

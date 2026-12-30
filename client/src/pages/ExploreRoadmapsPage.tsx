@@ -3,6 +3,7 @@ import type { RoadmapCommunitySummary } from '@roadcode/shared';
 import { GitFork, LayoutGrid, List, Moon, Search, SlidersHorizontal, Sun } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { SimpleAnalyticsFooter } from '../components/analytics/SimpleAnalyticsBadge';
 import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
 import {
   DiscoveryRoadmapCard,
@@ -591,6 +592,7 @@ export function ExploreRoadmapsPage({ standalone = false }: { standalone?: boole
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6">{content}</main>
+      <SimpleAnalyticsFooter />
     </div>
   );
 }

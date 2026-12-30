@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { SimpleAnalyticsFooter } from '../components/analytics/SimpleAnalyticsBadge';
 import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
 import { SeoHead } from '../components/seo/SeoHead';
 import { Badge } from '../components/ui/badge';
@@ -444,6 +445,7 @@ export function JobsPage({ standalone = false }: { standalone?: boolean }) {
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">{content}</main>
+      <SimpleAnalyticsFooter />
     </div>
   );
 }

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { SimpleAnalyticsFooter } from '../components/analytics/SimpleAnalyticsBadge';
 import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
 import { SeoHead } from '../components/seo/SeoHead';
 import { Button } from '../components/ui/button';
@@ -522,6 +523,7 @@ export function DocsPage() {
           )}
         </main>
       </div>
+      <SimpleAnalyticsFooter />
     </div>
   );
 }

@@ -44,6 +44,7 @@ import {
   openOnboardingGuide,
 } from '../onboarding/OnboardingGuideModal';
 import { BambooJungle, useBambooJungleMode } from '../bamboo-jungle';
+import { SimpleAnalyticsFooter } from '../analytics/SimpleAnalyticsBadge';
 
 const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -603,6 +604,7 @@ export function AppShell() {
             </aside>
           )}
         </div>
+        <SimpleAnalyticsFooter />
       </div>
 
       {showEdgeBamboo && <BambooJungle />}

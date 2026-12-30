@@ -2,28 +2,45 @@ import { DPDP_NOTICE_VERSION } from '@roadcode/shared';
 import { ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ANALYTICS_PREFERENCE_KEY } from '../../lib/analyticsPreference';
 import { Button } from '../ui/button';
 
-const STORAGE_KEY = `roadcode_dpdp_banner_${DPDP_NOTICE_VERSION}`;
+const ANALYTICS_SCRIPT_ID = 'roadcode-simple-analytics';
+type AnalyticsChoice = 'essential_only' | 'analytics_allowed';
 
 export function ConsentBanner() {
   const [visible, setVisible] = useState(false);
+  const [analyticsAllowed, setAnalyticsAllowed] = useState(false);
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (!saved) setVisible(true);
+      const saved = localStorage.getItem(ANALYTICS_PREFERENCE_KEY);
+      const choice = saved ? JSON.parse(saved)?.choice : undefined;
+      setAnalyticsAllowed(choice === 'analytics_allowed');
+      setVisible(choice !== 'analytics_allowed' && choice !== 'essential_only');
     } catch {
-      setVisible(false);
+      setVisible(true);
     }
   }, []);
 
+  useEffect(() => {
+    if (!analyticsAllowed || document.getElementById(ANALYTICS_SCRIPT_ID)) return;
+
+    const script = document.createElement('script');
+    script.id = ANALYTICS_SCRIPT_ID;
+    script.async = true;
+    script.src = 'https://scripts.simpleanalyticscdn.com/latest.js';
+    script.dataset.hostname = 'roadcode.xyz';
+    document.head.appendChild(script);
+  }, [analyticsAllowed]);
+
   if (!visible) return null;
 
-  const handleChoice = (choice: 'essential_only' | 'acknowledged') => {
+  const handleChoice = (choice: AnalyticsChoice) => {
+    setAnalyticsAllowed(choice === 'analytics_allowed');
     try {
       localStorage.setItem(
-        STORAGE_KEY,
+        ANALYTICS_PREFERENCE_KEY,
         JSON.stringify({
           choice,
           noticeVersion: DPDP_NOTICE_VERSION,
@@ -49,7 +66,8 @@ export function ConsentBanner() {
           </div>
           <p className="text-xs leading-relaxed text-[var(--rc-text-secondary)]">
             RoadCode uses only <strong className="text-[var(--rc-text)]">essential</strong> cookies
-            for sign-in security. No ad or tracking cookies. Read our bilingual{' '}
+            for sign-in security. You can also allow cookie-free pageview analytics from Simple
+            Analytics. Read our bilingual{' '}
             <Link
               to="/privacy"
               className="font-semibold text-[var(--rc-primary)] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]"
@@ -75,10 +93,10 @@ export function ConsentBanner() {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => handleChoice('acknowledged')}
+            onClick={() => handleChoice('analytics_allowed')}
             className="min-h-[38px] rounded-[10px] border-[var(--rc-border)] text-[var(--rc-text)]"
           >
-            Acknowledge
+            Allow analytics
           </Button>
         </div>
       </div>
