@@ -718,11 +718,11 @@ export function RoadmapWorkspace({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              {studyLayout === 'below' && (
+              {desktop && studyLayout === 'below' && (
                 <div
                   role="group"
                   aria-label="YouTube stage size"
-                  className="hidden items-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] p-0.5 sm:flex"
+                  className="flex items-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] p-0.5"
                 >
                   {STUDIO_HEIGHT_PRESETS.map((preset) => {
                     const activePreset = Math.abs(studioHeightPx - preset.height) <= 12;
@@ -915,8 +915,9 @@ export function RoadmapWorkspace({
               <section
                 aria-label="Playlist box"
                 className={cn(
-                  'flex flex-col overflow-hidden rounded-xl border bg-[var(--rc-surface)] shadow-soft',
+                  'flex-col overflow-hidden rounded-xl border bg-[var(--rc-surface)] shadow-soft',
                   borders,
+                  studyLayout === 'below' && !studyBoxes.playlist ? 'hidden' : 'flex',
                   studyBoxes.playlist
                     ? studyLayout === 'below'
                       ? 'h-[460px]'
@@ -984,8 +985,9 @@ export function RoadmapWorkspace({
               <section
                 aria-label="Attached Docs box"
                 className={cn(
-                  'flex flex-col overflow-hidden rounded-xl border bg-[var(--rc-surface)] shadow-soft',
+                  'flex-col overflow-hidden rounded-xl border bg-[var(--rc-surface)] shadow-soft',
                   borders,
+                  studyLayout === 'below' && !studyBoxes.docs ? 'hidden' : 'flex',
                   studyBoxes.docs
                     ? studyLayout === 'below'
                       ? 'h-[460px]'
@@ -1086,8 +1088,9 @@ export function RoadmapWorkspace({
               <section
                 aria-label="Zuno AI box"
                 className={cn(
-                  'flex flex-col overflow-hidden rounded-xl border bg-[var(--rc-surface)] shadow-soft',
+                  'flex-col overflow-hidden rounded-xl border bg-[var(--rc-surface)] shadow-soft',
                   borders,
+                  studyLayout === 'below' && !studyBoxes.ai ? 'hidden' : 'flex',
                   studyBoxes.ai
                     ? studyLayout === 'below'
                       ? 'h-[460px]'
