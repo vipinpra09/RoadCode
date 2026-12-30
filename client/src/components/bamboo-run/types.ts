@@ -137,10 +137,20 @@ export const BAMBOO_RUN_AMBIENCE_MUTED_KEY = 'roadcode-bamboo-run-ambience-muted
 export const BAMBOO_RUN_QUALITY_KEY = 'roadcode-bamboo-run-quality';
 export const BAMBOO_RUN_ACHIEVEMENTS_KEY = 'roadcode-bamboo-run-achievements';
 
-export function readHighScore(): number {
+export function bambooRunHighScoreKey(accountId?: string): string {
+  return accountId ? `${BAMBOO_RUN_HIGH_SCORE_KEY}.account.${accountId}` : BAMBOO_RUN_HIGH_SCORE_KEY;
+}
+
+export function bambooRunAchievementsKey(accountId?: string): string {
+  return accountId
+    ? `${BAMBOO_RUN_ACHIEVEMENTS_KEY}.account.${accountId}`
+    : BAMBOO_RUN_ACHIEVEMENTS_KEY;
+}
+
+export function readHighScore(accountId?: string): number {
   if (typeof window === 'undefined') return 0;
   try {
-    const raw = window.localStorage.getItem(BAMBOO_RUN_HIGH_SCORE_KEY);
+    const raw = window.localStorage.getItem(bambooRunHighScoreKey(accountId));
     const val = raw ? Number(raw) : 0;
     return Number.isFinite(val) && val > 0 ? Math.floor(val) : 0;
   } catch {
@@ -148,10 +158,10 @@ export function readHighScore(): number {
   }
 }
 
-export function writeHighScore(score: number): void {
+export function writeHighScore(score: number, accountId?: string): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(BAMBOO_RUN_HIGH_SCORE_KEY, String(Math.floor(score)));
+    window.localStorage.setItem(bambooRunHighScoreKey(accountId), String(Math.floor(score)));
   } catch {
     // ignore storage errors
   }
@@ -213,10 +223,10 @@ export function writeQuality(quality: GraphicsQuality): void {
   }
 }
 
-export function readUnlockedAchievements(): string[] {
+export function readUnlockedAchievements(accountId?: string): string[] {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = window.localStorage.getItem(BAMBOO_RUN_ACHIEVEMENTS_KEY);
+    const raw = window.localStorage.getItem(bambooRunAchievementsKey(accountId));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
@@ -225,10 +235,20 @@ export function readUnlockedAchievements(): string[] {
   }
 }
 
-export function writeUnlockedAchievements(ids: string[]): void {
+export function writeUnlockedAchievements(ids: string[], accountId?: string): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(BAMBOO_RUN_ACHIEVEMENTS_KEY, JSON.stringify(ids));
+    window.localStorage.setItem(bambooRunAchievementsKey(accountId), JSON.stringify(ids));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function removeBambooRunAccountData(accountId: string): void {
+  if (!accountId || typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(bambooRunHighScoreKey(accountId));
+    window.localStorage.removeItem(bambooRunAchievementsKey(accountId));
   } catch {
     // ignore storage errors
   }

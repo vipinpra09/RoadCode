@@ -100,3 +100,12 @@ export function saveGardenProgress(data: GardenSaveData, accountId?: string): bo
     return false;
   }
 }
+
+export function removeGardenSave(accountId: string): void {
+  if (!accountId || typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(saveKey(accountId));
+  } catch {
+    // ignore storage errors
+  }
+}

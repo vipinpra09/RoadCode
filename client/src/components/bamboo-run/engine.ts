@@ -24,6 +24,7 @@ import {
 } from './types';
 
 export interface BambooRunEngineCallbacks {
+  accountId?: string;
   onHudUpdate: (snapshot: BambooRunHudSnapshot) => void;
   getIsDark: () => boolean;
   getIsMuted: () => boolean;
@@ -138,7 +139,7 @@ export class BambooRunEngine {
   // Game state
   private phase: GamePhase = 'READY';
   private score = 0;
-  private highScore = readHighScore();
+  private highScore = 0;
   private distance = 0;
   private shootsCollected = 0;
   private collectStreak = 0;
@@ -154,7 +155,7 @@ export class BambooRunEngine {
   private milestoneTimer = 0;
   private achievementToast: AchievementBadge | null = null;
   private achievementTimer = 0;
-  private unlockedAchievements = new Set<string>(readUnlockedAchievements());
+  private unlockedAchievements = new Set<string>();
 
   // Active timed power-ups
   private powerUps: Record<PowerUpKind, number> = {
@@ -208,6 +209,8 @@ export class BambooRunEngine {
     }
     this.ctx = context;
     this.callbacks = callbacks;
+    this.highScore = readHighScore(callbacks.accountId);
+    this.unlockedAchievements = new Set<string>(readUnlockedAchievements(callbacks.accountId));
     this.handleVisibilityBound = () => {
       if (document.visibilityState === 'hidden' && this.phase === 'PLAYING') {
         this.togglePause();
@@ -499,7 +502,7 @@ export class BambooRunEngine {
   private unlockAchievement(id: string, label: string) {
     if (this.unlockedAchievements.has(id)) return;
     this.unlockedAchievements.add(id);
-    writeUnlockedAchievements(Array.from(this.unlockedAchievements));
+    writeUnlockedAchievements(Array.from(this.unlockedAchievements), this.callbacks.accountId);
     this.achievementToast = { id, label };
     this.achievementTimer = 3.2;
     playBambooRunSound('achievement', this.callbacks.getIsMuted());
@@ -726,7 +729,7 @@ export class BambooRunEngine {
       if (this.score > this.highScore) {
         this.highScore = Math.floor(this.score);
         this.isNewBest = true;
-        writeHighScore(this.highScore);
+        writeHighScore(this.highScore, this.callbacks.accountId);
       }
       this.syncAmbience();
       playBambooRunSound('caught', this.callbacks.getIsMuted());

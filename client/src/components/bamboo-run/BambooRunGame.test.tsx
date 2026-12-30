@@ -9,6 +9,11 @@ import {
   BAMBOO_RUN_HIGH_SCORE_KEY,
   BAMBOO_RUN_MUTED_KEY,
   BAMBOO_RUN_QUALITY_KEY,
+  readHighScore,
+  readUnlockedAchievements,
+  removeBambooRunAccountData,
+  writeHighScore,
+  writeUnlockedAchievements,
 } from './types';
 
 function createMockCanvasContext() {
@@ -113,5 +118,43 @@ describe('BambooRunGame', () => {
     expect(getBlendedBiomePalette(620, false).id).toBe('mountain_bridge');
     expect(getBlendedBiomePalette(920, false).id).toBe('waterfall_valley');
     expect(getBlendedBiomePalette(1220, true).id).toBe('dark_jungle');
+  });
+
+  it('keeps high scores and achievements separate for guest and each account', () => {
+    writeHighScore(110);
+    writeUnlockedAchievements(['guest_badge']);
+
+    writeHighScore(500, 'user-a');
+    writeUnlockedAchievements(['a_badge_1'], 'user-a');
+
+    writeHighScore(900, 'user-b');
+    writeUnlockedAchievements(['b_badge_1', 'b_badge_2'], 'user-b');
+
+    expect(readHighScore()).toBe(110);
+    expect(readUnlockedAchievements()).toEqual(['guest_badge']);
+
+    expect(readHighScore('user-a')).toBe(500);
+    expect(readUnlockedAchievements('user-a')).toEqual(['a_badge_1']);
+
+    expect(readHighScore('user-b')).toBe(900);
+    expect(readUnlockedAchievements('user-b')).toEqual(['b_badge_1', 'b_badge_2']);
+
+    // Rendered component shows only the active account's score
+    render(
+      <MemoryRouter>
+        <ThemeProvider>
+          <BambooRunGame accountId="user-a" />
+        </ThemeProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('500')).toBeTruthy();
+
+    // Deleting user-a clears only user-a's data
+    removeBambooRunAccountData('user-a');
+    expect(readHighScore('user-a')).toBe(0);
+    expect(readUnlockedAchievements('user-a')).toEqual([]);
+    expect(readHighScore()).toBe(110);
+    expect(readHighScore('user-b')).toBe(900);
+    expect(readUnlockedAchievements('user-b')).toEqual(['b_badge_1', 'b_badge_2']);
   });
 });

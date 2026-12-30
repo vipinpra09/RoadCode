@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
+import { GRAPHS_AND_DP_PATTERNS } from '../features/dsa-visualizer/engine/graphsAndDp';
 import { DsaVisualizerPage } from './DsaVisualizerPage';
 
 describe('DsaVisualizerPage pattern switching', () => {
@@ -26,5 +27,17 @@ describe('DsaVisualizerPage pattern switching', () => {
     expect(
       screen.getByRole('heading', { name: 'Dynamic Programming (0/1 Knapsack)' }),
     ).toBeTruthy();
+  });
+
+  it('dynamically reconstructs Dijkstra shortest paths of cost 13 and excludes cost-14 path', () => {
+    const dijkstra = GRAPHS_AND_DP_PATTERNS.find((p) => p.id === 'shortest-path-dijkstra');
+    expect(dijkstra).toBeDefined();
+    const steps = dijkstra!.generateSteps();
+    const finalStep = steps[steps.length - 1];
+
+    expect(finalStep.explanation).toContain('Shortest distance from A to F is 13');
+    expect(finalStep.explanation).toContain('A → C → E → F');
+    expect(finalStep.explanation).toContain('A → C → B → D → E → F');
+    expect(finalStep.explanation).not.toContain('A → C → B → D → F');
   });
 });
