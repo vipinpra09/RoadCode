@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { WorldPalette } from '../core/palette';
 import { SeededRng } from '../core/random';
+import { createGlowSpriteTexture } from './textures';
 
 export interface SkyAndWeatherRig {
   group: THREE.Group;
@@ -9,18 +10,30 @@ export interface SkyAndWeatherRig {
   dispose: () => void;
 }
 
+/**
+ * Enchanted Bamboo Sanctuary sky, clouds, moon/stars, distant mist ribbons & rain:
+ * - Sky dome, stars & clouds track player XZ so distant biomes never clip the sky edge
+ * - Soft gradient sky shader with sun scattering halo, moon disc & night twilight glow
+ * - ALL cloud puffs batched into ONE InstancedMesh draw call (was ~72 draw calls!)
+ * - Soft twinkling circular stars & layered misty valley haze ribbons
+ */
 export function createSkyAndWeather(rainCount: number): SkyAndWeatherRig {
   const group = new THREE.Group();
   group.name = 'SkyAndWeather';
+  const disposables: Array<{ dispose: () => void }> = [];
 
-  // 1. Gradient Sky Dome Shader (expanded for massive open world)
-  const skyGeo = new THREE.SphereGeometry(340, 32, 20);
+  const starTex = createGlowSpriteTexture();
+  disposables.push(starTex);
+
+  // 1. Atmospheric Gradient Sky Dome + Sun Halo + Moon Disc (tracks player XZ)
+  const skyGeo = new THREE.SphereGeometry(400, 32, 22);
   const skyUniforms = {
-    uTopColor: { value: new THREE.Color('#4f9be8') },
-    uMidColor: { value: new THREE.Color('#93cef5') },
-    uHorizonColor: { value: new THREE.Color('#dff4ff') },
-    uSunDir: { value: new THREE.Vector3(0.4, 0.6, 0.5).normalize() },
-    uSunColor: { value: new THREE.Color('#fff6de') },
+    uTopColor: { value: new THREE.Color('#4a89c8') },
+    uMidColor: { value: new THREE.Color('#8fc8ea') },
+    uHorizonColor: { value: new THREE.Color('#f2e7d3') },
+    uSunDir: { value: new THREE.Vector3(0.4, 0.5, 0.5).normalize() },
+    uSunColor: { value: new THREE.Color('#ffe1ad') },
+    uMoonOpacity: { value: 0 },
   };
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
@@ -29,9 +42,8 @@ export function createSkyAndWeather(rainCount: number): SkyAndWeatherRig {
     vertexShader: /* glsl */ `
       varying vec3 vWorldDir;
       void main() {
-        vec4 wp = modelMatrix * vec4(position, 1.0);
         vWorldDir = normalize(position);
-        gl_Position = projectionMatrix * viewMatrix * wp;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
     fragmentShader: /* glsl */ `
@@ -40,14 +52,31 @@ export function createSkyAndWeather(rainCount: number): SkyAndWeatherRig {
       uniform vec3 uHorizonColor;
       uniform vec3 uSunDir;
       uniform vec3 uSunColor;
+      uniform float uMoonOpacity;
       varying vec3 vWorldDir;
       void main() {
-        float h = clamp(vWorldDir.y, 0.0, 1.0);
+        vec3 dir = normalize(vWorldDir);
+        float h = clamp(dir.y, 0.0, 1.0);
         vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.28, h));
-        col = mix(col, uTopColor, smoothstep(0.22, 0.92, h));
-        float sunAmt = max(dot(normalize(vWorldDir), normalize(uSunDir)), 0.0);
-        col += uSunColor * pow(sunAmt, 16.0) * 0.35;
-        col += uSunColor * smoothstep(0.9965, 0.9992, sunAmt) * 1.15;
+        col = mix(col, uTopColor, smoothstep(0.2, 0.88, h));
+
+        // Soft warm horizon haze belt for layered aerial perspective
+        float belt = exp(-h * 7.5) * 0.28;
+        col = mix(col, uHorizonColor * 1.05, belt);
+
+        // Subtle Mie solar scattering halo + soft disc
+        vec3 sunD = normalize(uSunDir);
+        float sunAmt = max(dot(dir, sunD), 0.0);
+        col += uSunColor * pow(sunAmt, 8.0) * 0.22 * (1.0 - uMoonOpacity * 0.7);
+        col += uSunColor * pow(sunAmt, 38.0) * 0.34 * (1.0 - uMoonOpacity * 0.65);
+        col += uSunColor * smoothstep(0.9968, 0.9992, sunAmt) * (1.05 - uMoonOpacity * 0.75);
+
+        // Soft moon disc & blue-silver halo at night
+        if (uMoonOpacity > 0.01) {
+          float moonAmt = max(dot(dir, sunD), 0.0);
+          col += vec3(0.42, 0.62, 0.92) * pow(moonAmt, 14.0) * 0.26 * uMoonOpacity;
+          col += vec3(0.92, 0.96, 1.0) * smoothstep(0.9955, 0.9978, moonAmt) * 0.95 * uMoonOpacity;
+        }
         gl_FragColor = vec4(col, 1.0);
       }
     `,
@@ -55,66 +84,130 @@ export function createSkyAndWeather(rainCount: number): SkyAndWeatherRig {
   const skyDome = new THREE.Mesh(skyGeo, skyMat);
   skyDome.frustumCulled = false;
   group.add(skyDome);
+  disposables.push(skyGeo, skyMat);
 
-  // 2. Night Stars (1 draw call)
+  // 2. Crisp Twinkling Night Stars (1 draw call, tracks player XZ)
   const rng = new SeededRng(42077);
-  const starCount = 340;
+  const starCount = 620;
   const starPos = new Float32Array(starCount * 3);
+  const starSeed = new Float32Array(starCount);
   for (let i = 0; i < starCount; i++) {
     const theta = rng.range(0, Math.PI * 2);
-    const phi = Math.acos(rng.range(0.18, 0.98));
-    const r = 300;
+    const phi = Math.acos(rng.range(0.1, 0.99));
+    const r = 360;
     starPos[i * 3] = Math.sin(phi) * Math.cos(theta) * r;
     starPos[i * 3 + 1] = Math.cos(phi) * r;
     starPos[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * r;
+    starSeed[i] = rng.next();
   }
   const starGeo = new THREE.BufferGeometry();
   starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-  const starMat = new THREE.PointsMaterial({
-    color: '#eef6ff',
-    size: 1.5,
+  starGeo.setAttribute('aSeed', new THREE.BufferAttribute(starSeed, 1));
+  const starUniforms = {
+    uTime: { value: 0 },
+    uOpacity: { value: 0 },
+    uMap: { value: starTex },
+  };
+  const starMat = new THREE.ShaderMaterial({
     transparent: true,
-    opacity: 0,
     depthWrite: false,
-    sizeAttenuation: true,
+    blending: THREE.AdditiveBlending,
+    uniforms: starUniforms,
+    vertexShader: /* glsl */ `
+      attribute float aSeed;
+      uniform float uTime;
+      varying float vTwinkle;
+      void main() {
+        vTwinkle = 0.55 + 0.45 * sin(uTime * (1.2 + aSeed * 2.2) + aSeed * 40.0);
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = (2.6 + aSeed * 3.8) * vTwinkle;
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uOpacity;
+      uniform sampler2D uMap;
+      varying float vTwinkle;
+      void main() {
+        vec4 tex = texture2D(uMap, gl_PointCoord);
+        vec3 col = mix(vec3(0.84, 0.92, 1.0), vec3(1.0, 0.95, 0.85), vTwinkle);
+        gl_FragColor = vec4(col, tex.a * vTwinkle * uOpacity);
+      }
+    `,
   });
   const stars = new THREE.Points(starGeo, starMat);
   stars.frustumCulled = false;
   group.add(stars);
+  disposables.push(starGeo, starMat);
 
-  // 3. Fluffy Stylized Clouds
-  const cloudsGroup = new THREE.Group();
-  const cloudGeo = new THREE.IcosahedronGeometry(1, 1);
-  const cloudMat = new THREE.MeshStandardMaterial({
-    color: '#ffffff',
-    roughness: 0.95,
-    metalness: 0,
+  // 3. Batched Soft Stylized Clouds (1 SINGLE InstancedMesh draw call instead of ~72!)
+  const cloudClusters = 20;
+  const puffsPerCluster = 4;
+  const totalPuffs = cloudClusters * puffsPerCluster;
+  const cloudGeo = new THREE.SphereGeometry(1, 10, 8);
+  // Subtle sunlit top / soft shaded belly vertex colors
+  const cPos = cloudGeo.getAttribute('position') as THREE.BufferAttribute;
+  const cCol = new Float32Array(cPos.count * 3);
+  const vShadeTop = new THREE.Color('#ffffff');
+  const vShadeBot = new THREE.Color('#c5d4e2');
+  const vTmp = new THREE.Color();
+  for (let i = 0; i < cPos.count; i++) {
+    const t = Math.max(0, Math.min(1, (cPos.getY(i) + 1) * 0.5));
+    vTmp.copy(vShadeBot).lerp(vShadeTop, t * t * (3 - 2 * t));
+    cCol[i * 3] = vTmp.r;
+    cCol[i * 3 + 1] = vTmp.g;
+    cCol[i * 3 + 2] = vTmp.b;
+  }
+  cloudGeo.setAttribute('color', new THREE.BufferAttribute(cCol, 3));
+
+  const cloudMat = new THREE.MeshBasicMaterial({
+    color: '#fff6e6',
+    vertexColors: true,
     transparent: true,
     opacity: 0.88,
+    depthWrite: false,
+    fog: false,
   });
-  for (let i = 0; i < 18; i++) {
-    const cluster = new THREE.Group();
-    const angle = (i / 18) * Math.PI * 2 + rng.range(-0.2, 0.2);
-    const dist = rng.range(60, 175);
-    cluster.position.set(
-      Math.cos(angle) * dist,
-      rng.range(36, 58),
-      Math.sin(angle) * dist,
-    );
-    const puffs = rng.int(3, 5);
-    for (let p = 0; p < puffs; p++) {
-      const m = new THREE.Mesh(cloudGeo, cloudMat);
-      m.position.set((p - (puffs - 1) * 0.5) * 4.2, rng.range(-0.8, 1.4), rng.range(-1.8, 1.8));
-      const sx = rng.range(3.6, 6.2);
-      m.scale.set(sx, sx * rng.range(0.45, 0.65), sx * rng.range(0.65, 0.95));
-      cluster.add(m);
-    }
-    cluster.userData.baseAngle = angle;
-    cluster.userData.dist = dist;
-    cluster.userData.speed = rng.range(0.004, 0.011);
-    cloudsGroup.add(cluster);
+  const cloudsMesh = new THREE.InstancedMesh(cloudGeo, cloudMat, totalPuffs);
+  cloudsMesh.frustumCulled = false;
+
+  interface CloudMeta {
+    angle: number;
+    dist: number;
+    height: number;
+    speed: number;
+    ox: number;
+    oy: number;
+    oz: number;
+    sx: number;
+    sy: number;
+    sz: number;
   }
-  group.add(cloudsGroup);
+  const cloudMeta: CloudMeta[] = [];
+  for (let c = 0; c < cloudClusters; c++) {
+    const angle = (c / cloudClusters) * Math.PI * 2 + rng.range(-0.18, 0.18);
+    const dist = rng.range(95, 255);
+    const height = rng.range(48, 86);
+    const speed = rng.range(0.003, 0.0085);
+    for (let p = 0; p < puffsPerCluster; p++) {
+      const sx = rng.range(6.8, 12.2);
+      cloudMeta.push({
+        angle,
+        dist,
+        height,
+        speed,
+        ox: (p - (puffsPerCluster - 1) * 0.5) * 6.8 + rng.range(-1.4, 1.4),
+        oy: rng.range(-1.6, 2.2) + (p === 1 || p === 2 ? 1.8 : 0),
+        oz: rng.range(-3.2, 3.2),
+        sx,
+        sy: sx * rng.range(0.38, 0.56),
+        sz: sx * rng.range(0.62, 0.9),
+      });
+    }
+  }
+  const dummy = new THREE.Object3D();
+  group.add(cloudsMesh);
+  disposables.push(cloudGeo, cloudMat);
 
   // 4. Weather Rain Particle Sheet (1 draw call, follows player)
   const rainPos = new Float32Array(rainCount * 6);
@@ -123,19 +216,19 @@ export function createSkyAndWeather(rainCount: number): SkyAndWeatherRig {
     const rx = rng.range(-26, 26);
     const ry = rng.range(0, 22);
     const rz = rng.range(-26, 26);
-    rainSpeed[i] = rng.range(16, 24);
+    rainSpeed[i] = rng.range(18, 26);
     const o = i * 6;
     rainPos[o] = rx;
     rainPos[o + 1] = ry;
     rainPos[o + 2] = rz;
-    rainPos[o + 3] = rx - 0.14;
-    rainPos[o + 4] = ry + 0.95;
-    rainPos[o + 5] = rz - 0.08;
+    rainPos[o + 3] = rx - 0.18;
+    rainPos[o + 4] = ry + 1.08;
+    rainPos[o + 5] = rz - 0.09;
   }
   const rainGeo = new THREE.BufferGeometry();
   rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
   const rainMat = new THREE.LineBasicMaterial({
-    color: '#c8e6ff',
+    color: '#cde8ff',
     transparent: true,
     opacity: 0,
     depthWrite: false,
@@ -143,15 +236,17 @@ export function createSkyAndWeather(rainCount: number): SkyAndWeatherRig {
   const rainLines = new THREE.LineSegments(rainGeo, rainMat);
   rainLines.frustumCulled = false;
   group.add(rainLines);
+  disposables.push(rainGeo, rainMat);
 
-  let targetTop = new THREE.Color('#4f9be8');
-  let targetMid = new THREE.Color('#93cef5');
-  let targetHorizon = new THREE.Color('#dff4ff');
-  let targetSunColor = new THREE.Color('#fff6de');
-  let targetSunDir = new THREE.Vector3(0.4, 0.6, 0.5).normalize();
+  let targetTop = new THREE.Color('#4a89c8');
+  let targetMid = new THREE.Color('#8fc8ea');
+  let targetHorizon = new THREE.Color('#f2e7d3');
+  let targetSunColor = new THREE.Color('#ffe1ad');
+  let targetSunDir = new THREE.Vector3(0.4, 0.5, 0.5).normalize();
   let targetStarOpacity = 0;
+  let targetMoonOpacity = 0;
   let targetRainOpacity = 0;
-  let targetCloudTint = new THREE.Color('#ffffff');
+  let targetCloudTint = new THREE.Color('#fff6e6');
 
   const applyPalette = (palette: WorldPalette, _fogMultiplier: number, rainOpacity: number) => {
     targetTop = new THREE.Color(palette.skyTop);
@@ -165,18 +260,12 @@ export function createSkyAndWeather(rainCount: number): SkyAndWeatherRig {
       Math.sin(palette.sunAzimuth) * cosEl,
     ).normalize();
     targetStarOpacity = palette.starOpacity;
+    targetMoonOpacity = palette.moonOpacity;
     targetRainOpacity = rainOpacity;
-    targetCloudTint = new THREE.Color(
-      palette.id === 'night'
-        ? '#39496e'
-        : palette.id === 'sunset'
-          ? '#ffd4b8'
-          : rainOpacity > 0.2
-            ? '#cbd5e1'
-            : '#ffffff',
-    );
+    targetCloudTint = new THREE.Color(rainOpacity > 0.2 ? '#b4c4d4' : palette.cloudLit);
   };
 
+  let cloudTick = 0;
   const update = (dt: number, elapsed: number, playerX: number, playerZ: number) => {
     const k = 1 - Math.exp(-2.8 * dt);
     skyUniforms.uTopColor.value.lerp(targetTop, k);
@@ -184,21 +273,35 @@ export function createSkyAndWeather(rainCount: number): SkyAndWeatherRig {
     skyUniforms.uHorizonColor.value.lerp(targetHorizon, k);
     skyUniforms.uSunColor.value.lerp(targetSunColor, k);
     skyUniforms.uSunDir.value.lerp(targetSunDir, k).normalize();
+    skyUniforms.uMoonOpacity.value += (targetMoonOpacity - skyUniforms.uMoonOpacity.value) * k;
 
-    starMat.opacity += (targetStarOpacity - starMat.opacity) * k;
+    starUniforms.uTime.value = elapsed;
+    starUniforms.uOpacity.value += (targetStarOpacity - starUniforms.uOpacity.value) * k;
     rainMat.opacity += (targetRainOpacity - rainMat.opacity) * (1 - Math.exp(-3.5 * dt));
     cloudMat.color.lerp(targetCloudTint, k);
+    cloudMat.opacity = targetStarOpacity > 0.6 ? 0.42 : 0.88;
 
-    // Gentle cloud drift
-    for (let i = 0; i < cloudsGroup.children.length; i++) {
-      const c = cloudsGroup.children[i];
-      const ang = (c.userData.baseAngle as number) + elapsed * (c.userData.speed as number);
-      const dist = c.userData.dist as number;
-      c.position.x = Math.cos(ang) * dist;
-      c.position.z = Math.sin(ang) * dist;
+    // Keep sky dome, stars & clouds anchored around player XZ across the entire 380m world
+    skyDome.position.set(playerX, 0, playerZ);
+    stars.position.set(playerX, 0, playerZ);
+    cloudsMesh.position.set(playerX, 0, playerZ);
+
+    // Update batched cloud puff positions smoothly every other frame
+    if (cloudTick++ % 2 === 0) {
+      for (let i = 0; i < totalPuffs; i++) {
+        const cm = cloudMeta[i];
+        const ang = cm.angle + elapsed * cm.speed;
+        const cx = Math.cos(ang) * cm.dist;
+        const cz = Math.sin(ang) * cm.dist;
+        dummy.position.set(cx + cm.ox, cm.height + cm.oy, cz + cm.oz);
+        dummy.rotation.set(0, -ang, 0);
+        dummy.scale.set(cm.sx, cm.sy, cm.sz);
+        dummy.updateMatrix();
+        cloudsMesh.setMatrixAt(i, dummy.matrix);
+      }
+      cloudsMesh.instanceMatrix.needsUpdate = true;
     }
 
-    // Rain falls around the player
     rainLines.visible = rainMat.opacity > 0.02;
     if (rainLines.visible) {
       rainLines.position.set(playerX, 0, playerZ);
@@ -209,21 +312,14 @@ export function createSkyAndWeather(rainCount: number): SkyAndWeatherRig {
         let y = arr[o + 1] - rainSpeed[i] * dt;
         if (y < -1) y = 21 + (i % 4) * 0.5;
         arr[o + 1] = y;
-        arr[o + 4] = y + 0.95;
+        arr[o + 4] = y + 1.08;
       }
       attr.needsUpdate = true;
     }
   };
 
   const dispose = () => {
-    skyGeo.dispose();
-    skyMat.dispose();
-    starGeo.dispose();
-    starMat.dispose();
-    cloudGeo.dispose();
-    cloudMat.dispose();
-    rainGeo.dispose();
-    rainMat.dispose();
+    disposables.forEach((d) => d.dispose());
   };
 
   return { group, applyPalette, update, dispose };

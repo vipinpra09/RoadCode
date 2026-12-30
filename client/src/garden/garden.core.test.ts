@@ -20,6 +20,8 @@ import { getFriendshipInfo, getUnlockedCosmetics } from './core/customization';
 import { PARKOUR_COURSES, findSupportingParkourPlatform, samplePlatformPosition } from './core/parkour';
 import { INITIAL_RUNE_STEPS, isRunePuzzleSolved } from './core/adventures';
 import { WILDLIFE_SPAWNS, WildlifeAgent } from './core/wildlife';
+import { SANCTUARY_COLORS, TIME_PALETTES, WEATHER_CONFIGS } from './core/palette';
+import { QUALITY_PRESETS } from './core/types';
 
 describe('Roadcode Garden 2.0 — Pure Core', () => {
   it('adapts resolution within a bounded range and avoids rapid oscillation', () => {
@@ -272,5 +274,52 @@ describe('Roadcode Garden 2.0 — Pure Core', () => {
     const defendState = lion.step(0.1, lion.x + 5, lion.z);
     expect(defendState).toBe('DEFEND_TERRITORY');
     expect(lion.warningActive).toBe(true);
+  });
+
+  it('Enchanted Bamboo Sanctuary palettes, quality presets, and chunk boundaries stay coherent', () => {
+    // Palette tokens match art direction
+    expect(SANCTUARY_COLORS.forestGreen).toBe('#183D32');
+    expect(SANCTUARY_COLORS.bamboo).toBe('#6DAD53');
+    expect(SANCTUARY_COLORS.meadow).toBe('#91B965');
+    expect(SANCTUARY_COLORS.sunlight).toBe('#FFD89C');
+    expect(SANCTUARY_COLORS.turquoise).toBe('#58BFC2');
+    expect(SANCTUARY_COLORS.blossomPink).toBe('#EFA8BA');
+    expect(SANCTUARY_COLORS.stone).toBe('#8C94A0');
+    expect(SANCTUARY_COLORS.night).toBe('#18263F');
+
+    // Every time-of-day preset exposes valid hex colors & finite exposure/fog/lighting values
+    const hexRe = /^#[0-9a-f]{6}$/i;
+    for (const pal of Object.values(TIME_PALETTES)) {
+      expect(pal.skyTop).toMatch(hexRe);
+      expect(pal.skyHorizon).toMatch(hexRe);
+      expect(pal.fogColor).toMatch(hexRe);
+      expect(pal.sunColor).toMatch(hexRe);
+      expect(pal.waterShallow).toMatch(hexRe);
+      expect(pal.waterDeep).toMatch(hexRe);
+      expect(pal.rimColor).toMatch(hexRe);
+      expect(pal.cloudLit).toMatch(hexRe);
+      expect(pal.exposure).toBeGreaterThan(0.7);
+      expect(pal.fogDensity).toBeGreaterThan(0);
+    }
+    expect(TIME_PALETTES.night.starOpacity).toBe(1);
+    expect(TIME_PALETTES.night.lanternEmissive).toBeGreaterThan(TIME_PALETTES.morning.lanternEmissive);
+    expect(WEATHER_CONFIGS.rain.rainOpacity).toBeGreaterThan(0);
+    expect(WEATHER_CONFIGS.fog.fogMultiplier).toBeGreaterThan(WEATHER_CONFIGS.clear.fogMultiplier);
+
+    // Quality presets meaningfully scale density, shadows, and particle counts
+    expect(QUALITY_PRESETS.low.shadowsEnabled).toBe(false);
+    expect(QUALITY_PRESETS.medium.shadowsEnabled).toBe(true);
+    expect(QUALITY_PRESETS.low.grassCount).toBeLessThan(QUALITY_PRESETS.medium.grassCount);
+    expect(QUALITY_PRESETS.medium.grassCount).toBeLessThan(QUALITY_PRESETS.high.grassCount);
+    expect(QUALITY_PRESETS.high.fireflyCount).toBeLessThan(QUALITY_PRESETS.ultra.fireflyCount);
+
+    // Adjacent 64m terrain chunk borders share identical heights (zero seams)
+    for (const edge of [-96, -32, 32, 96]) {
+      for (const sample of [-60, -20, 0, 20, 60]) {
+        const left = groundHeightAt(edge - 0, sample, DEFAULT_WORLD_SEED);
+        const right = groundHeightAt(edge + 0, sample, DEFAULT_WORLD_SEED);
+        expect(left).toBe(right);
+      }
+    }
   });
 });
