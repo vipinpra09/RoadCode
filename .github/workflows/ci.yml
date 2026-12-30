@@ -44,13 +44,19 @@ jobs:
           ROADCODE_TEST_DATABASE_URL: postgresql://roadcode:roadcode_test@127.0.0.1:5432/roadcode_test
       - name: Build production bundle
         env:
-          VITE_CLERK_AUTH_ENABLED: "true"
+          VITE_CLERK_AUTH_ENABLED: ${{ vars.VITE_CLERK_AUTH_ENABLED }}
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$GITHUB_REF" = refs/heads/main ]; then
-            case "$VITE_CLERK_PUBLISHABLE_KEY" in
-              pk_live_*) ;;
-              *) echo "Set the VITE_CLERK_PUBLISHABLE_KEY repository variable before releasing." >&2; exit 1 ;;
+            case "$VITE_CLERK_AUTH_ENABLED" in
+              true)
+                case "$VITE_CLERK_PUBLISHABLE_KEY" in
+                  pk_live_*) ;;
+                  *) echo "Set the production Clerk publishable key before releasing." >&2; exit 1 ;;
+                esac
+                ;;
+              false) ;;
+              *) echo "Set VITE_CLERK_AUTH_ENABLED to true or false before releasing." >&2; exit 1 ;;
             esac
           fi
           npm run cf:build
