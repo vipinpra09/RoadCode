@@ -12,6 +12,7 @@ import {
 import {
   DINOSAUR_ISLAND_CENTER,
   ISLAND_LANDMARKS,
+  sampleDinosaurBridgeHeight,
   sampleDinosaurIslandMask,
   sampleDinosaurSeaMask,
   sampleIslandLagoonMask,
@@ -183,6 +184,11 @@ export function walkableHeightAt(
     h = bridgeY;
   }
 
+  const dinoBridgeY = sampleDinosaurBridgeHeight(x, z);
+  if (dinoBridgeY !== null && dinoBridgeY > h) {
+    h = dinoBridgeY;
+  }
+
   const thY = sampleTreehouseHeight(x, z);
   if (thY !== null && currentY >= thY - 1.55 && thY > h) {
     h = thY;
@@ -216,6 +222,7 @@ export function groundNormalAt(
 
 export function isWalkableWater(x: number, z: number, seed = DEFAULT_WORLD_SEED): boolean {
   if (sampleBridgeHeight(x, z) !== null) return false;
+  if (sampleDinosaurBridgeHeight(x, z) !== null) return false;
   if (sampleIslandObservationHeight(x, z) !== null) return false;
   return groundHeightAt(x, z, seed) < WATER_LEVEL - 0.15;
 }

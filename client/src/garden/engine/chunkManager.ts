@@ -12,6 +12,7 @@ import {
   DINOSAUR_ISLAND_CENTER,
   ISLAND_LANDMARKS,
   detectIslandSubregionAt,
+  sampleDinosaurBridgeHeight,
   sampleDinosaurIslandMask,
   sampleIslandLagoonMask,
   sampleIslandObservationHeight,
@@ -509,6 +510,9 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
         if (Math.hypot(wx - ISLAND_LANDMARKS.raptorLookout.x, wz - ISLAND_LANDMARKS.raptorLookout.z) < 5.5) return false;
         if (Math.hypot(wx - ISLAND_LANDMARKS.crystalCave.x, wz - ISLAND_LANDMARKS.crystalCave.z) < 5.5) return false;
         if (sampleIslandObservationHeight(wx, wz) !== null) return false;
+        if (sampleDinosaurBridgeHeight(wx, wz) !== null) return false;
+        if (Math.hypot(wx - ISLAND_LANDMARKS.bridgeStart.x, wz - ISLAND_LANDMARKS.bridgeStart.z) < 5.5) return false;
+        if (Math.hypot(wx - ISLAND_LANDMARKS.bridgeEnd.x, wz - ISLAND_LANDMARKS.bridgeEnd.z) < 5.5) return false;
         return true;
       };
 
@@ -744,6 +748,7 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
           if (wy < WATER_LEVEL + 0.12 || wy > 13.5) continue;
           const isDino = nearDinoIsland && sampleDinosaurIslandMask(wx, wz, seed) > 0.18;
           if (isDino && sampleIslandObservationHeight(wx, wz) !== null) continue;
+          if (sampleDinosaurBridgeHeight(wx, wz) !== null) continue;
           dummy.position.set(wx, wy - 0.03, wz);
           dummy.rotation.set(0, cRng.range(0, Math.PI * 2), 0);
           dummy.scale.setScalar(cRng.range(1.15, isDino ? 2.25 : 2.05));

@@ -387,6 +387,8 @@ export function GardenExpansionPanels({
   };
   const mDockPt = toNorm(ISLAND_LANDMARKS.mainlandDock.x, ISLAND_LANDMARKS.mainlandDock.z);
   const iDockPt = toNorm(ISLAND_LANDMARKS.islandDock.x, ISLAND_LANDMARKS.islandDock.z);
+  const mBridgePt = toNorm(ISLAND_LANDMARKS.bridgeStart.x, ISLAND_LANDMARKS.bridgeStart.z);
+  const iBridgePt = toNorm(ISLAND_LANDMARKS.bridgeEnd.x, ISLAND_LANDMARKS.bridgeEnd.z);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a1914]/70 p-4 backdrop-blur-sm">
@@ -439,12 +441,22 @@ export function GardenExpansionPanels({
             className="relative h-full w-full origin-center transition-transform duration-150"
             style={{ transform: `scale(${mapZoom})` }}
           >
-          {/* Dashed Ferry Route across the sea strait */}
+          {/* Amber Strait Bridge & Dashed Ferry Route across the sea strait */}
           <svg
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
             className="pointer-events-none absolute inset-0 h-full w-full"
           >
+            <line
+              x1={mBridgePt.px}
+              y1={mBridgePt.py}
+              x2={iBridgePt.px}
+              y2={iBridgePt.py}
+              stroke="#E4A34D"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+              opacity="0.95"
+            />
             <line
               x1={mDockPt.px}
               y1={mDockPt.py}

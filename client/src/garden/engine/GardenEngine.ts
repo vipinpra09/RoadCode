@@ -57,6 +57,7 @@ import {
   detectIslandSubregionAt,
   isExcavationPuzzleSolved,
   isPrehistoricSpecies,
+  sampleDinosaurBridgeHeight,
   sampleDinosaurIslandMask,
   sampleDinosaurSeaMask,
 } from '../core/dinosaurIsland';
@@ -1590,9 +1591,10 @@ export class GardenEngine {
     this.px = bounded.x;
     this.pz = bounded.z;
 
-    // Gentle safe-shore recovery if wading out into deep sea strait (keep inland lagoon wading safe!)
+    // Gentle safe-shore recovery if wading out into deep sea strait (keep inland lagoon & bridge safe!)
     if (
       Math.hypot(this.px - DINOSAUR_ISLAND_CENTER.x, this.pz - DINOSAUR_ISLAND_CENTER.z) < 98 &&
+      sampleDinosaurBridgeHeight(this.px, this.pz) === null &&
       sampleDinosaurSeaMask(this.px, this.pz, this.seed) > 0.25 &&
       groundHeightAt(this.px, this.pz, this.seed) < WATER_LEVEL - 1.25
     ) {

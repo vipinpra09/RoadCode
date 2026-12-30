@@ -109,6 +109,18 @@ export const ISLAND_LANDMARKS = {
   mainlandLanding: { x: -112, z: -95.5 },
   islandDock: { x: -147, z: -121, yaw: Math.atan2(-116 - -147, -98 - -121) },
   islandLanding: { x: -154.5, z: -125.0 },
+  bridgeStart: { x: -118, z: -86 },
+  bridgeEnd: { x: -158, z: -110 },
+  bridgeCenter: {
+    x: (-118 + -158) * 0.5,
+    z: (-86 + -110) * 0.5,
+    yaw: Math.atan2(-158 - -118, -110 - -86),
+    length: Math.hypot(-158 - -118, -110 - -86),
+    width: 3.6,
+    startY: 0.85,
+    endY: 2.17,
+    archHeight: 2.6,
+  },
   observationDeck: { x: -176, z: -134, platformY: 5.5, radius: 4.0 },
   observationRampStart: { x: -165.4, z: -130.0 },
   observationRampEnd: { x: -172.6, z: -132.8 },
@@ -129,6 +141,17 @@ export const ISLAND_PATHS: ReadonlyArray<ReadonlyArray<Vec2>> = [
     { x: -88, z: -89 },
     { x: -104, z: -93 },
     { x: -112, z: -95.5 },
+  ],
+  // Mainland spur branching to the Amber Strait Bridge -> island trail
+  [
+    { x: -104, z: -93 },
+    { x: -112, z: -87 },
+    { x: -118, z: -86 },
+  ],
+  // Island bridgehead connecting straight into Prehistoric Jungle trail
+  [
+    { x: -158, z: -110 },
+    { x: -164, z: -116 },
   ],
   // Amber Cove -> Prehistoric Jungle -> Waterfall Lagoon
   [
@@ -219,6 +242,34 @@ export function sampleIslandLagoonMask(x: number, z: number): number {
   if (r <= 0.62) return 1;
   const t = 1 - (r - 0.62) / 0.53;
   return t * t * (3 - 2 * t);
+}
+
+/** Deck height along the Amber Strait Bridge for normalized span parameter s in [0..1]. */
+export function dinosaurBridgeDeckY(s: number): number {
+  const b = ISLAND_LANDMARKS.bridgeCenter;
+  const clamped = Math.max(0, Math.min(1, s));
+  return b.startY + (b.endY - b.startY) * clamped + 4 * clamped * (1 - clamped) * b.archHeight;
+}
+
+/**
+ * Checks whether (x, z) is on the walkable Amber Strait Bridge connecting the mainland
+ * to Dinosaur Island. Returns deck height when on the bridge, or null otherwise.
+ */
+export function sampleDinosaurBridgeHeight(x: number, z: number): number | null {
+  const b = ISLAND_LANDMARKS.bridgeCenter;
+  const dx = x - b.x;
+  const dz = z - b.z;
+  const cos = Math.cos(b.yaw);
+  const sin = Math.sin(b.yaw);
+  const localX = dx * cos - dz * sin;
+  const localZ = dx * sin + dz * cos;
+  const halfLen = b.length * 0.5 + 0.6;
+  const halfW = b.width * 0.54;
+  if (Math.abs(localX) <= halfW && Math.abs(localZ) <= halfLen) {
+    const s = (localZ + b.length * 0.5) / b.length;
+    return dinosaurBridgeDeckY(s);
+  }
+  return null;
 }
 
 /** Elevated Sauropod Valley observation deck & climbing ramp height (or null). */
