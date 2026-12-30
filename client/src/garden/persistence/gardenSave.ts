@@ -47,6 +47,11 @@ export function createInitialSaveData(seed = DEFAULT_WORLD_SEED): GardenSaveData
     parkourBestTimes: {},
     discoveredSpecies: [],
     photographedSpecies: [],
+    islandDiscoveryIds: [],
+    excavationSteps: { 'exc-1': 1, 'exc-2': 2, 'exc-3': 3 },
+    islandPuzzleSolved: false,
+    islandCaveFound: false,
+    visitedOverlook: false,
     customization: {
       scarf: 'emerald',
       hat: 'none',

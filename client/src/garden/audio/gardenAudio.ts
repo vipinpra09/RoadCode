@@ -252,6 +252,54 @@ export class GardenAudio {
     osc.stop(t + 0.48);
   }
 
+  /** Subtle optional prehistoric ambience (low gentle sauropod hum / soft warning rumble). */
+  playDinosaurAmbience(kind: 'sauropod' | 'warning' | 'ferry'): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const g = ctx.createGain();
+    if (kind === 'sauropod') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(92, t);
+      osc.frequency.exponentialRampToValueAtTime(64, t + 1.35);
+      filter.type = 'lowpass';
+      filter.frequency.value = 210;
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.09, t + 0.28);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 1.45);
+      osc.connect(filter).connect(g).connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 1.5);
+    } else if (kind === 'warning') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(84, t);
+      osc.frequency.exponentialRampToValueAtTime(48, t + 0.65);
+      filter.type = 'lowpass';
+      filter.frequency.value = 260;
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.11, t + 0.08);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.72);
+      osc.connect(filter).connect(g).connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.75);
+    } else {
+      // Gentle wooden boat chime / splash swell for ferry crossing
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(261.6, t);
+      osc.frequency.exponentialRampToValueAtTime(392.0, t + 0.45);
+      filter.type = 'lowpass';
+      filter.frequency.value = 820;
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.08, t + 0.08);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+      osc.connect(filter).connect(g).connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.58);
+    }
+  }
+
   dispose(): void {
     this.active = false;
     try {

@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { Check, Home, Lock, Map as MapIcon, Minus, Plus, RotateCcw, Sparkles, X } from 'lucide-react';
-import { SPECIES_CATALOG, type WildlifeSpeciesId } from '../core/wildlife';
+import {
+  ALL_SPECIES_IDS,
+  SPECIES_CATALOG,
+  type WildlifeCategory,
+} from '../core/wildlife';
+import { ISLAND_LANDMARKS } from '../core/dinosaurIsland';
 import {
   AURA_OPTIONS,
   BACKPACK_OPTIONS,
@@ -14,7 +19,7 @@ import {
 } from '../core/customization';
 import { PANDA_HOME_POS, SECRET_CAVES, TREASURE_CHESTS } from '../core/adventures';
 import { PARKOUR_COURSES } from '../core/parkour';
-import { GARDEN_AREAS } from '../core/worldLayout';
+import { GARDEN_AREAS, getWorldMapBounds } from '../core/worldLayout';
 import type { GardenAreaId } from '../core/types';
 import { gardenStore, useGardenSelector } from '../state/gardenStore';
 import { ZunoPreviewCanvas } from './ZunoPreviewCanvas';
@@ -44,8 +49,11 @@ export function GardenExpansionPanels({
   const discoveredCaveIds = useGardenSelector((s) => s.discoveredCaveIds);
   const discoveredSpecies = useGardenSelector((s) => s.discoveredSpecies);
   const photographedSpecies = useGardenSelector((s) => s.photographedSpecies);
+  const islandDiscoveryIds = useGardenSelector((s) => s.islandDiscoveryIds);
+  const islandPuzzleSolved = useGardenSelector((s) => s.islandPuzzleSolved);
   const mapCoords = useGardenSelector((s) => s.mapCoords);
   const [mapZoom, setMapZoom] = useState(1);
+  const [speciesFilter, setSpeciesFilter] = useState<'all' | WildlifeCategory>('all');
 
   if (activePanel !== 'customize' && activePanel !== 'map' && activePanel !== 'wildlife') return null;
 
@@ -61,18 +69,30 @@ export function GardenExpansionPanels({
     openedChestIds: new Set(openedChestIds),
     completedParkourIds: new Set(Object.keys(parkourBestTimes)),
     visitedHome,
+    discoveredIsland: discoveredAreas.includes('dinosaur_island'),
+    islandDiscoveryCount: islandDiscoveryIds.length,
+    islandPuzzleSolved,
   });
 
   if (activePanel === 'wildlife') {
-    const speciesList: WildlifeSpeciesId[] = ['deer', 'cow', 'lion'];
+    const filteredSpecies = ALL_SPECIES_IDS.filter(
+      (id) => speciesFilter === 'all' || SPECIES_CATALOG[id].category === speciesFilter,
+    );
+    const totalCount = ALL_SPECIES_IDS.length;
+    const filterTabs: Array<{ id: 'all' | WildlifeCategory; label: string }> = [
+      { id: 'all', label: `All (${totalCount})` },
+      { id: 'sanctuary', label: 'Sanctuary' },
+      { id: 'dinosaur', label: 'Dinosaurs' },
+      { id: 'pterosaur', label: 'Pterosaurs' },
+    ];
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a1914]/70 p-4 backdrop-blur-sm">
-        <div className="max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest)] p-6 text-[#edf4ec] shadow-2xl">
+        <div className="max-h-[88dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest)] p-6 text-[#edf4ec] shadow-2xl">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="font-display text-xl font-bold !text-[#edf4ec]">Wildlife Journal</h2>
               <p className="text-xs text-[var(--rc-forest-muted)]">
-                Discovered {discoveredSpecies.length}/3 · Photographed {photographedSpecies.length}/3
+                Discovered {discoveredSpecies.length}/{totalCount} · Photographed {photographedSpecies.length}/{totalCount} · Island Finds {islandDiscoveryIds.length}/10
               </p>
             </div>
             <button
@@ -83,8 +103,24 @@ export function GardenExpansionPanels({
               <X className="size-5" />
             </button>
           </div>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {filterTabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setSpeciesFilter(tab.id)}
+                className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                  speciesFilter === tab.id
+                    ? 'border-[#E4A34D]/70 bg-[#2d2415] text-[#ffd89c]'
+                    : 'border-[var(--rc-forest-line)] bg-[#10251e] text-[var(--rc-forest-muted)] hover:bg-[#1a3a2f]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
           <div className="mt-4 space-y-3">
-            {speciesList.map((id) => {
+            {filteredSpecies.map((id) => {
               const info = SPECIES_CATALOG[id];
               const found = discoveredSpecies.includes(id);
               const snapped = photographedSpecies.includes(id);
@@ -94,10 +130,10 @@ export function GardenExpansionPanels({
                   className={`rounded-xl border p-4 ${
                     found
                       ? 'border-[#385946] bg-[#1b2f24]'
-                      : 'border-[var(--rc-forest-line)] bg-[#10251e] opacity-75'
+                      : 'border-[var(--rc-forest-line)] bg-[#10251e] opacity-80'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5">
                       <span className="text-2xl">{found ? info.emoji : '❓'}</span>
                       <div>
@@ -105,10 +141,13 @@ export function GardenExpansionPanels({
                           {found ? info.name : 'Undiscovered Species'}
                         </p>
                         <p className="text-[11px] text-[var(--rc-mint)]">{info.habitat}</p>
+                        <p className="text-[10px] text-[#E4A34D]">
+                          {info.classificationLabel} · {info.era} · {info.diet}
+                        </p>
                       </div>
                     </div>
                     <span
-                      className={`rounded-lg px-2 py-0.5 text-[10px] font-bold ${
+                      className={`shrink-0 rounded-lg px-2 py-0.5 text-[10px] font-bold ${
                         snapped
                           ? 'bg-[#2d2415] text-[#efd092] border border-[#5e4b2a]'
                           : 'bg-[#1a3a2f] text-[var(--rc-forest-muted)]'
@@ -336,11 +375,18 @@ export function GardenExpansionPanels({
     );
   }
 
-  // Interactive Zoomable Full-World Map Panel (all 10 streamed regions!)
-  const toPct = (x: number, z: number) => ({
-    left: `${Math.max(4, Math.min(96, ((x + 230) / 460) * 100))}%`,
-    top: `${Math.max(4, Math.min(96, ((z + 240) / 440) * 100))}%`,
+  // Data-driven Zoomable Full-World Map Panel (all 11 regions including Dinosaur Island!)
+  const bounds = getWorldMapBounds(22);
+  const toNorm = (x: number, z: number) => ({
+    px: Math.max(4, Math.min(96, ((x - bounds.minX) / bounds.width) * 100)),
+    py: Math.max(4, Math.min(96, ((z - bounds.minZ) / bounds.height) * 100)),
   });
+  const toPct = (x: number, z: number) => {
+    const n = toNorm(x, z);
+    return { left: `${n.px}%`, top: `${n.py}%` };
+  };
+  const mDockPt = toNorm(ISLAND_LANDMARKS.mainlandDock.x, ISLAND_LANDMARKS.mainlandDock.z);
+  const iDockPt = toNorm(ISLAND_LANDMARKS.islandDock.x, ISLAND_LANDMARKS.islandDock.z);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a1914]/70 p-4 backdrop-blur-sm">
@@ -393,29 +439,70 @@ export function GardenExpansionPanels({
             className="relative h-full w-full origin-center transition-transform duration-150"
             style={{ transform: `scale(${mapZoom})` }}
           >
+          {/* Dashed Ferry Route across the sea strait */}
+          <svg
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-0 h-full w-full"
+          >
+            <line
+              x1={mDockPt.px}
+              y1={mDockPt.py}
+              x2={iDockPt.px}
+              y2={iDockPt.py}
+              stroke="#4EAFB7"
+              strokeWidth="0.6"
+              strokeDasharray="1.6 1.2"
+              opacity="0.85"
+            />
+          </svg>
+
           {/* Regions (click discovered region to fast travel!) */}
           {GARDEN_AREAS.map((a) => {
             const pos = toPct(a.center.x, a.center.z);
             const found = discoveredAreas.includes(a.id);
+            const isIsland = a.id === 'dinosaur_island';
             return (
               <button
                 key={a.id}
                 type="button"
                 onClick={() => onFastTravel(a.id)}
-                title={found ? `Fast travel to ${a.name}` : `Unexplored: ${a.name}`}
+                title={
+                  found
+                    ? `Fast travel to ${a.name}`
+                    : isIsland
+                      ? 'Board the ferry from the west coast past Ancient Wilderness!'
+                      : `Unexplored: ${a.name}`
+                }
                 style={{ left: pos.left, top: pos.top }}
                 className="group absolute -translate-x-1/2 -translate-y-1/2 text-center focus:outline-none"
               >
                 <div
-                  className={`mx-auto size-12 rounded-full border transition ${found ? 'opacity-55 group-hover:scale-110 group-hover:opacity-85' : 'opacity-20'}`}
-                  style={{ borderColor: a.accentColor, backgroundColor: `${a.accentColor}22` }}
-                />
-                <p className="mt-0.5 whitespace-nowrap text-[9px] font-bold drop-shadow" style={{ color: found ? a.accentColor : '#8fa396' }}>
-                  {found ? a.name : '???'}
+                  className={`mx-auto flex size-12 items-center justify-center rounded-full border transition ${
+                    found
+                      ? 'opacity-70 group-hover:scale-110 group-hover:opacity-95'
+                      : isIsland
+                        ? 'opacity-60 border-dashed'
+                        : 'opacity-25'
+                  }`}
+                  style={{ borderColor: a.accentColor, backgroundColor: `${a.accentColor}26` }}
+                >
+                  {isIsland && <span className="text-base">🦕</span>}
+                </div>
+                <p className="mt-0.5 whitespace-nowrap rounded bg-[#0a1914]/75 px-1 text-[9px] font-bold drop-shadow" style={{ color: found || isIsland ? a.accentColor : '#8fa396' }}>
+                  {found ? a.name : isIsland ? 'Dinosaur Island (Ferry)' : '???'}
                 </p>
               </button>
             );
           })}
+
+          {/* Ferry Dock Markers */}
+          <div style={toPct(ISLAND_LANDMARKS.mainlandDock.x, ISLAND_LANDMARKS.mainlandDock.z)} title="Mainland Ferry Dock" className="absolute -translate-x-1/2 -translate-y-1/2 text-xs">
+            🛶
+          </div>
+          <div style={toPct(ISLAND_LANDMARKS.islandDock.x, ISLAND_LANDMARKS.islandDock.z)} title="Amber Cove Return Dock" className="absolute -translate-x-1/2 -translate-y-1/2 text-xs">
+            ⚓
+          </div>
 
           {/* Panda Home */}
           <div
@@ -484,6 +571,8 @@ export function GardenExpansionPanels({
         <div className="mt-3 flex flex-wrap items-center justify-center gap-3 text-[11px] text-[var(--rc-forest-muted)]">
           <span>🔵 You</span>
           <span>🐼 Zuno</span>
+          <span>🦕 Dinosaur Island</span>
+          <span>🛶 Ferry</span>
           <span>🏠 Home</span>
           <span>🎁 Treasure</span>
           <span>💎 Coding Cave</span>

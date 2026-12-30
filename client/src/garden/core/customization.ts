@@ -55,11 +55,16 @@ export function getFriendshipInfo(bond: number): FriendshipInfo {
   };
 }
 
-export type ScarfId = 'emerald' | 'sakura' | 'sunburst' | 'galaxy' | 'none';
+export type ScarfId = 'emerald' | 'sakura' | 'sunburst' | 'galaxy' | 'amber_band' | 'none';
 export type HatId = 'none' | 'explorer' | 'straw' | 'wizard' | 'crown';
-export type BackpackId = 'none' | 'satchel' | 'bamboo_pack' | 'dev_pack';
+export type BackpackId = 'none' | 'satchel' | 'bamboo_pack' | 'dev_pack' | 'fossil_pack';
 export type AuraId = 'none' | 'sakura_petals' | 'firefly_halo';
-export type HomeDecorId = 'cozy_rug' | 'lantern_string' | 'bonsai' | 'trophy_shelf';
+export type HomeDecorId =
+  | 'cozy_rug'
+  | 'lantern_string'
+  | 'bonsai'
+  | 'trophy_shelf'
+  | 'amber_fossil';
 
 export interface CosmeticItem<T extends string = string> {
   id: T;
@@ -74,6 +79,7 @@ export const SCARF_OPTIONS: readonly CosmeticItem<ScarfId>[] = [
   { id: 'sakura', label: 'Sakura Ribbon', color: '#f472b6', unlockHint: 'Collect 2 Blossom Flowers' },
   { id: 'sunburst', label: 'Sunburst Scarf', color: '#f59e0b', unlockHint: 'Find 3 Golden Leaves' },
   { id: 'galaxy', label: 'Starlight Scarf', color: '#8b5cf6', unlockHint: 'Unlock the Ancient Mystery Garden' },
+  { id: 'amber_band', label: 'Amber Explorer Scarf', color: '#E4A34D', unlockHint: 'Reach Dinosaur Island by ferry' },
   { id: 'none', label: 'No Scarf', color: '#64748b', unlockHint: 'Unlocked by default', defaultUnlocked: true },
 ];
 
@@ -90,6 +96,7 @@ export const BACKPACK_OPTIONS: readonly CosmeticItem<BackpackId>[] = [
   { id: 'satchel', label: 'Traveler Satchel', color: '#b45309', unlockHint: 'Unlocked by default', defaultUnlocked: true },
   { id: 'bamboo_pack', label: 'Bamboo Basket', color: '#65a30d', unlockHint: 'Feed Zuno twice' },
   { id: 'dev_pack', label: 'Roadcode Cyber Pack', color: '#06b6d4', unlockHint: 'Discover the Coding Cave chest' },
+  { id: 'fossil_pack', label: 'Fossil Field Pack', color: '#a8a29e', unlockHint: 'Collect 3 Dinosaur Island discoveries' },
 ];
 
 export const AURA_OPTIONS: readonly CosmeticItem<AuraId>[] = [
@@ -103,6 +110,7 @@ export const HOME_DECOR_OPTIONS: readonly CosmeticItem<HomeDecorId>[] = [
   { id: 'lantern_string', label: 'Warm Lanterns', color: '#fbbf24', unlockHint: 'Visit Zuno’s Home once' },
   { id: 'bonsai', label: 'Mini Bonsai Tree', color: '#4ade80', unlockHint: 'Collect 3 Flowers' },
   { id: 'trophy_shelf', label: 'Explorer Trophy', color: '#f59e0b', unlockHint: 'Complete a Parkour Course' },
+  { id: 'amber_fossil', label: 'Amber Fossil Display', color: '#E4A34D', unlockHint: 'Solve the Fossil Canyon Excavation Puzzle' },
 ];
 
 export interface ZunoCustomization {
@@ -129,6 +137,9 @@ export interface UnlockEvalInput {
   openedChestIds: ReadonlySet<string>;
   completedParkourIds: ReadonlySet<string>;
   visitedHome: boolean;
+  discoveredIsland?: boolean;
+  islandDiscoveryCount?: number;
+  islandPuzzleSolved?: boolean;
 }
 
 export function getUnlockedCosmetics(input: UnlockEvalInput): {
@@ -142,6 +153,7 @@ export function getUnlockedCosmetics(input: UnlockEvalInput): {
   if (input.flowers >= 2) scarves.add('sakura');
   if (input.goldenLeaves >= 3) scarves.add('sunburst');
   if (input.secretUnlocked) scarves.add('galaxy');
+  if (input.discoveredIsland) scarves.add('amber_band');
 
   const hats = new Set<HatId>(['none', 'straw']);
   if (input.zunoBond >= 25) hats.add('explorer');
@@ -151,6 +163,7 @@ export function getUnlockedCosmetics(input: UnlockEvalInput): {
   const backpacks = new Set<BackpackId>(['none', 'satchel']);
   if (input.zunoFeedCount >= 2) backpacks.add('bamboo_pack');
   if (input.openedChestIds.has('chest-coding-cave')) backpacks.add('dev_pack');
+  if ((input.islandDiscoveryCount ?? 0) >= 3) backpacks.add('fossil_pack');
 
   const auras = new Set<AuraId>(['none']);
   if (input.zunoBond >= 55) auras.add('sakura_petals');
@@ -160,6 +173,7 @@ export function getUnlockedCosmetics(input: UnlockEvalInput): {
   if (input.visitedHome) homeDecor.add('lantern_string');
   if (input.flowers >= 3) homeDecor.add('bonsai');
   if (input.completedParkourIds.size >= 1) homeDecor.add('trophy_shelf');
+  if (input.islandPuzzleSolved) homeDecor.add('amber_fossil');
 
   return { scarves, hats, backpacks, auras, homeDecor };
 }

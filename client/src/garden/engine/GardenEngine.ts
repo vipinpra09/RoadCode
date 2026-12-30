@@ -28,7 +28,7 @@ import {
   timeOfDayFromNormalized,
 } from '../core/palette';
 import { evaluateQuests } from '../core/quests';
-import { DEFAULT_WORLD_SEED, clampToWorldBounds, walkableHeightAt } from '../core/terrain';
+import { DEFAULT_WORLD_SEED, clampToWorldBounds, groundHeightAt, walkableHeightAt } from '../core/terrain';
 import {
   QUALITY_PRESETS,
   type GameSettings,
@@ -39,7 +39,7 @@ import {
   type WeatherKind,
   type ZunoInteractionAction,
 } from '../core/types';
-import { AREA_BY_ID, WORLD_LANDMARKS, detectAreaAt } from '../core/worldLayout';
+import { AREA_BY_ID, WATER_LEVEL, WORLD_LANDMARKS, detectAreaAt } from '../core/worldLayout';
 import { GardenAudio } from '../audio/gardenAudio';
 import {
   createInitialSaveData,
@@ -48,6 +48,19 @@ import {
 } from '../persistence/gardenSave';
 import { gardenStore, type GardenScreenMode } from '../state/gardenStore';
 import { SPECIES_CATALOG } from '../core/wildlife';
+import {
+  DINOSAUR_ISLAND_CENTER,
+  EXCAVATION_PEDESTALS,
+  INITIAL_EXCAVATION_STEPS,
+  ISLAND_DISCOVERIES,
+  ISLAND_LANDMARKS,
+  detectIslandSubregionAt,
+  isExcavationPuzzleSolved,
+  isPrehistoricSpecies,
+  sampleDinosaurIslandMask,
+  sampleDinosaurSeaMask,
+} from '../core/dinosaurIsland';
+import { createDinosaurIslandWorld, type DinosaurIslandWorldBundle } from './dinosaurIslandWorld';
 import { createWildlifeEcosystem, type WildlifeEcosystemBundle } from './wildlifeEcosystem';
 import { createAdventureWorld, type AdventureWorldBundle } from './adventureWorld';
 import { createLandmarks, type LandmarksBundle } from './landmarks';
@@ -105,6 +118,7 @@ export class GardenEngine {
   private wildlife: WildlifeAndFxBundle;
   private adventure: AdventureWorldBundle;
   private ecosystem: WildlifeEcosystemBundle;
+  private islandWorld: DinosaurIslandWorldBundle;
 
   // Player kinematic state (hot loop — zero React re-renders!)
   private px = 0;
@@ -155,6 +169,15 @@ export class GardenEngine {
   private discoveredSpecies = new Set<string>();
   private photographedSpecies = new Set<string>();
   private lastLionWarning = false;
+  private lastWarningSpecies: string | null = null;
+  private islandDiscoveryIds = new Set<string>();
+  private excavationSteps: Record<string, number> = { ...INITIAL_EXCAVATION_STEPS };
+  private islandPuzzleSolved = false;
+  private islandCaveFound = false;
+  private visitedOverlook = false;
+  private currentSubregionName: string | null = null;
+  private ferryTimeoutId: number | null = null;
+  private lastSauropodAmbienceAt = 0;
   private customization: ZunoCustomization = { ...DEFAULT_CUSTOMIZATION };
   private homeDecor = new Set<HomeDecorId>(['cozy_rug']);
   private activeParkour: {
@@ -289,7 +312,7 @@ export class GardenEngine {
     this.collision = new SpatialCircleGrid(4);
     this.skyWeather = createSkyAndWeather(qualityCfg.rainCount);
     this.chunks = createChunkManager(this.seed, CHUNK_VIEW_RADIUS[this.settings.quality]);
-    this.water = createWaterAndWaterfall();
+    this.water = createWaterAndWaterfall(this.seed);
     this.vegetation = createVegetation(this.seed, this.collision, qualityCfg);
     this.landmarks = createLandmarks(this.seed, this.collision);
     this.playerRig = createPlayerRig();
@@ -317,6 +340,8 @@ export class GardenEngine {
     this.wildlife = createWildlifeAndFx(this.seed, qualityCfg, this.collectedIds);
     this.adventure = createAdventureWorld(this.seed);
     this.adventure.syncState(this.openedChestIds, this.runeSteps, this.homeDecor);
+    this.islandWorld = createDinosaurIslandWorld(this.seed);
+    this.islandWorld.syncState(this.islandDiscoveryIds, this.excavationSteps);
     this.ecosystem = createWildlifeEcosystem(this.seed);
     this.zuno.rig.applyCustomization(this.customization);
 
@@ -327,6 +352,7 @@ export class GardenEngine {
       this.vegetation.group,
       this.landmarks.group,
       this.adventure.group,
+      this.islandWorld.group,
       this.ecosystem.group,
       this.playerRig.group,
       this.zuno.rig.group,
@@ -355,10 +381,10 @@ export class GardenEngine {
           player: { x: this.px, y: this.py, z: this.pz, yaw: this.playerYaw },
           zuno: { x: this.zuno.x, y: this.zuno.y, z: this.zuno.z, state: this.zuno.state },
         }),
-        setView: (px: number, pz: number, yaw: number, zx?: number, zz?: number, camDist = 9.8, camPitch = 0.42, camYawOffset = Math.PI) => {
+        setView: (px: number, pz: number, yaw: number, zx?: number, zz?: number, camDist = 9.8, camPitch = 0.42, camYawOffset = Math.PI, pyHint = 0) => {
           this.px = px;
           this.pz = pz;
-          this.py = walkableHeightAt(px, pz, 0, this.seed);
+          this.py = walkableHeightAt(px, pz, pyHint, this.seed);
           this.playerYaw = yaw;
           this.vx = this.vy = this.vz = 0;
           if (zx !== undefined && zz !== undefined) {
@@ -375,11 +401,16 @@ export class GardenEngine {
           this.camPivot.set(this.px, this.py + 1.45, this.pz);
           this.chunks.update(this.px, this.pz, this.elapsed);
           this.currentAreaId = detectAreaAt(this.px, this.pz).id;
+          this.currentSubregionName =
+            this.currentAreaId === 'dinosaur_island' ? detectIslandSubregionAt(this.px, this.pz).name : null;
           this.syncStoreFull();
         },
         setQuality: (q: GameSettings['quality']) => this.updateSettings({ quality: q }),
         setTimeOfDay: (t: TimeOfDayPreset) => this.setTimeOfDay(t),
         setWeather: (w: WeatherKind) => this.setWeather(w),
+        boardFerry: (toIsland: boolean) => this.crossFerry(toIsland),
+        snapPhoto: () => this.snapWildlifePhoto(),
+        getActiveWarning: () => this.ecosystem.getActiveWarning(),
       };
     }
 
@@ -416,6 +447,11 @@ export class GardenEngine {
     this.parkourBestTimes = { ...data.parkourBestTimes };
     this.discoveredSpecies = new Set(data.discoveredSpecies);
     this.photographedSpecies = new Set(data.photographedSpecies);
+    this.islandDiscoveryIds = new Set(data.islandDiscoveryIds ?? []);
+    this.excavationSteps = { ...INITIAL_EXCAVATION_STEPS, ...(data.excavationSteps ?? {}) };
+    this.islandPuzzleSolved = Boolean(data.islandPuzzleSolved);
+    this.islandCaveFound = Boolean(data.islandCaveFound);
+    this.visitedOverlook = Boolean(data.visitedOverlook);
     this.customization = { ...DEFAULT_CUSTOMIZATION, ...data.customization };
     this.homeDecor = new Set(data.homeDecor);
     this.activeParkour = null;
@@ -442,6 +478,7 @@ export class GardenEngine {
       this.wildlife.resetCollectibles(this.collectedIds);
       this.landmarks.setSecretGateOpen(this.secretUnlocked);
       this.adventure.syncState(this.openedChestIds, this.runeSteps, this.homeDecor);
+      this.islandWorld.syncState(this.islandDiscoveryIds, this.excavationSteps);
       this.zuno.rig.applyCustomization(this.customization);
     }
   }
@@ -832,7 +869,119 @@ export class GardenEngine {
           checkpoint: 0,
         },
       });
+      return;
     }
+
+    if (this.nearbyPrompt.kind === 'ferry_to_island') {
+      this.crossFerry(true);
+      return;
+    }
+    if (this.nearbyPrompt.kind === 'ferry_to_mainland') {
+      this.crossFerry(false);
+      return;
+    }
+    if (this.nearbyPrompt.kind === 'island_sign') {
+      gardenStore.pushToast({
+        title: 'Dinosaur Island Sanctuary',
+        subtitle: 'Observe peacefully — dinosaurs never harm you or Zuno!',
+        tone: 'discovery',
+      });
+      return;
+    }
+    if (this.nearbyPrompt.kind === 'island_discovery' && this.nearbyPrompt.targetId) {
+      const item = ISLAND_DISCOVERIES.find((d) => d.id === this.nearbyPrompt!.targetId);
+      if (!item || this.islandDiscoveryIds.has(item.id)) return;
+      this.islandDiscoveryIds.add(item.id);
+      this.islandWorld.setDiscoveryFound(item.id);
+      this.zuno.progress.bond = Math.min(100, this.zuno.progress.bond + 6);
+      this.bambooStock += 1;
+      this.zuno.celebrateCollectible(true);
+      this.audio.playCollect(true);
+      gardenStore.pushToast({
+        title: `Logged: ${item.label}`,
+        subtitle: item.description,
+        tone: 'achievement',
+      });
+      this.evaluateGoalsAndAchievements();
+      this.syncStoreFull();
+      this.persistProgress();
+      return;
+    }
+    if (this.nearbyPrompt.kind === 'excavation_pedestal' && this.nearbyPrompt.targetId) {
+      const id = this.nearbyPrompt.targetId;
+      const nextStep = ((this.excavationSteps[id] ?? 0) + 1) % 4;
+      this.excavationSteps[id] = nextStep;
+      this.islandWorld.setExcavationStep(id, nextStep);
+      this.audio.playCollect(nextStep === 0);
+      if (!this.islandPuzzleSolved && isExcavationPuzzleSolved(this.excavationSteps)) {
+        this.islandPuzzleSolved = true;
+        this.audio.playDiscovery();
+        this.zuno.celebrateCollectible(true);
+        gardenStore.pushToast({
+          title: 'Fossil Canyon Puzzle Solved!',
+          subtitle: 'Amber Fossil Home Display unlocked in Customize (C)!',
+          tone: 'quest',
+        });
+      }
+      this.evaluateGoalsAndAchievements();
+      this.syncStoreFull();
+      this.persistProgress();
+    }
+  }
+
+  crossFerry(toIsland: boolean): void {
+    if (this.ferryTimeoutId !== null) return;
+    this.audio.playDinosaurAmbience('ferry');
+    gardenStore.patch({
+      ferryTransition: {
+        active: true,
+        label: toIsland ? 'Sailing to Dinosaur Island…' : 'Returning to Ancient Wilderness…',
+      },
+    });
+    this.ferryTimeoutId = window.setTimeout(() => {
+      this.ferryTimeoutId = null;
+      if (this.disposed) return;
+      const landing = toIsland ? ISLAND_LANDMARKS.islandLanding : ISLAND_LANDMARKS.mainlandLanding;
+      this.px = landing.x;
+      this.pz = landing.z;
+      this.py = walkableHeightAt(this.px, this.pz, 0, this.seed);
+      this.vx = this.vy = this.vz = 0;
+      this.playerYaw = toIsland
+        ? Math.atan2(-196 - this.px, -138 - this.pz)
+        : Math.atan2(-72 - this.px, -84 - this.pz);
+      this.camTargetYaw = this.playerYaw + Math.PI;
+      this.camYaw = this.camTargetYaw;
+      this.zuno.commandMode = 'follow';
+      this.zuno.x = this.px + (toIsland ? -1.8 : 1.8);
+      this.zuno.z = this.pz + 1.6;
+      this.zuno.y = walkableHeightAt(this.zuno.x, this.zuno.z, this.py, this.seed);
+      this.chunks.update(this.px, this.pz, this.elapsed);
+      this.camPivot.set(this.px, this.py + 1.45, this.pz);
+      const area = detectAreaAt(this.px, this.pz);
+      this.currentAreaId = area.id;
+      this.currentSubregionName = toIsland ? detectIslandSubregionAt(this.px, this.pz).name : null;
+
+      if (toIsland && !this.discoveredAreas.has('dinosaur_island')) {
+        this.discoveredAreas.add('dinosaur_island');
+        this.audio.playDiscovery();
+        this.zuno.celebrateCollectible(true);
+        gardenStore.pushToast({
+          title: 'Welcome to Dinosaur Island!',
+          subtitle: 'Amber Explorer Scarf & Fast Travel unlocked!',
+          tone: 'discovery',
+        });
+      } else {
+        gardenStore.pushToast({
+          title: toIsland ? 'Arrived: Amber Cove' : 'Returned: Mainland Coast',
+          subtitle: 'Zuno steps safely ashore right beside you!',
+          tone: 'discovery',
+        });
+      }
+      gardenStore.patch({ ferryTransition: null });
+      this.evaluateGoalsAndAchievements();
+      this.syncStoreFull();
+      this.persistProgress();
+    }, 650);
   }
 
   throwPlayBall(): void {
@@ -882,23 +1031,30 @@ export class GardenEngine {
     if (!this.discoveredAreas.has(areaId) && areaId !== 'entrance') {
       gardenStore.pushToast({
         title: 'Unexplored Region',
-        subtitle: `Explore toward ${target.name} on foot first to unlock fast travel!`,
+        subtitle:
+          areaId === 'dinosaur_island'
+            ? 'Board the ferry on the west coast past Ancient Wilderness first!'
+            : `Explore toward ${target.name} on foot first to unlock fast travel!`,
         tone: 'quest',
       });
       return;
     }
-    this.px = target.center.x;
-    this.pz = target.center.z;
+    // Use explicit safe landing point on Dinosaur Island rather than blind region center
+    const safePt = areaId === 'dinosaur_island' ? ISLAND_LANDMARKS.islandLanding : target.center;
+    this.px = safePt.x;
+    this.pz = safePt.z;
     this.py = walkableHeightAt(this.px, this.pz, 0, this.seed);
     this.vx = 0;
     this.vy = 0;
     this.vz = 0;
-    this.zuno.x = this.px + 2.4;
+    this.zuno.x = this.px + (areaId === 'dinosaur_island' ? -1.8 : 2.4);
     this.zuno.z = this.pz + 1.8;
     this.zuno.y = walkableHeightAt(this.zuno.x, this.zuno.z, this.py, this.seed);
     this.chunks.update(this.px, this.pz);
     this.camPivot.set(this.px, this.py + 1.45, this.pz);
     this.currentAreaId = areaId;
+    this.currentSubregionName =
+      areaId === 'dinosaur_island' ? detectIslandSubregionAt(this.px, this.pz).name : null;
     this.audio.playDiscovery();
     gardenStore.patch({ activePanel: 'none' });
     gardenStore.pushToast({
@@ -911,11 +1067,12 @@ export class GardenEngine {
   }
 
   snapWildlifePhoto(): void {
-    const near = this.ecosystem.findNearestSpecies(this.px, this.pz, 24);
+    // Uses per-species photoDist from SPECIES_CATALOG (larger for Brachiosaurus & Pteranodon!)
+    const near = this.ecosystem.findNearestSpecies(this.px, this.pz);
     if (!near) {
       gardenStore.pushToast({
         title: 'No Wildlife Nearby',
-        subtitle: 'Explore Flower Valley, Grasslands, or the Savannah!',
+        subtitle: 'Explore Flower Valley, Savannah, or Dinosaur Island!',
         tone: 'discovery',
       });
       return;
@@ -937,6 +1094,7 @@ export class GardenEngine {
       subtitle: isNew ? '+10 Zuno Bond & +1 Bamboo · Saved to Wildlife Journal!' : info.temperament,
       tone: 'achievement',
     });
+    this.evaluateGoalsAndAchievements();
     this.syncStoreFull();
     this.persistProgress();
   }
@@ -1008,6 +1166,11 @@ export class GardenEngine {
       discoveredAreas: this.discoveredAreas,
       zunoFeedCount: this.zuno.progress.feedCount,
       secretUnlocked: this.secretUnlocked,
+      discoveredSpecies: this.discoveredSpecies,
+      photographedSpecies: this.photographedSpecies,
+      islandDiscoveryIds: this.islandDiscoveryIds,
+      islandCaveFound: this.islandCaveFound,
+      islandPuzzleSolved: this.islandPuzzleSolved,
     });
     for (const q of quests) {
       if (q.completed && !this.completedQuestIds.has(q.def.id)) {
@@ -1029,6 +1192,10 @@ export class GardenEngine {
       zunoFeedCount: this.zuno.progress.feedCount,
       zunoPetCount: this.zuno.progress.petCount,
       secretUnlocked: this.secretUnlocked,
+      discoveredSpecies: this.discoveredSpecies,
+      islandDiscoveryIds: this.islandDiscoveryIds,
+      islandCaveFound: this.islandCaveFound,
+      islandPuzzleSolved: this.islandPuzzleSolved,
     });
     for (const id of newlyUnlocked) {
       if (!this.unlockedAchievementIds.has(id)) {
@@ -1053,11 +1220,17 @@ export class GardenEngine {
       discoveredAreas: this.discoveredAreas,
       zunoFeedCount: this.zuno.progress.feedCount,
       secretUnlocked: this.secretUnlocked,
+      discoveredSpecies: this.discoveredSpecies,
+      photographedSpecies: this.photographedSpecies,
+      islandDiscoveryIds: this.islandDiscoveryIds,
+      islandCaveFound: this.islandCaveFound,
+      islandPuzzleSolved: this.islandPuzzleSolved,
     });
     gardenStore.patch({
       currentAreaId: this.currentAreaId,
       currentAreaName: area.name,
       currentAreaSubtitle: area.subtitle,
+      currentSubregionName: this.currentSubregionName,
       collectedCounts: countCollectedByKind(this.collectedIds),
       bambooStock: this.bambooStock,
       discoveredAreas: Array.from(this.discoveredAreas),
@@ -1081,6 +1254,11 @@ export class GardenEngine {
       homeDecor: Array.from(this.homeDecor),
       discoveredSpecies: Array.from(this.discoveredSpecies),
       photographedSpecies: Array.from(this.photographedSpecies),
+      islandDiscoveryIds: Array.from(this.islandDiscoveryIds),
+      excavationSteps: { ...this.excavationSteps },
+      islandPuzzleSolved: this.islandPuzzleSolved,
+      islandCaveFound: this.islandCaveFound,
+      visitedOverlook: this.visitedOverlook,
       mapCoords: { px: this.px, pz: this.pz, zx: this.zuno.x, zz: this.zuno.z },
     });
   }
@@ -1114,6 +1292,11 @@ export class GardenEngine {
       homeDecor: Array.from(this.homeDecor),
       discoveredSpecies: Array.from(this.discoveredSpecies),
       photographedSpecies: Array.from(this.photographedSpecies),
+      islandDiscoveryIds: Array.from(this.islandDiscoveryIds),
+      excavationSteps: { ...this.excavationSteps },
+      islandPuzzleSolved: this.islandPuzzleSolved,
+      islandCaveFound: this.islandCaveFound,
+      visitedOverlook: this.visitedOverlook,
       settings: { ...this.settings },
       updatedAt: new Date().toISOString(),
     }, this.accountId);
@@ -1245,41 +1428,61 @@ export class GardenEngine {
     );
     this.landmarks.update(dt, this.elapsed);
     this.adventure.update(dt, this.elapsed);
+    this.islandWorld.update(dt, this.elapsed);
     this.ecosystem.update(dt, this.elapsed, this.px, this.pz);
     this.wildlife.update(dt, this.elapsed);
 
-    // Check lion territorial warning & Zuno reaction
+    // Check species-aware territorial warning (Lion & T. rex) + Zuno reaction
     if (this.mode === 'playing') {
-      const warn = this.ecosystem.hasLionWarning();
-      if (warn !== this.lastLionWarning) {
-        this.lastLionWarning = warn;
-        gardenStore.patch({ lionWarning: warn });
-        if (warn) {
+      const activeWarn = this.ecosystem.getActiveWarning();
+      const warnSpecies = activeWarn?.species ?? null;
+      const lionWarn = this.ecosystem.hasLionWarning();
+      if (warnSpecies !== this.lastWarningSpecies || lionWarn !== this.lastLionWarning) {
+        this.lastWarningSpecies = warnSpecies;
+        this.lastLionWarning = lionWarn;
+        gardenStore.patch({ lionWarning: lionWarn, wildlifeWarning: activeWarn });
+        if (activeWarn) {
           this.zuno.commandMode = 'follow';
           this.zuno.brain.setEmotion('surprised', 3.5);
-          this.audio.playZuno('sleepy');
+          if (isPrehistoricSpecies(activeWarn.species)) {
+            this.audio.playDinosaurAmbience('warning');
+          } else {
+            this.audio.playZuno('sleepy');
+          }
           gardenStore.pushToast({
-            title: 'Lion Territory Warning',
-            subtitle: 'Step back calmly — Zuno stays safely close to you!',
+            title: activeWarn.title,
+            subtitle: activeWarn.subtitle,
             tone: 'quest',
           });
         }
       }
-      // Automatic wildlife species discovery when approaching habitat
-      const near = this.ecosystem.findNearestSpecies(this.px, this.pz, 20);
-      if (near && !this.discoveredSpecies.has(near.species)) {
-        const info = SPECIES_CATALOG[near.species];
-        if (near.dist <= info.discoverDist) {
-          this.discoveredSpecies.add(near.species);
-          this.zuno.celebrateCollectible(near.species === 'deer');
+      // Subtle ambient sauropod hum when peacefully overlooking Sauropod Valley
+      if (
+        this.currentAreaId === 'dinosaur_island' &&
+        Math.hypot(this.px + 196, this.pz + 138) < 28 &&
+        this.elapsed - this.lastSauropodAmbienceAt > 24
+      ) {
+        this.lastSauropodAmbienceAt = this.elapsed;
+        this.audio.playDinosaurAmbience('sauropod');
+      }
+      // Automatic wildlife discovery: check EVERY undiscovered species within its own discoverDist!
+      for (const ag of this.ecosystem.agents) {
+        const sp = ag.def.species;
+        if (this.discoveredSpecies.has(sp)) continue;
+        const info = SPECIES_CATALOG[sp];
+        if (Math.hypot(this.px - ag.x, this.pz - ag.z) <= info.discoverDist) {
+          this.discoveredSpecies.add(sp);
+          this.zuno.celebrateCollectible(sp === 'deer' || sp === 'brachiosaurus');
           this.audio.playDiscovery();
           gardenStore.pushToast({
             title: `Wildlife Discovered: ${info.emoji} ${info.name}`,
             subtitle: 'Press P to snap a photo or L to open the Wildlife Journal!',
             tone: 'discovery',
           });
+          this.evaluateGoalsAndAchievements();
           this.syncStoreFull();
           this.persistProgress();
+          break;
         }
       }
     }
@@ -1386,6 +1589,27 @@ export class GardenEngine {
     const bounded = clampToWorldBounds(resolved.x, resolved.z);
     this.px = bounded.x;
     this.pz = bounded.z;
+
+    // Gentle safe-shore recovery if wading out into deep sea strait (keep inland lagoon wading safe!)
+    if (
+      Math.hypot(this.px - DINOSAUR_ISLAND_CENTER.x, this.pz - DINOSAUR_ISLAND_CENTER.z) < 98 &&
+      sampleDinosaurSeaMask(this.px, this.pz, this.seed) > 0.25 &&
+      groundHeightAt(this.px, this.pz, this.seed) < WATER_LEVEL - 1.25
+    ) {
+      const onIslandSide = sampleDinosaurIslandMask(this.px, this.pz, this.seed) > 0.02 || this.px < -136;
+      const safe = onIslandSide ? ISLAND_LANDMARKS.islandLanding : ISLAND_LANDMARKS.mainlandLanding;
+      this.px = safe.x;
+      this.pz = safe.z;
+      this.py = walkableHeightAt(this.px, this.pz, 0, this.seed);
+      this.vx = this.vy = this.vz = 0;
+      this.zuno.x = this.px + (onIslandSide ? -1.6 : 1.6);
+      this.zuno.z = this.pz + 1.2;
+      gardenStore.pushToast({
+        title: 'Returned Safely Ashore',
+        subtitle: 'Use the ferry dock to cross the deep turquoise strait!',
+        tone: 'discovery',
+      });
+    }
 
     // Track real steps for First Steps achievement
     const stepDelta = Math.hypot(this.px - this.lastStepX, this.pz - this.lastStepZ);
@@ -1557,6 +1781,40 @@ export class GardenEngine {
       }
     }
     const area = detectAreaAt(this.px, this.pz);
+    if (area.id === 'dinosaur_island') {
+      const sub = detectIslandSubregionAt(this.px, this.pz);
+      if (sub.name !== this.currentSubregionName) {
+        this.currentSubregionName = sub.name;
+        gardenStore.patch({ currentSubregionName: sub.name });
+      }
+      if (!this.islandCaveFound && Math.hypot(this.px - ISLAND_LANDMARKS.crystalCave.x, this.pz - ISLAND_LANDMARKS.crystalCave.z) < 5.2) {
+        this.islandCaveFound = true;
+        this.audio.playDiscovery();
+        this.zuno.celebrateCollectible(true);
+        gardenStore.pushToast({
+          title: 'Secret Crystal Cave Discovered!',
+          subtitle: 'Turquoise crystals glow softly behind Waterfall Lagoon!',
+          tone: 'discovery',
+        });
+        this.evaluateGoalsAndAchievements();
+        this.syncStoreFull();
+        this.persistProgress();
+      }
+      if (!this.visitedOverlook && Math.hypot(this.px - ISLAND_LANDMARKS.observationDeck.x, this.pz - ISLAND_LANDMARKS.observationDeck.z) < 4.5 && this.py > 5.8) {
+        this.visitedOverlook = true;
+        this.audio.playDiscovery();
+        gardenStore.pushToast({
+          title: 'Sauropod Overlook Reached',
+          subtitle: 'Gaze across the sunlit valley where gentle Brachiosaurus roam!',
+          tone: 'discovery',
+        });
+        this.syncStoreFull();
+        this.persistProgress();
+      }
+    } else if (this.currentSubregionName !== null) {
+      this.currentSubregionName = null;
+      gardenStore.patch({ currentSubregionName: null });
+    }
     if (area.id !== this.currentAreaId) {
       this.currentAreaId = area.id;
       areaChanged = true;
@@ -1718,6 +1976,65 @@ export class GardenEngine {
       }
     }
 
+    // 5b. Dinosaur Island Ferry Docks, Discoveries, Excavation Pedestals & Welcome Sign
+    if (!prompt && Math.hypot(this.px - ISLAND_LANDMARKS.mainlandDock.x, this.pz - ISLAND_LANDMARKS.mainlandDock.z) < 5.5) {
+      prompt = {
+        id: 'ferry-to-island',
+        kind: 'ferry_to_island',
+        label: 'Board Ferry to Dinosaur Island',
+        sublabel: 'Sail across Amber Cove strait with Zuno',
+        keyHint: 'E',
+      };
+    } else if (!prompt && Math.hypot(this.px - ISLAND_LANDMARKS.islandDock.x, this.pz - ISLAND_LANDMARKS.islandDock.z) < 5.5) {
+      prompt = {
+        id: 'ferry-to-mainland',
+        kind: 'ferry_to_mainland',
+        label: 'Board Ferry to Mainland',
+        sublabel: 'Return safely to Ancient Wilderness coast',
+        keyHint: 'E',
+      };
+    }
+    if (!prompt) {
+      for (const item of ISLAND_DISCOVERIES) {
+        if (this.islandDiscoveryIds.has(item.id)) continue;
+        if (Math.hypot(this.px - item.x, this.pz - item.z) < 3.0) {
+          prompt = {
+            id: item.id,
+            kind: 'island_discovery',
+            label: `Inspect ${item.label}`,
+            sublabel: item.kind === 'eggshell' ? 'Empty fossilized shard' : `Island ${item.kind}`,
+            keyHint: 'E',
+            targetId: item.id,
+          };
+          break;
+        }
+      }
+    }
+    if (!prompt) {
+      for (const ped of EXCAVATION_PEDESTALS) {
+        if (Math.hypot(this.px - ped.x, this.pz - ped.z) < 2.8) {
+          const aligned = ((this.excavationSteps[ped.id] ?? 0) % 4) === 0;
+          prompt = {
+            id: ped.id,
+            kind: 'excavation_pedestal',
+            label: `Rotate ${ped.label}`,
+            sublabel: aligned ? 'Aligned (emerald glow)!' : 'Press E to align fossil strata',
+            keyHint: 'E',
+            targetId: ped.id,
+          };
+          break;
+        }
+      }
+    }
+    if (!prompt && Math.hypot(this.px - ISLAND_LANDMARKS.coveSign.x, this.pz - ISLAND_LANDMARKS.coveSign.z) < 3.2) {
+      prompt = {
+        id: 'island-sign',
+        kind: 'island_sign',
+        label: 'Read Sanctuary Sign',
+        keyHint: 'E',
+      };
+    }
+
     // 6. Secret Garden Gate, Cabin Log, Fountain, Sign
     if (
       !prompt &&
@@ -1788,6 +2105,10 @@ export class GardenEngine {
     dom.removeEventListener('contextmenu', this.onContextMenu);
     dom.removeEventListener('webglcontextlost', this.onContextLost);
 
+    if (this.ferryTimeoutId !== null) {
+      window.clearTimeout(this.ferryTimeoutId);
+      this.ferryTimeoutId = null;
+    }
     if (this.debugMode) {
       delete (window as unknown as Record<string, unknown>).__GARDEN_DEBUG__;
     }
@@ -1799,6 +2120,7 @@ export class GardenEngine {
     this.vegetation.dispose();
     this.landmarks.dispose();
     this.adventure.dispose();
+    this.islandWorld.dispose();
     this.ecosystem.dispose();
     this.playerRig.dispose();
     this.zuno.dispose();

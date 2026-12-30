@@ -4,12 +4,31 @@ import { dampAngle, projectCameraRelativeXZ, wrapAngleDelta } from './core/chara
 import { SpatialCircleGrid } from './core/collision';
 import { DEFAULT_WORLD_SEED, groundHeightAt, walkableHeightAt } from './core/terrain';
 import {
+  GARDEN_AREAS,
+  WATER_LEVEL,
   WORLD_LANDMARKS,
   detectAreaAt,
+  getWorldMapBounds,
   sampleBridgeHeight,
   samplePondMask,
   sampleRoadDistance,
 } from './core/worldLayout';
+import {
+  DINOSAUR_ISLAND_CENTER,
+  INITIAL_EXCAVATION_STEPS,
+  ISLAND_DISCOVERIES,
+  ISLAND_LANDMARKS,
+  ISLAND_QUEST_IDS,
+  PREHISTORIC_SPECIES_IDS,
+  detectIslandSubregionAt,
+  isDinosaurOnlySpecies,
+  isExcavationPuzzleSolved,
+  isPrehistoricSpecies,
+  sampleDinosaurIslandMask,
+  sampleDinosaurSeaMask,
+  sampleIslandLagoonMask,
+  sampleIslandObservationHeight,
+} from './core/dinosaurIsland';
 import { ZunoStateMachine } from './core/zunoStateMachine';
 import { evaluateQuests } from './core/quests';
 import { evaluateUnlockedAchievements } from './core/achievements';
@@ -19,7 +38,7 @@ import { CHUNK_VIEW_RADIUS, nextRenderScale, entranceArchCameraScale } from './c
 import { getFriendshipInfo, getUnlockedCosmetics } from './core/customization';
 import { PARKOUR_COURSES, findSupportingParkourPlatform, samplePlatformPosition } from './core/parkour';
 import { INITIAL_RUNE_STEPS, isRunePuzzleSolved } from './core/adventures';
-import { WILDLIFE_SPAWNS, WildlifeAgent } from './core/wildlife';
+import { ALL_SPECIES_IDS, SPECIES_CATALOG, WILDLIFE_SPAWNS, WildlifeAgent } from './core/wildlife';
 import { SANCTUARY_COLORS, TIME_PALETTES, WEATHER_CONFIGS } from './core/palette';
 import { QUALITY_PRESETS } from './core/types';
 
@@ -194,7 +213,10 @@ describe('Roadcode Garden 2.0 — Pure Core', () => {
       zunoFeedCount: 2,
       secretUnlocked: true,
     });
-    expect(quests.every((q) => q.completed)).toBe(true);
+    const mainlandQuests = quests.filter(
+      (q) => !(ISLAND_QUEST_IDS as readonly string[]).includes(q.def.id),
+    );
+    expect(mainlandQuests.every((q) => q.completed)).toBe(true);
 
     const achievements = evaluateUnlockedAchievements({
       totalSteps: 40,
@@ -321,5 +343,167 @@ describe('Roadcode Garden 2.0 — Pure Core', () => {
         expect(left).toBe(right);
       }
     }
+  });
+
+  it('Dinosaur Island: layout, sea strait separation, safe landings, and map bounds', () => {
+    // All 10 existing regions stay intact plus dinosaur_island = 11
+    expect(GARDEN_AREAS.length).toBe(11);
+    expect(detectAreaAt(DINOSAUR_ISLAND_CENTER.x, DINOSAUR_ISLAND_CENTER.z).id).toBe('dinosaur_island');
+    expect(detectAreaAt(ISLAND_LANDMARKS.islandLanding.x, ISLAND_LANDMARKS.islandLanding.z).id).toBe('dinosaur_island');
+
+    // Sea strait between mainland dock & island dock sits submerged below WATER_LEVEL
+    const midX = (ISLAND_LANDMARKS.mainlandDock.x + ISLAND_LANDMARKS.islandDock.x) * 0.5;
+    const midZ = (ISLAND_LANDMARKS.mainlandDock.z + ISLAND_LANDMARKS.islandDock.z) * 0.5;
+    expect(sampleDinosaurSeaMask(midX, midZ, DEFAULT_WORLD_SEED)).toBeGreaterThan(0.2);
+    expect(groundHeightAt(midX, midZ, DEFAULT_WORLD_SEED)).toBeLessThan(WATER_LEVEL);
+
+    // Explicit safe landing points sit safely above WATER_LEVEL
+    expect(groundHeightAt(ISLAND_LANDMARKS.mainlandLanding.x, ISLAND_LANDMARKS.mainlandLanding.z, DEFAULT_WORLD_SEED)).toBeGreaterThan(WATER_LEVEL + 0.15);
+    expect(groundHeightAt(ISLAND_LANDMARKS.islandLanding.x, ISLAND_LANDMARKS.islandLanding.z, DEFAULT_WORLD_SEED)).toBeGreaterThan(WATER_LEVEL + 0.15);
+
+    // Masks are deterministic and island subregions resolve properly
+    expect(sampleDinosaurIslandMask(-196, -138, DEFAULT_WORLD_SEED)).toBe(
+      sampleDinosaurIslandMask(-196, -138, DEFAULT_WORLD_SEED),
+    );
+    expect(sampleIslandLagoonMask(ISLAND_LANDMARKS.lagoonCenter.x, ISLAND_LANDMARKS.lagoonCenter.z)).toBeGreaterThan(0.8);
+    expect(sampleIslandObservationHeight(ISLAND_LANDMARKS.observationDeck.x, ISLAND_LANDMARKS.observationDeck.z)).toBeCloseTo(
+      ISLAND_LANDMARKS.observationDeck.platformY,
+      2,
+    );
+    expect(detectIslandSubregionAt(-196, -138).id).toBe('sauropod_valley');
+    expect(detectIslandSubregionAt(-230, -170).id).toBe('volcanic_ridge');
+    expect(detectIslandSubregionAt(-176, -170).id).toBe('fossil_canyon');
+    expect(detectIslandSubregionAt(-232, -120).id).toBe('raptor_forest');
+
+    // Data-driven world map bounds encompass every single region center + radius
+    const bounds = getWorldMapBounds(24);
+    for (const a of GARDEN_AREAS) {
+      expect(a.center.x - a.radius).toBeGreaterThanOrEqual(bounds.minX);
+      expect(a.center.x + a.radius).toBeLessThanOrEqual(bounds.maxX);
+      expect(a.center.z - a.radius).toBeGreaterThanOrEqual(bounds.minZ);
+      expect(a.center.z + a.radius).toBeLessThanOrEqual(bounds.maxZ);
+    }
+  });
+
+  it('Dinosaur Island: species catalog, Pteranodon classification, AI bounds, quests, rewards & v1 saves', () => {
+    // 3 sanctuary + 5 dinosaurs + 1 pterosaur = 9 total catalog entries
+    expect(ALL_SPECIES_IDS.length).toBe(9);
+    for (const sp of PREHISTORIC_SPECIES_IDS) {
+      expect(SPECIES_CATALOG[sp]).toBeDefined();
+      expect(isPrehistoricSpecies(sp)).toBe(true);
+      expect(WILDLIFE_SPAWNS.some((w) => w.species === sp)).toBe(true);
+    }
+    expect(SPECIES_CATALOG.pteranodon.category).toBe('pterosaur');
+    expect(SPECIES_CATALOG.pteranodon.classificationLabel).toContain('NOT a dinosaur');
+    expect(isDinosaurOnlySpecies('pteranodon')).toBe(false);
+    expect(isDinosaurOnlySpecies('brachiosaurus')).toBe(true);
+
+    // Per-species AI behavior & ground validation guard
+    const trex = new WildlifeAgent(WILDLIFE_SPAWNS.find((s) => s.species === 'tyrannosaurus')!, 77);
+    expect(trex.step(0.1, trex.x + 12, trex.z)).toBe('ROAR');
+    expect(trex.warningActive).toBe(true);
+    expect(trex.step(0.1, trex.x + 6, trex.z)).toBe('DEFEND_TERRITORY');
+    expect(trex.warningActive).toBe(true);
+
+    const raptor = new WildlifeAgent(WILDLIFE_SPAWNS.find((s) => s.species === 'velociraptor')!, 78);
+    expect(raptor.step(0.1, raptor.x + 3, raptor.z)).toBe('FLEE');
+    expect(raptor.step(0.1, raptor.x + 11, raptor.z)).toBe('REACT');
+
+    const ptera = new WildlifeAgent(WILDLIFE_SPAWNS.find((s) => s.species === 'pteranodon')!, 79);
+    const pStartX = ptera.x;
+    expect(ptera.step(0.5, 0, 0)).toBe('GLIDE');
+    expect(ptera.x).not.toBe(pStartX);
+
+    // Animal respects isValidGround predicate and never enters blocked water/cliffs
+    const brach = new WildlifeAgent(WILDLIFE_SPAWNS.find((s) => s.species === 'brachiosaurus')!, 80);
+    const bx0 = brach.x;
+    const bz0 = brach.z;
+    brach.step(1.0, 0, 0, () => false);
+    expect(brach.x).toBe(bx0);
+    expect(brach.z).toBe(bz0);
+
+    // Excavation puzzle state transitions
+    expect(isExcavationPuzzleSolved(INITIAL_EXCAVATION_STEPS)).toBe(false);
+    expect(isExcavationPuzzleSolved({ 'exc-1': 0, 'exc-2': 0, 'exc-3': 0 })).toBe(true);
+
+    // Island quests, cosmetics, badges & backward-compatible master-explorer
+    const allMainland = new Set([
+      'entrance', 'grasslands', 'waterfall', 'bamboo', 'treehouse',
+      'secret', 'mountain', 'savannah', 'islands', 'enchanted',
+    ] as const);
+    const manyItems = new Set(GARDEN_COLLECTIBLES.slice(0, 16).map((c) => c.id));
+    const mainlandBadges = evaluateUnlockedAchievements({
+      totalSteps: 50,
+      collectedIds: manyItems,
+      discoveredAreas: allMainland,
+      zunoBond: 65,
+      zunoFeedCount: 3,
+      zunoPetCount: 3,
+      secretUnlocked: true,
+    });
+    expect(mainlandBadges).toContain('master-explorer');
+
+    const islandQuests = evaluateQuests({
+      collectedIds: manyItems,
+      discoveredAreas: new Set([...allMainland, 'dinosaur_island']),
+      zunoFeedCount: 2,
+      secretUnlocked: true,
+      discoveredSpecies: new Set(['brachiosaurus', 'triceratops', 'stegosaurus']),
+      photographedSpecies: new Set(['brachiosaurus', 'triceratops']),
+      islandDiscoveryIds: new Set(ISLAND_DISCOVERIES.slice(0, 3).map((d) => d.id)),
+      islandCaveFound: true,
+      islandPuzzleSolved: true,
+    });
+    expect(islandQuests.every((q) => q.completed)).toBe(true);
+
+    const islandBadges = evaluateUnlockedAchievements({
+      totalSteps: 50,
+      collectedIds: manyItems,
+      discoveredAreas: new Set([...allMainland, 'dinosaur_island']),
+      zunoBond: 65,
+      zunoFeedCount: 3,
+      zunoPetCount: 3,
+      secretUnlocked: true,
+      discoveredSpecies: new Set(['brachiosaurus', 'triceratops', 'stegosaurus']),
+      islandDiscoveryIds: new Set(ISLAND_DISCOVERIES.slice(0, 3).map((d) => d.id)),
+      islandCaveFound: true,
+      islandPuzzleSolved: true,
+    });
+    expect(islandBadges).toContain('dinosaur-explorer');
+    expect(islandBadges).toContain('island-chronicler');
+
+    const islandCosmetics = getUnlockedCosmetics({
+      goldenLeaves: 0,
+      flowers: 0,
+      zunoBond: 20,
+      zunoFeedCount: 0,
+      secretUnlocked: false,
+      puzzleSolved: false,
+      openedChestIds: new Set(),
+      completedParkourIds: new Set(),
+      visitedHome: false,
+      discoveredIsland: true,
+      islandDiscoveryCount: 3,
+      islandPuzzleSolved: true,
+    });
+    expect(islandCosmetics.scarves.has('amber_band')).toBe(true);
+    expect(islandCosmetics.backpacks.has('fossil_pack')).toBe(true);
+    expect(islandCosmetics.homeDecor.has('amber_fossil')).toBe(true);
+
+    // v1 legacy save JSON without Dinosaur Island fields parses cleanly without resetting!
+    const legacy = GardenSaveSchema.parse({
+      version: 1,
+      seed: 202604,
+      player: { x: 4, y: 0.4, z: 18, yaw: 1.5 },
+      zuno: { x: 5, z: 19 },
+      discoveredAreas: ['entrance', 'bamboo'],
+      discoveredSpecies: ['deer'],
+    });
+    expect(legacy.discoveredAreas).toEqual(['entrance', 'bamboo']);
+    expect(legacy.discoveredSpecies).toEqual(['deer']);
+    expect(legacy.islandDiscoveryIds).toEqual([]);
+    expect(legacy.islandPuzzleSolved).toBe(false);
+    expect(legacy.islandCaveFound).toBe(false);
+    expect(legacy.visitedOverlook).toBe(false);
   });
 });

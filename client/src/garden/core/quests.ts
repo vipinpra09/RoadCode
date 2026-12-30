@@ -1,5 +1,6 @@
 import type { GardenAreaId, QuestDef } from './types';
 import { countCollectedByKind } from './collectibles';
+import { isPrehistoricSpecies } from './dinosaurIsland';
 
 export const GARDEN_QUESTS: readonly QuestDef[] = [
   {
@@ -44,6 +45,42 @@ export const GARDEN_QUESTS: readonly QuestDef[] = [
     target: 1,
     rewardText: 'Access rare Starlight Crystals',
   },
+  // ── Optional Dinosaur Island Quest Chain ──────────────────────────────────
+  {
+    id: 'island-arrive',
+    title: 'Sail to Dinosaur Island',
+    description: 'Follow the western coastal trail past Ancient Wilderness and ride the ferry to Amber Cove.',
+    target: 1,
+    rewardText: 'Unlocks Amber Explorer Scarf & Fast Travel',
+  },
+  {
+    id: 'island-discover-3',
+    title: 'Spot Three Prehistoric Species',
+    description: 'Explore Dinosaur Island to discover 3 dinosaurs or soaring pterosaurs.',
+    target: 3,
+    rewardText: 'Wildlife Journal progress',
+  },
+  {
+    id: 'island-photo-dinos',
+    title: 'Photograph Dinosaurs Safely',
+    description: 'Press P to capture 2 prehistoric species from a respectful sanctuary distance.',
+    target: 2,
+    rewardText: 'Island Chronicler badge progress',
+  },
+  {
+    id: 'island-fossils',
+    title: 'Catalog Island Discoveries',
+    description: 'Inspect 3 fossils, amber deposits, footprints, or empty eggshell shards.',
+    target: 3,
+    rewardText: 'Unlocks Zuno’s Fossil Field Pack',
+  },
+  {
+    id: 'island-cave-excavation',
+    title: 'Crystal Cave & Strata Puzzle',
+    description: 'Find the hidden Waterfall Lagoon crystal cave and solve Fossil Canyon’s alignment puzzle.',
+    target: 2,
+    rewardText: 'Unlocks Amber Fossil Home Display',
+  },
 ];
 
 export interface QuestEvaluationInput {
@@ -51,6 +88,11 @@ export interface QuestEvaluationInput {
   discoveredAreas: ReadonlySet<GardenAreaId>;
   zunoFeedCount: number;
   secretUnlocked: boolean;
+  discoveredSpecies?: ReadonlySet<string>;
+  photographedSpecies?: ReadonlySet<string>;
+  islandDiscoveryIds?: ReadonlySet<string>;
+  islandCaveFound?: boolean;
+  islandPuzzleSolved?: boolean;
 }
 
 export interface QuestStatus {
@@ -61,6 +103,15 @@ export interface QuestStatus {
 
 export function evaluateQuests(input: QuestEvaluationInput): QuestStatus[] {
   const counts = countCollectedByKind(input.collectedIds);
+  const prehistoricDiscovered = input.discoveredSpecies
+    ? Array.from(input.discoveredSpecies).filter(isPrehistoricSpecies).length
+    : 0;
+  const prehistoricPhotographed = input.photographedSpecies
+    ? Array.from(input.photographedSpecies).filter(isPrehistoricSpecies).length
+    : 0;
+  const islandDiscoveries = input.islandDiscoveryIds?.size ?? 0;
+  const caveAndPuzzle = (input.islandCaveFound ? 1 : 0) + (input.islandPuzzleSolved ? 1 : 0);
+
   return GARDEN_QUESTS.map((def) => {
     let progress = 0;
     switch (def.id) {
@@ -81,6 +132,21 @@ export function evaluateQuests(input: QuestEvaluationInput): QuestStatus[] {
         break;
       case 'unlock-secret':
         progress = input.secretUnlocked ? 1 : 0;
+        break;
+      case 'island-arrive':
+        progress = input.discoveredAreas.has('dinosaur_island') ? 1 : 0;
+        break;
+      case 'island-discover-3':
+        progress = Math.min(def.target, prehistoricDiscovered);
+        break;
+      case 'island-photo-dinos':
+        progress = Math.min(def.target, prehistoricPhotographed);
+        break;
+      case 'island-fossils':
+        progress = Math.min(def.target, islandDiscoveries);
+        break;
+      case 'island-cave-excavation':
+        progress = Math.min(def.target, caveAndPuzzle);
         break;
     }
     return {

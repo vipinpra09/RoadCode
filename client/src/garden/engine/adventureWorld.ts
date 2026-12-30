@@ -321,7 +321,27 @@ export function createAdventureWorld(seed: number): AdventureWorldBundle {
 
   const decorTrophy = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), goldMat);
   decorTrophy.position.set(-1.55, 0.58, 1.05);
-  home.add(decorRug, decorLanterns, decorBonsai, decorTrophy);
+
+  const decorAmberFossil = new THREE.Group();
+  decorAmberFossil.position.set(1.2, 0, -1.4);
+  const afPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.42, 8), stoneMat);
+  afPedestal.position.y = 0.21;
+  const afGem = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.28, 1),
+    new THREE.MeshStandardMaterial({
+      color: '#E4A34D',
+      emissive: '#b46918',
+      emissiveIntensity: 0.42,
+      roughness: 0.22,
+      transparent: true,
+      opacity: 0.9,
+    }),
+  );
+  afGem.scale.set(0.95, 1.25, 0.72);
+  afGem.position.y = 0.72;
+  decorAmberFossil.add(afPedestal, afGem);
+
+  home.add(decorRug, decorLanterns, decorBonsai, decorTrophy, decorAmberFossil);
   group.add(home);
 
   // ── 5. Beveled Parkour Courses (4 Difficulties!) ──────────────────────────
@@ -412,6 +432,7 @@ export function createAdventureWorld(seed: number): AdventureWorldBundle {
     decorLanterns.visible = decor.has('lantern_string');
     decorBonsai.visible = decor.has('bonsai');
     decorTrophy.visible = decor.has('trophy_shelf');
+    decorAmberFossil.visible = decor.has('amber_fossil');
   };
 
   return {
@@ -454,6 +475,7 @@ export function createAdventureWorld(seed: number): AdventureWorldBundle {
         mp.mesh.position.set(pos.x, pos.y, pos.z);
       }
       if (decorTrophy.visible) decorTrophy.rotation.y = elapsed * 1.2;
+      if (decorAmberFossil.visible) afGem.rotation.y = elapsed * 0.7;
     },
     dispose: () => {
       disposables.forEach((d) => d.dispose());

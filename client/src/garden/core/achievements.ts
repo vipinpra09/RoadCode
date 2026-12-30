@@ -1,6 +1,19 @@
 import type { AchievementDef, GardenAreaId } from './types';
 import { GARDEN_COLLECTIBLES, countCollectedByKind } from './collectibles';
-import { GARDEN_AREAS } from './worldLayout';
+import { isPrehistoricSpecies } from './dinosaurIsland';
+
+const MAINLAND_AREA_IDS: readonly GardenAreaId[] = [
+  'entrance',
+  'grasslands',
+  'waterfall',
+  'bamboo',
+  'treehouse',
+  'secret',
+  'mountain',
+  'savannah',
+  'islands',
+  'enchanted',
+];
 
 export const GARDEN_ACHIEVEMENTS: readonly AchievementDef[] = [
   {
@@ -36,8 +49,20 @@ export const GARDEN_ACHIEVEMENTS: readonly AchievementDef[] = [
   {
     id: 'master-explorer',
     title: 'Master Explorer',
-    description: 'Discover all 5 areas and collect at least 15 treasures.',
+    description: 'Discover all 10 mainland regions and collect at least 15 treasures.',
     icon: 'crown',
+  },
+  {
+    id: 'dinosaur-explorer',
+    title: 'Dinosaur Explorer',
+    description: 'Sail to Dinosaur Island and discover at least 3 prehistoric species.',
+    icon: 'compass',
+  },
+  {
+    id: 'island-chronicler',
+    title: 'Island Chronicler',
+    description: 'Find the crystal cave, solve Fossil Canyon, and log 3 island discoveries.',
+    icon: 'sparkles',
   },
 ];
 
@@ -49,6 +74,10 @@ export interface AchievementEvalInput {
   zunoFeedCount: number;
   zunoPetCount: number;
   secretUnlocked: boolean;
+  discoveredSpecies?: ReadonlySet<string>;
+  islandDiscoveryIds?: ReadonlySet<string>;
+  islandCaveFound?: boolean;
+  islandPuzzleSolved?: boolean;
 }
 
 export function evaluateUnlockedAchievements(input: AchievementEvalInput): string[] {
@@ -74,11 +103,23 @@ export function evaluateUnlockedAchievements(input: AchievementEvalInput): strin
   if (input.secretUnlocked && counts.crystal >= 1) {
     unlocked.push('hidden-secrets');
   }
-  if (
-    input.discoveredAreas.size >= GARDEN_AREAS.length &&
-    input.collectedIds.size >= Math.min(15, GARDEN_COLLECTIBLES.length)
-  ) {
+  const mainlandDiscovered = MAINLAND_AREA_IDS.every((id) => input.discoveredAreas.has(id));
+  if (mainlandDiscovered && input.collectedIds.size >= Math.min(15, GARDEN_COLLECTIBLES.length)) {
     unlocked.push('master-explorer');
+  }
+
+  const prehistoricCount = input.discoveredSpecies
+    ? Array.from(input.discoveredSpecies).filter(isPrehistoricSpecies).length
+    : 0;
+  if (input.discoveredAreas.has('dinosaur_island') && prehistoricCount >= 3) {
+    unlocked.push('dinosaur-explorer');
+  }
+  if (
+    input.islandCaveFound &&
+    input.islandPuzzleSolved &&
+    (input.islandDiscoveryIds?.size ?? 0) >= 3
+  ) {
+    unlocked.push('island-chronicler');
   }
 
   return unlocked;
