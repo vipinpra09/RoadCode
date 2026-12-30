@@ -278,5 +278,71 @@ describe('roadmapAttachment.service', () => {
         data: { nextAttemptAt: expect.any(Date) },
       });
     });
+
+    it('queues remote fileKey for storage deletion inside a transaction when deleting an attachment', async () => {
+      vi.spyOn(prisma.roadmap, 'findUnique').mockResolvedValue({
+        id: 'rm-1',
+        userId: 'owner-1',
+      } as never);
+      const txFindFirst = vi.fn().mockResolvedValue({
+        id: 'att-cloud-1',
+        fileKey: 'ut-file-key-delete-1',
+      });
+      const txQueueCreateMany = vi.fn().mockResolvedValue({ count: 1 });
+      const txDelete = vi.fn().mockResolvedValue({ id: 'att-cloud-1' });
+      vi.spyOn(prisma, '$transaction').mockImplementation(async (fn: unknown) => {
+        if (typeof fn === 'function') {
+          return fn({
+            roadmapAttachment: { findFirst: txFindFirst, delete: txDelete },
+            storageCleanupJob: { createMany: txQueueCreateMany },
+          });
+        }
+        throw new Error('Unexpected transaction call');
+      });
+
+      await deleteRoadmapAttachment('rm-1', 'att-cloud-1', 'owner-1');
+
+      expect(txFindFirst).toHaveBeenCalledWith({
+        where: { id: 'att-cloud-1', roadmapId: 'rm-1' },
+        select: { id: true, fileKey: true },
+      });
+      expect(txQueueCreateMany).toHaveBeenCalledWith({
+        data: [
+          {
+            fileKey: 'ut-file-key-delete-1',
+            action: 'DELETE',
+            nextAttemptAt: expect.any(Date),
+          },
+        ],
+        skipDuplicates: true,
+      });
+      expect(txDelete).toHaveBeenCalledWith({ where: { id: 'att-cloud-1' } });
+    });
+
+    it('deletes legacy in-DB attachment without queuing storage cleanup when fileKey is null', async () => {
+      vi.spyOn(prisma.roadmap, 'findUnique').mockResolvedValue({
+        id: 'rm-1',
+        userId: 'owner-1',
+      } as never);
+      const txQueueCreateMany = vi.fn();
+      const txDelete = vi.fn().mockResolvedValue({ id: 'att-legacy-1' });
+      vi.spyOn(prisma, '$transaction').mockImplementation(async (fn: unknown) => {
+        if (typeof fn === 'function') {
+          return fn({
+            roadmapAttachment: {
+              findFirst: vi.fn().mockResolvedValue({ id: 'att-legacy-1', fileKey: null }),
+              delete: txDelete,
+            },
+            storageCleanupJob: { createMany: txQueueCreateMany },
+          });
+        }
+        throw new Error('Unexpected transaction call');
+      });
+
+      await deleteRoadmapAttachment('rm-1', 'att-legacy-1', 'owner-1');
+
+      expect(txQueueCreateMany).not.toHaveBeenCalled();
+      expect(txDelete).toHaveBeenCalledWith({ where: { id: 'att-legacy-1' } });
+    });
   });
 });

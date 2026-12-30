@@ -132,9 +132,22 @@ export async function updateAdminResource(
 ) {
   const existing = await prisma.resource.findUnique({
     where: { id: resourceId },
-    select: { id: true, title: true },
+    select: { id: true, title: true, url: true, description: true, type: true, verified: true },
   });
   if (!existing) throw new NotFoundError('Resource not found');
+
+  const materialChanged =
+    (input.title !== undefined && input.title !== existing.title) ||
+    (input.url !== undefined && input.url !== existing.url) ||
+    (input.description !== undefined && input.description !== existing.description) ||
+    (input.type !== undefined && input.type !== existing.type);
+
+  const nextVerified =
+    input.verified !== undefined
+      ? input.verified
+      : materialChanged
+        ? false
+        : undefined;
 
   return prisma.$transaction(async (tx) => {
     const updated = await tx.resource.update({
@@ -145,7 +158,7 @@ export async function updateAdminResource(
         ...(input.description !== undefined ? { description: input.description } : {}),
         ...(input.type !== undefined ? { type: input.type } : {}),
         ...(input.visibility !== undefined ? { visibility: input.visibility } : {}),
-        ...(input.verified !== undefined ? { verified: input.verified } : {}),
+        ...(nextVerified !== undefined ? { verified: nextVerified } : {}),
       },
     });
 

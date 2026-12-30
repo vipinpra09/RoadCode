@@ -1122,16 +1122,111 @@ export async function createRoadmap(userId: string, input: CreateRoadmapInput) {
   };
 }
 
+export async function getRenewedModerationData(roadmap: {
+  visibility: string;
+  moderationStatus: string;
+}): Promise<
+  | {
+      moderationStatus: 'PENDING_REVIEW';
+      moderationReason: string;
+      moderatedAt: null;
+      moderatedById: null;
+    }
+  | Record<string, never>
+> {
+  if (roadmap.visibility !== 'PUBLIC' || roadmap.moderationStatus !== 'APPROVED') {
+    return {};
+  }
+  const { settings } = await getPlatformSettings();
+  if (!settings.requireModerationForPublicRoadmaps) {
+    return {};
+  }
+  return {
+    moderationStatus: 'PENDING_REVIEW',
+    moderationReason: '',
+    moderatedAt: null,
+    moderatedById: null,
+  };
+}
+
+function normalizeJsonValue(value: unknown): string {
+  return JSON.stringify(value ?? []);
+}
+
+function normalizeSubtopicsMaterial(value: unknown): string {
+  const arr = Array.isArray(value) ? value : [];
+  return JSON.stringify(
+    arr.map((item) => {
+      if (typeof item === 'string') return { title: item };
+      if (item && typeof item === 'object') {
+        const rec = item as { id?: unknown; title?: unknown };
+        return { id: rec.id ?? null, title: rec.title ?? '' };
+      }
+      return item;
+    }),
+  );
+}
+
+function graphMaterialSignature(
+  nodes: Array<{
+    id: string;
+    kind: string;
+    title: string;
+    description?: string;
+    difficulty?: string;
+    priority?: string;
+    estimatedMinutes?: number;
+  }>,
+  edges: Array<{ source: string; target: string }>,
+): string {
+  const normNodes = [...nodes]
+    .map((n) => ({
+      id: n.id,
+      kind: n.kind,
+      title: n.title,
+      description: n.description ?? '',
+      difficulty: n.difficulty ?? null,
+      priority: n.priority ?? null,
+      estimatedMinutes: n.estimatedMinutes ?? null,
+    }))
+    .sort((a, b) => a.id.localeCompare(b.id));
+  const normEdges = [...edges]
+    .map((e) => ({ source: e.source, target: e.target }))
+    .sort((a, b) => `${a.source}->${a.target}`.localeCompare(`${b.source}->${b.target}`));
+  return JSON.stringify({ nodes: normNodes, edges: normEdges });
+}
+
 export async function updateRoadmap(roadmapId: string, userId: string, input: UpdateRoadmapInput) {
   const existing = await prisma.roadmap.findUnique({
     where: { id: roadmapId },
-    select: { id: true, userId: true, visibility: true, moderationStatus: true },
+    select: {
+      id: true,
+      userId: true,
+      title: true,
+      description: true,
+      category: true,
+      difficulty: true,
+      visibility: true,
+      moderationStatus: true,
+    },
   });
 
   if (!existing) throw new NotFoundError('Roadmap not found');
   if (existing.userId !== userId) throw new ForbiddenError('Access denied');
 
-  let moderationUpdate: { moderationStatus?: 'NONE' | 'PENDING_REVIEW' } = {};
+  const nextVisibility = input.visibility !== undefined ? input.visibility : existing.visibility;
+  const materialChanged =
+    (input.title !== undefined && input.title !== existing.title) ||
+    (input.description !== undefined && input.description !== existing.description) ||
+    (input.category !== undefined && input.category !== existing.category) ||
+    (input.difficulty !== undefined && input.difficulty !== existing.difficulty);
+
+  let moderationUpdate: {
+    moderationStatus?: 'NONE' | 'PENDING_REVIEW';
+    moderationReason?: string;
+    moderatedAt?: Date | null;
+    moderatedById?: string | null;
+  } = {};
   if (input.visibility === 'PUBLIC' && existing.visibility !== 'PUBLIC') {
     const { settings } = await getPlatformSettings();
     if (!settings.allowPublicRoadmapSubmissions) {
@@ -1144,7 +1239,16 @@ export async function updateRoadmap(roadmapId: string, userId: string, input: Up
       moderationUpdate = {
         moderationStatus: settings.requireModerationForPublicRoadmaps ? 'PENDING_REVIEW' : 'NONE',
       };
+    } else if (materialChanged && settings.requireModerationForPublicRoadmaps) {
+      moderationUpdate = {
+        moderationStatus: 'PENDING_REVIEW',
+        moderationReason: '',
+        moderatedAt: null,
+        moderatedById: null,
+      };
     }
+  } else if (materialChanged && nextVisibility === 'PUBLIC') {
+    moderationUpdate = await getRenewedModerationData(existing);
   }
 
   const updated = await prisma.roadmap.update({
@@ -1186,15 +1290,39 @@ export async function updateRoadmap(roadmapId: string, userId: string, input: Up
 }
 
 export async function deleteRoadmap(roadmapId: string, userId: string): Promise<void> {
-  const existing = await prisma.roadmap.findUnique({
-    where: { id: roadmapId },
-    select: { id: true, userId: true },
+  await prisma.$transaction(async (tx) => {
+    const existing = await tx.roadmap.findUnique({
+      where: { id: roadmapId },
+      select: { id: true, userId: true },
+    });
+
+    if (!existing) throw new NotFoundError('Roadmap not found');
+    if (existing.userId !== userId) throw new ForbiddenError('Access denied');
+
+    const attachments = await tx.roadmapAttachment.findMany({
+      where: { roadmapId, fileKey: { not: null } },
+      select: { fileKey: true },
+    });
+    const fileKeys = Array.from(
+      new Set(
+        attachments
+          .map((row) => row.fileKey)
+          .filter((key): key is string => typeof key === 'string' && key.length > 0),
+      ),
+    );
+    if (fileKeys.length > 0) {
+      await tx.storageCleanupJob.createMany({
+        data: fileKeys.map((fileKey) => ({
+          fileKey,
+          action: 'DELETE',
+          nextAttemptAt: new Date(),
+        })),
+        skipDuplicates: true,
+      });
+    }
+
+    await tx.roadmap.delete({ where: { id: roadmapId } });
   });
-
-  if (!existing) throw new NotFoundError('Roadmap not found');
-  if (existing.userId !== userId) throw new ForbiddenError('Access denied');
-
-  await prisma.roadmap.delete({ where: { id: roadmapId } });
 }
 
 export async function clonePublicRoadmap(roadmapId: string, userId: string) {
@@ -1377,7 +1505,7 @@ export async function createSection(roadmapId: string, userId: string, input: Cr
   const [roadmap, count] = await Promise.all([
     prisma.roadmap.findUnique({
       where: { id: roadmapId },
-      select: { id: true, userId: true },
+      select: { id: true, userId: true, visibility: true, moderationStatus: true },
     }),
     input.orderIndex !== undefined
       ? Promise.resolve(0)
@@ -1385,6 +1513,8 @@ export async function createSection(roadmapId: string, userId: string, input: Cr
   ]);
   if (!roadmap) throw new NotFoundError('Roadmap not found');
   if (roadmap.userId !== userId) throw new ForbiddenError('Access denied');
+
+  const renewedModeration = await getRenewedModerationData(roadmap);
 
   const [section] = await Promise.all([
     prisma.section.create({
@@ -1398,7 +1528,7 @@ export async function createSection(roadmapId: string, userId: string, input: Cr
     }),
     prisma.roadmap.update({
       where: { id: roadmapId },
-      data: { lastActivityAt: new Date() },
+      data: { lastActivityAt: new Date(), ...renewedModeration },
     }),
   ]);
 
@@ -1408,31 +1538,67 @@ export async function createSection(roadmapId: string, userId: string, input: Cr
 export async function updateSection(sectionId: string, userId: string, input: UpdateSectionInput) {
   const section = await prisma.section.findUnique({
     where: { id: sectionId },
-    include: { roadmap: { select: { userId: true } } },
+    include: {
+      roadmap: { select: { id: true, userId: true, visibility: true, moderationStatus: true } },
+    },
   });
   if (!section) throw new NotFoundError('Section not found');
   if (section.roadmap.userId !== userId) throw new ForbiddenError('Access denied');
 
-  return prisma.section.update({
-    where: { id: sectionId },
-    data: {
-      ...(input.title !== undefined ? { title: input.title } : {}),
-      ...(input.description !== undefined ? { description: input.description } : {}),
-      ...(input.phaseLabel !== undefined ? { phaseLabel: input.phaseLabel } : {}),
-      ...(input.orderIndex !== undefined ? { orderIndex: input.orderIndex } : {}),
-    },
-  });
+  const materialChanged =
+    (input.title !== undefined && input.title !== section.title) ||
+    (input.description !== undefined && input.description !== section.description) ||
+    (input.phaseLabel !== undefined && input.phaseLabel !== section.phaseLabel) ||
+    (input.orderIndex !== undefined && input.orderIndex !== section.orderIndex);
+  const renewedModeration = materialChanged
+    ? await getRenewedModerationData(section.roadmap)
+    : {};
+
+  const [updated] = await Promise.all([
+    prisma.section.update({
+      where: { id: sectionId },
+      data: {
+        ...(input.title !== undefined ? { title: input.title } : {}),
+        ...(input.description !== undefined ? { description: input.description } : {}),
+        ...(input.phaseLabel !== undefined ? { phaseLabel: input.phaseLabel } : {}),
+        ...(input.orderIndex !== undefined ? { orderIndex: input.orderIndex } : {}),
+      },
+    }),
+    ...(Object.keys(renewedModeration).length > 0
+      ? [
+          prisma.roadmap.update({
+            where: { id: section.roadmapId },
+            data: { lastActivityAt: new Date(), ...renewedModeration },
+          }),
+        ]
+      : []),
+  ]);
+  return updated;
 }
 
 export async function deleteSection(sectionId: string, userId: string): Promise<void> {
   const section = await prisma.section.findUnique({
     where: { id: sectionId },
-    include: { roadmap: { select: { userId: true } } },
+    include: {
+      roadmap: { select: { id: true, userId: true, visibility: true, moderationStatus: true } },
+    },
   });
   if (!section) throw new NotFoundError('Section not found');
   if (section.roadmap.userId !== userId) throw new ForbiddenError('Access denied');
 
-  await prisma.section.delete({ where: { id: sectionId } });
+  const renewedModeration = await getRenewedModerationData(section.roadmap);
+
+  await Promise.all([
+    prisma.section.delete({ where: { id: sectionId } }),
+    ...(Object.keys(renewedModeration).length > 0
+      ? [
+          prisma.roadmap.update({
+            where: { id: section.roadmapId },
+            data: { lastActivityAt: new Date(), ...renewedModeration },
+          }),
+        ]
+      : []),
+  ]);
 }
 
 export async function reorderSections(
@@ -1440,47 +1606,81 @@ export async function reorderSections(
   roadmapId: string,
   sectionIds: string[],
 ): Promise<void> {
-  const roadmap = await prisma.roadmap.findUnique({
-    where: { id: roadmapId },
-    select: { id: true, userId: true },
-  });
+  const [roadmap, existingSections] = await Promise.all([
+    prisma.roadmap.findUnique({
+      where: { id: roadmapId },
+      select: { id: true, userId: true, visibility: true, moderationStatus: true },
+    }),
+    prisma.section.findMany({
+      where: { roadmapId },
+      orderBy: { orderIndex: 'asc' },
+      select: { id: true, orderIndex: true },
+    }),
+  ]);
   if (!roadmap) throw new NotFoundError('Roadmap not found');
   if (roadmap.userId !== userId) throw new ForbiddenError('Access denied');
 
   if (sectionIds.length === 0) return;
 
+  const existingOrder = new Map(existingSections.map((s) => [s.id, s.orderIndex]));
+  const orderChanged = sectionIds.some(
+    (id, index) => existingOrder.has(id) && existingOrder.get(id) !== index,
+  );
+  const renewedModeration = orderChanged ? await getRenewedModerationData(roadmap) : {};
+
   if (typeof prisma.$executeRaw === 'function') {
     const values = Prisma.join(
       sectionIds.map((id, index) => Prisma.sql`(${id}::uuid, ${index}::int)`),
     );
-    await prisma.$executeRaw`
-      UPDATE "Section" AS s
-      SET "orderIndex" = v.ord, "updatedAt" = NOW()
-      FROM (VALUES ${values}) AS v(id, ord)
-      WHERE s."id" = v.id AND s."roadmapId" = ${roadmapId}::uuid
-    `;
+    await Promise.all([
+      prisma.$executeRaw`
+        UPDATE "Section" AS s
+        SET "orderIndex" = v.ord, "updatedAt" = NOW()
+        FROM (VALUES ${values}) AS v(id, ord)
+        WHERE s."id" = v.id AND s."roadmapId" = ${roadmapId}::uuid
+      `,
+      ...(Object.keys(renewedModeration).length > 0
+        ? [
+            prisma.roadmap.update({
+              where: { id: roadmapId },
+              data: { lastActivityAt: new Date(), ...renewedModeration },
+            }),
+          ]
+        : []),
+    ]);
     return;
   }
 
-  await prisma.$transaction(
-    sectionIds.map((id, index) =>
+  await prisma.$transaction([
+    ...sectionIds.map((id, index) =>
       prisma.section.updateMany({
         where: { id, roadmapId },
         data: { orderIndex: index },
       }),
     ),
-  );
+    ...(Object.keys(renewedModeration).length > 0
+      ? [
+          prisma.roadmap.update({
+            where: { id: roadmapId },
+            data: { lastActivityAt: new Date(), ...renewedModeration },
+          }),
+        ]
+      : []),
+  ]);
 }
 
 export async function createTopic(sectionId: string, userId: string, input: CreateTopicInput) {
   const section = await prisma.section.findUnique({
     where: { id: sectionId },
-    include: { roadmap: { select: { id: true, userId: true } } },
+    include: {
+      roadmap: { select: { id: true, userId: true, visibility: true, moderationStatus: true } },
+    },
   });
   if (!section) throw new NotFoundError('Section not found');
   if (section.roadmap.userId !== userId) throw new ForbiddenError('Access denied');
 
   const count = await prisma.topic.count({ where: { sectionId } });
+  const renewedModeration = await getRenewedModerationData(section.roadmap);
   const now = new Date();
 
   const topic = await prisma.$transaction(async (tx) => {
@@ -1507,7 +1707,7 @@ export async function createTopic(sectionId: string, userId: string, input: Crea
     });
     await tx.roadmap.update({
       where: { id: section.roadmap.id },
-      data: { lastActivityAt: now },
+      data: { lastActivityAt: now, ...renewedModeration },
     });
     return tx.topic.findUniqueOrThrow({
       where: { id: created.id },
@@ -1522,7 +1722,24 @@ export async function updateTopic(topicId: string, userId: string, input: Update
   const [existing, targetSection] = await Promise.all([
     prisma.topic.findUnique({
       where: { id: topicId },
-      select: { id: true, userId: true, roadmapId: true, status: true, startedAt: true },
+      select: {
+        id: true,
+        userId: true,
+        roadmapId: true,
+        sectionId: true,
+        title: true,
+        description: true,
+        learningObjectives: true,
+        subtopics: true,
+        prerequisites: true,
+        difficulty: true,
+        priority: true,
+        estimatedMinutes: true,
+        orderIndex: true,
+        status: true,
+        startedAt: true,
+        roadmap: { select: { visibility: true, moderationStatus: true } },
+      },
     }),
     input.sectionId
       ? prisma.section.findUnique({
@@ -1537,6 +1754,27 @@ export async function updateTopic(topicId: string, userId: string, input: Update
   if (input.sectionId && (!targetSection || targetSection.roadmapId !== existing.roadmapId)) {
     throw new AppError('Target section does not belong to this roadmap', 400);
   }
+
+  const materialChanged =
+    (input.sectionId !== undefined && input.sectionId !== existing.sectionId) ||
+    (input.title !== undefined && input.title !== existing.title) ||
+    (input.description !== undefined && input.description !== existing.description) ||
+    (input.learningObjectives !== undefined &&
+      normalizeJsonValue(input.learningObjectives) !==
+        normalizeJsonValue(existing.learningObjectives)) ||
+    (input.subtopics !== undefined &&
+      normalizeSubtopicsMaterial(input.subtopics) !==
+        normalizeSubtopicsMaterial(existing.subtopics)) ||
+    (input.prerequisites !== undefined &&
+      normalizeJsonValue(input.prerequisites) !== normalizeJsonValue(existing.prerequisites)) ||
+    (input.difficulty !== undefined && input.difficulty !== existing.difficulty) ||
+    (input.priority !== undefined && input.priority !== existing.priority) ||
+    (input.estimatedMinutes !== undefined && input.estimatedMinutes !== existing.estimatedMinutes) ||
+    (input.orderIndex !== undefined && input.orderIndex !== existing.orderIndex);
+  const renewedModeration =
+    materialChanged && existing.roadmap
+      ? await getRenewedModerationData(existing.roadmap)
+      : {};
 
   const now = new Date();
   let startedAtUpdate: Date | undefined;
@@ -1584,7 +1822,7 @@ export async function updateTopic(topicId: string, userId: string, input: Update
     prisma.resource.findMany({ where: { topicId } }),
     prisma.roadmap.update({
       where: { id: existing.roadmapId },
-      data: { lastActivityAt: now },
+      data: { lastActivityAt: now, ...renewedModeration },
     }),
   ]);
   return { ...saved, resources };
@@ -1673,16 +1911,25 @@ export async function exportRoadmapData(roadmapId: string, userId: string) {
 export async function deleteTopic(topicId: string, userId: string): Promise<void> {
   const existing = await prisma.topic.findUnique({
     where: { id: topicId },
-    select: { id: true, userId: true, roadmapId: true },
+    select: {
+      id: true,
+      userId: true,
+      roadmapId: true,
+      roadmap: { select: { visibility: true, moderationStatus: true } },
+    },
   });
   if (!existing) throw new NotFoundError('Topic not found');
   if (existing.userId !== userId) throw new ForbiddenError('Access denied');
+
+  const renewedModeration = existing.roadmap
+    ? await getRenewedModerationData(existing.roadmap)
+    : {};
 
   await Promise.all([
     prisma.topic.delete({ where: { id: topicId } }),
     prisma.roadmap.update({
       where: { id: existing.roadmapId },
-      data: { lastActivityAt: new Date() },
+      data: { lastActivityAt: new Date(), ...renewedModeration },
     }),
   ]);
 }
@@ -1692,14 +1939,18 @@ export async function reorderTopics(
   roadmapId: string,
   items: Array<{ id: string; sectionId: string; orderIndex: number }>,
 ): Promise<void> {
-  const [roadmap, validSections] = await Promise.all([
+  const [roadmap, validSections, existingTopics] = await Promise.all([
     prisma.roadmap.findUnique({
       where: { id: roadmapId },
-      select: { id: true, userId: true },
+      select: { id: true, userId: true, visibility: true, moderationStatus: true },
     }),
     prisma.section.findMany({
       where: { roadmapId },
       select: { id: true },
+    }),
+    prisma.topic.findMany({
+      where: { roadmapId, userId },
+      select: { id: true, sectionId: true, orderIndex: true },
     }),
   ]);
   if (!roadmap) throw new NotFoundError('Roadmap not found');
@@ -1714,6 +1965,13 @@ export async function reorderTopics(
   }
 
   if (items.length === 0) return;
+
+  const existingById = new Map(existingTopics.map((t) => [t.id, t]));
+  const layoutChanged = items.some((item) => {
+    const prev = existingById.get(item.id);
+    return prev && (prev.sectionId !== item.sectionId || prev.orderIndex !== item.orderIndex);
+  });
+  const renewedModeration = layoutChanged ? await getRenewedModerationData(roadmap) : {};
 
   if (typeof prisma.$executeRaw === 'function') {
     const values = Prisma.join(
@@ -1730,7 +1988,7 @@ export async function reorderTopics(
       `,
       prisma.roadmap.update({
         where: { id: roadmapId },
-        data: { lastActivityAt: new Date() },
+        data: { lastActivityAt: new Date(), ...renewedModeration },
       }),
     ]);
     return;
@@ -1745,7 +2003,7 @@ export async function reorderTopics(
     ),
     prisma.roadmap.update({
       where: { id: roadmapId },
-      data: { lastActivityAt: new Date() },
+      data: { lastActivityAt: new Date(), ...renewedModeration },
     }),
   ]);
 }
@@ -2033,9 +2291,17 @@ export async function updateRoadmapGraph(
 
   const prevGraph =
     (existing.graphData as {
+      nodes?: GraphNodeInput[];
+      edges?: GraphEdgeInput[];
       topicNodeMap?: Record<string, string>;
     } | null) || {};
   const prevMap = prevGraph.topicNodeMap || {};
+  const graphMaterialChanged =
+    !Array.isArray(prevGraph.nodes) ||
+    !Array.isArray(prevGraph.edges) ||
+    graphMaterialSignature(prevGraph.nodes, prevGraph.edges) !==
+      graphMaterialSignature(input.nodes, input.edges);
+  const renewedModeration = graphMaterialChanged ? await getRenewedModerationData(existing) : {};
   const existingTopicsById = new Map(existing.topics.map((t) => [t.id, t]));
   // Reserve explicit node mappings before title-based fallback can claim them.
   const reservedTopicIds = new Set(
@@ -2169,6 +2435,7 @@ export async function updateRoadmapGraph(
         where: { id: roadmapId },
         data: {
           lastActivityAt: new Date(),
+          ...renewedModeration,
           graphData: {
             nodes: input.nodes,
             edges: input.edges,

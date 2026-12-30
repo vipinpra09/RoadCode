@@ -283,17 +283,74 @@ export async function updateResource(
       )
     : existing.roadmapId;
 
+  const nextUrl = input.url !== undefined ? input.url?.trim() || null : existing.url;
+  const nextTitle = input.title !== undefined ? input.title : existing.title;
+  const nextDescription =
+    input.description !== undefined ? input.description : existing.description;
+  const nextType = input.type !== undefined ? input.type : existing.type;
+  const nextVisibility = input.visibility !== undefined ? input.visibility : existing.visibility;
+
+  const materialChanged =
+    nextUrl !== existing.url ||
+    nextTitle !== existing.title ||
+    nextDescription !== existing.description ||
+    nextType !== existing.type;
+  const becomingPublic = nextVisibility === 'PUBLIC' && existing.visibility !== 'PUBLIC';
+
+  let moderationUpdate: {
+    verified?: boolean;
+    moderationStatus?: 'NONE' | 'PENDING_REVIEW';
+    moderationReason?: string;
+    moderatedAt?: Date | null;
+    moderatedById?: string | null;
+  } = {};
+
+  if (materialChanged) {
+    moderationUpdate.verified = false;
+  }
+
+  const needsSettingsCheck =
+    nextVisibility === 'PUBLIC' &&
+    existing.moderationStatus === 'NONE' &&
+    (materialChanged || becomingPublic);
+  const moderationRequired = needsSettingsCheck
+    ? (await getPlatformSettings()).settings.requireModerationForPublicRoadmaps
+    : false;
+
+  if (materialChanged && existing.moderationStatus === 'APPROVED') {
+    moderationUpdate = {
+      ...moderationUpdate,
+      moderationStatus: nextVisibility === 'PUBLIC' ? 'PENDING_REVIEW' : 'NONE',
+      moderationReason: '',
+      moderatedAt: null,
+      moderatedById: null,
+    };
+  } else if (
+    nextVisibility === 'PUBLIC' &&
+    ((materialChanged && existing.verified && existing.moderationStatus === 'NONE') ||
+      (existing.moderationStatus === 'NONE' && moderationRequired))
+  ) {
+    moderationUpdate = {
+      ...moderationUpdate,
+      moderationStatus: 'PENDING_REVIEW',
+      moderationReason: '',
+      moderatedAt: null,
+      moderatedById: null,
+    };
+  }
+
   return prisma.resource.update({
     where: { id: resourceId },
     data: {
-      ...(input.title !== undefined ? { title: input.title } : {}),
-      ...(input.url !== undefined ? { url: input.url || null } : {}),
-      ...(input.description !== undefined ? { description: input.description } : {}),
-      ...(input.type !== undefined ? { type: input.type } : {}),
-      ...(input.visibility !== undefined ? { visibility: input.visibility } : {}),
+      ...(input.title !== undefined ? { title: nextTitle } : {}),
+      ...(input.url !== undefined ? { url: nextUrl } : {}),
+      ...(input.description !== undefined ? { description: nextDescription } : {}),
+      ...(input.type !== undefined ? { type: nextType } : {}),
+      ...(input.visibility !== undefined ? { visibility: nextVisibility } : {}),
       ...(linksChanged ? { roadmapId } : {}),
       ...(input.topicId !== undefined ? { topicId: input.topicId } : {}),
       ...(input.notes !== undefined ? { notes: input.notes } : {}),
+      ...moderationUpdate,
     },
     include: {
       roadmap: { select: { id: true, title: true } },

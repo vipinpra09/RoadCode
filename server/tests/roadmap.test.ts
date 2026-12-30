@@ -651,4 +651,227 @@ describe('Roadmaps, Topics, Progress Calculation & User Isolation', () => {
     expect(listed.progress.percentage).toBe(0);
     expect(listed.sectionPreviews[0].topics[0].status).toBe('NOT_STARTED');
   });
+
+  it('queues uploaded attachment fileKeys for storage deletion when deleting a roadmap', async () => {
+    const owner = await registerUser('DeleteRmOwner');
+    const rmRes = await request(app)
+      .post('/api/v1/roadmaps')
+      .set('Cookie', owner.cookies)
+      .set('X-CSRF-Token', owner.csrf)
+      .send({ title: 'Roadmap With Files', category: 'CS', visibility: 'PRIVATE' });
+    expect(rmRes.status).toBe(201);
+    const roadmapId = rmRes.body.data.id as string;
+    const ownerId = rmRes.body.data.userId as string;
+
+    await mockPrisma.roadmapAttachment.create({
+      data: {
+        roadmapId,
+        userId: ownerId,
+        fileName: 'sheet1.xlsx',
+        fileType: 'xlsx',
+        mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        sizeBytes: 100,
+        fileKey: 'rm-att-key-1',
+        fileUrl: 'https://utfs.io/f/rm-att-key-1',
+      },
+    });
+    await mockPrisma.roadmapAttachment.create({
+      data: {
+        roadmapId,
+        userId: ownerId,
+        fileName: 'sheet2.xlsx',
+        fileType: 'xlsx',
+        mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        sizeBytes: 100,
+        fileKey: 'rm-att-key-2',
+        fileUrl: 'https://utfs.io/f/rm-att-key-2',
+      },
+    });
+    await mockPrisma.roadmapAttachment.create({
+      data: {
+        roadmapId,
+        userId: ownerId,
+        fileName: 'legacy.pdf',
+        fileType: 'pdf',
+        mimeType: 'application/pdf',
+        sizeBytes: 50,
+        fileKey: null,
+        data: Buffer.from('%PDF-1.4\n'),
+      },
+    });
+
+    const delRes = await request(app)
+      .delete(`/api/v1/roadmaps/${roadmapId}`)
+      .set('Cookie', owner.cookies)
+      .set('X-CSRF-Token', owner.csrf);
+    expect(delRes.status).toBe(200);
+
+    const queued = await mockPrisma.storageCleanupJob.findMany({ where: { action: 'DELETE' } });
+    expect(queued.map((j: { fileKey: string }) => j.fileKey).sort()).toEqual([
+      'rm-att-key-1',
+      'rm-att-key-2',
+    ]);
+    const remainingAttachments = await mockPrisma.roadmapAttachment.findMany({
+      where: { roadmapId },
+    });
+    expect(remainingAttachments).toHaveLength(0);
+  });
+
+  it('requires renewed moderation for material edits to approved public roadmaps when moderation is enabled', async () => {
+    await mockPrisma.platformSetting.upsert({
+      where: { key: 'global_platform_settings' },
+      create: {
+        key: 'global_platform_settings',
+        value: {
+          maintenanceMode: false,
+          allowPublicRoadmapSubmissions: true,
+          allowResourceSubmissions: true,
+          requireModerationForPublicRoadmaps: true,
+          aiAssistantEnabled: true,
+          platformAnnouncement: '',
+        },
+      },
+      update: {
+        value: {
+          maintenanceMode: false,
+          allowPublicRoadmapSubmissions: true,
+          allowResourceSubmissions: true,
+          requireModerationForPublicRoadmaps: true,
+          aiAssistantEnabled: true,
+          platformAnnouncement: '',
+        },
+      },
+    });
+
+    const author = await registerUser('ModAuthor');
+    const rmRes = await request(app)
+      .post('/api/v1/roadmaps')
+      .set('Cookie', author.cookies)
+      .set('X-CSRF-Token', author.csrf)
+      .send({ title: 'Approved Public RM', category: 'Backend', visibility: 'PUBLIC' });
+    expect(rmRes.status).toBe(201);
+    const roadmapId = rmRes.body.data.id as string;
+
+    const secRes = await request(app)
+      .post(`/api/v1/roadmaps/${roadmapId}/sections`)
+      .set('Cookie', author.cookies)
+      .set('X-CSRF-Token', author.csrf)
+      .send({ title: 'Phase 1' });
+    const sec2Res = await request(app)
+      .post(`/api/v1/roadmaps/${roadmapId}/sections`)
+      .set('Cookie', author.cookies)
+      .set('X-CSRF-Token', author.csrf)
+      .send({ title: 'Phase 2' });
+    const topicRes = await request(app)
+      .post(`/api/v1/sections/${secRes.body.data.id}/topics`)
+      .set('Cookie', author.cookies)
+      .set('X-CSRF-Token', author.csrf)
+      .send({
+        title: 'HTTP Basics',
+        subtopics: [{ id: 'st-1', title: 'Status codes', completed: false }],
+      });
+
+    const approve = async () =>
+      mockPrisma.roadmap.update({
+        where: { id: roadmapId },
+        data: {
+          moderationStatus: 'APPROVED',
+          moderationReason: 'Looks good',
+          moderatedAt: new Date('2026-12-01T00:00:00.000Z'),
+          moderatedById: 'admin-1',
+        },
+      });
+    const getStatus = async () => {
+      const rm = await mockPrisma.roadmap.findUnique({ where: { id: roadmapId } });
+      return {
+        moderationStatus: rm?.moderationStatus,
+        moderationReason: rm?.moderationReason,
+        moderatedAt: rm?.moderatedAt,
+        moderatedById: rm?.moderatedById,
+      };
+    };
+
+    // Personal progress updates must NOT trigger renewed moderation
+    await approve();
+    await request(app)
+      .put(`/api/v1/topics/${topicRes.body.data.id}`)
+      .set('Cookie', author.cookies)
+      .set('X-CSRF-Token', author.csrf)
+      .send({
+        notes: 'Personal study note',
+        status: 'COMPLETED',
+        subtopics: [{ id: 'st-1', title: 'Status codes', completed: true }],
+      });
+    expect((await getStatus()).moderationStatus).toBe('APPROVED');
+
+    // Editing roadmap title triggers PENDING_REVIEW
+    const updTitle = await request(app)
+      .put(`/api/v1/roadmaps/${roadmapId}`)
+      .set('Cookie', author.cookies)
+      .set('X-CSRF-Token', author.csrf)
+      .send({ title: 'Changed Title' });
+    expect(updTitle.status).toBe(200);
+    expect(await getStatus()).toEqual({
+      moderationStatus: 'PENDING_REVIEW',
+      moderationReason: '',
+      moderatedAt: null,
+      moderatedById: null,
+    });
+
+    // Editing section title triggers PENDING_REVIEW
+    await approve();
+    await request(app)
+      .put(`/api/v1/sections/${secRes.body.data.id}`)
+      .set('Cookie', author.cookies)
+      .set('X-CSRF-Token', author.csrf)
+      .send({ title: 'Edited Phase 1' });
+    expect((await getStatus()).moderationStatus).toBe('PENDING_REVIEW');
+
+    // Editing topic title triggers PENDING_REVIEW
+    await approve();
+    await request(app)
+      .put(`/api/v1/topics/${topicRes.body.data.id}`)
+      .set('Cookie', author.cookies)
+      .set('X-CSRF-Token', author.csrf)
+      .send({ title: 'Edited Topic' });
+    expect((await getStatus()).moderationStatus).toBe('PENDING_REVIEW');
+
+    // Deleting a section triggers PENDING_REVIEW
+    await approve();
+    await request(app)
+      .delete(`/api/v1/sections/${sec2Res.body.data.id}`)
+      .set('Cookie', author.cookies)
+      .set('X-CSRF-Token', author.csrf);
+    expect((await getStatus()).moderationStatus).toBe('PENDING_REVIEW');
+
+    // Deleting a topic triggers PENDING_REVIEW
+    await approve();
+    await request(app)
+      .delete(`/api/v1/topics/${topicRes.body.data.id}`)
+      .set('Cookie', author.cookies)
+      .set('X-CSRF-Token', author.csrf);
+    expect((await getStatus()).moderationStatus).toBe('PENDING_REVIEW');
+
+    // When moderation is disabled, material edits stay APPROVED
+    await mockPrisma.platformSetting.update({
+      where: { key: 'global_platform_settings' },
+      data: {
+        value: {
+          maintenanceMode: false,
+          allowPublicRoadmapSubmissions: true,
+          allowResourceSubmissions: true,
+          requireModerationForPublicRoadmaps: false,
+          aiAssistantEnabled: true,
+          platformAnnouncement: '',
+        },
+      },
+    });
+    await approve();
+    await request(app)
+      .put(`/api/v1/roadmaps/${roadmapId}`)
+      .set('Cookie', author.cookies)
+      .set('X-CSRF-Token', author.csrf)
+      .send({ description: 'Updated when moderation disabled' });
+    expect((await getStatus()).moderationStatus).toBe('APPROVED');
+  });
 });

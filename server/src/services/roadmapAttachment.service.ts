@@ -452,17 +452,31 @@ export async function deleteRoadmapAttachment(
     throw new ForbiddenError('Only the roadmap owner can delete attachments');
   }
 
-  const existing = await prisma.roadmapAttachment.findFirst({
-    where: { id: attachmentId, roadmapId },
-    select: { id: true, fileKey: true },
+  await prisma.$transaction(async (tx) => {
+    const existing = await tx.roadmapAttachment.findFirst({
+      where: { id: attachmentId, roadmapId },
+      select: { id: true, fileKey: true },
+    });
+
+    if (!existing) {
+      throw new NotFoundError('Attachment not found');
+    }
+
+    if (existing.fileKey) {
+      await tx.storageCleanupJob.createMany({
+        data: [
+          {
+            fileKey: existing.fileKey,
+            action: 'DELETE',
+            nextAttemptAt: new Date(),
+          },
+        ],
+        skipDuplicates: true,
+      });
+    }
+
+    await tx.roadmapAttachment.delete({
+      where: { id: existing.id },
+    });
   });
-
-  if (!existing) {
-    throw new NotFoundError('Attachment not found');
-  }
-
-  await prisma.roadmapAttachment.delete({
-    where: { id: existing.id },
-  });
-
 }
