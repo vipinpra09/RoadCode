@@ -23,6 +23,7 @@ import {
 import { Binoculars, Camera } from 'lucide-react';
 import { getFriendshipInfo } from '../core/customization';
 import { totalCollectiblesByKind } from '../core/collectibles';
+import { ALL_SPECIES_IDS } from '../core/wildlife';
 import type { TimeOfDayPreset, WeatherKind, ZunoInteractionAction } from '../core/types';
 import { gardenStore, useGardenSelector } from '../state/gardenStore';
 
@@ -75,6 +76,9 @@ export function GardenHUD({
   const openedChestsCount = useGardenSelector((s) => s.openedChestIds.length);
   const discoveredSpeciesCount = useGardenSelector((s) => s.discoveredSpecies.length);
   const lionWarning = useGardenSelector((s) => s.lionWarning);
+  const wildlifeWarning = useGardenSelector((s) => s.wildlifeWarning);
+  const ferryTransition = useGardenSelector((s) => s.ferryTransition);
+  const currentSubregionName = useGardenSelector((s) => s.currentSubregionName);
   const friendship = getFriendshipInfo(zunoProgress.bond);
 
   if (mode !== 'playing') return null;
@@ -99,9 +103,16 @@ export function GardenHUD({
         <div className="flex flex-col gap-2">
           <div className="inline-flex w-fit items-center gap-2 rounded-xl border border-[var(--rc-forest-line)] bg-[#10251e]/85 px-3.5 py-2 text-[#edf4ec] shadow-lg backdrop-blur-md">
             <Compass className="size-4 text-[var(--rc-mint)]" />
-            <span className="font-display text-sm font-semibold tracking-tight">
-              {currentAreaName}
-            </span>
+            <div className="flex flex-col leading-tight">
+              <span className="font-display text-sm font-semibold tracking-tight">
+                {currentAreaName}
+              </span>
+              {currentSubregionName && (
+                <span className="text-[10px] font-medium text-[#E4A34D]">
+                  {currentSubregionName}
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
@@ -182,7 +193,7 @@ export function GardenHUD({
               className="flex h-9 items-center gap-1 rounded-lg border border-[var(--rc-forest-line)] bg-[#10251e]/85 px-2 text-xs font-semibold text-lime-200 backdrop-blur-md transition hover:bg-[#1a3a2f]"
             >
               <Binoculars className="size-4 text-lime-300" />
-              <span>{discoveredSpeciesCount}/3</span>
+              <span>{discoveredSpeciesCount}/{ALL_SPECIES_IDS.length}</span>
             </button>
             <button
               type="button"
@@ -211,10 +222,10 @@ export function GardenHUD({
             </button>
           </div>
 
-          {lionWarning && (
+          {(wildlifeWarning || lionWarning) && (
             <div className="inline-flex items-center gap-2 rounded-xl border border-[#e5cca0]/60 bg-[#2d2415]/90 px-3.5 py-2 text-xs font-bold text-[#efd092] shadow-lg backdrop-blur-md">
-              <span>🦁</span>
-              <span>Lion Territory — Step Back Safely</span>
+              <span>{wildlifeWarning?.species === 'tyrannosaurus' ? '🦖' : '🦁'}</span>
+              <span>{wildlifeWarning ? `${wildlifeWarning.title} — Step Back Safely` : 'Lion Territory — Step Back Safely'}</span>
             </div>
           )}
 
@@ -385,6 +396,17 @@ export function GardenHUD({
           )}
         </div>
       </div>
+
+      {/* Ferry crossing gentle cinematic fade overlay */}
+      {ferryTransition?.active && (
+        <div className="pointer-events-auto fixed inset-0 z-40 flex flex-col items-center justify-center gap-3 bg-[#0a1914]/90 text-[#edf4ec] backdrop-blur-md transition-opacity duration-300">
+          <span className="text-4xl">🛶</span>
+          <p className="font-display text-lg font-bold tracking-tight text-[#ffd89c]">
+            {ferryTransition.label}
+          </p>
+          <p className="text-xs text-[var(--rc-mint)]">Zuno stays right beside you on the raft…</p>
+        </div>
+      )}
 
       {/* Hidden quick Play icon placeholder if needed */}
       <span className="sr-only">

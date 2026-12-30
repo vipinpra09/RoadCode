@@ -9,6 +9,14 @@ import {
   sampleRoadDistance,
   sampleTreehouseHeight,
 } from './worldLayout';
+import {
+  DINOSAUR_ISLAND_CENTER,
+  ISLAND_LANDMARKS,
+  sampleDinosaurIslandMask,
+  sampleDinosaurSeaMask,
+  sampleIslandLagoonMask,
+  sampleIslandObservationHeight,
+} from './dinosaurIsland';
 
 export const DEFAULT_WORLD_SEED = 202604;
 
@@ -94,6 +102,60 @@ export function groundHeightAt(x: number, z: number, seed = DEFAULT_WORLD_SEED):
     h += Math.max(mound1, mound2) * 3.6;
   }
 
+  // Dinosaur Island: carve surrounding sea bed & sculpt 7 prehistoric subregions
+  const seaMask = sampleDinosaurSeaMask(x, z, seed);
+  if (seaMask > 0) {
+    h = h * (1 - seaMask) + (WATER_LEVEL - 2.4) * seaMask;
+  }
+
+  const dinoMask = sampleDinosaurIslandMask(x, z, seed);
+  if (dinoMask > 0) {
+    const dNoise = fractalNoise2(x * 0.042, z * 0.042, seed + 6101, 3);
+    const micro = fractalNoise2(x * 0.11, z * 0.11, seed + 6311, 2) - 0.5;
+    let islandH = WATER_LEVEL + 0.3 + dinoMask * (2.6 + dNoise * 2.2) + micro * 0.55;
+
+    // A. Amber Cove gentle sandy landing beach
+    const coveFlat = 1 - smoothstep(6, 19, Math.hypot(x - -156, z - -124));
+    islandH = islandH * (1 - coveFlat) + 0.72 * coveFlat;
+
+    // C. Sauropod Valley broad panoramic meadow bowl
+    const valFlat = 1 - smoothstep(10, 24, Math.hypot(x - -196, z - -138));
+    islandH = islandH * (1 - valFlat * 0.75) + 1.55 * (valFlat * 0.75);
+
+    // D. Fossil Canyon stepped mesa walls framing a flat excavation floor
+    const canDist = Math.hypot((x - -176) * 0.9, z - -170);
+    const canFloor = 1 - smoothstep(6, 13, canDist);
+    const canWall = smoothstep(11, 18, canDist) * (1 - smoothstep(20, 27, canDist));
+    islandH = islandH * (1 - canFloor * 0.8) + 2.2 * (canFloor * 0.8) + canWall * 4.4;
+
+    // E. Volcanic Ridge dramatic extinct peak with gentle caldera depression
+    const volcDist = Math.hypot(x - ISLAND_LANDMARKS.volcanoPeak.x, z - ISLAND_LANDMARKS.volcanoPeak.z);
+    if (volcDist < 34) {
+      const cone = 1 - smoothstep(4.5, 34, volcDist);
+      const caldera = 1 - smoothstep(2.0, 7.5, volcDist);
+      islandH += cone * cone * 19.5 - caldera * 3.8;
+    }
+
+    // G. Waterfall Lagoon carved turquoise basin + mossy waterfall cliff
+    const lagMask = sampleIslandLagoonMask(x, z);
+    if (lagMask > 0) {
+      islandH = islandH * (1 - lagMask) + (WATER_LEVEL - 1.65) * lagMask;
+    }
+    const wfCliffDist = Math.hypot(x - -218.5, z - -105.5);
+    const wfCliff = 1 - smoothstep(4.5, 13.5, wfCliffDist);
+    islandH += wfCliff * 8.2;
+
+    // Keep Observation ramp base smoothly grounded
+    const obsDist = Math.hypot(x - -170, z - -132);
+    const obsFlat = 1 - smoothstep(3, 9, obsDist);
+    islandH = islandH * (1 - obsFlat * 0.6) + 1.6 * (obsFlat * 0.6);
+
+    // Blend smoothly down into surrounding seabed at shoreline
+    const shoreBlend = smoothstep(0.0, 0.36, dinoMask);
+    const edgeDrop = Math.hypot(x - DINOSAUR_ISLAND_CENTER.x, z - DINOSAUR_ISLAND_CENTER.z) < 76 ? islandH : h;
+    h = h * (1 - shoreBlend) + edgeDrop * shoreBlend;
+  }
+
   // Wide distant outer horizon mountains framing the entire open world
   const edgeDist = Math.hypot(x, z);
   if (edgeDist > WORLD_RADIUS - 70) {
@@ -126,6 +188,11 @@ export function walkableHeightAt(
     h = thY;
   }
 
+  const obsY = sampleIslandObservationHeight(x, z);
+  if (obsY !== null && currentY >= obsY - 1.8 && obsY > h) {
+    h = obsY;
+  }
+
   return h;
 }
 
@@ -149,6 +216,7 @@ export function groundNormalAt(
 
 export function isWalkableWater(x: number, z: number, seed = DEFAULT_WORLD_SEED): boolean {
   if (sampleBridgeHeight(x, z) !== null) return false;
+  if (sampleIslandObservationHeight(x, z) !== null) return false;
   return groundHeightAt(x, z, seed) < WATER_LEVEL - 0.15;
 }
 

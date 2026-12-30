@@ -9,6 +9,14 @@ import {
   sampleRoadDistance,
 } from '../core/worldLayout';
 import {
+  DINOSAUR_ISLAND_CENTER,
+  ISLAND_LANDMARKS,
+  detectIslandSubregionAt,
+  sampleDinosaurIslandMask,
+  sampleIslandLagoonMask,
+  sampleIslandObservationHeight,
+} from '../core/dinosaurIsland';
+import {
   buildAcaciaCanopyGeo,
   buildAcaciaTrunkGeo,
   buildBambooSprigClusterGeo,
@@ -22,6 +30,9 @@ import {
   buildPineCanopyGeo,
   buildSculptedRockGeo,
   buildBranchingTreeTrunkGeo,
+  buildTaperedTube,
+  safeMerge,
+  applyVerticalAOColors,
 } from './geometryBuilders';
 import { createBambooLeafCardTexture, createBarkTexture, createGroundDetailTexture } from './textures';
 
@@ -123,11 +134,14 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
         float patchVar = (nMacro - 0.5) * 0.16 + (nMed - 0.5) * 0.1 + (nMicro - 0.5) * 0.06;
         diffuseColor.rgb *= (1.0 + patchVar);
 
-        // Stratified rock bands on steep cliffs & alpine peaks
+        // Stratified rock bands on steep cliffs & alpine peaks (keep volcanic basalt dark & moody!)
         float tSlope = 1.0 - clamp(vTerrainWorldNormal.y, 0.0, 1.0);
         if (tSlope > 0.15) {
           float strata = sin(vTerrainWorldPos.y * 2.6 + nMed * 2.4) * 0.5 + 0.5;
-          vec3 bandCol = mix(vec3(0.42, 0.45, 0.49), vec3(0.60, 0.63, 0.67), strata);
+          float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+          vec3 lightBand = mix(vec3(0.42, 0.45, 0.49), vec3(0.58, 0.61, 0.65), strata);
+          vec3 darkBand = mix(vec3(0.18, 0.21, 0.23), vec3(0.30, 0.34, 0.36), strata);
+          vec3 bandCol = mix(darkBand, lightBand, smoothstep(0.08, 0.28, lum));
           float rockMask = smoothstep(0.15, 0.34, tSlope);
           diffuseColor.rgb = mix(diffuseColor.rgb, bandCol, rockMask * 0.52);
         }
@@ -161,11 +175,86 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
   const ruinPillarGeo = new THREE.BoxGeometry(0.95, 3.6, 0.95);
   ruinPillarGeo.translate(0, 1.75, 0);
 
+  // Island-only prehistoric flora prototypes (instanced only on Dinosaur Island chunks)
+  const giantFernGeo = (() => {
+    const parts: THREE.BufferGeometry[] = [];
+    const trunk = buildTaperedTube(
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, -0.1, 0),
+        new THREE.Vector3(0.14, 1.4, 0.08),
+        new THREE.Vector3(-0.08, 2.8, 0.02),
+      ]),
+      6, 6, 0.24, 0.14,
+    );
+    parts.push(trunk);
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * Math.PI * 2 + (i % 2) * 0.18;
+      const len = 2.1 + (i % 2) * 0.55;
+      const f = new THREE.PlaneGeometry(0.62, len, 1, 5);
+      f.rotateX(-Math.PI / 2);
+      f.translate(0, 0, len * 0.5);
+      const fp = f.getAttribute('position') as THREE.BufferAttribute;
+      for (let k = 0; k < fp.count; k++) {
+        const z = fp.getZ(k);
+        const t = z / len;
+        const arch = Math.sin(t * Math.PI * 0.78) * 0.85 - t * t * 0.68;
+        const wid = Math.sin(Math.min(1, t * 1.1) * Math.PI) * 1.25;
+        fp.setXYZ(k, fp.getX(k) * wid, arch, z);
+      }
+      f.rotateY(ang);
+      f.translate(-0.08, 2.72, 0.02);
+      parts.push(f);
+    }
+    return applyVerticalAOColors(safeMerge(parts), 0x204a3b, 0x99cc66, 0.0, 3.6);
+  })();
+  const cycadGeo = (() => {
+    const parts: THREE.BufferGeometry[] = [];
+    const bulb = new THREE.SphereGeometry(0.45, 9, 7);
+    bulb.scale(1.0, 1.45, 1.0);
+    bulb.translate(0, 0.52, 0);
+    parts.push(bulb);
+    for (let i = 0; i < 10; i++) {
+      const ang = (i / 10) * Math.PI * 2;
+      const len = 1.45 + (i % 2) * 0.3;
+      const f = new THREE.PlaneGeometry(0.32, len, 1, 4);
+      f.rotateX(-Math.PI / 2);
+      f.translate(0, 0, len * 0.5);
+      const fp = f.getAttribute('position') as THREE.BufferAttribute;
+      for (let k = 0; k < fp.count; k++) {
+        const z = fp.getZ(k);
+        const t = z / len;
+        fp.setXYZ(k, fp.getX(k) * (1 - t * 0.65), Math.sin(t * Math.PI * 0.82) * 0.58 - t * 0.12, z);
+      }
+      f.rotateX(-0.28);
+      f.rotateY(ang);
+      f.translate(0, 0.92, 0);
+      parts.push(f);
+    }
+    return applyVerticalAOColors(safeMerge(parts), 0x3b4d38, 0x78a653, 0.0, 1.8);
+  })();
+  const fallenLogGeo = buildTaperedTube(
+    new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-2.1, 0.25, 0.12),
+      new THREE.Vector3(0, 0.3, -0.08),
+      new THREE.Vector3(2.2, 0.24, 0.06),
+    ]),
+    7, 7, 0.34, 0.22,
+  );
+  const basaltColGeo = new THREE.CylinderGeometry(0.45, 0.52, 3.2, 6);
+  basaltColGeo.translate(0, 1.5, 0);
+  const basaltMat = new THREE.MeshStandardMaterial({ color: '#444d52', roughness: 0.92 });
+  const prehistMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.82,
+    side: THREE.DoubleSide,
+  });
+
   const barkMat = new THREE.MeshStandardMaterial({ map: barkTex, color: '#8f6e52', roughness: 0.94 });
   const canopyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.84, metalness: 0.0 });
   const palmLeafMat = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.78,
+    color: '#558e4a',
+    roughness: 0.82,
     side: THREE.DoubleSide,
   });
   const bambooCulmMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 });
@@ -238,6 +327,12 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
   const cRock = new THREE.Color('#7c858f');
   const cCliffMoss = new THREE.Color('#3f6449');
   const cSnow = new THREE.Color('#e8eff7');
+  // Dinosaur Island prehistoric palette
+  const cPrehistJungle = new THREE.Color('#204a3b');
+  const cPrehistFern = new THREE.Color('#78a653');
+  const cFossilStone = new THREE.Color('#777b70');
+  const cAmberOchre = new THREE.Color('#c89248');
+  const cBasalt = new THREE.Color('#30383e');
   const cTmp = new THREE.Color();
   const dummy = new THREE.Object3D();
 
@@ -287,12 +382,40 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
       const normal = groundNormalAt(wx, wz, seed);
       const slope = 1 - normal.y;
       const area = detectAreaAt(wx, wz);
+      const dinoMask = sampleDinosaurIslandMask(wx, wz, seed);
+      const islLagoon = sampleIslandLagoonMask(wx, wz);
 
       // Base rolling meadow color
       cTmp.copy(cGrassLow).lerp(cGrassHigh, smoothstep(0.0, 3.8, wy));
 
       // Regional Sanctuary art direction tinting
-      if (area.id === 'entrance') {
+      if (dinoMask > 0.08) {
+        const sub = detectIslandSubregionAt(wx, wz);
+        const volcDist = Math.hypot(wx - ISLAND_LANDMARKS.volcanoPeak.x, wz - ISLAND_LANDMARKS.volcanoPeak.z);
+        if (volcDist < 31) {
+          const vBlend = 1 - smoothstep(14, 31, volcDist);
+          const ash = smoothstep(4, 15, wy);
+          cTmp.copy(cPrehistJungle).lerp(cBasalt, Math.max(vBlend * 0.94, ash * 0.85));
+        } else if (sub.id === 'amber_cove') {
+          cTmp.copy(cIslandSand).lerp(cAmberOchre, smoothstep(0.9, 2.8, wy) * 0.55);
+        } else if (sub.id === 'prehistoric_jungle') {
+          cTmp.copy(cPrehistJungle).lerp(cPrehistFern, 0.35 + 0.25 * Math.sin(wx * 0.14 + wz * 0.1));
+        } else if (sub.id === 'sauropod_valley') {
+          cTmp.copy(cPrehistFern).lerp(cGrassHigh, 0.42).lerp(cPrehistJungle, smoothstep(0.0, 0.5, slope) * 0.4);
+        } else if (sub.id === 'fossil_canyon') {
+          const strata = Math.sin(wy * 2.1 + wx * 0.08) * 0.5 + 0.5;
+          cTmp.copy(cFossilStone).lerp(cAmberOchre, 0.38 + strata * 0.32);
+        } else if (sub.id === 'volcanic_ridge') {
+          cTmp.copy(cBasalt).lerp(cFossilStone, 0.16 * (1 - smoothstep(4, 14, wy)));
+        } else if (sub.id === 'raptor_forest') {
+          cTmp.copy(cPrehistJungle).lerp(cCliffMoss, 0.3);
+        } else {
+          cTmp.copy(cCliffMoss).lerp(cPrehistFern, 0.32);
+        }
+        if (wy < WATER_LEVEL + 0.9 && volcDist >= 26) {
+          cTmp.lerp(cIslandSand, (1 - smoothstep(WATER_LEVEL - 0.5, WATER_LEVEL + 0.9, wy)) * 0.88);
+        }
+      } else if (area.id === 'entrance') {
         cTmp.lerp(cValleyLush, 0.35);
       } else if (area.id === 'bamboo') {
         cTmp.lerp(cBambooFloor, 0.62);
@@ -312,12 +435,12 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
 
       // Winding dirt/stone path blending with crisp compacted edge
       const roadDist = sampleRoadDistance(wx, wz);
-      const pondMask = samplePondMask(wx, wz);
+      const pondMask = Math.max(samplePondMask(wx, wz), islLagoon);
       if (roadDist < 2.95 && pondMask < 0.22) {
         const edge = (1 - smoothstep(1.15, 2.95, roadDist)) * 0.62;
         const core = (1 - smoothstep(0.45, 1.65, roadDist)) * 0.88;
-        cTmp.lerp(cPathEdge, edge);
-        cTmp.lerp(cPath, core);
+        cTmp.lerp(dinoMask > 0.2 ? cFossilStone : cPathEdge, edge);
+        cTmp.lerp(dinoMask > 0.2 ? cAmberOchre : cPath, core * (dinoMask > 0.2 ? 0.62 : 1.0));
       }
 
       // Sandy shorelines near water level
@@ -325,14 +448,14 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
         cTmp.lerp(cIslandSand, (1 - smoothstep(WATER_LEVEL - 0.5, WATER_LEVEL + 0.62, wy)) * 0.92);
       }
 
-      // Mossy rock cliffs & sunlit snow-capped Misty Mountains
+      // Mossy rock cliffs & sunlit snow-capped Misty Mountains (keep Volcano dark basalt!)
       if (slope > 0.14) {
-        cTmp.lerp(cRock, smoothstep(0.14, 0.35, slope));
+        cTmp.lerp(dinoMask > 0.25 ? cBasalt : cRock, smoothstep(0.14, 0.35, slope));
         if (wy > 1.2 && wy < 10 && slope < 0.28 && area.id !== 'savannah') {
           cTmp.lerp(cCliffMoss, 0.38);
         }
       }
-      if (wy > 13.5) {
+      if (wy > 13.5 && dinoMask < 0.15) {
         cTmp.lerp(cSnow, smoothstep(13.5, 24.5, wy) * 0.86);
       }
 
@@ -371,14 +494,70 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
       const fernMats: THREE.Matrix4[] = [];
       const tuftMats: THREE.Matrix4[] = [];
       const tuftColors: THREE.Color[] = [];
+      const giantFernMats: THREE.Matrix4[] = [];
+      const cycadMats: THREE.Matrix4[] = [];
+      const logMats: THREE.Matrix4[] = [];
+      const basaltMats: THREE.Matrix4[] = [];
+
+      const nearDinoIsland =
+        Math.hypot(centerX - DINOSAUR_ISLAND_CENTER.x, centerZ - DINOSAUR_ISLAND_CENTER.z) < 110;
+      const isClearOfIslandStructures = (wx: number, wz: number): boolean => {
+        if (Math.hypot(wx - ISLAND_LANDMARKS.islandLanding.x, wz - ISLAND_LANDMARKS.islandLanding.z) < 6.5) return false;
+        if (Math.hypot(wx - ISLAND_LANDMARKS.observationDeck.x, wz - ISLAND_LANDMARKS.observationDeck.z) < 7.0) return false;
+        if (Math.hypot(wx - ISLAND_LANDMARKS.fossilSkeleton.x, wz - ISLAND_LANDMARKS.fossilSkeleton.z) < 9.0) return false;
+        if (Math.hypot(wx - ISLAND_LANDMARKS.volcanoPeak.x, wz - ISLAND_LANDMARKS.volcanoPeak.z) < 9.0) return false;
+        if (Math.hypot(wx - ISLAND_LANDMARKS.raptorLookout.x, wz - ISLAND_LANDMARKS.raptorLookout.z) < 5.5) return false;
+        if (Math.hypot(wx - ISLAND_LANDMARKS.crystalCave.x, wz - ISLAND_LANDMARKS.crystalCave.z) < 5.5) return false;
+        if (sampleIslandObservationHeight(wx, wz) !== null) return false;
+        return true;
+      };
 
       const treeTargets = 12;
       for (let i = 0; i < treeTargets * 4 && (oakMats.length + pineMats.length + acaciaMats.length + palmMats.length + bambooMats.length) < 28; i++) {
         const wx = centerX + cRng.range(-CHUNK_SIZE * 0.46, CHUNK_SIZE * 0.46);
         const wz = centerZ + cRng.range(-CHUNK_SIZE * 0.46, CHUNK_SIZE * 0.46);
-        if (sampleRoadDistance(wx, wz) < 3.6 || samplePondMask(wx, wz) > 0.08) continue;
+        if (sampleRoadDistance(wx, wz) < 3.6 || samplePondMask(wx, wz) > 0.08 || sampleIslandLagoonMask(wx, wz) > 0.08) continue;
         const wy = groundHeightAt(wx, wz, seed);
         if (wy < WATER_LEVEL + 0.25 || wy > 20) continue;
+
+        const dinoMaskHere = nearDinoIsland ? sampleDinosaurIslandMask(wx, wz, seed) : 0;
+        if (dinoMaskHere > 0.14) {
+          if (!isClearOfIslandStructures(wx, wz)) continue;
+          const sub = detectIslandSubregionAt(wx, wz);
+          const sc = cRng.range(0.95, 1.55);
+          const rotY = cRng.range(0, Math.PI * 2);
+          if (sub.id === 'amber_cove' && palmMats.length < 6) {
+            dummy.position.set(wx, wy - 0.1, wz);
+            dummy.rotation.set(0, rotY, 0);
+            dummy.scale.setScalar(sc * 0.92);
+            dummy.updateMatrix();
+            palmMats.push(dummy.matrix.clone());
+          } else if ((sub.id === 'prehistoric_jungle' || sub.id === 'raptor_forest') && pineMats.length < 13) {
+            // Towering ancient conifers framing jungle & raptor canopy
+            dummy.position.set(wx, wy - 0.16, wz);
+            dummy.rotation.set(0, rotY, 0);
+            dummy.scale.set(sc * 1.15, sc * cRng.range(1.25, 1.75), sc * 1.15);
+            dummy.updateMatrix();
+            pineMats.push(dummy.matrix.clone());
+            pineColors.push(new THREE.Color(sub.id === 'raptor_forest' ? '#1e4638' : '#2d6346'));
+          } else if (sub.id === 'sauropod_valley' && oakMats.length < 5 && Math.hypot(wx + 196, wz + 138) > 13.5) {
+            // Edge trees only — keep central sauropod bowl open & cinematic!
+            dummy.position.set(wx, wy - 0.12, wz);
+            dummy.rotation.set(0, rotY, 0);
+            dummy.scale.set(sc * 1.35, sc * 1.45, sc * 1.35);
+            dummy.updateMatrix();
+            oakMats.push(dummy.matrix.clone());
+            oakColors.push(new THREE.Color(cRng.chance(0.5) ? '#3f7644' : '#58904a'));
+          } else if (sub.id === 'waterfall_lagoon' && oakMats.length < 7) {
+            dummy.position.set(wx, wy - 0.12, wz);
+            dummy.rotation.set(0, rotY, 0);
+            dummy.scale.setScalar(sc * 1.05);
+            dummy.updateMatrix();
+            oakMats.push(dummy.matrix.clone());
+            oakColors.push(new THREE.Color('#2d6b4e'));
+          }
+          continue;
+        }
 
         const area = detectAreaAt(wx, wz);
         const sc = cRng.range(0.88, 1.52);
@@ -419,6 +598,21 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
           pineMats.push(dummy.matrix.clone());
           pineColors.push(new THREE.Color(cRng.chance(0.5) ? '#234f42' : '#2e6350'));
         } else if (oakMats.length < 11) {
+          // Keep steep outer rim mountains clean of floating cherry blossoms!
+          const distFromOrigin = Math.hypot(wx, wz);
+          const slopeHere = 1 - groundNormalAt(wx, wz, seed).y;
+          if (distFromOrigin > 235 && slopeHere > 0.16) continue;
+          if (distFromOrigin > 235) {
+            if (pineMats.length < 8) {
+              dummy.position.set(wx, wy - 0.28, wz);
+              dummy.rotation.set(0, rotY, 0);
+              dummy.scale.set(sc * 1.0, sc * cRng.range(1.1, 1.45), sc * 1.0);
+              dummy.updateMatrix();
+              pineMats.push(dummy.matrix.clone());
+              pineColors.push(new THREE.Color(cRng.chance(0.5) ? '#274f42' : '#355f4e'));
+            }
+            continue;
+          }
           dummy.position.set(wx, wy - 0.12, wz);
           dummy.rotation.set(0, rotY, 0);
           dummy.scale.setScalar(sc);
@@ -426,7 +620,7 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
           oakMats.push(dummy.matrix.clone());
           if (area.id === 'enchanted') {
             oakColors.push(new THREE.Color(cRng.chance(0.46) ? '#2f726e' : cRng.chance(0.55) ? '#635aa6' : '#3a847e'));
-          } else if (area.id === 'entrance' && cRng.chance(0.45)) {
+          } else if (area.id === 'entrance' && distFromOrigin < 44 && cRng.chance(0.45)) {
             oakColors.push(new THREE.Color('#efa8ba'));
           } else if (area.id === 'secret') {
             oakColors.push(new THREE.Color(cRng.chance(0.45) ? '#2a5a4d' : '#7b74ad'));
@@ -485,36 +679,93 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
       }
 
       // Outer grass & fern clusters so outer regions (Enchanted Forest, Savannah, Islands) feel lush!
+      if (nearDinoIsland) {
+        // Prehistoric giant ferns, cycads, mossy fallen logs & volcanic basalt columns ONLY on island chunks
+        for (let i = 0; i < 24; i++) {
+          const wx = centerX + cRng.range(-CHUNK_SIZE * 0.46, CHUNK_SIZE * 0.46);
+          const wz = centerZ + cRng.range(-CHUNK_SIZE * 0.46, CHUNK_SIZE * 0.46);
+          if (sampleDinosaurIslandMask(wx, wz, seed) < 0.22) continue;
+          if (sampleRoadDistance(wx, wz) < 3.2 || sampleIslandLagoonMask(wx, wz) > 0.08) continue;
+          if (!isClearOfIslandStructures(wx, wz)) continue;
+          const wy = groundHeightAt(wx, wz, seed);
+          if (wy < WATER_LEVEL + 0.25 || wy > 16) continue;
+          const sub = detectIslandSubregionAt(wx, wz);
+          if (sub.id === 'volcanic_ridge') {
+            dummy.position.set(wx, wy - 0.15, wz);
+            dummy.rotation.set(cRng.range(-0.1, 0.1), cRng.range(0, Math.PI * 2), cRng.range(-0.1, 0.1));
+            dummy.scale.set(cRng.range(0.75, 1.4), cRng.range(0.85, 2.2), cRng.range(0.75, 1.4));
+            dummy.updateMatrix();
+            basaltMats.push(dummy.matrix.clone());
+          } else if (sub.id === 'prehistoric_jungle' || sub.id === 'raptor_forest' || sub.id === 'waterfall_lagoon') {
+            dummy.position.set(wx, wy - 0.08, wz);
+            dummy.rotation.set(0, cRng.range(0, Math.PI * 2), 0);
+            if (cRng.chance(0.56)) {
+              dummy.scale.setScalar(cRng.range(0.85, 1.45));
+              dummy.updateMatrix();
+              giantFernMats.push(dummy.matrix.clone());
+            } else {
+              dummy.scale.setScalar(cRng.range(0.85, 1.35));
+              dummy.updateMatrix();
+              cycadMats.push(dummy.matrix.clone());
+            }
+          } else if (sub.id === 'sauropod_valley' && Math.hypot(wx + 196, wz + 138) > 10) {
+            dummy.position.set(wx, wy - 0.06, wz);
+            dummy.rotation.set(0, cRng.range(0, Math.PI * 2), 0);
+            dummy.scale.setScalar(cRng.range(0.75, 1.2));
+            dummy.updateMatrix();
+            cycadMats.push(dummy.matrix.clone());
+          }
+        }
+        // Fallen mossy logs inside jungle/raptor forest
+        for (let i = 0; i < 4; i++) {
+          const wx = centerX + cRng.range(-CHUNK_SIZE * 0.4, CHUNK_SIZE * 0.4);
+          const wz = centerZ + cRng.range(-CHUNK_SIZE * 0.4, CHUNK_SIZE * 0.4);
+          if (sampleDinosaurIslandMask(wx, wz, seed) < 0.35 || sampleRoadDistance(wx, wz) < 4.0) continue;
+          if (!isClearOfIslandStructures(wx, wz)) continue;
+          const sub = detectIslandSubregionAt(wx, wz);
+          if (sub.id !== 'prehistoric_jungle' && sub.id !== 'raptor_forest') continue;
+          const wy = groundHeightAt(wx, wz, seed);
+          dummy.position.set(wx, wy - 0.05, wz);
+          dummy.rotation.set(0, cRng.range(0, Math.PI * 2), 0);
+          dummy.scale.setScalar(cRng.range(0.85, 1.25));
+          dummy.updateMatrix();
+          logMats.push(dummy.matrix.clone());
+        }
+      }
+
       const farFromOrigin = Math.hypot(centerX, centerZ) > 64;
       if (farFromOrigin) {
-        const tuftCount = chunkArea.id === 'enchanted' ? 62 : 36;
+        const tuftCount = chunkArea.id === 'enchanted' ? 62 : nearDinoIsland ? 52 : 36;
         for (let i = 0; i < tuftCount; i++) {
           const wx = centerX + cRng.range(-CHUNK_SIZE * 0.45, CHUNK_SIZE * 0.45);
           const wz = centerZ + cRng.range(-CHUNK_SIZE * 0.45, CHUNK_SIZE * 0.45);
-          if (sampleRoadDistance(wx, wz) < 2.0 || samplePondMask(wx, wz) > 0.08) continue;
+          if (sampleRoadDistance(wx, wz) < 2.0 || samplePondMask(wx, wz) > 0.08 || sampleIslandLagoonMask(wx, wz) > 0.08) continue;
           const wy = groundHeightAt(wx, wz, seed);
           if (wy < WATER_LEVEL + 0.12 || wy > 13.5) continue;
+          const isDino = nearDinoIsland && sampleDinosaurIslandMask(wx, wz, seed) > 0.18;
+          if (isDino && sampleIslandObservationHeight(wx, wz) !== null) continue;
           dummy.position.set(wx, wy - 0.03, wz);
           dummy.rotation.set(0, cRng.range(0, Math.PI * 2), 0);
-          dummy.scale.setScalar(cRng.range(1.15, 2.05));
+          dummy.scale.setScalar(cRng.range(1.15, isDino ? 2.25 : 2.05));
           dummy.updateMatrix();
           tuftMats.push(dummy.matrix.clone());
-          if (chunkArea.id === 'savannah') tuftColors.push(new THREE.Color(cRng.chance(0.5) ? '#d1b35f' : '#b89444'));
+          if (isDino) tuftColors.push(new THREE.Color(cRng.chance(0.5) ? '#78a653' : '#3d7448'));
+          else if (chunkArea.id === 'savannah') tuftColors.push(new THREE.Color(cRng.chance(0.5) ? '#d1b35f' : '#b89444'));
           else if (chunkArea.id === 'enchanted') tuftColors.push(new THREE.Color(cRng.chance(0.5) ? '#3f8a85' : '#316a61'));
           else if (chunkArea.id === 'islands') tuftColors.push(new THREE.Color('#69a354'));
           else tuftColors.push(new THREE.Color(cRng.chance(0.5) ? '#5b9449' : '#7ba655'));
         }
-        if (chunkArea.id === 'enchanted' || chunkArea.id === 'bamboo' || chunkArea.id === 'secret') {
-          const fCount = chunkArea.id === 'enchanted' ? 22 : 12;
+        if (chunkArea.id === 'enchanted' || chunkArea.id === 'bamboo' || chunkArea.id === 'secret' || nearDinoIsland) {
+          const fCount = nearDinoIsland ? 24 : chunkArea.id === 'enchanted' ? 22 : 12;
           for (let i = 0; i < fCount; i++) {
             const wx = centerX + cRng.range(-CHUNK_SIZE * 0.42, CHUNK_SIZE * 0.42);
             const wz = centerZ + cRng.range(-CHUNK_SIZE * 0.42, CHUNK_SIZE * 0.42);
-            if (sampleRoadDistance(wx, wz) < 2.4) continue;
+            if (sampleRoadDistance(wx, wz) < 2.4 || sampleIslandLagoonMask(wx, wz) > 0.08) continue;
             const wy = groundHeightAt(wx, wz, seed);
             if (wy < WATER_LEVEL + 0.15) continue;
             dummy.position.set(wx, wy - 0.02, wz);
             dummy.rotation.set(0, cRng.range(0, Math.PI * 2), 0);
-            dummy.scale.setScalar(cRng.range(1.0, 1.8));
+            dummy.scale.setScalar(cRng.range(1.0, nearDinoIsland ? 2.1 : 1.8));
             dummy.updateMatrix();
             fernMats.push(dummy.matrix.clone());
           }
@@ -541,6 +792,10 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
       addInst(buildInstanced(ruinPillarGeo, ruinMat, ruinMats, null));
       addInst(buildInstanced(tuftGeo, tuftMat, tuftMats, tuftColors));
       addInst(buildInstanced(fernGeo, fernMat, fernMats, null));
+      addInst(buildInstanced(giantFernGeo, prehistMat, giantFernMats, null));
+      addInst(buildInstanced(cycadGeo, prehistMat, cycadMats, null));
+      addInst(buildInstanced(fallenLogGeo, barkMat, logMats, null));
+      addInst(buildInstanced(basaltColGeo, basaltMat, basaltMats, null));
     }
 
     group.add(cGroup);
@@ -622,6 +877,12 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
       tuftGeo.dispose();
       fernGeo.dispose();
       ruinPillarGeo.dispose();
+      giantFernGeo.dispose();
+      cycadGeo.dispose();
+      fallenLogGeo.dispose();
+      basaltColGeo.dispose();
+      basaltMat.dispose();
+      prehistMat.dispose();
     },
   };
 }

@@ -2,12 +2,24 @@ import { SeededRng } from './random';
 import { clamp, dampAngle } from './characterMath';
 import type { GardenAreaId } from './types';
 
-export type WildlifeSpeciesId = 'deer' | 'cow' | 'lion';
+export type WildlifeSpeciesId =
+  | 'deer'
+  | 'cow'
+  | 'lion'
+  | 'brachiosaurus'
+  | 'triceratops'
+  | 'stegosaurus'
+  | 'tyrannosaurus'
+  | 'velociraptor'
+  | 'pteranodon';
+
+export type WildlifeCategory = 'sanctuary' | 'dinosaur' | 'pterosaur';
 
 export type WildlifeState =
   | 'IDLE'
   | 'WALK'
   | 'GRAZE'
+  | 'BROWSE'
   | 'REST'
   | 'DRINK'
   | 'LOOK_AROUND'
@@ -16,12 +28,17 @@ export type WildlifeState =
   | 'PATROL'
   | 'HUNT'
   | 'ROAR'
-  | 'DEFEND_TERRITORY';
+  | 'DEFEND_TERRITORY'
+  | 'GLIDE';
 
 export interface SpeciesInfo {
   id: WildlifeSpeciesId;
   name: string;
   emoji: string;
+  category: WildlifeCategory;
+  classificationLabel: string;
+  era: string;
+  diet: 'Herbivore' | 'Carnivore';
   habitat: string;
   areaId: GardenAreaId;
   temperament: string;
@@ -29,6 +46,8 @@ export interface SpeciesInfo {
   discoverDist: number;
   photoDist: number;
   dangerRadius?: number;
+  warningTitle?: string;
+  warningSubtitle?: string;
 }
 
 export const SPECIES_CATALOG: Record<WildlifeSpeciesId, SpeciesInfo> = {
@@ -36,6 +55,10 @@ export const SPECIES_CATALOG: Record<WildlifeSpeciesId, SpeciesInfo> = {
     id: 'deer',
     name: 'Meadow Deer',
     emoji: '🦌',
+    category: 'sanctuary',
+    classificationLabel: 'Sanctuary Mammal',
+    era: 'Modern Era',
+    diet: 'Herbivore',
     habitat: 'Grand Flower Valley & Emerald Grasslands',
     areaId: 'entrance',
     temperament: 'Gentle & Shy',
@@ -47,6 +70,10 @@ export const SPECIES_CATALOG: Record<WildlifeSpeciesId, SpeciesInfo> = {
     id: 'cow',
     name: 'Highland Cow',
     emoji: '🐄',
+    category: 'sanctuary',
+    classificationLabel: 'Sanctuary Mammal',
+    era: 'Modern Era',
+    diet: 'Herbivore',
     habitat: 'Emerald Grasslands & Village Meadows',
     areaId: 'grasslands',
     temperament: 'Calm & Friendly',
@@ -58,6 +85,10 @@ export const SPECIES_CATALOG: Record<WildlifeSpeciesId, SpeciesInfo> = {
     id: 'lion',
     name: 'Savannah Lion',
     emoji: '🦁',
+    category: 'sanctuary',
+    classificationLabel: 'Sanctuary Mammal',
+    era: 'Modern Era',
+    diet: 'Carnivore',
     habitat: 'Remote Wild Savannah Valley',
     areaId: 'grasslands',
     temperament: 'Territorial (Observe Safely)',
@@ -65,8 +96,105 @@ export const SPECIES_CATALOG: Record<WildlifeSpeciesId, SpeciesInfo> = {
     discoverDist: 22,
     photoDist: 24,
     dangerRadius: 11.5,
+    warningTitle: 'Lion Territory Warning',
+    warningSubtitle: 'Give the savannah pride space and photograph safely from outside the boundary.',
+  },
+  brachiosaurus: {
+    id: 'brachiosaurus',
+    name: 'Brachiosaurus',
+    emoji: '🦕',
+    category: 'dinosaur',
+    classificationLabel: 'Sauropod Dinosaur',
+    era: 'Late Jurassic',
+    diet: 'Herbivore',
+    habitat: 'Sauropod Valley, Dinosaur Island',
+    areaId: 'dinosaur_island',
+    temperament: 'Gentle Giant',
+    behaviorFact: 'Uses its towering neck and longer forelimbs to browse high treetop ferns while moving in calm, heavy strides.',
+    discoverDist: 38,
+    photoDist: 44,
+  },
+  triceratops: {
+    id: 'triceratops',
+    name: 'Triceratops',
+    emoji: '🦏',
+    category: 'dinosaur',
+    classificationLabel: 'Ceratopsian Dinosaur',
+    era: 'Late Cretaceous',
+    diet: 'Herbivore',
+    habitat: 'Sauropod Valley & Prehistoric Jungle',
+    areaId: 'dinosaur_island',
+    temperament: 'Steady & Herd-Minded',
+    behaviorFact: 'Its broad bony frill and three brow horns help signal herd mates while grazing low cycads and meadow grass.',
+    discoverDist: 26,
+    photoDist: 30,
+  },
+  stegosaurus: {
+    id: 'stegosaurus',
+    name: 'Stegosaurus',
+    emoji: '🦎',
+    category: 'dinosaur',
+    classificationLabel: 'Armored Dinosaur',
+    era: 'Late Jurassic',
+    diet: 'Herbivore',
+    habitat: 'Fossil Canyon & Jungle Fringe',
+    areaId: 'dinosaur_island',
+    temperament: 'Calm & Unhurried',
+    behaviorFact: 'Carries alternating diamond dorsal plates for display and thermoregulation, plus a spiked tail held clear of ferns.',
+    discoverDist: 26,
+    photoDist: 30,
+  },
+  tyrannosaurus: {
+    id: 'tyrannosaurus',
+    name: 'Tyrannosaurus rex',
+    emoji: '🦖',
+    category: 'dinosaur',
+    classificationLabel: 'Theropod Dinosaur',
+    era: 'Late Cretaceous',
+    diet: 'Carnivore',
+    habitat: 'Volcanic Ridge Saddle, Dinosaur Island',
+    areaId: 'dinosaur_island',
+    temperament: 'Territorial (Observe From Afar)',
+    behaviorFact: 'Patrols its basalt territory with thunderous footsteps and issues a warning roar if visitors step too close—this is a peaceful sanctuary, so step back safely.',
+    discoverDist: 34,
+    photoDist: 38,
+    dangerRadius: 15.5,
+    warningTitle: 'T. rex Territory Warning',
+    warningSubtitle: 'Step back toward Sauropod Valley or the ridge lookout to observe safely with Zuno.',
+  },
+  velociraptor: {
+    id: 'velociraptor',
+    name: 'Velociraptor',
+    emoji: '🪶',
+    category: 'dinosaur',
+    classificationLabel: 'Feathered Dromaeosaur',
+    era: 'Late Cretaceous',
+    diet: 'Carnivore',
+    habitat: 'Raptor Forest, Dinosaur Island',
+    areaId: 'dinosaur_island',
+    temperament: 'Curious & Shy',
+    behaviorFact: 'Compact, agile, and covered in warm insulating feathers. It watches cautiously from behind dense forest trunks and darts back when crowded.',
+    discoverDist: 22,
+    photoDist: 26,
+  },
+  pteranodon: {
+    id: 'pteranodon',
+    name: 'Pteranodon',
+    emoji: '🦅',
+    category: 'pterosaur',
+    classificationLabel: 'Flying Prehistoric Reptile (NOT a dinosaur)',
+    era: 'Late Cretaceous',
+    diet: 'Carnivore',
+    habitat: 'Skies above Waterfall Lagoon & Volcanic Ridge',
+    areaId: 'dinosaur_island',
+    temperament: 'Soaring & Peaceful',
+    behaviorFact: 'A large crested pterosaur—a flying prehistoric reptile rather than a true dinosaur—that rides warm updrafts above the island cliffs.',
+    discoverDist: 44,
+    photoDist: 52,
   },
 };
+
+export const ALL_SPECIES_IDS = Object.keys(SPECIES_CATALOG) as WildlifeSpeciesId[];
 
 export interface WildlifeSpawnDef {
   id: string;
@@ -74,7 +202,8 @@ export interface WildlifeSpawnDef {
   homeX: number;
   homeZ: number;
   territoryRadius: number;
-  variant?: number; // antlers, spot color, mane tone
+  variant?: number; // antlers, spot color, mane tone, plumage tint
+  flightAltitude?: number;
 }
 
 export const WILDLIFE_SPAWNS: readonly WildlifeSpawnDef[] = [
@@ -95,22 +224,53 @@ export const WILDLIFE_SPAWNS: readonly WildlifeSpawnDef[] = [
   // Lions patrolling their dedicated remote Savannah Valley (safe territory boundary)
   { id: 'lion-1', species: 'lion', homeX: 62, homeZ: 24, territoryRadius: 15, variant: 1 },
   { id: 'lion-2', species: 'lion', homeX: 66, homeZ: 18, territoryRadius: 14, variant: 0 },
+
+  // ── Dinosaur Island Prehistoric Ecosystem ─────────────────────────────────
+  // Sauropod Valley — gentle towering Brachiosaurus herd visible from overlook
+  { id: 'brach-1', species: 'brachiosaurus', homeX: -196, homeZ: -141, territoryRadius: 10, variant: 0 },
+  { id: 'brach-2', species: 'brachiosaurus', homeX: -205, homeZ: -133, territoryRadius: 9, variant: 1 },
+  { id: 'brach-3', species: 'brachiosaurus', homeX: -190, homeZ: -148, territoryRadius: 8.5, variant: 0 },
+
+  // Triceratops grazing herds
+  { id: 'tric-1', species: 'triceratops', homeX: -183, homeZ: -125, territoryRadius: 8.5, variant: 0 },
+  { id: 'tric-2', species: 'triceratops', homeX: -188, homeZ: -144, territoryRadius: 8, variant: 1 },
+  { id: 'tric-3', species: 'triceratops', homeX: -178, homeZ: -118, territoryRadius: 7.5, variant: 0 },
+
+  // Stegosaurus roaming calmly near Fossil Canyon & jungle edge
+  { id: 'steg-1', species: 'stegosaurus', homeX: -188, homeZ: -162, territoryRadius: 8.5, variant: 0 },
+  { id: 'steg-2', species: 'stegosaurus', homeX: -196, homeZ: -114, territoryRadius: 7.5, variant: 1 },
+
+  // Tyrannosaurus rex — territorial patrol near Volcanic Ridge saddle (safe radius!)
+  { id: 'trex-1', species: 'tyrannosaurus', homeX: -214, homeZ: -157, territoryRadius: 9.5, variant: 0 },
+
+  // Velociraptor — feathered woodland scouts in Raptor Forest
+  { id: 'raptor-1', species: 'velociraptor', homeX: -230, homeZ: -118, territoryRadius: 9.5, variant: 0 },
+  { id: 'raptor-2', species: 'velociraptor', homeX: -235, homeZ: -126, territoryRadius: 8.5, variant: 1 },
+  { id: 'raptor-3', species: 'velociraptor', homeX: -226, homeZ: -130, territoryRadius: 8.5, variant: 0 },
+
+  // Pteranodon — soaring flying prehistoric reptiles (NOT dinosaurs)
+  { id: 'ptera-1', species: 'pteranodon', homeX: -208, homeZ: -134, territoryRadius: 24, variant: 0, flightAltitude: 19 },
+  { id: 'ptera-2', species: 'pteranodon', homeX: -204, homeZ: -112, territoryRadius: 20, variant: 1, flightAltitude: 16.5 },
 ];
 
+export type GroundValidPredicate = (x: number, z: number) => boolean;
+
 /**
- * Reusable pure wildlife AI agent shared by deer, cows, and lions.
+ * Reusable pure wildlife AI agent shared by sanctuary animals and Dinosaur Island fauna.
  * Zero DOM/Three imports — unit-testable in Node with Vitest.
  */
 export class WildlifeAgent {
   readonly def: WildlifeSpawnDef;
   x: number;
   z: number;
+  flightY = 0;
   yaw = 0;
   speed = 0;
   state: WildlifeState = 'IDLE';
   warningActive = false;
 
   private timer = 2.0;
+  private flightAngle = 0;
   private targetX: number;
   private targetZ: number;
   private readonly rng: SeededRng;
@@ -123,30 +283,81 @@ export class WildlifeAgent {
     this.targetZ = def.homeZ;
     this.rng = new SeededRng(seed);
     this.yaw = this.rng.range(0, Math.PI * 2);
+    this.flightAngle = this.rng.range(0, Math.PI * 2);
+    this.flightY = def.flightAltitude ?? 18;
     this.timer = this.rng.range(1.2, 4.5);
+    if (def.species === 'pteranodon') {
+      this.state = 'GLIDE';
+    }
   }
 
-  private pickPointInTerritory(): void {
-    const a = this.rng.range(0, Math.PI * 2);
-    const r = Math.sqrt(this.rng.next()) * this.def.territoryRadius * 0.85;
-    this.targetX = this.def.homeX + Math.cos(a) * r;
-    this.targetZ = this.def.homeZ + Math.sin(a) * r;
+  private pickPointInTerritory(isValidGround?: GroundValidPredicate): void {
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const a = this.rng.range(0, Math.PI * 2);
+      const r = Math.sqrt(this.rng.next()) * this.def.territoryRadius * 0.85;
+      const cx = this.def.homeX + Math.cos(a) * r;
+      const cz = this.def.homeZ + Math.sin(a) * r;
+      if (!isValidGround || isValidGround(cx, cz)) {
+        this.targetX = cx;
+        this.targetZ = cz;
+        return;
+      }
+    }
+    this.targetX = this.def.homeX;
+    this.targetZ = this.def.homeZ;
   }
 
-  step(dt: number, playerX: number, playerZ: number): WildlifeState {
+  private tryMove(nextX: number, nextZ: number, isValidGround?: GroundValidPredicate): boolean {
+    if (isValidGround && !isValidGround(nextX, nextZ)) {
+      return false;
+    }
+    this.x = nextX;
+    this.z = nextZ;
+    return true;
+  }
+
+  step(
+    dt: number,
+    playerX: number,
+    playerZ: number,
+    isValidGround?: GroundValidPredicate,
+  ): WildlifeState {
     const clampedDt = Math.min(dt, 0.1);
-    const distToPlayer = Math.hypot(playerX - this.x, playerZ - this.z);
     this.warningActive = false;
 
-    // ── Lion Territorial Safety Behaviour (never randomly attacks!) ─────────
-    if (this.def.species === 'lion') {
-      const dangerR = SPECIES_CATALOG.lion.dangerRadius ?? 11.5;
+    // ── Pteranodon soaring flight path (flying reptile, above terrain) ──────
+    if (this.def.species === 'pteranodon') {
+      this.state = 'GLIDE';
+      const angularSpeed = 0.22 + (this.def.variant ?? 0) * 0.04;
+      this.flightAngle += angularSpeed * clampedDt;
+      const rx = this.def.territoryRadius;
+      const rz = this.def.territoryRadius * 0.68;
+      const nx = this.def.homeX + Math.cos(this.flightAngle) * rx;
+      const nz = this.def.homeZ + Math.sin(this.flightAngle) * rz + Math.sin(this.flightAngle * 2) * 3.5;
+      const dx = nx - this.x;
+      const dz = nz - this.z;
+      this.x = nx;
+      this.z = nz;
+      const baseAlt = this.def.flightAltitude ?? 18;
+      this.flightY = baseAlt + Math.sin(this.flightAngle * 2.1 + (this.def.variant ?? 0)) * 2.2;
+      this.speed = Math.hypot(dx, dz) / Math.max(clampedDt, 0.001);
+      if (Math.hypot(dx, dz) > 0.001) {
+        this.yaw = dampAngle(this.yaw, Math.atan2(dx, dz), 4.0, clampedDt);
+      }
+      return this.state;
+    }
+
+    const distToPlayer = Math.hypot(playerX - this.x, playerZ - this.z);
+
+    // ── Territorial Safety Behaviour: Lion & T. rex (never attacks/kills!) ──
+    if (this.def.species === 'lion' || this.def.species === 'tyrannosaurus') {
+      const dangerR = SPECIES_CATALOG[this.def.species].dangerRadius ?? 11.5;
       if (distToPlayer < dangerR * 0.72) {
         this.state = 'DEFEND_TERRITORY';
         this.warningActive = true;
         this.speed = 0;
         const faceP = Math.atan2(playerX - this.x, playerZ - this.z);
-        this.yaw = dampAngle(this.yaw, faceP, 5.5, clampedDt);
+        this.yaw = dampAngle(this.yaw, faceP, this.def.species === 'tyrannosaurus' ? 3.2 : 5.5, clampedDt);
         return this.state;
       }
       if (distToPlayer < dangerR) {
@@ -154,38 +365,58 @@ export class WildlifeAgent {
         this.warningActive = true;
         this.speed = 0;
         const faceP = Math.atan2(playerX - this.x, playerZ - this.z);
-        this.yaw = dampAngle(this.yaw, faceP, 4.2, clampedDt);
+        this.yaw = dampAngle(this.yaw, faceP, this.def.species === 'tyrannosaurus' ? 2.6 : 4.2, clampedDt);
         return this.state;
       }
     }
 
-    // ── Deer Flee / React ───────────────────────────────────────────────────
-    if (this.def.species === 'deer' && distToPlayer < 6.8) {
-      this.state = 'FLEE';
+    // ── Shy / Flee Behaviour: Deer & Velociraptor ───────────────────────────
+    if (
+      (this.def.species === 'deer' && distToPlayer < 6.8) ||
+      (this.def.species === 'velociraptor' && distToPlayer < 7.8)
+    ) {
       const awayX = this.x - playerX;
       const awayZ = this.z - playerZ;
       const len = Math.hypot(awayX, awayZ) || 1;
-      const fleeSpeed = 5.4;
+      const fleeSpeed = this.def.species === 'velociraptor' ? 5.9 : 5.4;
       const nextX = this.x + (awayX / len) * fleeSpeed * clampedDt;
       const nextZ = this.z + (awayZ / len) * fleeSpeed * clampedDt;
-      // Keep deer tethered reasonably near its habitat
       const hDist = Math.hypot(nextX - this.def.homeX, nextZ - this.def.homeZ);
-      if (hDist <= this.def.territoryRadius * 1.45) {
-        this.x = nextX;
-        this.z = nextZ;
+      if (hDist <= this.def.territoryRadius * 1.45 && this.tryMove(nextX, nextZ, isValidGround)) {
+        this.state = 'FLEE';
+        this.speed = fleeSpeed;
+      } else {
+        this.state = 'REACT';
+        this.speed = 0;
       }
-      this.speed = fleeSpeed;
       this.yaw = dampAngle(this.yaw, Math.atan2(awayX, awayZ), 8.5, clampedDt);
       this.timer = 1.4;
       return this.state;
     }
 
-    // ── Cow gentle look when player stands very close ───────────────────────
-    if (this.def.species === 'cow' && distToPlayer < 5.0) {
+    // ── Curious caution for Velociraptor at mid range ───────────────────────
+    if (this.def.species === 'velociraptor' && distToPlayer < 13.5) {
+      this.state = 'REACT';
+      this.speed = 0;
+      const faceP = Math.atan2(playerX - this.x, playerZ - this.z);
+      this.yaw = dampAngle(this.yaw, faceP, 5.2, clampedDt);
+      return this.state;
+    }
+
+    // ── Gentle look when player approaches calm herbivores ──────────────────
+    const lookDist =
+      this.def.species === 'brachiosaurus'
+        ? 9.5
+        : this.def.species === 'triceratops' || this.def.species === 'stegosaurus'
+          ? 6.5
+          : this.def.species === 'cow'
+            ? 5.0
+            : 0;
+    if (lookDist > 0 && distToPlayer < lookDist) {
       this.state = 'LOOK_AROUND';
       this.speed = 0;
       const faceP = Math.atan2(playerX - this.x, playerZ - this.z);
-      this.yaw = dampAngle(this.yaw, faceP, 3.0, clampedDt);
+      this.yaw = dampAngle(this.yaw, faceP, this.def.species === 'brachiosaurus' ? 1.1 : 2.6, clampedDt);
       return this.state;
     }
 
@@ -193,25 +424,52 @@ export class WildlifeAgent {
     this.timer -= clampedDt;
     if (this.timer <= 0) {
       const roll = this.rng.next();
-      if (this.def.species === 'lion') {
-        if (roll < 0.45) {
+      if (this.def.species === 'lion' || this.def.species === 'tyrannosaurus') {
+        if (roll < 0.48) {
           this.state = 'PATROL';
-          this.pickPointInTerritory();
-          this.timer = this.rng.range(4.0, 7.5);
+          this.pickPointInTerritory(isValidGround);
+          this.timer = this.rng.range(4.2, 8.0);
         } else if (roll < 0.72) {
           this.state = 'REST';
-          this.timer = this.rng.range(4.5, 8.0);
-        } else if (roll < 0.88) {
+          this.timer = this.rng.range(4.2, 7.5);
+        } else if (roll < 0.9) {
           this.state = 'LOOK_AROUND';
-          this.timer = this.rng.range(2.5, 4.5);
+          this.timer = this.rng.range(2.6, 4.8);
         } else {
           this.state = 'ROAR';
-          this.timer = 2.2;
+          this.timer = 2.4;
+        }
+      } else if (this.def.species === 'brachiosaurus') {
+        if (roll < 0.34) {
+          this.state = 'WALK';
+          this.pickPointInTerritory(isValidGround);
+          this.timer = this.rng.range(5.5, 9.5);
+        } else if (roll < 0.72) {
+          this.state = 'BROWSE';
+          this.timer = this.rng.range(4.5, 8.0);
+        } else if (roll < 0.9) {
+          this.state = 'LOOK_AROUND';
+          this.timer = this.rng.range(3.5, 6.0);
+        } else {
+          this.state = 'REST';
+          this.timer = this.rng.range(5.0, 8.5);
+        }
+      } else if (this.def.species === 'velociraptor') {
+        if (roll < 0.56) {
+          this.state = 'PATROL';
+          this.pickPointInTerritory(isValidGround);
+          this.timer = this.rng.range(2.4, 4.8);
+        } else if (roll < 0.84) {
+          this.state = 'LOOK_AROUND';
+          this.timer = this.rng.range(1.8, 3.6);
+        } else {
+          this.state = 'IDLE';
+          this.timer = this.rng.range(1.6, 3.2);
         }
       } else {
         if (roll < 0.36) {
           this.state = 'WALK';
-          this.pickPointInTerritory();
+          this.pickPointInTerritory(isValidGround);
           this.timer = this.rng.range(3.5, 7.0);
         } else if (roll < 0.68) {
           this.state = 'GRAZE';
@@ -232,14 +490,47 @@ export class WildlifeAgent {
       const dist = Math.hypot(dx, dz);
       if (dist > 0.6) {
         const moveSpd =
-          this.def.species === 'lion' ? 2.1 : this.def.species === 'deer' ? 2.3 : 1.15;
+          this.def.species === 'brachiosaurus'
+            ? 1.15
+            : this.def.species === 'triceratops'
+              ? 1.35
+              : this.def.species === 'stegosaurus'
+                ? 1.2
+                : this.def.species === 'tyrannosaurus'
+                  ? 2.25
+                  : this.def.species === 'velociraptor'
+                    ? 3.1
+                    : this.def.species === 'lion'
+                      ? 2.1
+                      : this.def.species === 'deer'
+                        ? 2.3
+                        : 1.15;
         this.speed = clamp(moveSpd, 0, dist * 2);
-        this.x += (dx / dist) * this.speed * clampedDt;
-        this.z += (dz / dist) * this.speed * clampedDt;
-        this.yaw = dampAngle(this.yaw, Math.atan2(dx, dz), 4.5, clampedDt);
+        const nextX = this.x + (dx / dist) * this.speed * clampedDt;
+        const nextZ = this.z + (dz / dist) * this.speed * clampedDt;
+        if (this.tryMove(nextX, nextZ, isValidGround)) {
+          this.yaw = dampAngle(
+            this.yaw,
+            Math.atan2(dx, dz),
+            this.def.species === 'brachiosaurus' ? 1.5 : 4.2,
+            clampedDt,
+          );
+        } else {
+          this.speed = 0;
+          this.pickPointInTerritory(isValidGround);
+          this.state = 'LOOK_AROUND';
+          this.timer = 1.6;
+        }
       } else {
         this.speed = 0;
-        this.state = this.def.species === 'lion' ? 'LOOK_AROUND' : 'GRAZE';
+        this.state =
+          this.def.species === 'lion' ||
+          this.def.species === 'tyrannosaurus' ||
+          this.def.species === 'velociraptor'
+            ? 'LOOK_AROUND'
+            : this.def.species === 'brachiosaurus'
+              ? 'BROWSE'
+              : 'GRAZE';
       }
     } else {
       this.speed = 0;

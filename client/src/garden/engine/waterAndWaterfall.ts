@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { WorldPalette } from '../core/palette';
 import { WATER_LEVEL, WORLD_LANDMARKS } from '../core/worldLayout';
+import { DINOSAUR_ISLAND_CENTER, ISLAND_LANDMARKS } from '../core/dinosaurIsland';
+import { DEFAULT_WORLD_SEED, groundHeightAt } from '../core/terrain';
 import { buildSculptedRockGeo } from './geometryBuilders';
 import { createMistPuffTexture } from './textures';
 
@@ -19,7 +21,7 @@ export interface WaterAndWaterfallBundle {
  * - Dramatic sculpted mossy stone waterfall gorge & completely unobstructed curved cascade
  * - Soft billowing mist clouds, plunge-pool foam collar, and lily pads with lotus blossoms
  */
-export function createWaterAndWaterfall(): WaterAndWaterfallBundle {
+export function createWaterAndWaterfall(seed = DEFAULT_WORLD_SEED): WaterAndWaterfallBundle {
   const group = new THREE.Group();
   group.name = 'WaterAndWaterfall';
   const disposables: Array<{ dispose: () => void }> = [];
@@ -92,11 +94,19 @@ export function createWaterAndWaterfall(): WaterAndWaterfallBundle {
 
           vec3 col = mix(uDeep, uShallow, smoothstep(0.28, 0.92, radial));
 
-          // Animated dual-layer normal-like wave caustics
+          // Animated dual-layer normal-like wave caustics (organic warped streaks on sea straits!)
           float n1 = sin(vWorld.x * 1.4 + uTime * 1.8 + sin(vWorld.z * 0.9) * 1.1) * 0.5 + 0.5;
           float n2 = cos(vWorld.z * 1.6 - uTime * 1.45 + cos(vWorld.x * 0.8) * 1.1) * 0.5 + 0.5;
-          float caustic = smoothstep(0.76, 0.98, n1 * n2);
-          col = mix(col, uFoam, caustic * 0.28);
+          if (uIsLagoon > 0.5) {
+            float warp = sin(vWorld.x * 0.18 + vWorld.z * 0.14 + uTime * 0.55) * 1.8;
+            float streak1 = sin((vWorld.x * 0.42 - vWorld.z * 0.36) + warp + uTime * 0.95) * 0.5 + 0.5;
+            float streak2 = sin((vWorld.x * 0.25 + vWorld.z * 0.52) - warp * 0.65 - uTime * 0.7) * 0.5 + 0.5;
+            float ripple = smoothstep(0.74, 0.97, streak1 * 0.62 + streak2 * 0.38);
+            col = mix(col, uFoam, ripple * 0.16);
+          } else {
+            float caustic = smoothstep(0.76, 0.98, n1 * n2);
+            col = mix(col, uFoam, caustic * 0.28);
+          }
 
           // Expanding concentric ripple rings from waterfall plunge pool
           if (uIsLagoon < 0.5) {
@@ -154,6 +164,28 @@ export function createWaterAndWaterfall(): WaterAndWaterfallBundle {
   lagoon.position.set(-168, WATER_LEVEL, 118);
   group.add(lagoon);
   disposables.push(lagoonGeo, lagoonMat);
+
+  // 2b. Dinosaur Island Surrounding Sea Strait & Amber Cove Waters
+  const dinoSeaGeo = new THREE.PlaneGeometry(196, 196, 32, 32);
+  dinoSeaGeo.rotateX(-Math.PI / 2);
+  const dinoSeaMat = makeWaterMat(true);
+  const dinoSea = new THREE.Mesh(dinoSeaGeo, dinoSeaMat);
+  dinoSea.position.set(DINOSAUR_ISLAND_CENTER.x + 8, WATER_LEVEL, DINOSAUR_ISLAND_CENTER.z + 5);
+  group.add(dinoSea);
+  disposables.push(dinoSeaGeo, dinoSeaMat);
+
+  // 2c. Dinosaur Island Waterfall Lagoon Pond Surface (reuses low-cost pond shader!)
+  const dLag = ISLAND_LANDMARKS.lagoonCenter;
+  const dinoPondGeo = new THREE.PlaneGeometry(dLag.radiusX * 2.1, dLag.radiusZ * 2.1, 24, 20);
+  dinoPondGeo.rotateX(-Math.PI / 2);
+  const dinoPondMat = makeWaterMat(false);
+  dinoPondMat.uniforms.uImpactPos = {
+    value: new THREE.Vector2(ISLAND_LANDMARKS.waterfallBottom.x, ISLAND_LANDMARKS.waterfallBottom.z),
+  };
+  const dinoPond = new THREE.Mesh(dinoPondGeo, dinoPondMat);
+  dinoPond.position.set(dLag.x, WATER_LEVEL + 0.02, dLag.z);
+  group.add(dinoPond);
+  disposables.push(dinoPondGeo, dinoPondMat);
 
   // 3. Sculpted Mossy Waterfall Gorge wrapping the ACTUAL hillside slope (-33.. -24)
   const cliffRockGeo = buildSculptedRockGeo(5.1, true);
@@ -313,6 +345,109 @@ export function createWaterAndWaterfall(): WaterAndWaterfallBundle {
   group.add(mist);
   disposables.push(mistGeo, mistMat, mistTex);
 
+  // 5b. Dinosaur Island Waterfall Lagoon Cascade (terrain-sampled & widened gorge!)
+  const wfStartX = ISLAND_LANDMARKS.waterfallTop.x - 1.2;
+  const wfStartZ = ISLAND_LANDMARKS.waterfallTop.z - 0.8;
+  const wfEndX = ISLAND_LANDMARKS.waterfallBottom.x + 1.2;
+  const wfEndZ = ISLAND_LANDMARKS.waterfallBottom.z + 0.8;
+  const dinoWfPts: THREE.Vector3[] = [];
+  for (let s = 0; s <= 5; s++) {
+    const t = s / 5;
+    const wx = wfStartX + (wfEndX - wfStartX) * t;
+    const wz = wfStartZ + (wfEndZ - wfStartZ) * t;
+    const gH = groundHeightAt(wx, wz, seed);
+    const wy = t === 0 ? Math.max(gH + 0.15, 7.2) : t === 1 ? WATER_LEVEL - 0.3 : gH + 0.62;
+    dinoWfPts.push(new THREE.Vector3(wx, wy, wz));
+  }
+  const dinoWfCurve = new THREE.CatmullRomCurve3(dinoWfPts);
+  const makeDinoWfGeo = (width: number, lift: number) => {
+    const g = new THREE.PlaneGeometry(width, 1, 10, 22);
+    const p = g.getAttribute('position') as THREE.BufferAttribute;
+    const pt = new THREE.Vector3();
+    const tan = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      const side = p.getX(i);
+      const v = p.getY(i) + 0.5;
+      dinoWfCurve.getPointAt(1 - v, pt);
+      dinoWfCurve.getTangentAt(1 - v, tan);
+      // Perpendicular horizontal direction across the cascade width
+      const perpX = -tan.z;
+      const perpZ = tan.x;
+      const plen = Math.hypot(perpX, perpZ) || 1;
+      const widen = 0.85 + (1 - v) * 0.35;
+      p.setXYZ(
+        i,
+        pt.x + (perpX / plen) * side * widen,
+        pt.y + lift,
+        pt.z + (perpZ / plen) * side * widen,
+      );
+    }
+    g.computeVertexNormals();
+    return g;
+  };
+  const dinoWfGeo = makeDinoWfGeo(3.8, 0.08);
+  const dinoWfMesh = new THREE.Mesh(dinoWfGeo, wfMat);
+  const dinoSprayGeo = makeDinoWfGeo(4.5, 0.32);
+  const dinoSprayMesh = new THREE.Mesh(dinoSprayGeo, sprayMat);
+  group.add(dinoWfMesh, dinoSprayMesh);
+  disposables.push(dinoWfGeo, dinoSprayGeo);
+
+  // Framing mossy basalt boulders well clear of the cascade ribbon + stepping stones across lagoon
+  const dinoCliffMat = new THREE.MeshStandardMaterial({ color: '#3b4346', roughness: 0.92 });
+  for (const [bx, bz, sc] of [
+    [-217.8, -106.8, 2.3],
+    [-211.0, -106.2, 2.0],
+    [-218.2, -98.2, 2.1],
+    [-211.4, -97.6, 1.85],
+  ]) {
+    const m = new THREE.Mesh(cliffRockGeo, dinoCliffMat);
+    m.position.set(bx, groundHeightAt(bx, bz, seed) - 0.35, bz);
+    m.scale.set(sc * 0.82, sc * 0.95, sc * 0.82);
+    m.rotation.set(0.08, bx, 0.05);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    group.add(m);
+  }
+  const stepStoneGeo = new THREE.CylinderGeometry(0.85, 0.98, 0.42, 7);
+  const stepStoneMat = new THREE.MeshStandardMaterial({ color: '#777b70', roughness: 0.9 });
+  const steppingPts: Array<[number, number]> = [
+    [-200.5, -96.5],
+    [-202.8, -96.0],
+    [-205.2, -95.4],
+    [-207.7, -94.9],
+    [-210.1, -94.4],
+    [-212.4, -94.0],
+  ];
+  const stepInst = new THREE.InstancedMesh(stepStoneGeo, stepStoneMat, steppingPts.length);
+  const stepDummy = new THREE.Object3D();
+  steppingPts.forEach(([sx, sz], i) => {
+    stepDummy.position.set(sx, WATER_LEVEL - 0.04, sz);
+    stepDummy.rotation.set(0, i * 1.1, 0);
+    stepDummy.scale.set(1 + (i % 2) * 0.14, 1, 0.92);
+    stepDummy.updateMatrix();
+    stepInst.setMatrixAt(i, stepDummy.matrix);
+  });
+  stepInst.instanceMatrix.needsUpdate = true;
+  stepInst.receiveShadow = true;
+  group.add(stepInst);
+  disposables.push(dinoCliffMat, stepStoneGeo, stepStoneMat);
+
+  // Island Waterfall Mist
+  const dMistCount = 24;
+  const dMistPos = new Float32Array(dMistCount * 3);
+  const dMistSeed = new Float32Array(dMistCount);
+  for (let i = 0; i < dMistCount; i++) {
+    dMistSeed[i] = i / dMistCount;
+    dMistPos[i * 3] = ISLAND_LANDMARKS.waterfallBottom.x + Math.sin(i * 3.1) * 1.8;
+    dMistPos[i * 3 + 1] = WATER_LEVEL + 0.35;
+    dMistPos[i * 3 + 2] = ISLAND_LANDMARKS.waterfallBottom.z + Math.cos(i * 2.7) * 1.8;
+  }
+  const dMistGeo = new THREE.BufferGeometry();
+  dMistGeo.setAttribute('position', new THREE.BufferAttribute(dMistPos, 3));
+  const dMist = new THREE.Points(dMistGeo, mistMat);
+  group.add(dMist);
+  disposables.push(dMistGeo);
+
   // 6. Notched Lily Pads + Pink Lotus Blossoms (cleanly above pond surface!)
   const lilyGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.035, 14, 1, false, 0.3, Math.PI * 1.82);
   const lilyMat = new THREE.MeshStandardMaterial({ color: '#42854b', roughness: 0.68 });
@@ -382,6 +517,15 @@ export function createWaterAndWaterfall(): WaterAndWaterfallBundle {
         arr[i * 3 + 1] = WATER_LEVEL + 0.1 + phase * 2.9;
       }
       attr.needsUpdate = true;
+
+      const dAttr = dMistGeo.getAttribute('position') as THREE.BufferAttribute;
+      const dArr = dAttr.array as Float32Array;
+      for (let i = 0; i < dMistCount; i++) {
+        const phase = (elapsed * 0.38 + dMistSeed[i] * 2.8) % 1;
+        dArr[i * 3] = ISLAND_LANDMARKS.waterfallBottom.x + Math.sin(i * 3.1 + elapsed * 0.28) * (1.4 + phase * 1.2);
+        dArr[i * 3 + 1] = WATER_LEVEL + 0.12 + phase * 2.6;
+      }
+      dAttr.needsUpdate = true;
     },
     dispose: () => {
       disposables.forEach((d) => d.dispose());

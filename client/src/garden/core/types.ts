@@ -16,7 +16,8 @@ export type GardenAreaId =
   | 'mountain'
   | 'savannah'
   | 'islands'
-  | 'enchanted';
+  | 'enchanted'
+  | 'dinosaur_island';
 
 export type CollectibleKind =
   | 'golden_leaf'
@@ -116,7 +117,12 @@ export interface InteractablePrompt {
     | 'panda_home'
     | 'cabin_log'
     | 'cave_entrance'
-    | 'parkour_start';
+    | 'parkour_start'
+    | 'ferry_to_island'
+    | 'ferry_to_mainland'
+    | 'island_discovery'
+    | 'excavation_pedestal'
+    | 'island_sign';
   label: string;
   keyHint: string;
   sublabel?: string;
@@ -183,6 +189,7 @@ export const GardenSaveSchema = z.object({
         'savannah',
         'islands',
         'enchanted',
+        'dinosaur_island',
       ]),
     )
     .default(['entrance']),
@@ -202,11 +209,20 @@ export const GardenSaveSchema = z.object({
   parkourBestTimes: z.record(z.string(), z.number().positive()).default({}),
   discoveredSpecies: z.array(z.string()).default([]),
   photographedSpecies: z.array(z.string()).default([]),
+  islandDiscoveryIds: z.array(z.string()).default([]),
+  excavationSteps: z.record(z.string(), z.number().int().min(0).max(3)).default({
+    'exc-1': 1,
+    'exc-2': 2,
+    'exc-3': 3,
+  }),
+  islandPuzzleSolved: z.boolean().default(false),
+  islandCaveFound: z.boolean().default(false),
+  visitedOverlook: z.boolean().default(false),
   customization: z
     .object({
-      scarf: z.enum(['emerald', 'sakura', 'sunburst', 'galaxy', 'none']).default('emerald'),
+      scarf: z.enum(['emerald', 'sakura', 'sunburst', 'galaxy', 'amber_band', 'none']).default('emerald'),
       hat: z.enum(['none', 'explorer', 'straw', 'wizard', 'crown']).default('none'),
-      backpack: z.enum(['none', 'satchel', 'bamboo_pack', 'dev_pack']).default('none'),
+      backpack: z.enum(['none', 'satchel', 'bamboo_pack', 'dev_pack', 'fossil_pack']).default('none'),
       aura: z.enum(['none', 'sakura_petals', 'firefly_halo']).default('none'),
     })
     .default({
@@ -215,7 +231,7 @@ export const GardenSaveSchema = z.object({
       backpack: 'none',
       aura: 'none',
     }),
-  homeDecor: z.array(z.enum(['cozy_rug', 'lantern_string', 'bonsai', 'trophy_shelf'])).default(['cozy_rug']),
+  homeDecor: z.array(z.enum(['cozy_rug', 'lantern_string', 'bonsai', 'trophy_shelf', 'amber_fossil'])).default(['cozy_rug']),
   settings: z
     .object({
       quality: z.enum(['low', 'medium', 'high', 'ultra']).default('medium'),

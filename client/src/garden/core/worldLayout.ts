@@ -1,5 +1,12 @@
 import type { GardenAreaDef, GardenAreaId, Vec2 } from './types';
 import { distToPolyline } from './characterMath';
+import {
+  DINOSAUR_ISLAND_CENTER,
+  DINOSAUR_ISLAND_RADIUS,
+  ISLAND_LANDMARKS,
+  ISLAND_PATHS,
+  sampleDinosaurIslandMask,
+} from './dinosaurIsland';
 
 export const WORLD_RADIUS = 380;
 export const WATER_LEVEL = -0.35;
@@ -91,6 +98,14 @@ export const GARDEN_AREAS: readonly GardenAreaDef[] = [
     radius: 68,
     accentColor: '#e879f9',
   },
+  {
+    id: 'dinosaur_island',
+    name: 'Dinosaur Island',
+    subtitle: 'Prehistoric wildlife sanctuary across Amber Cove strait',
+    center: { x: DINOSAUR_ISLAND_CENTER.x, z: DINOSAUR_ISLAND_CENTER.z },
+    radius: DINOSAUR_ISLAND_RADIUS + 4,
+    accentColor: '#e4a34d',
+  },
 ];
 
 export const AREA_BY_ID: Record<GardenAreaId, GardenAreaDef> = Object.fromEntries(
@@ -117,6 +132,13 @@ export const WORLD_LANDMARKS = {
   treehouseRampEnd: { x: 5.8, z: -22.2 },
   secretGate: { x: -18.5, z: -21.2, yaw: 0.35, radius: 3.2 },
   secretShrine: { x: -25.5, z: -34.5 },
+  mainlandDock: ISLAND_LANDMARKS.mainlandDock,
+  islandDock: ISLAND_LANDMARKS.islandDock,
+  dinoObservationDeck: ISLAND_LANDMARKS.observationDeck,
+  dinoWaterfallTop: ISLAND_LANDMARKS.waterfallTop,
+  dinoWaterfallBottom: ISLAND_LANDMARKS.waterfallBottom,
+  dinoCave: ISLAND_LANDMARKS.crystalCave,
+  dinoVolcanoPeak: ISLAND_LANDMARKS.volcanoPeak,
 } as const;
 
 /** Winding dirt/stone pathways connecting every garden area. */
@@ -232,6 +254,7 @@ export const GARDEN_PATHS: ReadonlyArray<ReadonlyArray<Vec2>> = [
     { x: 125, z: -88 },
     { x: 165, z: -135 },
   ],
+  ...ISLAND_PATHS,
 ];
 
 /** Signed-ish unsigned distance to the nearest garden path centerline. */
@@ -257,11 +280,41 @@ export function samplePondMask(x: number, z: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/** Returns area definition if the player/Zuno is inside one of the 5 areas. */
+/** Data-driven world map extents derived from all registered regions (no hardcoded magic bounds). */
+export function getWorldMapBounds(pad = 24): {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  width: number;
+  height: number;
+} {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (const a of GARDEN_AREAS) {
+    minX = Math.min(minX, a.center.x - a.radius);
+    maxX = Math.max(maxX, a.center.x + a.radius);
+    minZ = Math.min(minZ, a.center.z - a.radius);
+    maxZ = Math.max(maxZ, a.center.z + a.radius);
+  }
+  minX -= pad;
+  maxX += pad;
+  minZ -= pad;
+  maxZ += pad;
+  return { minX, maxX, minZ, maxZ, width: maxX - minX, height: maxZ - minZ };
+}
+
+/** Returns area definition if the player/Zuno is inside one of the 11 areas. */
 export function detectAreaAt(x: number, z: number): GardenAreaDef {
+  if (sampleDinosaurIslandMask(x, z) > 0.22) {
+    return AREA_BY_ID.dinosaur_island;
+  }
   let best: GardenAreaDef = GARDEN_AREAS[0];
   let bestScore = Infinity;
   for (const area of GARDEN_AREAS) {
+    if (area.id === 'dinosaur_island') continue;
     const d = Math.hypot(x - area.center.x, z - area.center.z);
     if (d <= area.radius) {
       const score = d / area.radius;

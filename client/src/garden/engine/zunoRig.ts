@@ -143,8 +143,29 @@ export function createZunoRig(): ZunoRig {
   devStrip.position.set(0, 0.06, -0.11);
   packDev.add(devBody, devStrip);
   packDev.position.set(0, 0.78, -0.42);
-  packSatchel.visible = packBamboo.visible = packDev.visible = false;
-  bodyRoot.add(packSatchel, packBamboo, packDev);
+
+  // Dinosaur Island reward backpack: canvas Fossil Field Pack + tiny amber gem
+  const packFossil = new THREE.Group();
+  const fBag = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.16, 0.2, 6, 10),
+    new THREE.MeshStandardMaterial({ color: '#9c9586', roughness: 0.86 }),
+  );
+  fBag.scale.set(1.32, 1.0, 0.74);
+  const fAmber = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.085, 0),
+    new THREE.MeshStandardMaterial({ color: '#E4A34D', emissive: '#b46918', emissiveIntensity: 0.35, roughness: 0.25 }),
+  );
+  fAmber.position.set(0, 0.08, -0.14);
+  const fStrap = new THREE.Mesh(
+    new THREE.BoxGeometry(0.32, 0.05, 0.22),
+    new THREE.MeshStandardMaterial({ color: '#5c402c', roughness: 0.82 }),
+  );
+  fStrap.position.set(0, 0.02, -0.04);
+  packFossil.add(fBag, fAmber, fStrap);
+  packFossil.position.set(0, 0.78, -0.42);
+
+  packSatchel.visible = packBamboo.visible = packDev.visible = packFossil.visible = false;
+  bodyRoot.add(packSatchel, packBamboo, packDev, packFossil);
 
   // Customizable Seasonal Aura Ring
   const auraGroup = new THREE.Group();
@@ -372,6 +393,7 @@ export function createZunoRig(): ZunoRig {
       sakura: '#efa8ba',
       sunburst: '#f5b041',
       galaxy: '#8b5cf6',
+      amber_band: '#E4A34D',
       none: '#2b7a5d',
     };
     collar.visible = cust.scarf !== 'none';
@@ -386,6 +408,7 @@ export function createZunoRig(): ZunoRig {
     packSatchel.visible = cust.backpack === 'satchel';
     packBamboo.visible = cust.backpack === 'bamboo_pack';
     packDev.visible = cust.backpack === 'dev_pack';
+    packFossil.visible = cust.backpack === 'fossil_pack';
 
     auraGroup.visible = cust.aura !== 'none';
     auraMat.color.set(cust.aura === 'firefly_halo' ? '#ffd89c' : '#efa8ba');

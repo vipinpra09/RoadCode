@@ -1,10 +1,21 @@
 import * as THREE from 'three';
-import { groundHeightAt } from '../core/terrain';
+import { groundHeightAt, groundNormalAt, isWalkableWater } from '../core/terrain';
 import {
+  DINOSAUR_ISLAND_CENTER,
+  sampleDinosaurIslandMask,
+  sampleIslandObservationHeight,
+} from '../core/dinosaurIsland';
+import {
+  SPECIES_CATALOG,
   WILDLIFE_SPAWNS,
   WildlifeAgent,
   type WildlifeSpeciesId,
 } from '../core/wildlife';
+import {
+  PREHISTORIC_RIG_BUILDERS,
+  animatePrehistoricRig,
+  type AnimalRigParts,
+} from './dinosaurRigs';
 import {
   buildCurvedBambooCulmGeo,
   buildTaperedTube,
@@ -12,21 +23,23 @@ import {
 } from './geometryBuilders';
 import { createSoftFurTexture, createStoneTexture } from './textures';
 
-interface AnimalRig {
+interface AnimalRig extends AnimalRigParts {
   agent: WildlifeAgent;
-  group: THREE.Group;
-  bodyRoot: THREE.Group;
-  headPivot: THREE.Group;
-  legs: THREE.Group[];
-  tail: THREE.Object3D;
   phase: number;
+}
+
+export interface WildlifeWarningInfo {
+  species: WildlifeSpeciesId;
+  title: string;
+  subtitle: string;
 }
 
 export interface WildlifeEcosystemBundle {
   group: THREE.Group;
   agents: WildlifeAgent[];
-  findNearestSpecies: (px: number, pz: number, maxDist: number) => { species: WildlifeSpeciesId; dist: number; agent: WildlifeAgent } | null;
+  findNearestSpecies: (px: number, pz: number, maxDist?: number) => { species: WildlifeSpeciesId; dist: number; agent: WildlifeAgent } | null;
   hasLionWarning: () => boolean;
+  getActiveWarning: () => WildlifeWarningInfo | null;
   update: (dt: number, elapsed: number, playerX: number, playerZ: number) => void;
   dispose: () => void;
 }
@@ -371,15 +384,35 @@ export function createWildlifeEcosystem(seed: number): WildlifeEcosystemBundle {
   const rigs: AnimalRig[] = [];
   const agents: WildlifeAgent[] = [];
 
+  // Exhaustive species registry — every species maps to its own distinct rig (no lion fallback!)
+  const rigRegistry: Record<
+    WildlifeSpeciesId,
+    (variant: number, disp: Array<{ dispose: () => void }>) => AnimalRigParts
+  > = {
+    deer: buildDeerRig,
+    cow: buildCowRig,
+    lion: buildLionRig,
+    ...PREHISTORIC_RIG_BUILDERS,
+  };
+
+  // Keep terrestrial wildlife out of deep water, steep cliffs, and the island observation deck
+  const isValidAnimalGround = (x: number, z: number): boolean => {
+    if (isWalkableWater(x, z, seed)) return false;
+    if (sampleIslandObservationHeight(x, z) !== null) return false;
+    const n = groundNormalAt(x, z, seed);
+    if (n.y < 0.78) return false;
+    return true;
+  };
+
+  const isValidIslandAnimalGround = (x: number, z: number): boolean => {
+    if (!isValidAnimalGround(x, z)) return false;
+    return sampleDinosaurIslandMask(x, z, seed) > 0.25;
+  };
+
   WILDLIFE_SPAWNS.forEach((def, idx) => {
     const agent = new WildlifeAgent(def, seed + 500 + idx * 71);
-    const built =
-      def.species === 'deer'
-        ? buildDeerRig(def.variant ?? 0, disposables)
-        : def.species === 'cow'
-          ? buildCowRig(def.variant ?? 0, disposables)
-          : buildLionRig(def.variant ?? 0, disposables);
-    const y = groundHeightAt(agent.x, agent.z, seed);
+    const built = rigRegistry[def.species](def.variant ?? 0, disposables);
+    const y = def.species === 'pteranodon' ? agent.flightY : groundHeightAt(agent.x, agent.z, seed);
     built.group.position.set(agent.x, y, agent.z);
     built.group.rotation.y = agent.yaw;
     group.add(built.group);
@@ -440,16 +473,29 @@ export function createWildlifeEcosystem(seed: number): WildlifeEcosystemBundle {
   disposables.push(stoneTex, stoneMat, shaftMat, shaftGeo, goldCulmGeo, goldBambooMat);
 
   let frameCounter = 0;
+  const isIslandSpecies = (sp: WildlifeSpeciesId) => SPECIES_CATALOG[sp].areaId === 'dinosaur_island';
 
   return {
     group,
     agents,
     hasLionWarning: () => agents.some((a) => a.def.species === 'lion' && a.warningActive),
-    findNearestSpecies: (px, pz, maxDist) => {
+    getActiveWarning: () => {
+      const active = agents.find((a) => a.warningActive);
+      if (!active) return null;
+      const info = SPECIES_CATALOG[active.def.species];
+      return {
+        species: active.def.species,
+        title: info.warningTitle ?? `${info.name} Warning`,
+        subtitle: info.warningSubtitle ?? 'Keep a safe distance to observe peacefully.',
+      };
+    },
+    findNearestSpecies: (px, pz, maxDistOverride) => {
       let best: { species: WildlifeSpeciesId; dist: number; agent: WildlifeAgent } | null = null;
       for (const a of agents) {
+        const info = SPECIES_CATALOG[a.def.species];
+        const limit = maxDistOverride ?? info.photoDist;
         const d = Math.hypot(px - a.x, pz - a.z);
-        if (d <= maxDist && (!best || d < best.dist)) {
+        if (d <= limit && (!best || d < best.dist)) {
           best = { species: a.def.species, dist: d, agent: a };
         }
       }
@@ -458,17 +504,47 @@ export function createWildlifeEcosystem(seed: number): WildlifeEcosystemBundle {
     update: (dt, elapsed, playerX, playerZ) => {
       frameCounter++;
       const k = 1 - Math.exp(-8 * dt);
+      const distToIsland = Math.hypot(playerX - DINOSAUR_ISLAND_CENTER.x, playerZ - DINOSAUR_ISLAND_CENTER.z);
 
       for (let i = 0; i < rigs.length; i++) {
         const r = rigs[i];
+        const islandSp = isIslandSpecies(r.agent.def.species);
+
+        // Lazy visibility & simulation gating so mainland incurs zero Dinosaur Island AI overhead
+        if (islandSp && distToIsland > 165) {
+          r.group.visible = false;
+          continue;
+        }
+        r.group.visible = true;
+
         const dist = Math.hypot(playerX - r.agent.x, playerZ - r.agent.z);
         // Distance-based AI & animation update rate
+        if (dist > 65 && (frameCounter + i) % 4 !== 0) continue;
         if (dist > 48 && (frameCounter + i) % 3 !== 0) continue;
 
-        const st = r.agent.step(dist > 48 ? dt * 3 : dt, playerX, playerZ);
+        const stepDt = dist > 65 ? dt * 4 : dist > 48 ? dt * 3 : dt;
+        const st = r.agent.step(
+          stepDt,
+          playerX,
+          playerZ,
+          islandSp ? isValidIslandAnimalGround : isValidAnimalGround,
+        );
+
+        if (r.agent.def.species === 'pteranodon') {
+          r.group.position.set(r.agent.x, r.agent.flightY, r.agent.z);
+          r.group.rotation.y = r.agent.yaw;
+          animatePrehistoricRig(r, st, stepDt, elapsed, i);
+          continue;
+        }
+
         const y = groundHeightAt(r.agent.x, r.agent.z, seed);
         r.group.position.set(r.agent.x, y, r.agent.z);
         r.group.rotation.y = r.agent.yaw;
+
+        if (islandSp) {
+          animatePrehistoricRig(r, st, stepDt, elapsed, i);
+          continue;
+        }
 
         const moving = r.agent.speed > 0.2;
         if (moving) {

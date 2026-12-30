@@ -60,6 +60,14 @@ export interface GardenHudState {
   discoveredSpecies: string[];
   photographedSpecies: string[];
   lionWarning: boolean;
+  wildlifeWarning: { species: string; title: string; subtitle: string } | null;
+  ferryTransition: { active: boolean; label: string } | null;
+  islandDiscoveryIds: string[];
+  excavationSteps: Record<string, number>;
+  islandPuzzleSolved: boolean;
+  islandCaveFound: boolean;
+  visitedOverlook: boolean;
+  currentSubregionName: string | null;
 }
 
 const initialCounts: Record<CollectibleKind, number> = {
@@ -123,6 +131,14 @@ function createInitialState(): GardenHudState {
     discoveredSpecies: [],
     photographedSpecies: [],
     lionWarning: false,
+    wildlifeWarning: null,
+    ferryTransition: null,
+    islandDiscoveryIds: [],
+    excavationSteps: { 'exc-1': 1, 'exc-2': 2, 'exc-3': 3 },
+    islandPuzzleSolved: false,
+    islandCaveFound: false,
+    visitedOverlook: false,
+    currentSubregionName: null,
   };
 }
 
