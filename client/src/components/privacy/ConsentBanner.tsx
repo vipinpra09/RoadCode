@@ -2,9 +2,8 @@ import { DPDP_NOTICE_VERSION } from '@roadcode/shared';
 import { ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ANALYTICS_PREFERENCE_KEY } from '../../lib/analyticsPreference';
 import { Button } from '../ui/button';
-
-const STORAGE_KEY = `roadcode_dpdp_banner_${DPDP_NOTICE_VERSION}`;
 
 const ANALYTICS_SCRIPT_ID = 'roadcode-simple-analytics';
 type AnalyticsChoice = 'essential_only' | 'analytics_allowed';
@@ -15,7 +14,7 @@ export function ConsentBanner() {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = localStorage.getItem(ANALYTICS_PREFERENCE_KEY);
       const choice = saved ? JSON.parse(saved)?.choice : undefined;
       setAnalyticsAllowed(choice === 'analytics_allowed');
       setVisible(choice !== 'analytics_allowed' && choice !== 'essential_only');
@@ -41,7 +40,7 @@ export function ConsentBanner() {
     setAnalyticsAllowed(choice === 'analytics_allowed');
     try {
       localStorage.setItem(
-        STORAGE_KEY,
+        ANALYTICS_PREFERENCE_KEY,
         JSON.stringify({
           choice,
           noticeVersion: DPDP_NOTICE_VERSION,

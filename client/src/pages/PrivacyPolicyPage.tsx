@@ -16,12 +16,23 @@ import { SeoHead } from '../components/seo/SeoHead';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { useAuth } from '../hooks/useAuth';
+import { ANALYTICS_PREFERENCE_KEY } from '../lib/analyticsPreference';
 
 type NoticeLang = 'en' | 'hi';
 
 export function PrivacyPolicyPage() {
   const { user } = useAuth();
   const [lang, setLang] = useState<NoticeLang>('en');
+  const [preferenceResetFailed, setPreferenceResetFailed] = useState(false);
+
+  const resetAnalyticsPreference = () => {
+    try {
+      window.localStorage.removeItem(ANALYTICS_PREFERENCE_KEY);
+      window.location.reload();
+    } catch {
+      setPreferenceResetFailed(true);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[var(--rc-bg)] text-[var(--rc-text)]">
@@ -230,6 +241,22 @@ export function PrivacyPolicyPage() {
                         {lang === 'en' ? 'Simple Analytics privacy policy' : 'Simple Analytics की गोपनीयता नीति'}
                       </a>
                       {lang === 'en' ? ' for details.' : ' में विवरण देखें।'}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="mt-2 flex"
+                        onClick={resetAnalyticsPreference}
+                      >
+                        {lang === 'en' ? 'Reset analytics preference' : 'एनालिटिक्स की पसंद रीसेट करें'}
+                      </Button>
+                      {preferenceResetFailed && (
+                        <p role="alert" className="mt-2 text-sm">
+                          {lang === 'en'
+                            ? 'Your browser did not allow the saved preference to be cleared.'
+                            : 'आपके ब्राउज़र ने सहेजी गई पसंद हटाने की अनुमति नहीं दी।'}
+                        </p>
+                      )}
                     </td>
                     <td className="py-3 text-xs">
                       {lang === 'en'
