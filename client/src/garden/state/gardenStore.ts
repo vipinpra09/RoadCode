@@ -71,6 +71,11 @@ export interface GardenHudState {
   frostTreasureIds: string[];
   frostCavernFound: boolean;
   visitedYetiPeak: boolean;
+  bananaStock: number;
+  papayaStock: number;
+  collectedFruitIds: string[];
+  monkeyFedCount: number;
+  monkeySanctuaryFound: boolean;
   currentSubregionName: string | null;
 }
 
@@ -146,6 +151,11 @@ function createInitialState(): GardenHudState {
     frostTreasureIds: [],
     frostCavernFound: false,
     visitedYetiPeak: false,
+    bananaStock: 0,
+    papayaStock: 0,
+    collectedFruitIds: [],
+    monkeyFedCount: 0,
+    monkeySanctuaryFound: false,
     currentSubregionName: null,
   };
 }

@@ -56,6 +56,11 @@ export function createInitialSaveData(seed = DEFAULT_WORLD_SEED): GardenSaveData
     frostTreasureIds: [],
     frostCavernFound: false,
     visitedYetiPeak: false,
+    bananaStock: 0,
+    papayaStock: 0,
+    collectedFruitIds: [],
+    monkeyFedCount: 0,
+    monkeySanctuaryFound: false,
     customization: {
       scarf: 'emerald',
       hat: 'none',

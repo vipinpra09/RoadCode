@@ -52,6 +52,29 @@ import {
   sampleFrostboundSeaMask,
   sampleFrozenLakeMask,
 } from './core/frostboundIsland';
+import {
+  MONKEY_BRIDGES,
+  MONKEY_LANDMARKS,
+  MONKEY_PARADISE_CENTER,
+  MONKEY_POPULATION_BY_QUALITY,
+  MONKEY_QUEST_IDS,
+  MONKEY_SPECIES_IDS,
+  MONKEY_STREAM_WATER_Y,
+  MONKEY_SUBREGIONS,
+  TROPICAL_FRUIT_PICKUPS,
+  buildMonkeyTreeAndVineGraph,
+  detectMonkeySubregionAt,
+  isMonkeySpecies,
+  monkeyBridgeDeckY,
+  sampleMonkeyBridgeHeight,
+  sampleMonkeyParadiseMask,
+  sampleMonkeyStreamMask,
+} from './core/monkeyParadise';
+import {
+  MONKEY_TROOP_SPAWNS,
+  MonkeyAgent,
+  getMonkeyUpdateStride,
+} from './core/monkeyAI';
 import { ZunoStateMachine } from './core/zunoStateMachine';
 import { evaluateQuests } from './core/quests';
 import { evaluateUnlockedAchievements } from './core/achievements';
@@ -239,7 +262,8 @@ describe('Roadcode Garden 2.0 — Pure Core', () => {
     const mainlandQuests = quests.filter(
       (q) =>
         !(ISLAND_QUEST_IDS as readonly string[]).includes(q.def.id) &&
-        !(FROST_QUEST_IDS as readonly string[]).includes(q.def.id),
+        !(FROST_QUEST_IDS as readonly string[]).includes(q.def.id) &&
+        !(MONKEY_QUEST_IDS as readonly string[]).includes(q.def.id),
     );
     expect(mainlandQuests.every((q) => q.completed)).toBe(true);
 
@@ -371,8 +395,8 @@ describe('Roadcode Garden 2.0 — Pure Core', () => {
   });
 
   it('Dinosaur Island: layout, sea strait separation, safe landings, and map bounds', () => {
-    // All 10 existing regions stay intact plus dinosaur_island + frostbound_island = 12
-    expect(GARDEN_AREAS.length).toBe(12);
+    // All 10 existing regions stay intact plus dinosaur_island + frostbound_island + monkey_paradise = 13
+    expect(GARDEN_AREAS.length).toBe(13);
     expect(detectAreaAt(DINOSAUR_ISLAND_CENTER.x, DINOSAUR_ISLAND_CENTER.z).id).toBe('dinosaur_island');
     expect(detectAreaAt(ISLAND_LANDMARKS.islandLanding.x, ISLAND_LANDMARKS.islandLanding.z).id).toBe('dinosaur_island');
 
@@ -442,8 +466,8 @@ describe('Roadcode Garden 2.0 — Pure Core', () => {
   });
 
   it('Dinosaur Island: species catalog, Pteranodon classification, AI bounds, quests, rewards & v1 saves', () => {
-    // 3 sanctuary + 5 dinosaurs + 1 pterosaur + 5 ice age + 1 mythical yeti = 15 total catalog entries
-    expect(ALL_SPECIES_IDS.length).toBe(15);
+    // 3 sanctuary + 5 dinosaurs + 1 pterosaur + 5 ice age + 1 mythical yeti + 2 tropical primates = 17 total catalog entries
+    expect(ALL_SPECIES_IDS.length).toBe(17);
     for (const sp of PREHISTORIC_SPECIES_IDS) {
       expect(SPECIES_CATALOG[sp]).toBeDefined();
       expect(isPrehistoricSpecies(sp)).toBe(true);
@@ -746,5 +770,220 @@ describe('Roadcode Garden 2.0 — Pure Core', () => {
     // Ferry dock & off-bridge points stay unobstructed
     expect(sampleFrostboundBridgeHeight(FROST_LANDMARKS.mainlandDock.x, FROST_LANDMARKS.mainlandDock.z)).toBeNull();
     expect(sampleFrostboundBridgeHeight(FROST_LANDMARKS.islandDock.x, FROST_LANDMARKS.islandDock.z)).toBeNull();
+  });
+
+  it('Monkey Paradise: layout, bridges, stream, tree/vine graph, monkey AI, quests & legacy save compatibility', () => {
+    // Placement, area detection & 5 subregions
+    expect(detectAreaAt(MONKEY_PARADISE_CENTER.x, MONKEY_PARADISE_CENTER.z).id).toBe('monkey_paradise');
+    expect(detectAreaAt(MONKEY_LANDMARKS.entranceArch.x + 12, MONKEY_LANDMARKS.entranceArch.z).id).toBe('monkey_paradise');
+    expect(MONKEY_SUBREGIONS.length).toBe(5);
+    expect(sampleMonkeyParadiseMask(210, -12, DEFAULT_WORLD_SEED)).toBe(
+      sampleMonkeyParadiseMask(210, -12, DEFAULT_WORLD_SEED),
+    );
+    expect(detectMonkeySubregionAt(196, 4).id).toBe('banana_grove');
+    expect(detectMonkeySubregionAt(204, -34).id).toBe('papaya_terrace');
+    expect(detectMonkeySubregionAt(243, 12).id).toBe('hidden_sanctuary');
+
+    // Stream pools & channel sit submerged below water level while both wooden bridges span above
+    expect(sampleMonkeyStreamMask(MONKEY_LANDMARKS.upperPoolCenter.x, MONKEY_LANDMARKS.upperPoolCenter.z)).toBeGreaterThan(0.8);
+    expect(groundHeightAt(MONKEY_LANDMARKS.upperPoolCenter.x, MONKEY_LANDMARKS.upperPoolCenter.z, DEFAULT_WORLD_SEED)).toBeLessThan(MONKEY_STREAM_WATER_Y);
+    for (const br of MONKEY_BRIDGES) {
+      const mx = (br.start.x + br.end.x) * 0.5;
+      const mz = (br.start.z + br.end.z) * 0.5;
+      const deckY = sampleMonkeyBridgeHeight(mx, mz);
+      expect(deckY).not.toBeNull();
+      expect(deckY!).toBeCloseTo(monkeyBridgeDeckY(br, 0.5), 2);
+      expect(deckY!).toBeGreaterThan(MONKEY_STREAM_WATER_Y + 1.0);
+      expect(walkableHeightAt(mx, mz, deckY!, DEFAULT_WORLD_SEED)).toBeCloseTo(deckY!, 2);
+      expect(isWalkableWater(mx, mz, DEFAULT_WORLD_SEED)).toBe(false);
+    }
+
+    // Climbable tree & swingable vine anchor graph integrity
+    const { trees, vines } = buildMonkeyTreeAndVineGraph(DEFAULT_WORLD_SEED);
+    expect(trees.length).toBeGreaterThanOrEqual(20);
+    expect(vines.length).toBeGreaterThanOrEqual(10);
+    const treeById = new Map(trees.map((t) => [t.id, t]));
+    for (const t of trees) {
+      expect(t.trunkRadius).toBeGreaterThan(0.15);
+      expect(t.branchY).toBeGreaterThan(2.5);
+      for (const nId of t.neighbors) {
+        const nb = treeById.get(nId)!;
+        const d = Math.hypot(nb.x - t.x, nb.z - t.z);
+        expect(d).toBeGreaterThanOrEqual(3.5);
+        expect(d).toBeLessThanOrEqual(12.8);
+      }
+    }
+    for (const v of vines) {
+      expect(treeById.has(v.fromTreeId)).toBe(true);
+      expect(treeById.has(v.toTreeId)).toBe(true);
+      expect(v.midDip).toBeGreaterThan(0.5);
+    }
+
+    // Distance-based LOD throttling & population caps per quality tier
+    expect(getMonkeyUpdateStride(10)).toBe(1);
+    expect(getMonkeyUpdateStride(45)).toBe(2);
+    expect(getMonkeyUpdateStride(85)).toBe(4);
+    expect(getMonkeyUpdateStride(130)).toBe(0);
+    expect(MONKEY_POPULATION_BY_QUALITY.low).toBeLessThan(MONKEY_POPULATION_BY_QUALITY.medium);
+    expect(MONKEY_POPULATION_BY_QUALITY.medium).toBeLessThan(MONKEY_POPULATION_BY_QUALITY.high);
+    expect(MONKEY_POPULATION_BY_QUALITY.high).toBeLessThanOrEqual(MONKEY_POPULATION_BY_QUALITY.ultra);
+
+    // MonkeyAgent: offer banana -> peel -> chew animation progression
+    const hFn = (x: number, z: number) => groundHeightAt(x, z, DEFAULT_WORLD_SEED);
+    const agent = new MonkeyAgent(
+      MONKEY_TROOP_SPAWNS.find((s) => s.startOnGround)!,
+      trees,
+      vines,
+      hFn,
+      555,
+    );
+    expect(agent.offerBanana()).toBe(true);
+    expect(agent.state).toBe('EAT');
+    expect(agent.bananaVisible).toBe(true);
+    // Advance into peeling phase
+    for (let i = 0; i < 20; i++) {
+      agent.step({
+        dt: 0.08,
+        playerX: agent.x + 2,
+        playerZ: agent.z,
+        playerSpeed: 0,
+        playerSprinting: false,
+        playerHasBanana: true,
+        zunoX: agent.x + 3,
+        zunoZ: agent.z + 1,
+        heightAt: hFn,
+        isValidGround: () => true,
+      });
+    }
+    expect(agent.bananaPeelProgress).toBeGreaterThan(0.5);
+    // Advance into chewing phase
+    for (let i = 0; i < 25; i++) {
+      agent.step({
+        dt: 0.08,
+        playerX: agent.x + 2,
+        playerZ: agent.z,
+        playerSpeed: 0,
+        playerSprinting: false,
+        playerHasBanana: true,
+        zunoX: agent.x + 3,
+        zunoZ: agent.z + 1,
+        heightAt: hFn,
+        isValidGround: () => true,
+      });
+    }
+    expect(agent.bananaEatProgress).toBeGreaterThan(0.3);
+
+    // Ground monkey startled by sprinting player flees toward/climbs nearest tree
+    const shy = new MonkeyAgent(
+      MONKEY_TROOP_SPAWNS.find((s) => s.startOnGround)!,
+      trees,
+      vines,
+      hFn,
+      999,
+    );
+    const fleeState = shy.step({
+      dt: 0.1,
+      playerX: shy.x + 2.5,
+      playerZ: shy.z,
+      playerSpeed: 9,
+      playerSprinting: true,
+      playerHasBanana: false,
+      zunoX: shy.x + 6,
+      zunoZ: shy.z,
+      heightAt: hFn,
+      isValidGround: () => true,
+    });
+    expect(['CLIMB', 'WALK']).toContain(fleeState);
+    expect(shy.subAction).toBe('startled_flee');
+
+    // Autonomous troop simulation exercises CLIMB, JUMP, SWING, EAT, PLAY, REST with zero NaN/floating
+    const explorer = new MonkeyAgent(MONKEY_TROOP_SPAWNS[1], trees, vines, hFn, 2026);
+    const seenStates = new Set<string>([explorer.state]);
+    for (let i = 0; i < 650; i++) {
+      const st = explorer.step({
+        dt: 0.08,
+        playerX: 500,
+        playerZ: 500,
+        playerSpeed: 0,
+        playerSprinting: false,
+        playerHasBanana: false,
+        zunoX: 502,
+        zunoZ: 500,
+        heightAt: hFn,
+        isValidGround: () => true,
+      });
+      seenStates.add(st);
+      expect(Number.isFinite(explorer.x)).toBe(true);
+      expect(Number.isFinite(explorer.y)).toBe(true);
+      expect(Number.isFinite(explorer.z)).toBe(true);
+      expect(explorer.y).toBeGreaterThanOrEqual(hFn(explorer.x, explorer.z) - 0.5);
+    }
+    expect(seenStates.has('JUMP') || seenStates.has('SWING')).toBe(true);
+    expect(seenStates.has('EAT') || seenStates.has('CLIMB')).toBe(true);
+
+    // Species catalog, quests, achievements & cosmetics
+    for (const sp of MONKEY_SPECIES_IDS) {
+      expect(SPECIES_CATALOG[sp]).toBeDefined();
+      expect(isMonkeySpecies(sp)).toBe(true);
+    }
+    expect(TROPICAL_FRUIT_PICKUPS.length).toBe(9);
+    const mQuests = evaluateQuests({
+      collectedIds: new Set(),
+      discoveredAreas: new Set(['entrance', 'monkey_paradise']),
+      zunoFeedCount: 0,
+      secretUnlocked: false,
+      photographedSpecies: new Set(['tropical_monkey', 'golden_langur']),
+      collectedFruitCount: 5,
+      monkeyFedCount: 1,
+      monkeySanctuaryFound: true,
+    });
+    for (const id of MONKEY_QUEST_IDS) {
+      expect(mQuests.find((q) => q.def.id === id)?.completed).toBe(true);
+    }
+    const mAch = evaluateUnlockedAchievements({
+      totalSteps: 40,
+      collectedIds: new Set(),
+      discoveredAreas: new Set(['entrance', 'monkey_paradise']),
+      zunoBond: 30,
+      zunoFeedCount: 0,
+      zunoPetCount: 0,
+      secretUnlocked: false,
+      monkeySanctuaryFound: true,
+      monkeyFedCount: 1,
+      collectedFruitCount: 3,
+    });
+    expect(mAch).toContain('jungle-explorer');
+    expect(mAch).toContain('monkey-friend');
+
+    const mCosm = getUnlockedCosmetics({
+      goldenLeaves: 0,
+      flowers: 0,
+      zunoBond: 20,
+      zunoFeedCount: 0,
+      secretUnlocked: false,
+      puzzleSolved: false,
+      openedChestIds: new Set(),
+      completedParkourIds: new Set(),
+      visitedHome: false,
+      discoveredMonkeyParadise: true,
+      collectedFruitCount: 5,
+      monkeySanctuaryFound: true,
+    });
+    expect(mCosm.scarves.has('banana_band')).toBe(true);
+    expect(mCosm.backpacks.has('tropical_basket')).toBe(true);
+    expect(mCosm.homeDecor.has('monkey_totem')).toBe(true);
+
+    // Pre-Monkey Paradise v1 save parses cleanly with defaults preserved
+    const legacy = GardenSaveSchema.parse({
+      player: { x: 0, y: 0.35, z: 24, yaw: Math.PI },
+      zuno: { x: 2, z: 22 },
+      discoveredAreas: ['entrance', 'dinosaur_island', 'frostbound_island'],
+      collectedIds: ['leaf-1'],
+    });
+    expect(legacy.bananaStock).toBe(0);
+    expect(legacy.papayaStock).toBe(0);
+    expect(legacy.collectedFruitIds).toEqual([]);
+    expect(legacy.monkeyFedCount).toBe(0);
+    expect(legacy.monkeySanctuaryFound).toBe(false);
   });
 });

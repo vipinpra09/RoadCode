@@ -27,6 +27,12 @@ import {
   sampleFrozenLakeMask,
 } from '../core/frostboundIsland';
 import {
+  MONKEY_PARADISE_CENTER,
+  sampleMonkeyBridgeHeight,
+  sampleMonkeyParadiseMask,
+  sampleMonkeyStreamMask,
+} from '../core/monkeyParadise';
+import {
   buildAcaciaCanopyGeo,
   buildAcaciaTrunkGeo,
   buildBambooSprigClusterGeo,
@@ -349,6 +355,10 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
   const cFrostIce = new THREE.Color('#7fc2e6');
   const cFrostSlate = new THREE.Color('#6a7e94');
   const cFrostPath = new THREE.Color('#a6bbd0');
+  // Monkey Paradise tropical rainforest palette
+  const cJungleFloor = new THREE.Color('#2d6033');
+  const cJungleMoss = new THREE.Color('#4f9440');
+  const cJungleSoil = new THREE.Color('#5a4630');
   const cTmp = new THREE.Color();
   const dummy = new THREE.Object3D();
 
@@ -402,6 +412,8 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
       const islLagoon = sampleIslandLagoonMask(wx, wz);
       const frostMask = sampleFrostboundIslandMask(wx, wz, seed);
       const frostLake = sampleFrozenLakeMask(wx, wz);
+      const monkeyMask = sampleMonkeyParadiseMask(wx, wz, seed);
+      const monkeyStream = sampleMonkeyStreamMask(wx, wz);
 
       // Base rolling meadow color
       cTmp.copy(cGrassLow).lerp(cGrassHigh, smoothstep(0.0, 3.8, wy));
@@ -448,6 +460,15 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
         }
         if (wy < WATER_LEVEL + 0.9 && volcDist >= 26) {
           cTmp.lerp(cIslandSand, (1 - smoothstep(WATER_LEVEL - 0.5, WATER_LEVEL + 0.9, wy)) * 0.88);
+        }
+      } else if (monkeyMask > 0.08) {
+        const jVar = 0.5 + 0.5 * Math.sin(wx * 0.1 + wz * 0.08);
+        cTmp.copy(cJungleFloor).lerp(cJungleMoss, jVar * 0.65);
+        if (monkeyStream > 0.15) {
+          cTmp.lerp(cJungleSoil, monkeyStream * 0.72);
+        }
+        if (slope > 0.18) {
+          cTmp.lerp(cCliffMoss, smoothstep(0.18, 0.36, slope) * 0.65);
         }
       } else if (area.id === 'entrance') {
         cTmp.lerp(cValleyLush, 0.35);
@@ -537,6 +558,8 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
         Math.hypot(centerX - DINOSAUR_ISLAND_CENTER.x, centerZ - DINOSAUR_ISLAND_CENTER.z) < 110;
       const nearFrostIsland =
         Math.hypot(centerX - FROSTBOUND_ISLAND_CENTER.x, centerZ - FROSTBOUND_ISLAND_CENTER.z) < 105;
+      const nearMonkeyParadise =
+        Math.hypot(centerX - MONKEY_PARADISE_CENTER.x, centerZ - MONKEY_PARADISE_CENTER.z) < 92;
       const isClearOfFrostStructures = (wx: number, wz: number): boolean => {
         // Keep clear arrival corridor from ferry dock into Frosthaven Village
         if (Math.abs(wx - -4) < 10.5 && wz > 143 && wz < 170) return false;
@@ -581,6 +604,11 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
 
         const dinoMaskHere = nearDinoIsland ? sampleDinosaurIslandMask(wx, wz, seed) : 0;
         const frostMaskHere = nearFrostIsland ? sampleFrostboundIslandMask(wx, wz, seed) : 0;
+        const monkeyMaskHere = nearMonkeyParadise ? sampleMonkeyParadiseMask(wx, wz, seed) : 0;
+        if (monkeyMaskHere > 0.18) {
+          // Leave Monkey Paradise interior clear for lazy-loaded banana & papaya trees
+          continue;
+        }
         if (frostMaskHere > 0.14) {
           if (!isClearOfFrostStructures(wx, wz)) continue;
           const fSub = detectFrostboundSubregionAt(wx, wz);
@@ -822,7 +850,7 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
         for (let i = 0; i < tuftCount; i++) {
           const wx = centerX + cRng.range(-CHUNK_SIZE * 0.45, CHUNK_SIZE * 0.45);
           const wz = centerZ + cRng.range(-CHUNK_SIZE * 0.45, CHUNK_SIZE * 0.45);
-          if (sampleRoadDistance(wx, wz) < 2.0 || samplePondMask(wx, wz) > 0.08 || sampleIslandLagoonMask(wx, wz) > 0.08 || sampleFrozenLakeMask(wx, wz) > 0.08) continue;
+          if (sampleRoadDistance(wx, wz) < 2.0 || samplePondMask(wx, wz) > 0.08 || sampleIslandLagoonMask(wx, wz) > 0.08 || sampleFrozenLakeMask(wx, wz) > 0.08 || sampleMonkeyStreamMask(wx, wz) > 0.08) continue;
           const wy = groundHeightAt(wx, wz, seed);
           if (wy < WATER_LEVEL + 0.12 || wy > 13.5) continue;
           const isFrost = nearFrostIsland && sampleFrostboundIslandMask(wx, wz, seed) > 0.18;
@@ -831,6 +859,7 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
           if (isDino && sampleIslandObservationHeight(wx, wz) !== null) continue;
           if (sampleDinosaurBridgeHeight(wx, wz) !== null) continue;
           if (sampleFrostboundBridgeHeight(wx, wz) !== null) continue;
+          if (sampleMonkeyBridgeHeight(wx, wz) !== null) continue;
           dummy.position.set(wx, wy - 0.03, wz);
           dummy.rotation.set(0, cRng.range(0, Math.PI * 2), 0);
           dummy.scale.setScalar(cRng.range(1.15, isDino ? 2.25 : 2.05));

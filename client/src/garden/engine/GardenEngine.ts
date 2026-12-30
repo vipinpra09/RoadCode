@@ -75,6 +75,14 @@ import {
   sampleFrostboundSeaMask,
 } from '../core/frostboundIsland';
 import type { FrostboundWorldBundle } from './frostboundIslandWorld';
+import {
+  MONKEY_LANDMARKS,
+  MONKEY_PARADISE_CENTER,
+  TROPICAL_FRUIT_PICKUPS,
+  detectMonkeySubregionAt,
+  isMonkeySpecies,
+} from '../core/monkeyParadise';
+import type { MonkeyParadiseWorldBundle } from './monkeyParadiseWorld';
 import { createWildlifeEcosystem, type WildlifeEcosystemBundle } from './wildlifeEcosystem';
 import { createAdventureWorld, type AdventureWorldBundle } from './adventureWorld';
 import { createLandmarks, type LandmarksBundle } from './landmarks';
@@ -139,6 +147,12 @@ export class GardenEngine {
   private frostLoadPromise: Promise<boolean> | null = null;
   private frostLoadForce = false;
   private frostAutoLoadRetryAfter = 0;
+  private monkeyWorld: MonkeyParadiseWorldBundle | null = null;
+  private monkeyLoading = false;
+  private monkeyLoaded = false;
+  private monkeyLoadPromise: Promise<boolean> | null = null;
+  private monkeyLoadForce = false;
+  private monkeyAutoLoadRetryAfter = 0;
 
   // Player kinematic state (hot loop — zero React re-renders!)
   private px = 0;
@@ -199,6 +213,11 @@ export class GardenEngine {
   private frostTreasureIds = new Set<string>();
   private frostCavernFound = false;
   private visitedYetiPeak = false;
+  private bananaStock = 0;
+  private papayaStock = 0;
+  private collectedFruitIds = new Set<string>();
+  private monkeyFedCount = 0;
+  private monkeySanctuaryFound = false;
   private currentSubregionName: string | null = null;
   private ferryTimeoutId: number | null = null;
   private travelInProgress = false;
@@ -402,6 +421,7 @@ export class GardenEngine {
           renderScale: this.renderScale,
           area: this.currentAreaId,
           frostLoaded: this.frostLoaded,
+          monkeyLoaded: this.monkeyLoaded,
           quality: this.settings.quality,
           timeOfDay: this.settings.timeOfDay,
           weather: this.settings.weather,
@@ -429,7 +449,13 @@ export class GardenEngine {
           this.chunks.update(this.px, this.pz, this.elapsed);
           this.currentAreaId = detectAreaAt(this.px, this.pz).id;
           this.currentSubregionName =
-            this.currentAreaId === 'dinosaur_island' ? detectIslandSubregionAt(this.px, this.pz).name : null;
+            this.currentAreaId === 'dinosaur_island'
+              ? detectIslandSubregionAt(this.px, this.pz).name
+              : this.currentAreaId === 'frostbound_island'
+                ? detectFrostboundSubregionAt(this.px, this.pz).name
+                : this.currentAreaId === 'monkey_paradise'
+                  ? detectMonkeySubregionAt(this.px, this.pz).name
+                  : null;
           this.syncStoreFull();
         },
         setQuality: (q: GameSettings['quality']) => this.updateSettings({ quality: q }),
@@ -439,6 +465,8 @@ export class GardenEngine {
         boardFrostFerry: (toFrost: boolean) => this.crossFrostFerry(toFrost),
         ensureFrostLoaded: async () => { await this.ensureFrostWorldLoaded(); return this.frostLoaded; },
         unloadFrost: () => this.unloadFrostWorld(),
+        ensureMonkeyLoaded: async () => { await this.ensureMonkeyWorldLoaded(true); return this.monkeyLoaded; },
+        unloadMonkey: () => this.unloadMonkeyWorld(),
         snapPhoto: () => this.snapWildlifePhoto(),
         getActiveWarning: () => this.frostWorld?.getActiveWarning() ?? this.ecosystem.getActiveWarning(),
       };
@@ -486,6 +514,11 @@ export class GardenEngine {
     this.frostTreasureIds = new Set(data.frostTreasureIds ?? []);
     this.frostCavernFound = Boolean(data.frostCavernFound);
     this.visitedYetiPeak = Boolean(data.visitedYetiPeak);
+    this.bananaStock = data.bananaStock ?? 0;
+    this.papayaStock = data.papayaStock ?? 0;
+    this.collectedFruitIds = new Set(data.collectedFruitIds ?? []);
+    this.monkeyFedCount = data.monkeyFedCount ?? 0;
+    this.monkeySanctuaryFound = Boolean(data.monkeySanctuaryFound);
     this.customization = { ...DEFAULT_CUSTOMIZATION, ...data.customization };
     this.homeDecor = new Set(data.homeDecor);
     this.activeParkour = null;
@@ -513,6 +546,7 @@ export class GardenEngine {
       this.landmarks.setSecretGateOpen(this.secretUnlocked);
       this.adventure.syncState(this.openedChestIds, this.runeSteps, this.homeDecor);
       this.islandWorld.syncState(this.islandDiscoveryIds, this.excavationSteps);
+      this.monkeyWorld?.syncState(this.collectedFruitIds);
       this.zuno.rig.applyCustomization(this.customization);
     }
   }
@@ -930,6 +964,46 @@ export class GardenEngine {
       });
       return;
     }
+    if (this.nearbyPrompt.kind === 'monkey_sign') {
+      gardenStore.pushToast({
+        title: 'Monkey Paradise',
+        subtitle: 'Harvest bananas & papayas, cross the wooden bridges & offer bananas (E) to friendly monkeys!',
+        tone: 'discovery',
+      });
+      return;
+    }
+    if (this.nearbyPrompt.kind === 'tropical_fruit' && this.nearbyPrompt.targetId) {
+      this.collectTropicalFruit(this.nearbyPrompt.targetId);
+      return;
+    }
+    if (this.nearbyPrompt.kind === 'monkey_offer') {
+      if (this.bananaStock <= 0) {
+        gardenStore.pushToast({
+          title: 'Need a Banana',
+          subtitle: 'Collect ripe bananas around Banana Grove to share with monkeys!',
+          tone: 'quest',
+        });
+        return;
+      }
+      const target = this.monkeyWorld?.findNearestMonkeyForOffer(this.px, this.pz, 4.8);
+      if (target && this.monkeyWorld?.offerBananaToMonkey(target)) {
+        this.bananaStock = Math.max(0, this.bananaStock - 1);
+        this.monkeyFedCount++;
+        this.zuno.progress.bond = Math.min(100, this.zuno.progress.bond + 6);
+        this.zuno.progress.happiness = Math.min(100, this.zuno.progress.happiness + 10);
+        this.zuno.celebrateCollectible(true);
+        this.audio.playMonkeyChatter('eat');
+        gardenStore.pushToast({
+          title: target.species === 'golden_langur' ? 'Golden Langur Accepts!' : 'Friendly Monkey Happy!',
+          subtitle: 'Watch it peel and eat your banana! (+6 Zuno Bond)',
+          tone: 'achievement',
+        });
+        this.evaluateGoalsAndAchievements();
+        this.syncStoreFull();
+        this.persistProgress();
+      }
+      return;
+    }
     if (this.nearbyPrompt.kind === 'frost_discovery' && this.nearbyPrompt.targetId) {
       const item = FROST_DISCOVERIES.find((d) => d.id === this.nearbyPrompt!.targetId);
       if (!item || this.frostDiscoveryIds.has(item.id)) return;
@@ -1071,6 +1145,102 @@ export class GardenEngine {
     this.frostWorld.dispose();
     this.frostWorld = null;
     this.frostLoaded = false;
+  }
+
+  private ensureMonkeyWorldLoaded(force = false): Promise<boolean> {
+    if (this.disposed) return Promise.resolve(false);
+    if (this.monkeyWorld) return Promise.resolve(true);
+    if (force) {
+      this.monkeyLoadForce = true;
+    }
+    if (this.monkeyLoadPromise) {
+      return this.monkeyLoadPromise;
+    }
+
+    this.monkeyLoading = true;
+    const loadPromise = (async () => {
+      try {
+        const mod = await import('./monkeyParadiseWorld');
+        if (this.disposed) return false;
+        if (this.monkeyWorld) return true;
+        const dist = Math.hypot(
+          this.px - MONKEY_PARADISE_CENTER.x,
+          this.pz - MONKEY_PARADISE_CENTER.z,
+        );
+        if (!this.monkeyLoadForce && dist > 220) return false;
+        const bundle = mod.createMonkeyParadiseWorld(this.seed, this.settings.quality);
+        if (this.disposed) {
+          bundle.dispose();
+          return false;
+        }
+        bundle.syncState(this.collectedFruitIds);
+        this.monkeyWorld = bundle;
+        this.monkeyLoaded = true;
+        this.monkeyAutoLoadRetryAfter = 0;
+        this.scene.add(bundle.group);
+        this.applyMonkeyAtmosphere();
+        return true;
+      } catch (err) {
+        console.error('Failed to load Monkey Paradise world:', err);
+        this.monkeyAutoLoadRetryAfter = performance.now() + 5000;
+        return false;
+      } finally {
+        this.monkeyLoading = false;
+        this.monkeyLoadForce = false;
+        this.monkeyLoadPromise = null;
+      }
+    })();
+
+    this.monkeyLoadPromise = loadPromise;
+    return loadPromise;
+  }
+
+  private unloadMonkeyWorld(): void {
+    if (!this.monkeyWorld) return;
+    this.scene.remove(this.monkeyWorld.group);
+    this.monkeyWorld.dispose();
+    this.monkeyWorld = null;
+    this.monkeyLoaded = false;
+  }
+
+  private applyMonkeyAtmosphere(): void {
+    if (!this.monkeyWorld) return;
+    const pal = TIME_PALETTES[this.settings.timeOfDay];
+    const weather = WEATHER_CONFIGS[this.settings.weather];
+    const quality = QUALITY_PRESETS[this.settings.quality];
+    this.monkeyWorld.setQuality(this.settings.quality);
+    this.monkeyWorld.applyAtmosphere(
+      pal.fogColor,
+      pal.fogDensity * weather.fogMultiplier * quality.fogScale,
+      pal.lanternEmissive,
+    );
+  }
+
+  private collectTropicalFruit(fruitId: string): void {
+    if (this.collectedFruitIds.has(fruitId)) return;
+    const def = TROPICAL_FRUIT_PICKUPS.find((f) => f.id === fruitId);
+    if (!def) return;
+    this.collectedFruitIds.add(fruitId);
+    this.monkeyWorld?.markFruitCollected(fruitId);
+    if (def.kind === 'banana') {
+      this.bananaStock++;
+    } else {
+      this.papayaStock++;
+    }
+    this.wildlife.spawnBurst(def.x, groundHeightAt(def.x, def.z, this.seed) + 1.0, def.z, def.kind === 'banana' ? '#facc15' : '#fb923c');
+    this.audio.playCollect(false);
+    this.zuno.celebrateCollectible(false);
+    gardenStore.pushToast({
+      title: `Collected ${def.label}!`,
+      subtitle:
+        def.kind === 'banana'
+          ? 'Offer it to a friendly monkey with E!'
+          : 'Sweet tropical papaya added to your harvest!',
+      tone: 'collect',
+    });
+    this.evaluateGoalsAndAchievements();
+    this.syncStoreFull();
+    this.persistProgress();
   }
 
   private applyFrostAtmosphere(): void {
@@ -1357,6 +1527,46 @@ export class GardenEngine {
         });
       return;
     }
+    if (areaId === 'monkey_paradise' && !this.monkeyWorld) {
+      this.travelInProgress = true;
+      const token = ++this.travelToken;
+      gardenStore.patch({
+        activePanel: 'none',
+        ferryTransition: { active: true, label: 'Traveling to Monkey Paradise…' },
+      });
+      void this.ensureMonkeyWorldLoaded(true)
+        .then((loaded) => {
+          if (this.disposed || token !== this.travelToken) return;
+          if (!loaded || !this.monkeyWorld) {
+            gardenStore.pushToast({
+              title: 'Monkey Paradise Failed to Load',
+              subtitle: 'Please try fast traveling again.',
+              tone: 'quest',
+            });
+            return;
+          }
+          this.completeFastTravel(areaId, target);
+        })
+        .catch((err) => {
+          console.error('Monkey Paradise fast travel failed:', err);
+          if (!this.disposed && token === this.travelToken) {
+            gardenStore.pushToast({
+              title: 'Fast Travel Failed',
+              subtitle: 'Please try again.',
+              tone: 'quest',
+            });
+          }
+        })
+        .finally(() => {
+          if (token === this.travelToken) {
+            this.travelInProgress = false;
+            if (!this.disposed) {
+              gardenStore.patch({ ferryTransition: null });
+            }
+          }
+        });
+      return;
+    }
     this.completeFastTravel(areaId, target);
   }
 
@@ -1367,7 +1577,9 @@ export class GardenEngine {
         ? ISLAND_LANDMARKS.islandLanding
         : areaId === 'frostbound_island'
           ? FROST_LANDMARKS.islandLanding
-          : target.center;
+          : areaId === 'monkey_paradise'
+            ? { x: MONKEY_LANDMARKS.entranceArch.x + 6, z: MONKEY_LANDMARKS.entranceArch.z }
+            : target.center;
     this.px = safePt.x;
     this.pz = safePt.z;
     this.py = walkableHeightAt(this.px, this.pz, 0, this.seed);
@@ -1385,9 +1597,14 @@ export class GardenEngine {
         ? detectIslandSubregionAt(this.px, this.pz).name
         : areaId === 'frostbound_island'
           ? detectFrostboundSubregionAt(this.px, this.pz).name
-          : null;
+          : areaId === 'monkey_paradise'
+            ? detectMonkeySubregionAt(this.px, this.pz).name
+            : null;
     if (areaId !== 'frostbound_island' && Math.hypot(this.px - FROSTBOUND_ISLAND_CENTER.x, this.pz - FROSTBOUND_ISLAND_CENTER.z) > 215) {
       this.unloadFrostWorld();
+    }
+    if (areaId !== 'monkey_paradise' && Math.hypot(this.px - MONKEY_PARADISE_CENTER.x, this.pz - MONKEY_PARADISE_CENTER.z) > 205) {
+      this.unloadMonkeyWorld();
     }
     this.audio.playDiscovery();
     gardenStore.patch({ activePanel: 'none' });
@@ -1401,19 +1618,18 @@ export class GardenEngine {
   }
 
   snapWildlifePhoto(): void {
-    // Check both eager sanctuary/dinosaur ecosystem and lazy Frostbound Island wildlife
-    const mainNear = this.ecosystem.findNearestSpecies(this.px, this.pz);
-    const frostNear = this.frostWorld?.findNearestSpecies(this.px, this.pz) ?? null;
-    const near =
-      mainNear && frostNear
-        ? mainNear.dist <= frostNear.dist
-          ? mainNear
-          : frostNear
-        : mainNear ?? frostNear;
+    // Check eager ecosystem, lazy Frostbound Island, and lazy Monkey Paradise wildlife
+    const candidates = [
+      this.ecosystem.findNearestSpecies(this.px, this.pz),
+      this.frostWorld?.findNearestSpecies(this.px, this.pz) ?? null,
+      this.monkeyWorld?.findNearestSpecies(this.px, this.pz) ?? null,
+    ].filter((c): c is NonNullable<typeof c> => c !== null);
+    candidates.sort((a, b) => a.dist - b.dist);
+    const near = candidates[0] ?? null;
     if (!near) {
       gardenStore.pushToast({
         title: 'No Wildlife Nearby',
-        subtitle: 'Explore Flower Valley, Savannah, Dinosaur Island, or Frostbound Island!',
+        subtitle: 'Explore Flower Valley, Savannah, Dinosaur Island, Frostbound Island, or Monkey Paradise!',
         tone: 'discovery',
       });
       return;
@@ -1491,6 +1707,7 @@ export class GardenEngine {
     this.fog.color.set(pal.fogColor);
     this.fog.density = pal.fogDensity * weather.fogMultiplier * quality.fogScale;
     this.applyFrostAtmosphere();
+    this.applyMonkeyAtmosphere();
     this.hemiLight.color.set(pal.hemiSky);
     this.hemiLight.groundColor.set(pal.hemiGround);
     this.hemiLight.intensity = pal.hemiIntensity;
@@ -1516,6 +1733,9 @@ export class GardenEngine {
       frostDiscoveryIds: this.frostDiscoveryIds,
       frostTreasureIds: this.frostTreasureIds,
       frostCavernFound: this.frostCavernFound,
+      collectedFruitCount: this.collectedFruitIds.size,
+      monkeyFedCount: this.monkeyFedCount,
+      monkeySanctuaryFound: this.monkeySanctuaryFound,
     });
     for (const q of quests) {
       if (q.completed && !this.completedQuestIds.has(q.def.id)) {
@@ -1542,6 +1762,9 @@ export class GardenEngine {
       islandCaveFound: this.islandCaveFound,
       islandPuzzleSolved: this.islandPuzzleSolved,
       frostDiscoveryIds: this.frostDiscoveryIds,
+      monkeySanctuaryFound: this.monkeySanctuaryFound,
+      monkeyFedCount: this.monkeyFedCount,
+      collectedFruitCount: this.collectedFruitIds.size,
     });
     for (const id of newlyUnlocked) {
       if (!this.unlockedAchievementIds.has(id)) {
@@ -1574,6 +1797,9 @@ export class GardenEngine {
       frostDiscoveryIds: this.frostDiscoveryIds,
       frostTreasureIds: this.frostTreasureIds,
       frostCavernFound: this.frostCavernFound,
+      collectedFruitCount: this.collectedFruitIds.size,
+      monkeyFedCount: this.monkeyFedCount,
+      monkeySanctuaryFound: this.monkeySanctuaryFound,
     });
     gardenStore.patch({
       currentAreaId: this.currentAreaId,
@@ -1582,6 +1808,11 @@ export class GardenEngine {
       currentSubregionName: this.currentSubregionName,
       collectedCounts: countCollectedByKind(this.collectedIds),
       bambooStock: this.bambooStock,
+      bananaStock: this.bananaStock,
+      papayaStock: this.papayaStock,
+      collectedFruitIds: Array.from(this.collectedFruitIds),
+      monkeyFedCount: this.monkeyFedCount,
+      monkeySanctuaryFound: this.monkeySanctuaryFound,
       discoveredAreas: Array.from(this.discoveredAreas),
       quests,
       unlockedAchievements: Array.from(this.unlockedAchievementIds),
@@ -1654,6 +1885,11 @@ export class GardenEngine {
       frostTreasureIds: Array.from(this.frostTreasureIds),
       frostCavernFound: this.frostCavernFound,
       visitedYetiPeak: this.visitedYetiPeak,
+      bananaStock: this.bananaStock,
+      papayaStock: this.papayaStock,
+      collectedFruitIds: Array.from(this.collectedFruitIds),
+      monkeyFedCount: this.monkeyFedCount,
+      monkeySanctuaryFound: this.monkeySanctuaryFound,
       settings: { ...this.settings },
       updatedAt: new Date().toISOString(),
     }, this.accountId);
@@ -1808,6 +2044,35 @@ export class GardenEngine {
       }
     }
 
+    // Lazy-load / unload Monkey Paradise 3D bundle based on distance with 40m hysteresis
+    const distToMonkey = Math.hypot(
+      this.px - MONKEY_PARADISE_CENTER.x,
+      this.pz - MONKEY_PARADISE_CENTER.z,
+    );
+    if (
+      distToMonkey < 175 &&
+      !this.monkeyWorld &&
+      !this.monkeyLoading &&
+      performance.now() >= this.monkeyAutoLoadRetryAfter
+    ) {
+      void this.ensureMonkeyWorldLoaded();
+    } else if (distToMonkey > 205 && this.monkeyWorld && !this.travelInProgress) {
+      this.unloadMonkeyWorld();
+    }
+    if (this.monkeyWorld) {
+      this.monkeyWorld.update(
+        dt,
+        this.elapsed,
+        this.px,
+        this.pz,
+        Math.hypot(this.vx, this.vz),
+        this.isSprinting(),
+        this.bananaStock > 0,
+        this.zuno.x,
+        this.zuno.z,
+      );
+    }
+
     // Check species-aware territorial warning (Lion, T. rex & Smilodon) + Zuno reaction
     if (this.mode === 'playing') {
       const activeWarn = this.frostWorld?.getActiveWarning() ?? this.ecosystem.getActiveWarning();
@@ -1870,6 +2135,27 @@ export class GardenEngine {
           this.syncStoreFull();
           this.persistProgress();
           break;
+        }
+      }
+      // Auto-discover Monkey Paradise primates when exploring near the troop
+      if (this.monkeyWorld) {
+        for (const ag of this.monkeyWorld.agents) {
+          if (this.discoveredSpecies.has(ag.species)) continue;
+          const info = SPECIES_CATALOG[ag.species];
+          if (Math.hypot(this.px - ag.x, this.pz - ag.z) <= info.discoverDist) {
+            this.discoveredSpecies.add(ag.species);
+            this.zuno.celebrateCollectible(true);
+            this.audio.playMonkeyChatter(isMonkeySpecies(ag.species) ? 'happy' : 'sanctuary');
+            gardenStore.pushToast({
+              title: `Wildlife Discovered: ${info.emoji} ${info.name}`,
+              subtitle: 'Press P to photograph or E with a banana to offer a treat!',
+              tone: 'discovery',
+            });
+            this.evaluateGoalsAndAchievements();
+            this.syncStoreFull();
+            this.persistProgress();
+            break;
+          }
         }
       }
     }
@@ -2252,6 +2538,31 @@ export class GardenEngine {
         this.syncStoreFull();
         this.persistProgress();
       }
+    } else if (area.id === 'monkey_paradise') {
+      const mSub = detectMonkeySubregionAt(this.px, this.pz);
+      if (mSub.name !== this.currentSubregionName) {
+        this.currentSubregionName = mSub.name;
+        gardenStore.patch({ currentSubregionName: mSub.name });
+      }
+      if (
+        !this.monkeySanctuaryFound &&
+        Math.hypot(
+          this.px - MONKEY_LANDMARKS.sanctuaryCenter.x,
+          this.pz - MONKEY_LANDMARKS.sanctuaryCenter.z,
+        ) < 8.5
+      ) {
+        this.monkeySanctuaryFound = true;
+        this.audio.playMonkeyChatter('sanctuary');
+        this.zuno.celebrateCollectible(true);
+        gardenStore.pushToast({
+          title: 'Hidden Monkey Sanctuary Found!',
+          subtitle: 'Carved Monkey Totem unlocked in Customize (C)! Watch for the Golden Langur.',
+          tone: 'achievement',
+        });
+        this.evaluateGoalsAndAchievements();
+        this.syncStoreFull();
+        this.persistProgress();
+      }
     } else if (this.currentSubregionName !== null) {
       this.currentSubregionName = null;
       gardenStore.patch({ currentSubregionName: null });
@@ -2273,7 +2584,9 @@ export class GardenEngine {
                 ? "Zuno's ears perk up — favorite bamboo grove!"
                 : area.id === 'waterfall'
                   ? 'Zuno tilts its head at the roaring waterfall!'
-                  : area.subtitle;
+                  : area.id === 'monkey_paradise'
+                    ? 'Zuno gasps at the playful monkeys & banana trees!'
+                    : area.subtitle;
         gardenStore.pushToast({
           title: `Discovered: ${area.name}`,
           subtitle: zunoHint,
@@ -2325,6 +2638,18 @@ export class GardenEngine {
         this.evaluateGoalsAndAchievements();
         this.syncStoreFull();
         this.persistProgress();
+      }
+    }
+
+    // Collect nearby tropical fruits automatically (bananas & papayas)
+    if (this.monkeyWorld) {
+      for (const f of this.monkeyWorld.fruits) {
+        if (f.collected) continue;
+        const dx = this.px - f.def.x;
+        const dz = this.pz - f.def.z;
+        if (dx * dx + dz * dz < 2.1 * 2.1 && Math.abs(this.py + 0.8 - f.baseY) < 2.4) {
+          this.collectTropicalFruit(f.def.id);
+        }
       }
     }
 
@@ -2535,6 +2860,38 @@ export class GardenEngine {
       };
     }
 
+    // 5d. Monkey Paradise: offer banana to friendly monkeys, collect fruits & welcome sign
+    if (!prompt && this.monkeyWorld) {
+      const offerTarget = this.monkeyWorld.findNearestMonkeyForOffer(this.px, this.pz, 4.6);
+      if (offerTarget) {
+        prompt = {
+          id: `monkey-offer-${offerTarget.id}`,
+          kind: 'monkey_offer',
+          label:
+            this.bananaStock > 0
+              ? `Offer Banana to ${offerTarget.species === 'golden_langur' ? 'Golden Langur' : 'Monkey'}`
+              : 'Friendly Monkey (Need Banana)',
+          sublabel:
+            this.bananaStock > 0
+              ? `${this.bananaStock} banana${this.bananaStock === 1 ? '' : 's'} left · Press P to photograph`
+              : 'Harvest ripe bananas around Banana Grove',
+          keyHint: 'E',
+          targetId: offerTarget.id,
+        };
+      }
+    }
+    if (
+      !prompt &&
+      Math.hypot(this.px - MONKEY_LANDMARKS.welcomeSign.x, this.pz - MONKEY_LANDMARKS.welcomeSign.z) < 3.4
+    ) {
+      prompt = {
+        id: 'monkey-sign',
+        kind: 'monkey_sign',
+        label: 'Read Monkey Paradise Sign',
+        keyHint: 'E',
+      };
+    }
+
     // 6. Secret Garden Gate, Cabin Log, Fountain, Sign
     if (
       !prompt &&
@@ -2625,6 +2982,7 @@ export class GardenEngine {
     this.adventure.dispose();
     this.islandWorld.dispose();
     this.unloadFrostWorld();
+    this.unloadMonkeyWorld();
     this.ecosystem.dispose();
     this.playerRig.dispose();
     this.zuno.dispose();

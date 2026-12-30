@@ -2,6 +2,7 @@ import type { GardenAreaId, QuestDef } from './types';
 import { countCollectedByKind } from './collectibles';
 import { isPrehistoricSpecies } from './dinosaurIsland';
 import { isIceAgeSpecies } from './frostboundIsland';
+import { isMonkeySpecies } from './monkeyParadise';
 
 export const GARDEN_QUESTS: readonly QuestDef[] = [
   {
@@ -111,6 +112,42 @@ export const GARDEN_QUESTS: readonly QuestDef[] = [
     target: 1,
     rewardText: "Unlocks Zuno's Glacier Explorer Pack",
   },
+  // ── Optional Monkey Paradise Tropical Ecosystem Quest Chain ───────────────
+  {
+    id: 'monkey-arrive',
+    title: 'Explore Monkey Paradise',
+    description: 'Follow the winding eastern rainforest trail beyond Bamboo Kingdom to reach Monkey Paradise.',
+    target: 1,
+    rewardText: 'Unlocks Tropical Banana Scarf & Fast Travel',
+  },
+  {
+    id: 'monkey-fruits',
+    title: 'Tropical Fruit Harvest',
+    description: 'Collect 5 ripe bananas and papayas across Golden Banana Grove and Papaya Terrace.',
+    target: 5,
+    rewardText: "Unlocks Zuno's Woven Tropical Basket",
+  },
+  {
+    id: 'monkey-feed',
+    title: 'Share a Banana',
+    description: 'Approach a friendly monkey in Monkey Paradise and press E to offer a banana.',
+    target: 1,
+    rewardText: 'Boosts friendship & Zuno bond!',
+  },
+  {
+    id: 'monkey-sanctuary',
+    title: 'Hidden Monkey Sanctuary',
+    description: 'Cross the lower wooden bridge past Twin Falls Gorge to discover the lantern-lit sanctuary.',
+    target: 1,
+    rewardText: 'Unlocks Carved Monkey Totem Home Decor',
+  },
+  {
+    id: 'monkey-photo',
+    title: 'Jungle Wildlife Photographer',
+    description: 'Photograph both the Paradise Macaque and the rare Golden Sanctuary Langur.',
+    target: 2,
+    rewardText: 'Wildlife Journal milestone',
+  },
 ];
 
 export interface QuestEvaluationInput {
@@ -126,6 +163,9 @@ export interface QuestEvaluationInput {
   frostDiscoveryIds?: ReadonlySet<string>;
   frostTreasureIds?: ReadonlySet<string>;
   frostCavernFound?: boolean;
+  collectedFruitCount?: number;
+  monkeyFedCount?: number;
+  monkeySanctuaryFound?: boolean;
 }
 
 export interface QuestStatus {
@@ -152,6 +192,11 @@ export function evaluateQuests(input: QuestEvaluationInput): QuestStatus[] {
     ? Array.from(input.discoveredSpecies).filter(isIceAgeSpecies).length
     : 0;
   void iceAgeDiscovered;
+  const monkeyPhotographed = input.photographedSpecies
+    ? Array.from(input.photographedSpecies).filter(isMonkeySpecies).length
+    : 0;
+  const fruitCount = input.collectedFruitCount ?? 0;
+  const monkeyFed = input.monkeyFedCount ?? 0;
 
   return GARDEN_QUESTS.map((def) => {
     let progress = 0;
@@ -200,6 +245,21 @@ export function evaluateQuests(input: QuestEvaluationInput): QuestStatus[] {
         break;
       case 'frost-yeti-trail':
         progress = input.discoveredSpecies?.has('yeti') ? 1 : 0;
+        break;
+      case 'monkey-arrive':
+        progress = input.discoveredAreas.has('monkey_paradise') ? 1 : 0;
+        break;
+      case 'monkey-fruits':
+        progress = Math.min(def.target, fruitCount);
+        break;
+      case 'monkey-feed':
+        progress = monkeyFed >= 1 ? 1 : 0;
+        break;
+      case 'monkey-sanctuary':
+        progress = input.monkeySanctuaryFound ? 1 : 0;
+        break;
+      case 'monkey-photo':
+        progress = Math.min(def.target, monkeyPhotographed);
         break;
     }
     return {

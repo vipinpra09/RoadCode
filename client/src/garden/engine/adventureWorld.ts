@@ -361,7 +361,21 @@ export function createAdventureWorld(seed: number): AdventureWorldBundle {
   decorIceCrystalLamp.add(iclBase, iclCrystal);
   decorIceCrystalLamp.visible = false;
 
-  home.add(decorRug, decorLanterns, decorBonsai, decorTrophy, decorAmberFossil, decorIceCrystalLamp);
+  const decorMonkeyTotem = new THREE.Group();
+  decorMonkeyTotem.position.set(1.55, 0, 0.75);
+  const mtPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.34, 8), stoneMat);
+  mtPedestal.position.y = 0.17;
+  const mtHead = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), goldMat);
+  mtHead.scale.set(1.0, 1.08, 0.92);
+  mtHead.position.y = 0.56;
+  const mtEarL = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), goldMat);
+  mtEarL.position.set(-0.22, 0.58, 0);
+  const mtEarR = mtEarL.clone();
+  mtEarR.position.x = 0.22;
+  decorMonkeyTotem.add(mtPedestal, mtHead, mtEarL, mtEarR);
+  decorMonkeyTotem.visible = false;
+
+  home.add(decorRug, decorLanterns, decorBonsai, decorTrophy, decorAmberFossil, decorIceCrystalLamp, decorMonkeyTotem);
   group.add(home);
 
   // ── 5. Beveled Parkour Courses (4 Difficulties!) ──────────────────────────
@@ -454,6 +468,7 @@ export function createAdventureWorld(seed: number): AdventureWorldBundle {
     decorTrophy.visible = decor.has('trophy_shelf');
     decorAmberFossil.visible = decor.has('amber_fossil');
     decorIceCrystalLamp.visible = decor.has('ice_crystal_lamp');
+    decorMonkeyTotem.visible = decor.has('monkey_totem');
   };
 
   return {

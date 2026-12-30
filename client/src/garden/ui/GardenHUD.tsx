@@ -62,6 +62,8 @@ export function GardenHUD({
   const currentAreaName = useGardenSelector((s) => s.currentAreaName);
   const collectedCounts = useGardenSelector((s) => s.collectedCounts);
   const bambooStock = useGardenSelector((s) => s.bambooStock);
+  const bananaStock = useGardenSelector((s) => s.bananaStock);
+  const papayaStock = useGardenSelector((s) => s.papayaStock);
   const quests = useGardenSelector((s) => s.quests);
   const unlockedCount = useGardenSelector((s) => s.unlockedAchievements.length);
   const nearbyPrompt = useGardenSelector((s) => s.nearbyPrompt);
@@ -109,7 +111,15 @@ export function GardenHUD({
                 {currentAreaName}
               </span>
               {currentSubregionName && (
-                <span className={`text-[10px] font-medium ${currentAreaId === 'frostbound_island' ? 'text-[#7cc4e8]' : 'text-[#E4A34D]'}`}>
+                <span
+                  className={`text-[10px] font-medium ${
+                    currentAreaId === 'frostbound_island'
+                      ? 'text-[#7cc4e8]'
+                      : currentAreaId === 'monkey_paradise'
+                        ? 'text-[#facc15]'
+                        : 'text-[#E4A34D]'
+                  }`}
+                >
                   {currentSubregionName}
                 </span>
               )}
@@ -137,6 +147,24 @@ export function GardenHUD({
               <Gem className="size-3.5 text-purple-300" />
               {collectedCounts.crystal}/{TOTALS.crystal}
             </div>
+            {(currentAreaId === 'monkey_paradise' || bananaStock > 0 || papayaStock > 0) && (
+              <>
+                <div
+                  title="Bananas collected (offer to friendly monkeys with E)"
+                  className="flex items-center gap-1 rounded-lg border border-yellow-500/35 bg-[#10251e]/85 px-2.5 py-1 text-xs font-semibold text-yellow-200 backdrop-blur-md"
+                >
+                  <span>🍌</span>
+                  {bananaStock}
+                </div>
+                <div
+                  title="Papayas collected in Monkey Paradise"
+                  className="flex items-center gap-1 rounded-lg border border-orange-500/35 bg-[#10251e]/85 px-2.5 py-1 text-xs font-semibold text-orange-200 backdrop-blur-md"
+                >
+                  <span>🥭</span>
+                  {papayaStock}
+                </div>
+              </>
+            )}
           </div>
         </div>
 
