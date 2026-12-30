@@ -254,4 +254,71 @@ describe('RoadmapWorkspace Study Studio', () => {
     expect(screen.getByText(/Ready to watch & learn/i)).toBeTruthy();
     expect(screen.getByText(/No attached documents or sheets yet/i)).toBeTruthy();
   });
+
+  it('includes YouTube URLs saved on graph nodes in Study Studio', () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <ToastProvider>
+          <MemoryRouter initialEntries={['/roadmaps/00000000-0000-4000-8000-000000000001?mode=study']}>
+            <RoadmapWorkspace
+              roadmap={{
+                ...sampleRoadmap,
+                attachments: [],
+                resources: [],
+                graphData: {
+                  nodes: [
+                    {
+                      id: 'n-video-1',
+                      kind: 'TOPIC',
+                      title: 'Graph Node Lecture',
+                      description: 'Stored directly on graph node',
+                      url: 'https://youtu.be/9bZkp7q19f0',
+                      difficulty: 'BEGINNER',
+                      priority: 'HIGH',
+                      estimatedMinutes: 45,
+                      x: 100,
+                      y: 100,
+                    },
+                    {
+                      id: 'n-non-yt',
+                      kind: 'TOPIC',
+                      title: 'Docs Node',
+                      description: '',
+                      url: 'https://example.com/docs',
+                      difficulty: 'BEGINNER',
+                      priority: 'MEDIUM',
+                      estimatedMinutes: 30,
+                      x: 350,
+                      y: 100,
+                    },
+                  ],
+                  edges: [],
+                  topicNodeMap: { 'n-video-1': 'topic-1' },
+                },
+              }}
+              title={sampleRoadmap.title}
+              cloned={false}
+              actions={{
+                savingProgress: false,
+                onStatusChange: vi.fn(),
+                onToggleSubtopic: vi.fn(),
+                onSaveNotes: vi.fn(),
+                onQuizTopic: vi.fn(),
+              }}
+              menu={<button type="button">Menu</button>}
+              emptyState={<div>Empty</div>}
+              classic={<div>Classic</div>}
+            />
+          </MemoryRouter>
+        </ToastProvider>
+      </QueryClientProvider>,
+    );
+
+    const ytWorkspace = screen.getByLabelText('YouTube video workspace');
+    const playlistBox = screen.getByLabelText('Playlist box');
+    expect(within(ytWorkspace).getByText('Graph Node Lecture')).toBeTruthy();
+    expect(within(playlistBox).getByText('Graph Node Lecture')).toBeTruthy();
+    expect(within(playlistBox).queryByText('Docs Node')).toBeNull();
+  });
 });
