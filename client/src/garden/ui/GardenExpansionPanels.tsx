@@ -6,6 +6,7 @@ import {
   type WildlifeCategory,
 } from '../core/wildlife';
 import { ISLAND_LANDMARKS } from '../core/dinosaurIsland';
+import { FROST_LANDMARKS } from '../core/frostboundIsland';
 import {
   AURA_OPTIONS,
   BACKPACK_OPTIONS,
@@ -51,6 +52,8 @@ export function GardenExpansionPanels({
   const photographedSpecies = useGardenSelector((s) => s.photographedSpecies);
   const islandDiscoveryIds = useGardenSelector((s) => s.islandDiscoveryIds);
   const islandPuzzleSolved = useGardenSelector((s) => s.islandPuzzleSolved);
+  const frostDiscoveryIds = useGardenSelector((s) => s.frostDiscoveryIds);
+  const frostTreasureIds = useGardenSelector((s) => s.frostTreasureIds);
   const mapCoords = useGardenSelector((s) => s.mapCoords);
   const [mapZoom, setMapZoom] = useState(1);
   const [speciesFilter, setSpeciesFilter] = useState<'all' | WildlifeCategory>('all');
@@ -72,6 +75,11 @@ export function GardenExpansionPanels({
     discoveredIsland: discoveredAreas.includes('dinosaur_island'),
     islandDiscoveryCount: islandDiscoveryIds.length,
     islandPuzzleSolved,
+    discoveredFrostbound: discoveredAreas.includes('frostbound_island'),
+    photographedMammoth: photographedSpecies.includes('woolly_mammoth'),
+    discoveredYeti: discoveredSpecies.includes('yeti'),
+    frostDiscoveryCount: frostDiscoveryIds.length,
+    frostTreasureCount: frostTreasureIds.length,
   });
 
   if (activePanel === 'wildlife') {
@@ -84,6 +92,8 @@ export function GardenExpansionPanels({
       { id: 'sanctuary', label: 'Sanctuary' },
       { id: 'dinosaur', label: 'Dinosaurs' },
       { id: 'pterosaur', label: 'Pterosaurs' },
+      { id: 'ice_age', label: 'Ice Age' },
+      { id: 'mythical', label: 'Mythical' },
     ];
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a1914]/70 p-4 backdrop-blur-sm">
@@ -92,7 +102,7 @@ export function GardenExpansionPanels({
             <div>
               <h2 className="font-display text-xl font-bold !text-[#edf4ec]">Wildlife Journal</h2>
               <p className="text-xs text-[var(--rc-forest-muted)]">
-                Discovered {discoveredSpecies.length}/{totalCount} · Photographed {photographedSpecies.length}/{totalCount} · Island Finds {islandDiscoveryIds.length}/10
+                Discovered {discoveredSpecies.length}/{totalCount} · Photographed {photographedSpecies.length}/{totalCount} · Dino Finds {islandDiscoveryIds.length}/10 · Frost Finds {frostDiscoveryIds.length}/8
               </p>
             </div>
             <button
@@ -389,6 +399,8 @@ export function GardenExpansionPanels({
   const iDockPt = toNorm(ISLAND_LANDMARKS.islandDock.x, ISLAND_LANDMARKS.islandDock.z);
   const mBridgePt = toNorm(ISLAND_LANDMARKS.bridgeStart.x, ISLAND_LANDMARKS.bridgeStart.z);
   const iBridgePt = toNorm(ISLAND_LANDMARKS.bridgeEnd.x, ISLAND_LANDMARKS.bridgeEnd.z);
+  const fMainDockPt = toNorm(FROST_LANDMARKS.mainlandDock.x, FROST_LANDMARKS.mainlandDock.z);
+  const fIslDockPt = toNorm(FROST_LANDMARKS.islandDock.x, FROST_LANDMARKS.islandDock.z);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a1914]/70 p-4 backdrop-blur-sm">
@@ -467,6 +479,16 @@ export function GardenExpansionPanels({
               strokeDasharray="1.6 1.2"
               opacity="0.85"
             />
+            <line
+              x1={fMainDockPt.px}
+              y1={fMainDockPt.py}
+              x2={fIslDockPt.px}
+              y2={fIslDockPt.py}
+              stroke="#7cc4e8"
+              strokeWidth="0.7"
+              strokeDasharray="1.6 1.2"
+              opacity="0.9"
+            />
           </svg>
 
           {/* Regions (click discovered region to fast travel!) */}
@@ -474,6 +496,7 @@ export function GardenExpansionPanels({
             const pos = toPct(a.center.x, a.center.z);
             const found = discoveredAreas.includes(a.id);
             const isIsland = a.id === 'dinosaur_island';
+            const isFrost = a.id === 'frostbound_island';
             return (
               <button
                 key={a.id}
@@ -484,7 +507,9 @@ export function GardenExpansionPanels({
                     ? `Fast travel to ${a.name}`
                     : isIsland
                       ? 'Board the ferry from the west coast past Ancient Wilderness!'
-                      : `Unexplored: ${a.name}`
+                      : isFrost
+                        ? 'Head south past Grand Flower Valley and take the ferry to Frostbound Island!'
+                        : `Unexplored: ${a.name}`
                 }
                 style={{ left: pos.left, top: pos.top }}
                 className="group absolute -translate-x-1/2 -translate-y-1/2 text-center focus:outline-none"
@@ -493,16 +518,17 @@ export function GardenExpansionPanels({
                   className={`mx-auto flex size-12 items-center justify-center rounded-full border transition ${
                     found
                       ? 'opacity-70 group-hover:scale-110 group-hover:opacity-95'
-                      : isIsland
+                      : isIsland || isFrost
                         ? 'opacity-60 border-dashed'
                         : 'opacity-25'
                   }`}
                   style={{ borderColor: a.accentColor, backgroundColor: `${a.accentColor}26` }}
                 >
                   {isIsland && <span className="text-base">🦕</span>}
+                  {isFrost && <span className="text-base">🦣</span>}
                 </div>
-                <p className="mt-0.5 whitespace-nowrap rounded bg-[#0a1914]/75 px-1 text-[9px] font-bold drop-shadow" style={{ color: found || isIsland ? a.accentColor : '#8fa396' }}>
-                  {found ? a.name : isIsland ? 'Dinosaur Island (Ferry)' : '???'}
+                <p className="mt-0.5 whitespace-nowrap rounded bg-[#0a1914]/75 px-1 text-[9px] font-bold drop-shadow" style={{ color: found || isIsland || isFrost ? a.accentColor : '#8fa396' }}>
+                  {found ? a.name : isIsland ? 'Dinosaur Island (Ferry)' : isFrost ? 'Frostbound Island (Ferry)' : '???'}
                 </p>
               </button>
             );
@@ -514,6 +540,12 @@ export function GardenExpansionPanels({
           </div>
           <div style={toPct(ISLAND_LANDMARKS.islandDock.x, ISLAND_LANDMARKS.islandDock.z)} title="Amber Cove Return Dock" className="absolute -translate-x-1/2 -translate-y-1/2 text-xs">
             ⚓
+          </div>
+          <div style={toPct(FROST_LANDMARKS.mainlandDock.x, FROST_LANDMARKS.mainlandDock.z)} title="Frostbound Mainland Ferry Dock" className="absolute -translate-x-1/2 -translate-y-1/2 text-xs">
+            ❄️
+          </div>
+          <div style={toPct(FROST_LANDMARKS.islandDock.x, FROST_LANDMARKS.islandDock.z)} title="Frosthaven Arrival Dock" className="absolute -translate-x-1/2 -translate-y-1/2 text-xs">
+            🧊
           </div>
 
           {/* Panda Home */}

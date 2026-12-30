@@ -55,16 +55,17 @@ export function getFriendshipInfo(bond: number): FriendshipInfo {
   };
 }
 
-export type ScarfId = 'emerald' | 'sakura' | 'sunburst' | 'galaxy' | 'amber_band' | 'none';
-export type HatId = 'none' | 'explorer' | 'straw' | 'wizard' | 'crown';
-export type BackpackId = 'none' | 'satchel' | 'bamboo_pack' | 'dev_pack' | 'fossil_pack';
+export type ScarfId = 'emerald' | 'sakura' | 'sunburst' | 'galaxy' | 'amber_band' | 'frost_knit' | 'none';
+export type HatId = 'none' | 'explorer' | 'straw' | 'wizard' | 'crown' | 'winter_beanie';
+export type BackpackId = 'none' | 'satchel' | 'bamboo_pack' | 'dev_pack' | 'fossil_pack' | 'ice_pack';
 export type AuraId = 'none' | 'sakura_petals' | 'firefly_halo';
 export type HomeDecorId =
   | 'cozy_rug'
   | 'lantern_string'
   | 'bonsai'
   | 'trophy_shelf'
-  | 'amber_fossil';
+  | 'amber_fossil'
+  | 'ice_crystal_lamp';
 
 export interface CosmeticItem<T extends string = string> {
   id: T;
@@ -80,6 +81,7 @@ export const SCARF_OPTIONS: readonly CosmeticItem<ScarfId>[] = [
   { id: 'sunburst', label: 'Sunburst Scarf', color: '#f59e0b', unlockHint: 'Find 3 Golden Leaves' },
   { id: 'galaxy', label: 'Starlight Scarf', color: '#8b5cf6', unlockHint: 'Unlock the Ancient Mystery Garden' },
   { id: 'amber_band', label: 'Amber Explorer Scarf', color: '#E4A34D', unlockHint: 'Reach Dinosaur Island by ferry' },
+  { id: 'frost_knit', label: 'Frost Knit Scarf', color: '#7cc4e8', unlockHint: 'Reach Frostbound Island by ferry' },
   { id: 'none', label: 'No Scarf', color: '#64748b', unlockHint: 'Unlocked by default', defaultUnlocked: true },
 ];
 
@@ -89,6 +91,7 @@ export const HAT_OPTIONS: readonly CosmeticItem<HatId>[] = [
   { id: 'explorer', label: 'Explorer Cap', color: '#2563eb', unlockHint: 'Reach Companion friendship' },
   { id: 'wizard', label: 'Mystic Rune Hat', color: '#7c3aed', unlockHint: 'Solve the Ancient Rune Puzzle' },
   { id: 'crown', label: 'Golden Crown', color: '#fbbf24', unlockHint: 'Complete any Parkour course or 3 chests' },
+  { id: 'winter_beanie', label: 'Frost Knit Beanie', color: '#38bdf8', unlockHint: 'Photograph a Woolly Mammoth on Frostbound Island' },
 ];
 
 export const BACKPACK_OPTIONS: readonly CosmeticItem<BackpackId>[] = [
@@ -97,6 +100,7 @@ export const BACKPACK_OPTIONS: readonly CosmeticItem<BackpackId>[] = [
   { id: 'bamboo_pack', label: 'Bamboo Basket', color: '#65a30d', unlockHint: 'Feed Zuno twice' },
   { id: 'dev_pack', label: 'Roadcode Cyber Pack', color: '#06b6d4', unlockHint: 'Discover the Coding Cave chest' },
   { id: 'fossil_pack', label: 'Fossil Field Pack', color: '#a8a29e', unlockHint: 'Collect 3 Dinosaur Island discoveries' },
+  { id: 'ice_pack', label: 'Glacier Explorer Pack', color: '#67e8f9', unlockHint: "Discover the mythical Yeti on Yeti's Peak" },
 ];
 
 export const AURA_OPTIONS: readonly CosmeticItem<AuraId>[] = [
@@ -111,6 +115,7 @@ export const HOME_DECOR_OPTIONS: readonly CosmeticItem<HomeDecorId>[] = [
   { id: 'bonsai', label: 'Mini Bonsai Tree', color: '#4ade80', unlockHint: 'Collect 3 Flowers' },
   { id: 'trophy_shelf', label: 'Explorer Trophy', color: '#f59e0b', unlockHint: 'Complete a Parkour Course' },
   { id: 'amber_fossil', label: 'Amber Fossil Display', color: '#E4A34D', unlockHint: 'Solve the Fossil Canyon Excavation Puzzle' },
+  { id: 'ice_crystal_lamp', label: 'Glacial Crystal Lamp', color: '#67e8f9', unlockHint: 'Log 3 Frostbound discoveries or open an Ice Age chest' },
 ];
 
 export interface ZunoCustomization {
@@ -140,6 +145,11 @@ export interface UnlockEvalInput {
   discoveredIsland?: boolean;
   islandDiscoveryCount?: number;
   islandPuzzleSolved?: boolean;
+  discoveredFrostbound?: boolean;
+  photographedMammoth?: boolean;
+  discoveredYeti?: boolean;
+  frostDiscoveryCount?: number;
+  frostTreasureCount?: number;
 }
 
 export function getUnlockedCosmetics(input: UnlockEvalInput): {
@@ -154,16 +164,19 @@ export function getUnlockedCosmetics(input: UnlockEvalInput): {
   if (input.goldenLeaves >= 3) scarves.add('sunburst');
   if (input.secretUnlocked) scarves.add('galaxy');
   if (input.discoveredIsland) scarves.add('amber_band');
+  if (input.discoveredFrostbound) scarves.add('frost_knit');
 
   const hats = new Set<HatId>(['none', 'straw']);
   if (input.zunoBond >= 25) hats.add('explorer');
   if (input.puzzleSolved) hats.add('wizard');
   if (input.completedParkourIds.size >= 1 || input.openedChestIds.size >= 3) hats.add('crown');
+  if (input.photographedMammoth) hats.add('winter_beanie');
 
   const backpacks = new Set<BackpackId>(['none', 'satchel']);
   if (input.zunoFeedCount >= 2) backpacks.add('bamboo_pack');
   if (input.openedChestIds.has('chest-coding-cave')) backpacks.add('dev_pack');
   if ((input.islandDiscoveryCount ?? 0) >= 3) backpacks.add('fossil_pack');
+  if (input.discoveredYeti) backpacks.add('ice_pack');
 
   const auras = new Set<AuraId>(['none']);
   if (input.zunoBond >= 55) auras.add('sakura_petals');
@@ -174,6 +187,9 @@ export function getUnlockedCosmetics(input: UnlockEvalInput): {
   if (input.flowers >= 3) homeDecor.add('bonsai');
   if (input.completedParkourIds.size >= 1) homeDecor.add('trophy_shelf');
   if (input.islandPuzzleSolved) homeDecor.add('amber_fossil');
+  if ((input.frostDiscoveryCount ?? 0) >= 3 || (input.frostTreasureCount ?? 0) >= 1) {
+    homeDecor.add('ice_crystal_lamp');
+  }
 
   return { scarves, hats, backpacks, auras, homeDecor };
 }

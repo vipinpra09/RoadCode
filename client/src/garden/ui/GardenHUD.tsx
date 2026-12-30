@@ -58,6 +58,7 @@ export function GardenHUD({
   onThrowBall,
 }: GardenHUDProps) {
   const mode = useGardenSelector((s) => s.mode);
+  const currentAreaId = useGardenSelector((s) => s.currentAreaId);
   const currentAreaName = useGardenSelector((s) => s.currentAreaName);
   const collectedCounts = useGardenSelector((s) => s.collectedCounts);
   const bambooStock = useGardenSelector((s) => s.bambooStock);
@@ -108,7 +109,7 @@ export function GardenHUD({
                 {currentAreaName}
               </span>
               {currentSubregionName && (
-                <span className="text-[10px] font-medium text-[#E4A34D]">
+                <span className={`text-[10px] font-medium ${currentAreaId === 'frostbound_island' ? 'text-[#7cc4e8]' : 'text-[#E4A34D]'}`}>
                   {currentSubregionName}
                 </span>
               )}

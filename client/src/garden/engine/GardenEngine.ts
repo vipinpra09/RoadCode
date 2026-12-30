@@ -62,6 +62,18 @@ import {
   sampleDinosaurSeaMask,
 } from '../core/dinosaurIsland';
 import { createDinosaurIslandWorld, type DinosaurIslandWorldBundle } from './dinosaurIslandWorld';
+import {
+  FROSTBOUND_ISLAND_CENTER,
+  FROST_DISCOVERIES,
+  FROST_LANDMARKS,
+  FROST_TREASURES,
+  detectFrostboundSubregionAt,
+  isIceAgeSpecies,
+  resolveIglooWallCollision,
+  sampleFrostboundIslandMask,
+  sampleFrostboundSeaMask,
+} from '../core/frostboundIsland';
+import type { FrostboundWorldBundle } from './frostboundIslandWorld';
 import { createWildlifeEcosystem, type WildlifeEcosystemBundle } from './wildlifeEcosystem';
 import { createAdventureWorld, type AdventureWorldBundle } from './adventureWorld';
 import { createLandmarks, type LandmarksBundle } from './landmarks';
@@ -120,6 +132,9 @@ export class GardenEngine {
   private adventure: AdventureWorldBundle;
   private ecosystem: WildlifeEcosystemBundle;
   private islandWorld: DinosaurIslandWorldBundle;
+  private frostWorld: FrostboundWorldBundle | null = null;
+  private frostLoading = false;
+  private frostLoaded = false;
 
   // Player kinematic state (hot loop — zero React re-renders!)
   private px = 0;
@@ -176,6 +191,10 @@ export class GardenEngine {
   private islandPuzzleSolved = false;
   private islandCaveFound = false;
   private visitedOverlook = false;
+  private frostDiscoveryIds = new Set<string>();
+  private frostTreasureIds = new Set<string>();
+  private frostCavernFound = false;
+  private visitedYetiPeak = false;
   private currentSubregionName: string | null = null;
   private ferryTimeoutId: number | null = null;
   private lastSauropodAmbienceAt = 0;
@@ -376,6 +395,7 @@ export class GardenEngine {
           chunks: this.chunks.getLoadedChunkCount(),
           renderScale: this.renderScale,
           area: this.currentAreaId,
+          frostLoaded: this.frostLoaded,
           quality: this.settings.quality,
           timeOfDay: this.settings.timeOfDay,
           weather: this.settings.weather,
@@ -410,8 +430,11 @@ export class GardenEngine {
         setTimeOfDay: (t: TimeOfDayPreset) => this.setTimeOfDay(t),
         setWeather: (w: WeatherKind) => this.setWeather(w),
         boardFerry: (toIsland: boolean) => this.crossFerry(toIsland),
+        boardFrostFerry: (toFrost: boolean) => this.crossFrostFerry(toFrost),
+        ensureFrostLoaded: async () => { await this.ensureFrostWorldLoaded(); return this.frostLoaded; },
+        unloadFrost: () => this.unloadFrostWorld(),
         snapPhoto: () => this.snapWildlifePhoto(),
-        getActiveWarning: () => this.ecosystem.getActiveWarning(),
+        getActiveWarning: () => this.frostWorld?.getActiveWarning() ?? this.ecosystem.getActiveWarning(),
       };
     }
 
@@ -453,6 +476,10 @@ export class GardenEngine {
     this.islandPuzzleSolved = Boolean(data.islandPuzzleSolved);
     this.islandCaveFound = Boolean(data.islandCaveFound);
     this.visitedOverlook = Boolean(data.visitedOverlook);
+    this.frostDiscoveryIds = new Set(data.frostDiscoveryIds ?? []);
+    this.frostTreasureIds = new Set(data.frostTreasureIds ?? []);
+    this.frostCavernFound = Boolean(data.frostCavernFound);
+    this.visitedYetiPeak = Boolean(data.visitedYetiPeak);
     this.customization = { ...DEFAULT_CUSTOMIZATION, ...data.customization };
     this.homeDecor = new Set(data.homeDecor);
     this.activeParkour = null;
@@ -881,6 +908,60 @@ export class GardenEngine {
       this.crossFerry(false);
       return;
     }
+    if (this.nearbyPrompt.kind === 'ferry_to_frostbound') {
+      this.crossFrostFerry(true);
+      return;
+    }
+    if (this.nearbyPrompt.kind === 'ferry_to_mainland_frost') {
+      this.crossFrostFerry(false);
+      return;
+    }
+    if (this.nearbyPrompt.kind === 'frost_sign') {
+      gardenStore.pushToast({
+        title: 'Frostbound Island — The Ice Age',
+        subtitle: "Explore cozy igloos, Mammoth Valley, Crystal Caverns & Yeti's Peak!",
+        tone: 'discovery',
+      });
+      return;
+    }
+    if (this.nearbyPrompt.kind === 'frost_discovery' && this.nearbyPrompt.targetId) {
+      const item = FROST_DISCOVERIES.find((d) => d.id === this.nearbyPrompt!.targetId);
+      if (!item || this.frostDiscoveryIds.has(item.id)) return;
+      this.frostDiscoveryIds.add(item.id);
+      this.frostWorld?.setDiscoveryFound(item.id);
+      this.zuno.progress.bond = Math.min(100, this.zuno.progress.bond + 6);
+      this.bambooStock += 1;
+      this.zuno.celebrateCollectible(true);
+      this.audio.playFrostAmbience('chime');
+      gardenStore.pushToast({
+        title: `Logged: ${item.label}`,
+        subtitle: item.description,
+        tone: 'achievement',
+      });
+      this.evaluateGoalsAndAchievements();
+      this.syncStoreFull();
+      this.persistProgress();
+      return;
+    }
+    if (this.nearbyPrompt.kind === 'frost_treasure' && this.nearbyPrompt.targetId) {
+      const chest = FROST_TREASURES.find((t) => t.id === this.nearbyPrompt!.targetId);
+      if (!chest || this.frostTreasureIds.has(chest.id)) return;
+      this.frostTreasureIds.add(chest.id);
+      this.frostWorld?.setTreasureOpened(chest.id);
+      this.bambooStock += chest.rewardBamboo;
+      this.zuno.progress.bond = Math.min(100, this.zuno.progress.bond + chest.rewardBond);
+      this.zuno.celebrateCollectible(true);
+      this.audio.playDiscovery();
+      gardenStore.pushToast({
+        title: `Ice Age Chest: ${chest.label}`,
+        subtitle: chest.rewardText,
+        tone: 'achievement',
+      });
+      this.evaluateGoalsAndAchievements();
+      this.syncStoreFull();
+      this.persistProgress();
+      return;
+    }
     if (this.nearbyPrompt.kind === 'island_sign') {
       gardenStore.pushToast({
         title: 'Dinosaur Island Sanctuary',
@@ -928,6 +1009,122 @@ export class GardenEngine {
       this.syncStoreFull();
       this.persistProgress();
     }
+  }
+
+  private async ensureFrostWorldLoaded(force = false): Promise<void> {
+    if (this.frostWorld || this.frostLoading || this.disposed) return;
+    this.frostLoading = true;
+    try {
+      const mod = await import('./frostboundIslandWorld');
+      if (this.disposed) return;
+      const dist = Math.hypot(this.px - FROSTBOUND_ISLAND_CENTER.x, this.pz - FROSTBOUND_ISLAND_CENTER.z);
+      if (!force && dist > 220) return;
+      const bundle = mod.createFrostboundIslandWorld(this.seed, this.settings.quality);
+      bundle.syncState(this.frostDiscoveryIds, this.frostTreasureIds);
+      this.frostWorld = bundle;
+      this.frostLoaded = true;
+      this.scene.add(bundle.group);
+      this.applyFrostAtmosphere();
+    } finally {
+      this.frostLoading = false;
+    }
+  }
+
+  private unloadFrostWorld(): void {
+    if (!this.frostWorld) return;
+    this.scene.remove(this.frostWorld.group);
+    this.frostWorld.dispose();
+    this.frostWorld = null;
+    this.frostLoaded = false;
+  }
+
+  private applyFrostAtmosphere(): void {
+    if (!this.frostWorld) return;
+    const pal = TIME_PALETTES[this.settings.timeOfDay];
+    const weather = WEATHER_CONFIGS[this.settings.weather];
+    const quality = QUALITY_PRESETS[this.settings.quality];
+    const auroraStrength =
+      this.settings.timeOfDay === 'night'
+        ? 1.0
+        : this.settings.timeOfDay === 'sunset'
+          ? 0.45
+          : 0.0;
+    const cosEl = Math.cos(pal.sunElevation);
+    const sunDir = new THREE.Vector3(
+      Math.cos(pal.sunAzimuth) * cosEl,
+      Math.sin(pal.sunElevation),
+      Math.sin(pal.sunAzimuth) * cosEl,
+    ).normalize();
+    this.frostWorld.setQuality(this.settings.quality);
+    this.frostWorld.applyAtmosphere(
+      auroraStrength,
+      pal.fogColor,
+      pal.fogDensity * weather.fogMultiplier * quality.fogScale,
+      sunDir,
+    );
+  }
+
+  crossFrostFerry(toFrost: boolean): void {
+    if (this.ferryTimeoutId !== null) return;
+    this.audio.playDinosaurAmbience('ferry');
+    gardenStore.patch({
+      ferryTransition: {
+        active: true,
+        label: toFrost ? 'Sailing to Frostbound Island…' : 'Returning to Grand Flower Valley…',
+      },
+    });
+    if (toFrost) {
+      void this.ensureFrostWorldLoaded();
+    }
+    this.ferryTimeoutId = window.setTimeout(async () => {
+      this.ferryTimeoutId = null;
+      if (this.disposed) return;
+      if (toFrost) {
+        await this.ensureFrostWorldLoaded(true);
+      }
+      const landing = toFrost ? FROST_LANDMARKS.islandLanding : FROST_LANDMARKS.mainlandLanding;
+      this.px = landing.x;
+      this.pz = landing.z;
+      this.py = walkableHeightAt(this.px, this.pz, 0, this.seed);
+      this.vx = this.vy = this.vz = 0;
+      this.playerYaw = toFrost ? 0 : Math.PI;
+      this.camTargetYaw = this.playerYaw + Math.PI;
+      this.camYaw = this.camTargetYaw;
+      this.zuno.commandMode = 'follow';
+      this.zuno.x = this.px + (toFrost ? -1.8 : 1.8);
+      this.zuno.z = this.pz + (toFrost ? 1.4 : -1.4);
+      this.zuno.y = walkableHeightAt(this.zuno.x, this.zuno.z, this.py, this.seed);
+      this.chunks.update(this.px, this.pz, this.elapsed);
+      this.camPivot.set(this.px, this.py + 1.45, this.pz);
+      const area = detectAreaAt(this.px, this.pz);
+      this.currentAreaId = area.id;
+      this.currentSubregionName = toFrost ? detectFrostboundSubregionAt(this.px, this.pz).name : null;
+
+      if (!toFrost) {
+        this.unloadFrostWorld();
+      }
+
+      if (toFrost && !this.discoveredAreas.has('frostbound_island')) {
+        this.discoveredAreas.add('frostbound_island');
+        this.audio.playDiscovery();
+        this.zuno.celebrateCollectible(true);
+        gardenStore.pushToast({
+          title: 'Welcome to Frostbound Island!',
+          subtitle: "Zuno's Frost Knit Scarf & Fast Travel unlocked!",
+          tone: 'discovery',
+        });
+      } else {
+        gardenStore.pushToast({
+          title: toFrost ? 'Arrived: Frosthaven Village' : 'Returned: Southern Coast',
+          subtitle: 'Zuno steps safely ashore right beside you!',
+          tone: 'discovery',
+        });
+      }
+      gardenStore.patch({ ferryTransition: null });
+      this.evaluateGoalsAndAchievements();
+      this.syncStoreFull();
+      this.persistProgress();
+    }, 650);
   }
 
   crossFerry(toIsland: boolean): void {
@@ -1035,13 +1232,38 @@ export class GardenEngine {
         subtitle:
           areaId === 'dinosaur_island'
             ? 'Board the ferry on the west coast past Ancient Wilderness first!'
-            : `Explore toward ${target.name} on foot first to unlock fast travel!`,
+            : areaId === 'frostbound_island'
+              ? 'Head south past Grand Flower Valley and take the ferry to Frosthaven Village first!'
+              : `Explore toward ${target.name} on foot first to unlock fast travel!`,
         tone: 'quest',
       });
       return;
     }
-    // Use explicit safe landing point on Dinosaur Island rather than blind region center
-    const safePt = areaId === 'dinosaur_island' ? ISLAND_LANDMARKS.islandLanding : target.center;
+    if (areaId === 'frostbound_island') {
+      if (!this.frostWorld) {
+        gardenStore.patch({
+          activePanel: 'none',
+          ferryTransition: { active: true, label: 'Traveling to Frostbound Island…' },
+        });
+        void this.ensureFrostWorldLoaded(true).then(() => {
+          if (this.disposed) return;
+          gardenStore.patch({ ferryTransition: null });
+          this.completeFastTravel(areaId, target);
+        });
+        return;
+      }
+    }
+    this.completeFastTravel(areaId, target);
+  }
+
+  private completeFastTravel(areaId: GardenAreaId, target: (typeof AREA_BY_ID)[GardenAreaId]): void {
+    // Use explicit safe landing point on islands rather than blind region center
+    const safePt =
+      areaId === 'dinosaur_island'
+        ? ISLAND_LANDMARKS.islandLanding
+        : areaId === 'frostbound_island'
+          ? FROST_LANDMARKS.islandLanding
+          : target.center;
     this.px = safePt.x;
     this.pz = safePt.z;
     this.py = walkableHeightAt(this.px, this.pz, 0, this.seed);
@@ -1055,7 +1277,14 @@ export class GardenEngine {
     this.camPivot.set(this.px, this.py + 1.45, this.pz);
     this.currentAreaId = areaId;
     this.currentSubregionName =
-      areaId === 'dinosaur_island' ? detectIslandSubregionAt(this.px, this.pz).name : null;
+      areaId === 'dinosaur_island'
+        ? detectIslandSubregionAt(this.px, this.pz).name
+        : areaId === 'frostbound_island'
+          ? detectFrostboundSubregionAt(this.px, this.pz).name
+          : null;
+    if (areaId !== 'frostbound_island' && Math.hypot(this.px - FROSTBOUND_ISLAND_CENTER.x, this.pz - FROSTBOUND_ISLAND_CENTER.z) > 215) {
+      this.unloadFrostWorld();
+    }
     this.audio.playDiscovery();
     gardenStore.patch({ activePanel: 'none' });
     gardenStore.pushToast({
@@ -1068,12 +1297,19 @@ export class GardenEngine {
   }
 
   snapWildlifePhoto(): void {
-    // Uses per-species photoDist from SPECIES_CATALOG (larger for Brachiosaurus & Pteranodon!)
-    const near = this.ecosystem.findNearestSpecies(this.px, this.pz);
+    // Check both eager sanctuary/dinosaur ecosystem and lazy Frostbound Island wildlife
+    const mainNear = this.ecosystem.findNearestSpecies(this.px, this.pz);
+    const frostNear = this.frostWorld?.findNearestSpecies(this.px, this.pz) ?? null;
+    const near =
+      mainNear && frostNear
+        ? mainNear.dist <= frostNear.dist
+          ? mainNear
+          : frostNear
+        : mainNear ?? frostNear;
     if (!near) {
       gardenStore.pushToast({
         title: 'No Wildlife Nearby',
-        subtitle: 'Explore Flower Valley, Savannah, or Dinosaur Island!',
+        subtitle: 'Explore Flower Valley, Savannah, Dinosaur Island, or Frostbound Island!',
         tone: 'discovery',
       });
       return;
@@ -1150,6 +1386,7 @@ export class GardenEngine {
 
     this.fog.color.set(pal.fogColor);
     this.fog.density = pal.fogDensity * weather.fogMultiplier * quality.fogScale;
+    this.applyFrostAtmosphere();
     this.hemiLight.color.set(pal.hemiSky);
     this.hemiLight.groundColor.set(pal.hemiGround);
     this.hemiLight.intensity = pal.hemiIntensity;
@@ -1172,6 +1409,9 @@ export class GardenEngine {
       islandDiscoveryIds: this.islandDiscoveryIds,
       islandCaveFound: this.islandCaveFound,
       islandPuzzleSolved: this.islandPuzzleSolved,
+      frostDiscoveryIds: this.frostDiscoveryIds,
+      frostTreasureIds: this.frostTreasureIds,
+      frostCavernFound: this.frostCavernFound,
     });
     for (const q of quests) {
       if (q.completed && !this.completedQuestIds.has(q.def.id)) {
@@ -1197,6 +1437,7 @@ export class GardenEngine {
       islandDiscoveryIds: this.islandDiscoveryIds,
       islandCaveFound: this.islandCaveFound,
       islandPuzzleSolved: this.islandPuzzleSolved,
+      frostDiscoveryIds: this.frostDiscoveryIds,
     });
     for (const id of newlyUnlocked) {
       if (!this.unlockedAchievementIds.has(id)) {
@@ -1226,6 +1467,9 @@ export class GardenEngine {
       islandDiscoveryIds: this.islandDiscoveryIds,
       islandCaveFound: this.islandCaveFound,
       islandPuzzleSolved: this.islandPuzzleSolved,
+      frostDiscoveryIds: this.frostDiscoveryIds,
+      frostTreasureIds: this.frostTreasureIds,
+      frostCavernFound: this.frostCavernFound,
     });
     gardenStore.patch({
       currentAreaId: this.currentAreaId,
@@ -1260,6 +1504,10 @@ export class GardenEngine {
       islandPuzzleSolved: this.islandPuzzleSolved,
       islandCaveFound: this.islandCaveFound,
       visitedOverlook: this.visitedOverlook,
+      frostDiscoveryIds: Array.from(this.frostDiscoveryIds),
+      frostTreasureIds: Array.from(this.frostTreasureIds),
+      frostCavernFound: this.frostCavernFound,
+      visitedYetiPeak: this.visitedYetiPeak,
       mapCoords: { px: this.px, pz: this.pz, zx: this.zuno.x, zz: this.zuno.z },
     });
   }
@@ -1298,6 +1546,10 @@ export class GardenEngine {
       islandPuzzleSolved: this.islandPuzzleSolved,
       islandCaveFound: this.islandCaveFound,
       visitedOverlook: this.visitedOverlook,
+      frostDiscoveryIds: Array.from(this.frostDiscoveryIds),
+      frostTreasureIds: Array.from(this.frostTreasureIds),
+      frostCavernFound: this.frostCavernFound,
+      visitedYetiPeak: this.visitedYetiPeak,
       settings: { ...this.settings },
       updatedAt: new Date().toISOString(),
     }, this.accountId);
@@ -1433,9 +1685,23 @@ export class GardenEngine {
     this.ecosystem.update(dt, this.elapsed, this.px, this.pz);
     this.wildlife.update(dt, this.elapsed);
 
-    // Check species-aware territorial warning (Lion & T. rex) + Zuno reaction
+    // Lazy-load / unload Frostbound Island 3D bundle based on distance with 40m hysteresis
+    const distToFrost = Math.hypot(this.px - FROSTBOUND_ISLAND_CENTER.x, this.pz - FROSTBOUND_ISLAND_CENTER.z);
+    if (distToFrost < 175 && !this.frostWorld && !this.frostLoading) {
+      void this.ensureFrostWorldLoaded();
+    } else if (distToFrost > 215 && this.frostWorld) {
+      this.unloadFrostWorld();
+    }
+    if (this.frostWorld) {
+      this.frostWorld.update(dt, this.elapsed, this.px, this.pz);
+      if (this.mode === 'playing' && Math.hypot(this.vx, this.vz) > 0.8 && this.grounded) {
+        this.frostWorld.stampFootprint(this.px, this.py, this.pz, this.playerYaw);
+      }
+    }
+
+    // Check species-aware territorial warning (Lion, T. rex & Smilodon) + Zuno reaction
     if (this.mode === 'playing') {
-      const activeWarn = this.ecosystem.getActiveWarning();
+      const activeWarn = this.frostWorld?.getActiveWarning() ?? this.ecosystem.getActiveWarning();
       const warnSpecies = activeWarn?.species ?? null;
       const lionWarn = this.ecosystem.hasLionWarning();
       if (warnSpecies !== this.lastWarningSpecies || lionWarn !== this.lastLionWarning) {
@@ -1447,6 +1713,8 @@ export class GardenEngine {
           this.zuno.brain.setEmotion('surprised', 3.5);
           if (isPrehistoricSpecies(activeWarn.species)) {
             this.audio.playDinosaurAmbience('warning');
+          } else if (isIceAgeSpecies(activeWarn.species)) {
+            this.audio.playFrostAmbience('warning');
           } else {
             this.audio.playZuno('sleepy');
           }
@@ -1466,15 +1734,24 @@ export class GardenEngine {
         this.lastSauropodAmbienceAt = this.elapsed;
         this.audio.playDinosaurAmbience('sauropod');
       }
-      // Automatic wildlife discovery: check EVERY undiscovered species within its own discoverDist!
-      for (const ag of this.ecosystem.agents) {
+      // Automatic wildlife discovery across BOTH mainland/dino ecosystem and lazy Frostbound wildlife
+      const allActiveAgents = this.frostWorld
+        ? [...this.ecosystem.agents, ...this.frostWorld.agents]
+        : this.ecosystem.agents;
+      for (const ag of allActiveAgents) {
         const sp = ag.def.species;
         if (this.discoveredSpecies.has(sp)) continue;
         const info = SPECIES_CATALOG[sp];
         if (Math.hypot(this.px - ag.x, this.pz - ag.z) <= info.discoverDist) {
           this.discoveredSpecies.add(sp);
-          this.zuno.celebrateCollectible(sp === 'deer' || sp === 'brachiosaurus');
-          this.audio.playDiscovery();
+          this.zuno.celebrateCollectible(sp === 'deer' || sp === 'brachiosaurus' || sp === 'woolly_mammoth' || sp === 'yeti');
+          if (sp === 'yeti') {
+            this.audio.playFrostAmbience('yeti');
+          } else if (isIceAgeSpecies(sp)) {
+            this.audio.playFrostAmbience('chime');
+          } else {
+            this.audio.playDiscovery();
+          }
           gardenStore.pushToast({
             title: `Wildlife Discovered: ${info.emoji} ${info.name}`,
             subtitle: 'Press P to snap a photo or L to open the Wildlife Journal!',
@@ -1585,11 +1862,33 @@ export class GardenEngine {
     // Gravity
     this.vy -= 21.5 * dt;
 
-    // Horizontal swept collision + world bounds
+    // Horizontal swept collision + igloo doorway walls + world bounds
     const resolved = this.collision.resolveMove(this.px, this.pz, this.vx * dt, this.vz * dt, 0.45);
-    const bounded = clampToWorldBounds(resolved.x, resolved.z);
+    const iglooSafe = resolveIglooWallCollision(resolved.x, resolved.z, 0.42);
+    const bounded = clampToWorldBounds(iglooSafe.x, iglooSafe.z);
     this.px = bounded.x;
     this.pz = bounded.z;
+
+    // Gentle safe-shore recovery if wading out into deep Frostbound icy strait
+    if (
+      Math.hypot(this.px - FROSTBOUND_ISLAND_CENTER.x, this.pz - FROSTBOUND_ISLAND_CENTER.z) < 98 &&
+      sampleFrostboundSeaMask(this.px, this.pz, this.seed) > 0.25 &&
+      groundHeightAt(this.px, this.pz, this.seed) < WATER_LEVEL - 1.25
+    ) {
+      const onFrostSide = sampleFrostboundIslandMask(this.px, this.pz, this.seed) > 0.02 || this.pz > 134;
+      const safe = onFrostSide ? FROST_LANDMARKS.islandLanding : FROST_LANDMARKS.mainlandLanding;
+      this.px = safe.x;
+      this.pz = safe.z;
+      this.py = walkableHeightAt(this.px, this.pz, 0, this.seed);
+      this.vx = this.vy = this.vz = 0;
+      this.zuno.x = this.px + (onFrostSide ? -1.6 : 1.6);
+      this.zuno.z = this.pz + (onFrostSide ? 1.2 : -1.2);
+      gardenStore.pushToast({
+        title: 'Returned Safely Ashore',
+        subtitle: 'Use the Frostbound ferry dock to cross the icy strait!',
+        tone: 'discovery',
+      });
+    }
 
     // Gentle safe-shore recovery if wading out into deep sea strait (keep inland lagoon & bridge safe!)
     if (
@@ -1808,6 +2107,36 @@ export class GardenEngine {
         gardenStore.pushToast({
           title: 'Sauropod Overlook Reached',
           subtitle: 'Gaze across the sunlit valley where gentle Brachiosaurus roam!',
+          tone: 'discovery',
+        });
+        this.syncStoreFull();
+        this.persistProgress();
+      }
+    } else if (area.id === 'frostbound_island') {
+      const fSub = detectFrostboundSubregionAt(this.px, this.pz);
+      if (fSub.name !== this.currentSubregionName) {
+        this.currentSubregionName = fSub.name;
+        gardenStore.patch({ currentSubregionName: fSub.name });
+      }
+      if (!this.frostCavernFound && Math.hypot(this.px - FROST_LANDMARKS.cavernInterior.x, this.pz - FROST_LANDMARKS.cavernInterior.z) < 6.0) {
+        this.frostCavernFound = true;
+        this.audio.playFrostAmbience('chime');
+        this.zuno.celebrateCollectible(true);
+        gardenStore.pushToast({
+          title: 'Crystal Caverns Discovered!',
+          subtitle: 'Sparkling ice crystals and frozen fossils shimmer around you!',
+          tone: 'discovery',
+        });
+        this.evaluateGoalsAndAchievements();
+        this.syncStoreFull();
+        this.persistProgress();
+      }
+      if (!this.visitedYetiPeak && Math.hypot(this.px - FROST_LANDMARKS.yetiPeak.x, this.pz - FROST_LANDMARKS.yetiPeak.z) < 7.0) {
+        this.visitedYetiPeak = true;
+        this.audio.playFrostAmbience('yeti');
+        gardenStore.pushToast({
+          title: "Yeti's Peak Summit Reached!",
+          subtitle: 'Watch for the mythical Yeti through the swirling alpine mist!',
           tone: 'discovery',
         });
         this.syncStoreFull();
@@ -2037,6 +2366,65 @@ export class GardenEngine {
       };
     }
 
+    // 5c. Frostbound Island Ferry Docks, Discoveries, Treasures & Sign
+    if (!prompt && Math.hypot(this.px - FROST_LANDMARKS.mainlandDock.x, this.pz - FROST_LANDMARKS.mainlandDock.z) < 5.5) {
+      prompt = {
+        id: 'ferry-to-frostbound',
+        kind: 'ferry_to_frostbound',
+        label: 'Board Ferry to Frostbound Island',
+        sublabel: 'Sail south across the icy strait to The Ice Age',
+        keyHint: 'E',
+      };
+    } else if (!prompt && Math.hypot(this.px - FROST_LANDMARKS.islandDock.x, this.pz - FROST_LANDMARKS.islandDock.z) < 5.5) {
+      prompt = {
+        id: 'ferry-to-mainland-frost',
+        kind: 'ferry_to_mainland_frost',
+        label: 'Board Ferry to Mainland',
+        sublabel: 'Return safely to Grand Flower Valley coast',
+        keyHint: 'E',
+      };
+    }
+    if (!prompt) {
+      for (const item of FROST_DISCOVERIES) {
+        if (this.frostDiscoveryIds.has(item.id)) continue;
+        if (Math.hypot(this.px - item.x, this.pz - item.z) < 3.2) {
+          prompt = {
+            id: item.id,
+            kind: 'frost_discovery',
+            label: `Inspect ${item.label}`,
+            sublabel: `Ice Age ${item.kind}`,
+            keyHint: 'E',
+            targetId: item.id,
+          };
+          break;
+        }
+      }
+    }
+    if (!prompt) {
+      for (const t of FROST_TREASURES) {
+        if (this.frostTreasureIds.has(t.id)) continue;
+        if (Math.hypot(this.px - t.x, this.pz - t.z) < 3.0) {
+          prompt = {
+            id: t.id,
+            kind: 'frost_treasure',
+            label: `Open ${t.label}`,
+            sublabel: t.rewardText,
+            keyHint: 'E',
+            targetId: t.id,
+          };
+          break;
+        }
+      }
+    }
+    if (!prompt && Math.hypot(this.px - FROST_LANDMARKS.villageSign.x, this.pz - FROST_LANDMARKS.villageSign.z) < 3.2) {
+      prompt = {
+        id: 'frost-sign',
+        kind: 'frost_sign',
+        label: 'Read Frosthaven Sign',
+        keyHint: 'E',
+      };
+    }
+
     // 6. Secret Garden Gate, Cabin Log, Fountain, Sign
     if (
       !prompt &&
@@ -2123,6 +2511,7 @@ export class GardenEngine {
     this.landmarks.dispose();
     this.adventure.dispose();
     this.islandWorld.dispose();
+    this.unloadFrostWorld();
     this.ecosystem.dispose();
     this.playerRig.dispose();
     this.zuno.dispose();

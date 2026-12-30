@@ -31,6 +31,25 @@ import {
   sampleIslandLagoonMask,
   sampleIslandObservationHeight,
 } from './core/dinosaurIsland';
+import {
+  FROSTBOUND_ISLAND_CENTER,
+  FROSTBOUND_SUBREGIONS,
+  FROST_DISCOVERIES,
+  FROST_IGLOOS,
+  FROST_LANDMARKS,
+  FROST_QUEST_IDS,
+  FROST_TREASURES,
+  ICE_AGE_SPECIES_IDS,
+  detectFrostboundSubregionAt,
+  findIglooAt,
+  isIceAgeSpecies,
+  isMythicalSpecies,
+  isRealIceAgeSpecies,
+  resolveIglooWallCollision,
+  sampleFrostboundIslandMask,
+  sampleFrostboundSeaMask,
+  sampleFrozenLakeMask,
+} from './core/frostboundIsland';
 import { ZunoStateMachine } from './core/zunoStateMachine';
 import { evaluateQuests } from './core/quests';
 import { evaluateUnlockedAchievements } from './core/achievements';
@@ -216,7 +235,9 @@ describe('Roadcode Garden 2.0 — Pure Core', () => {
       secretUnlocked: true,
     });
     const mainlandQuests = quests.filter(
-      (q) => !(ISLAND_QUEST_IDS as readonly string[]).includes(q.def.id),
+      (q) =>
+        !(ISLAND_QUEST_IDS as readonly string[]).includes(q.def.id) &&
+        !(FROST_QUEST_IDS as readonly string[]).includes(q.def.id),
     );
     expect(mainlandQuests.every((q) => q.completed)).toBe(true);
 
@@ -348,8 +369,8 @@ describe('Roadcode Garden 2.0 — Pure Core', () => {
   });
 
   it('Dinosaur Island: layout, sea strait separation, safe landings, and map bounds', () => {
-    // All 10 existing regions stay intact plus dinosaur_island = 11
-    expect(GARDEN_AREAS.length).toBe(11);
+    // All 10 existing regions stay intact plus dinosaur_island + frostbound_island = 12
+    expect(GARDEN_AREAS.length).toBe(12);
     expect(detectAreaAt(DINOSAUR_ISLAND_CENTER.x, DINOSAUR_ISLAND_CENTER.z).id).toBe('dinosaur_island');
     expect(detectAreaAt(ISLAND_LANDMARKS.islandLanding.x, ISLAND_LANDMARKS.islandLanding.z).id).toBe('dinosaur_island');
 
@@ -419,8 +440,8 @@ describe('Roadcode Garden 2.0 — Pure Core', () => {
   });
 
   it('Dinosaur Island: species catalog, Pteranodon classification, AI bounds, quests, rewards & v1 saves', () => {
-    // 3 sanctuary + 5 dinosaurs + 1 pterosaur = 9 total catalog entries
-    expect(ALL_SPECIES_IDS.length).toBe(9);
+    // 3 sanctuary + 5 dinosaurs + 1 pterosaur + 5 ice age + 1 mythical yeti = 15 total catalog entries
+    expect(ALL_SPECIES_IDS.length).toBe(15);
     for (const sp of PREHISTORIC_SPECIES_IDS) {
       expect(SPECIES_CATALOG[sp]).toBeDefined();
       expect(isPrehistoricSpecies(sp)).toBe(true);
@@ -487,7 +508,9 @@ describe('Roadcode Garden 2.0 — Pure Core', () => {
       islandCaveFound: true,
       islandPuzzleSolved: true,
     });
-    expect(islandQuests.every((q) => q.completed)).toBe(true);
+    for (const id of ISLAND_QUEST_IDS) {
+      expect(islandQuests.find((q) => q.def.id === id)?.completed).toBe(true);
+    }
 
     const islandBadges = evaluateUnlockedAchievements({
       totalSteps: 50,
@@ -538,5 +561,157 @@ describe('Roadcode Garden 2.0 — Pure Core', () => {
     expect(legacy.islandPuzzleSolved).toBe(false);
     expect(legacy.islandCaveFound).toBe(false);
     expect(legacy.visitedOverlook).toBe(false);
+  });
+
+  it('Frostbound Island: layout, 7 subregions, icy strait, igloo access, Ice Age species, quests, rewards & save compatibility', () => {
+    // Placement & area detection
+    expect(detectAreaAt(FROSTBOUND_ISLAND_CENTER.x, FROSTBOUND_ISLAND_CENTER.z).id).toBe('frostbound_island');
+    expect(detectAreaAt(FROST_LANDMARKS.islandLanding.x, FROST_LANDMARKS.islandLanding.z).id).toBe('frostbound_island');
+    expect(FROSTBOUND_SUBREGIONS.length).toBe(7);
+
+    // Sea strait submerged below WATER_LEVEL; landings dry above WATER_LEVEL
+    expect(sampleFrostboundSeaMask(-4, 132, DEFAULT_WORLD_SEED)).toBeGreaterThan(0.5);
+    expect(groundHeightAt(-4, 132, DEFAULT_WORLD_SEED)).toBeLessThan(WATER_LEVEL);
+    expect(groundHeightAt(FROST_LANDMARKS.mainlandLanding.x, FROST_LANDMARKS.mainlandLanding.z, DEFAULT_WORLD_SEED)).toBeGreaterThan(WATER_LEVEL + 0.3);
+    expect(groundHeightAt(FROST_LANDMARKS.islandLanding.x, FROST_LANDMARKS.islandLanding.z, DEFAULT_WORLD_SEED)).toBeGreaterThan(WATER_LEVEL + 0.3);
+
+    // Frozen Crystal Lake is flat walkable glacial ice strictly below the ice shader plane (y=0.45)
+    expect(sampleFrozenLakeMask(FROST_LANDMARKS.frozenLakeCenter.x, FROST_LANDMARKS.frozenLakeCenter.z)).toBe(1);
+    for (const [lx, lz] of [
+      [FROST_LANDMARKS.frozenLakeCenter.x, FROST_LANDMARKS.frozenLakeCenter.z],
+      [FROST_LANDMARKS.frozenLakeCenter.x, FROST_LANDMARKS.frozenLakeCenter.z + 5.5],
+      [FROST_LANDMARKS.frozenLakeCenter.x, FROST_LANDMARKS.frozenLakeCenter.z - 5.5],
+      [FROST_LANDMARKS.frozenLakeCenter.x + 6.5, FROST_LANDMARKS.frozenLakeCenter.z],
+      [FROST_LANDMARKS.frozenLakeCenter.x - 6.5, FROST_LANDMARKS.frozenLakeCenter.z],
+    ]) {
+      const ly = groundHeightAt(lx, lz, DEFAULT_WORLD_SEED);
+      expect(ly).toBeGreaterThan(0.3);
+      expect(ly).toBeLessThan(0.45);
+    }
+
+    // Subregions & deterministic masks
+    expect(sampleFrostboundIslandMask(-28, 196, DEFAULT_WORLD_SEED)).toBe(sampleFrostboundIslandMask(-28, 196, DEFAULT_WORLD_SEED));
+    expect(detectFrostboundSubregionAt(-4, 164).id).toBe('frosthaven_village');
+    expect(detectFrostboundSubregionAt(-28, 196).id).toBe('mammoth_valley');
+    expect(detectFrostboundSubregionAt(24, 184).id).toBe('sabertooth_forest');
+    expect(detectFrostboundSubregionAt(20, 214).id).toBe('frozen_crystal_lake');
+    expect(detectFrostboundSubregionAt(-10, 230).id).toBe('glacier_mountains');
+    expect(detectFrostboundSubregionAt(6, 238).id).toBe('crystal_caverns');
+    expect(detectFrostboundSubregionAt(-34, 236).id).toBe('yetis_peak');
+
+    // Igloo collision blocks solid walls while allowing clean passage through the open doorway
+    const ig = FROST_IGLOOS[0];
+    expect(findIglooAt(ig.x, ig.z)?.id).toBe(ig.id);
+    const doorX = ig.x + Math.sin(ig.doorYaw) * (ig.radius - 0.1);
+    const doorZ = ig.z + Math.cos(ig.doorYaw) * (ig.radius - 0.1);
+    const passDoor = resolveIglooWallCollision(doorX, doorZ, 0.42);
+    expect(passDoor.x).toBeCloseTo(doorX, 2);
+    expect(passDoor.z).toBeCloseTo(doorZ, 2);
+    const backX = ig.x - Math.sin(ig.doorYaw) * (ig.radius - 0.05);
+    const backZ = ig.z - Math.cos(ig.doorYaw) * (ig.radius - 0.05);
+    const blockedWall = resolveIglooWallCollision(backX, backZ, 0.42);
+    expect(Math.hypot(blockedWall.x - backX, blockedWall.z - backZ)).toBeGreaterThan(0.2);
+
+    // All 6 Ice Age / mythical species registered; Yeti explicitly classified mythical
+    for (const sp of ICE_AGE_SPECIES_IDS) {
+      expect(SPECIES_CATALOG[sp]).toBeDefined();
+      expect(isIceAgeSpecies(sp)).toBe(true);
+      expect(WILDLIFE_SPAWNS.some((w) => w.species === sp)).toBe(true);
+    }
+    expect(SPECIES_CATALOG.yeti.category).toBe('mythical');
+    expect(SPECIES_CATALOG.yeti.classificationLabel).toContain('Mythical');
+    expect(isMythicalSpecies('yeti')).toBe(true);
+    expect(isRealIceAgeSpecies('yeti')).toBe(false);
+    expect(isRealIceAgeSpecies('woolly_mammoth')).toBe(true);
+
+    // Species AI behaviors: Smilodon territorial warning, Arctic Fox flee, Snowy Owl glide/perch, Yeti react
+    const smilodon = new WildlifeAgent(WILDLIFE_SPAWNS.find((w) => w.species === 'smilodon')!, 91);
+    expect(smilodon.step(0.1, smilodon.x + 10, smilodon.z)).toBe('ROAR');
+    expect(smilodon.warningActive).toBe(true);
+
+    const fox = new WildlifeAgent(WILDLIFE_SPAWNS.find((w) => w.species === 'arctic_fox')!, 92);
+    expect(fox.step(0.1, fox.x + 2.5, fox.z)).toBe('FLEE');
+
+    const owl = new WildlifeAgent(WILDLIFE_SPAWNS.find((w) => w.species === 'snowy_owl')!, 93);
+    const owlStart = owl.step(0.2, 0, 0);
+    expect(['GLIDE', 'IDLE']).toContain(owlStart);
+
+    const yeti = new WildlifeAgent(WILDLIFE_SPAWNS.find((w) => w.species === 'yeti')!, 94);
+    expect(yeti.step(0.1, yeti.x + 6, yeti.z)).toBe('REACT');
+
+    // Quests, achievements & winter cosmetics unlock properly
+    expect(FROST_DISCOVERIES.length).toBe(8);
+    expect(FROST_TREASURES.length).toBe(3);
+    const fQuests = evaluateQuests({
+      collectedIds: new Set(),
+      discoveredAreas: new Set(['entrance', 'frostbound_island']),
+      zunoFeedCount: 0,
+      secretUnlocked: false,
+      discoveredSpecies: new Set(['woolly_mammoth', 'smilodon', 'yeti']),
+      photographedSpecies: new Set(['woolly_mammoth']),
+      frostDiscoveryIds: new Set(['frost-fossil-1', 'frost-fossil-2', 'frost-fossil-3']),
+    });
+    for (const id of FROST_QUEST_IDS) {
+      expect(fQuests.find((q) => q.def.id === id)?.completed).toBe(true);
+    }
+    // Yeti is mythical and does NOT count toward the 3 real Ice Age species achievement
+    const fAchWithYeti = evaluateUnlockedAchievements({
+      totalSteps: 50,
+      collectedIds: new Set(),
+      discoveredAreas: new Set(['entrance', 'frostbound_island']),
+      zunoBond: 40,
+      zunoFeedCount: 0,
+      zunoPetCount: 0,
+      secretUnlocked: false,
+      discoveredSpecies: new Set(['woolly_mammoth', 'smilodon', 'yeti']),
+    });
+    expect(fAchWithYeti).not.toContain('frostbound-explorer');
+    expect(fAchWithYeti).toContain('yeti-legend');
+
+    const fAch = evaluateUnlockedAchievements({
+      totalSteps: 50,
+      collectedIds: new Set(),
+      discoveredAreas: new Set(['entrance', 'frostbound_island']),
+      zunoBond: 40,
+      zunoFeedCount: 0,
+      zunoPetCount: 0,
+      secretUnlocked: false,
+      discoveredSpecies: new Set(['woolly_mammoth', 'smilodon', 'arctic_fox', 'yeti']),
+    });
+    expect(fAch).toContain('frostbound-explorer');
+    expect(fAch).toContain('yeti-legend');
+
+    const fCosm = getUnlockedCosmetics({
+      goldenLeaves: 0,
+      flowers: 0,
+      zunoBond: 20,
+      zunoFeedCount: 0,
+      secretUnlocked: false,
+      puzzleSolved: false,
+      openedChestIds: new Set(),
+      completedParkourIds: new Set(),
+      visitedHome: false,
+      discoveredFrostbound: true,
+      photographedMammoth: true,
+      discoveredYeti: true,
+      frostDiscoveryCount: 3,
+      frostTreasureCount: 1,
+    });
+    expect(fCosm.scarves.has('frost_knit')).toBe(true);
+    expect(fCosm.hats.has('winter_beanie')).toBe(true);
+    expect(fCosm.backpacks.has('ice_pack')).toBe(true);
+    expect(fCosm.homeDecor.has('ice_crystal_lamp')).toBe(true);
+
+    // Pre-Frostbound v1 save still parses safely with empty Frostbound defaults
+    const legacySave = GardenSaveSchema.parse({
+      player: { x: 0, y: 0.35, z: 24, yaw: Math.PI },
+      zuno: { x: 2, z: 22 },
+      discoveredAreas: ['entrance', 'dinosaur_island'],
+      islandDiscoveryIds: ['dino-fossil-1'],
+    });
+    expect(legacySave.frostDiscoveryIds).toEqual([]);
+    expect(legacySave.frostTreasureIds).toEqual([]);
+    expect(legacySave.frostCavernFound).toBe(false);
+    expect(legacySave.visitedYetiPeak).toBe(false);
   });
 });

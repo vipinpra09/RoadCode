@@ -18,6 +18,14 @@ import {
   sampleIslandObservationHeight,
 } from '../core/dinosaurIsland';
 import {
+  FROSTBOUND_ISLAND_CENTER,
+  FROST_IGLOOS,
+  FROST_LANDMARKS,
+  detectFrostboundSubregionAt,
+  sampleFrostboundIslandMask,
+  sampleFrozenLakeMask,
+} from '../core/frostboundIsland';
+import {
   buildAcaciaCanopyGeo,
   buildAcaciaTrunkGeo,
   buildBambooSprigClusterGeo,
@@ -334,6 +342,12 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
   const cFossilStone = new THREE.Color('#777b70');
   const cAmberOchre = new THREE.Color('#c89248');
   const cBasalt = new THREE.Color('#30383e');
+  // Frostbound Island — The Ice Age winter palette
+  const cFrostSnow = new THREE.Color('#edf4fc');
+  const cFrostDrift = new THREE.Color('#c3d8ec');
+  const cFrostIce = new THREE.Color('#7fc2e6');
+  const cFrostSlate = new THREE.Color('#6a7e94');
+  const cFrostPath = new THREE.Color('#a6bbd0');
   const cTmp = new THREE.Color();
   const dummy = new THREE.Object3D();
 
@@ -385,12 +399,30 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
       const area = detectAreaAt(wx, wz);
       const dinoMask = sampleDinosaurIslandMask(wx, wz, seed);
       const islLagoon = sampleIslandLagoonMask(wx, wz);
+      const frostMask = sampleFrostboundIslandMask(wx, wz, seed);
+      const frostLake = sampleFrozenLakeMask(wx, wz);
 
       // Base rolling meadow color
       cTmp.copy(cGrassLow).lerp(cGrassHigh, smoothstep(0.0, 3.8, wy));
 
       // Regional Sanctuary art direction tinting
-      if (dinoMask > 0.08) {
+      if (frostMask > 0.08) {
+        const fSub = detectFrostboundSubregionAt(wx, wz);
+        const driftMix = 0.5 + 0.5 * Math.sin(wx * 0.09 + wz * 0.07);
+        cTmp.copy(cFrostSnow).lerp(cFrostDrift, driftMix * 0.42);
+        if (frostLake > 0.25) {
+          cTmp.lerp(cFrostIce, frostLake * 0.85);
+        } else if (fSub.id === 'glacier_mountains' || fSub.id === 'crystal_caverns') {
+          cTmp.lerp(cFrostIce, smoothstep(4, 15, wy) * 0.62);
+        } else if (fSub.id === 'sabertooth_forest') {
+          cTmp.lerp(cFrostSlate, 0.22 + smoothstep(0.1, 0.38, slope) * 0.38);
+        } else if (fSub.id === 'yetis_peak') {
+          cTmp.lerp(cSnow, 0.65).lerp(cFrostIce, smoothstep(10, 21, wy) * 0.22);
+        }
+        if (slope > 0.16) {
+          cTmp.lerp(cFrostSlate, smoothstep(0.16, 0.38, slope) * 0.72);
+        }
+      } else if (dinoMask > 0.08) {
         const sub = detectIslandSubregionAt(wx, wz);
         const volcDist = Math.hypot(wx - ISLAND_LANDMARKS.volcanoPeak.x, wz - ISLAND_LANDMARKS.volcanoPeak.z);
         if (volcDist < 31) {
@@ -436,17 +468,17 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
 
       // Winding dirt/stone path blending with crisp compacted edge
       const roadDist = sampleRoadDistance(wx, wz);
-      const pondMask = Math.max(samplePondMask(wx, wz), islLagoon);
+      const pondMask = Math.max(samplePondMask(wx, wz), islLagoon, frostLake);
       if (roadDist < 2.95 && pondMask < 0.22) {
         const edge = (1 - smoothstep(1.15, 2.95, roadDist)) * 0.62;
         const core = (1 - smoothstep(0.45, 1.65, roadDist)) * 0.88;
-        cTmp.lerp(dinoMask > 0.2 ? cFossilStone : cPathEdge, edge);
-        cTmp.lerp(dinoMask > 0.2 ? cAmberOchre : cPath, core * (dinoMask > 0.2 ? 0.62 : 1.0));
+        cTmp.lerp(frostMask > 0.2 ? cFrostSlate : dinoMask > 0.2 ? cFossilStone : cPathEdge, edge * (frostMask > 0.2 ? 0.35 : 1.0));
+        cTmp.lerp(frostMask > 0.2 ? cFrostPath : dinoMask > 0.2 ? cAmberOchre : cPath, core * (dinoMask > 0.2 || frostMask > 0.2 ? 0.62 : 1.0));
       }
 
-      // Sandy shorelines near water level
+      // Sandy shorelines near water level (icy blue shelves on Frostbound Island)
       if (wy < WATER_LEVEL + 0.62) {
-        cTmp.lerp(cIslandSand, (1 - smoothstep(WATER_LEVEL - 0.5, WATER_LEVEL + 0.62, wy)) * 0.92);
+        cTmp.lerp(frostMask > 0.12 ? cFrostIce : cIslandSand, (1 - smoothstep(WATER_LEVEL - 0.5, WATER_LEVEL + 0.62, wy)) * 0.92);
       }
 
       // Mossy rock cliffs & sunlit snow-capped Misty Mountains (keep Volcano dark basalt!)
@@ -502,6 +534,25 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
 
       const nearDinoIsland =
         Math.hypot(centerX - DINOSAUR_ISLAND_CENTER.x, centerZ - DINOSAUR_ISLAND_CENTER.z) < 110;
+      const nearFrostIsland =
+        Math.hypot(centerX - FROSTBOUND_ISLAND_CENTER.x, centerZ - FROSTBOUND_ISLAND_CENTER.z) < 105;
+      const isClearOfFrostStructures = (wx: number, wz: number): boolean => {
+        // Keep clear arrival corridor from ferry dock into Frosthaven Village
+        if (Math.abs(wx - -4) < 10.5 && wz > 143 && wz < 170) return false;
+        if (Math.hypot(wx - FROST_LANDMARKS.islandLanding.x, wz - FROST_LANDMARKS.islandLanding.z) < 9.0) return false;
+        if (Math.hypot(wx - FROST_LANDMARKS.villageCampfire.x, wz - FROST_LANDMARKS.villageCampfire.z) < 6.5) return false;
+        if (Math.hypot(wx - FROST_LANDMARKS.cavernEntrance.x, wz - FROST_LANDMARKS.cavernEntrance.z) < 9.5) return false;
+        if (Math.hypot(wx - FROST_LANDMARKS.cavernInterior.x, wz - FROST_LANDMARKS.cavernInterior.z) < 9.5) return false;
+        if (Math.hypot(wx - FROST_LANDMARKS.yetiPeak.x, wz - FROST_LANDMARKS.yetiPeak.z) < 9.0) return false;
+        if (Math.hypot(wx - FROST_LANDMARKS.mammothOverlook.x, wz - FROST_LANDMARKS.mammothOverlook.z) < 9.5) return false;
+        // Keep north vista to Frozen Crystal Lake & frozen waterfall crisp and open
+        if (wx > 8 && wx < 28 && wz > 200 && wz < 224) return false;
+        if (sampleFrozenLakeMask(wx, wz) > 0.08) return false;
+        for (const ig of FROST_IGLOOS) {
+          if (Math.hypot(wx - ig.x, wz - ig.z) < ig.radius + 3.6) return false;
+        }
+        return true;
+      };
       const isClearOfIslandStructures = (wx: number, wz: number): boolean => {
         if (Math.hypot(wx - ISLAND_LANDMARKS.islandLanding.x, wz - ISLAND_LANDMARKS.islandLanding.z) < 6.5) return false;
         if (Math.hypot(wx - ISLAND_LANDMARKS.observationDeck.x, wz - ISLAND_LANDMARKS.observationDeck.z) < 7.0) return false;
@@ -525,6 +576,29 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
         if (wy < WATER_LEVEL + 0.25 || wy > 20) continue;
 
         const dinoMaskHere = nearDinoIsland ? sampleDinosaurIslandMask(wx, wz, seed) : 0;
+        const frostMaskHere = nearFrostIsland ? sampleFrostboundIslandMask(wx, wz, seed) : 0;
+        if (frostMaskHere > 0.14) {
+          if (!isClearOfFrostStructures(wx, wz)) continue;
+          const fSub = detectFrostboundSubregionAt(wx, wz);
+          const sc = cRng.range(0.9, 1.48);
+          const rotY = cRng.range(0, Math.PI * 2);
+          if ((fSub.id === 'sabertooth_forest' || fSub.id === 'frosthaven_village' || fSub.id === 'frozen_crystal_lake') && pineMats.length < 18) {
+            dummy.position.set(wx, wy - 0.14, wz);
+            dummy.rotation.set(0, rotY, 0);
+            dummy.scale.set(sc * 0.95, sc * cRng.range(1.1, 1.55), sc * 0.95);
+            dummy.updateMatrix();
+            pineMats.push(dummy.matrix.clone());
+            pineColors.push(new THREE.Color(cRng.chance(0.48) ? '#e8f4fc' : cRng.chance(0.5) ? '#98c4d8' : '#6ea2b5'));
+          } else if (fSub.id === 'mammoth_valley' && Math.hypot(wx + 28, wz - 196) > 16 && pineMats.length < 10) {
+            dummy.position.set(wx, wy - 0.14, wz);
+            dummy.rotation.set(0, rotY, 0);
+            dummy.scale.set(sc * 0.9, sc * 1.15, sc * 0.9);
+            dummy.updateMatrix();
+            pineMats.push(dummy.matrix.clone());
+            pineColors.push(new THREE.Color('#9bc2d4'));
+          }
+          continue;
+        }
         if (dinoMaskHere > 0.14) {
           if (!isClearOfIslandStructures(wx, wz)) continue;
           const sub = detectIslandSubregionAt(wx, wz);
@@ -641,6 +715,7 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
         const wx = centerX + cRng.range(-CHUNK_SIZE * 0.44, CHUNK_SIZE * 0.44);
         const wz = centerZ + cRng.range(-CHUNK_SIZE * 0.44, CHUNK_SIZE * 0.44);
         if (sampleRoadDistance(wx, wz) < 3.4) continue;
+        if (nearFrostIsland && sampleFrostboundIslandMask(wx, wz, seed) > 0.14 && !isClearOfFrostStructures(wx, wz)) continue;
         const wy = groundHeightAt(wx, wz, seed);
         if (wy < WATER_LEVEL + 0.1) continue;
         dummy.position.set(wx, wy - 0.06, wz);
@@ -739,13 +814,15 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
 
       const farFromOrigin = Math.hypot(centerX, centerZ) > 64;
       if (farFromOrigin) {
-        const tuftCount = chunkArea.id === 'enchanted' ? 62 : nearDinoIsland ? 52 : 36;
+        const tuftCount = chunkArea.id === 'enchanted' ? 62 : nearDinoIsland ? 52 : nearFrostIsland ? 24 : 36;
         for (let i = 0; i < tuftCount; i++) {
           const wx = centerX + cRng.range(-CHUNK_SIZE * 0.45, CHUNK_SIZE * 0.45);
           const wz = centerZ + cRng.range(-CHUNK_SIZE * 0.45, CHUNK_SIZE * 0.45);
-          if (sampleRoadDistance(wx, wz) < 2.0 || samplePondMask(wx, wz) > 0.08 || sampleIslandLagoonMask(wx, wz) > 0.08) continue;
+          if (sampleRoadDistance(wx, wz) < 2.0 || samplePondMask(wx, wz) > 0.08 || sampleIslandLagoonMask(wx, wz) > 0.08 || sampleFrozenLakeMask(wx, wz) > 0.08) continue;
           const wy = groundHeightAt(wx, wz, seed);
           if (wy < WATER_LEVEL + 0.12 || wy > 13.5) continue;
+          const isFrost = nearFrostIsland && sampleFrostboundIslandMask(wx, wz, seed) > 0.18;
+          if (isFrost && (!isClearOfFrostStructures(wx, wz) || 1 - groundNormalAt(wx, wz, seed).y > 0.18)) continue;
           const isDino = nearDinoIsland && sampleDinosaurIslandMask(wx, wz, seed) > 0.18;
           if (isDino && sampleIslandObservationHeight(wx, wz) !== null) continue;
           if (sampleDinosaurBridgeHeight(wx, wz) !== null) continue;
@@ -754,7 +831,8 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
           dummy.scale.setScalar(cRng.range(1.15, isDino ? 2.25 : 2.05));
           dummy.updateMatrix();
           tuftMats.push(dummy.matrix.clone());
-          if (isDino) tuftColors.push(new THREE.Color(cRng.chance(0.5) ? '#78a653' : '#3d7448'));
+          if (isFrost) tuftColors.push(new THREE.Color(cRng.chance(0.5) ? '#dceaf6' : '#8fb0cc'));
+          else if (isDino) tuftColors.push(new THREE.Color(cRng.chance(0.5) ? '#78a653' : '#3d7448'));
           else if (chunkArea.id === 'savannah') tuftColors.push(new THREE.Color(cRng.chance(0.5) ? '#d1b35f' : '#b89444'));
           else if (chunkArea.id === 'enchanted') tuftColors.push(new THREE.Color(cRng.chance(0.5) ? '#3f8a85' : '#316a61'));
           else if (chunkArea.id === 'islands') tuftColors.push(new THREE.Color('#69a354'));

@@ -52,6 +52,10 @@ export function createInitialSaveData(seed = DEFAULT_WORLD_SEED): GardenSaveData
     islandPuzzleSolved: false,
     islandCaveFound: false,
     visitedOverlook: false,
+    frostDiscoveryIds: [],
+    frostTreasureIds: [],
+    frostCavernFound: false,
+    visitedYetiPeak: false,
     customization: {
       scarf: 'emerald',
       hat: 'none',
