@@ -16,6 +16,7 @@ interface YouTubeZunoChatPanelProps {
   roadmapTitle: string;
   activeVideoTitle?: string;
   enabled?: boolean;
+  compactHeader?: boolean;
   className?: string;
 }
 
@@ -24,6 +25,7 @@ export function YouTubeZunoChatPanel({
   roadmapTitle,
   activeVideoTitle,
   enabled = true,
+  compactHeader = false,
   className,
 }: YouTubeZunoChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -116,17 +118,26 @@ export function YouTubeZunoChatPanel({
       )}
     >
       {/* Header */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3 py-2">
+      <div
+        className={cn(
+          'flex shrink-0 items-center justify-between gap-2 border-b border-[var(--rc-border)] px-3',
+          compactHeader ? 'bg-[var(--rc-surface)] py-1.5' : 'bg-[var(--rc-bg-secondary)] py-2',
+        )}
+      >
         <div className="flex min-w-0 items-center gap-2">
-          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[var(--rc-button)] text-[var(--rc-button-text)]">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-          </div>
+          {!compactHeader && (
+            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[var(--rc-button)] text-[var(--rc-button-text)]">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            </div>
+          )}
           <div className="min-w-0">
-            <p className="truncate text-xs font-bold uppercase tracking-wider text-[var(--rc-text)]">
-              Zuno AI
-            </p>
-            <p className="truncate text-[10px] text-[var(--rc-text-secondary)]">
-              {activeVideoTitle ? `Ask about: ${activeVideoTitle}` : 'Video study assistant'}
+            {!compactHeader && (
+              <p className="truncate text-xs font-bold uppercase tracking-wider text-[var(--rc-text)]">
+                Zuno AI
+              </p>
+            )}
+            <p className={cn('truncate text-[var(--rc-text-secondary)]', compactHeader ? 'text-[11px]' : 'text-[10px]')}>
+              {activeVideoTitle ? `Context: ${activeVideoTitle}` : 'Video study assistant'}
             </p>
           </div>
         </div>

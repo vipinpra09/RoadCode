@@ -189,7 +189,38 @@ describe('RoadmapWorkspace Study Studio', () => {
     expect(screen.getByText('Previewing system-design-sheet.xlsx')).toBeTruthy();
     expect(sidebarEventSpy).toHaveBeenCalledTimes(1);
 
-    // Resizable separator allows flexible YouTube width (default 66%, keyboard adjustable)
+    // Default layout opens Playlist, Attached Docs, and Zuno AI side by side below YouTube
+    const companion = screen.getByLabelText('Study companion boxes');
+    expect(companion.className).toContain('lg:grid-cols-3');
+
+    // Horizontal height separator resizes the YouTube stage (default 480px, keyboard adjustable)
+    const heightSep = screen.getByRole('separator', {
+      name: /Resize YouTube video height/i,
+    });
+    expect(heightSep.getAttribute('aria-orientation')).toBe('horizontal');
+    expect(heightSep.getAttribute('aria-valuenow')).toBe('480');
+    fireEvent.keyDown(heightSep, { key: 'ArrowDown' });
+    expect(heightSep.getAttribute('aria-valuenow')).toBe('504');
+
+    // Stage size presets adjust player height cleanly
+    fireEvent.click(screen.getByRole('button', { name: 'Max' }));
+    expect(heightSep.getAttribute('aria-valuenow')).toBe('640');
+    fireEvent.click(screen.getByRole('button', { name: 'Standard' }));
+    expect(heightSep.getAttribute('aria-valuenow')).toBe('360');
+
+    // Quick Ask Zuno AI chip reopens Zuno AI box and dispatches prompt event
+    const zunoAskSpy = vi.fn();
+    window.addEventListener('roadcode:zuno-ask', zunoAskSpy);
+    const aiToggle = screen.getByRole('button', { name: /^Zuno AI$/i, pressed: true });
+    fireEvent.click(aiToggle);
+    expect(screen.getByRole('button', { name: 'Summarize' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Summarize' }));
+    expect(zunoAskSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: /^Zuno AI$/i, pressed: true })).toBeTruthy();
+    window.removeEventListener('roadcode:zuno-ask', zunoAskSpy);
+
+    // Switching to Split layout enables the vertical width splitter (default 66%, keyboard adjustable)
+    fireEvent.click(screen.getByRole('button', { name: /Split/i }));
     const separator = screen.getByRole('separator', {
       name: /Resize YouTube video and study panels/i,
     });
@@ -203,8 +234,8 @@ describe('RoadmapWorkspace Study Studio', () => {
     expect(ytStage.style.width).toBe('100%');
     expect(screen.getByLabelText('Study companion boxes').hasAttribute('hidden')).toBe(true);
 
-    // Restoring side boxes brings back all three boxes
-    fireEvent.click(screen.getByRole('button', { name: /Show Side Boxes/i }));
+    // Restoring boxes brings back all three boxes
+    fireEvent.click(screen.getByRole('button', { name: /Show Boxes/i }));
     expect(screen.getByLabelText('Study companion boxes').hasAttribute('hidden')).toBe(false);
 
     // Clicking a YouTube link in Attached Docs loads it in the Study Studio YouTube player
