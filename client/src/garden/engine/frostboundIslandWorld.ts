@@ -1065,19 +1065,23 @@ export function createFrostboundIslandWorld(
         }
       }
 
-      // Wind-driven snowfall follows player across Frostbound Island
-      snowPoints.position.set(playerX, groundHeightAt(playerX, playerZ, seed), playerZ);
-      const sAttr = snowGeo.getAttribute('position') as THREE.BufferAttribute;
-      const arr = sAttr.array as Float32Array;
-      for (let i = 0; i < activeSnowCount; i++) {
-        let x = arr[i * 3] + dt * 1.25;
-        let y = arr[i * 3 + 1] - snowSpd[i] * dt;
-        if (y < -1.5) y = 26 + (i % 4) * 1.2;
-        if (x > 44) x = -44;
-        arr[i * 3] = x;
-        arr[i * 3 + 1] = y;
+      // Wind-driven snowfall ONLY while player is actually on or entering Frostbound Island
+      const onFrostIsland = sampleFrostboundIslandMask(playerX, playerZ, seed) > 0.05 || playerZ > 138;
+      snowPoints.visible = onFrostIsland;
+      if (onFrostIsland) {
+        snowPoints.position.set(playerX, groundHeightAt(playerX, playerZ, seed), playerZ);
+        const sAttr = snowGeo.getAttribute('position') as THREE.BufferAttribute;
+        const arr = sAttr.array as Float32Array;
+        for (let i = 0; i < activeSnowCount; i++) {
+          let x = arr[i * 3] + dt * 1.25;
+          let y = arr[i * 3 + 1] - snowSpd[i] * dt;
+          if (y < -1.5) y = 26 + (i % 4) * 1.2;
+          if (x > 44) x = -44;
+          arr[i * 3] = x;
+          arr[i * 3 + 1] = y;
+        }
+        sAttr.needsUpdate = true;
       }
-      sAttr.needsUpdate = true;
 
       // Distance-based AI & animation update budget
       for (let i = 0; i < frostAnimals.length; i++) {

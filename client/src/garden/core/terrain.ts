@@ -197,12 +197,6 @@ export function groundHeightAt(x: number, z: number, seed = DEFAULT_WORLD_SEED):
       iceH += fHill * (1.2 + fMicro * 1.1);
     }
 
-    // 4. Frozen Crystal Lake — flat walkable translucent glacial ice sheet slightly above sea!
-    const lakeMask = sampleFrozenLakeMask(x, z);
-    if (lakeMask > 0) {
-      iceH = iceH * (1 - lakeMask) + 0.42 * lakeMask;
-    }
-
     // 5. Glacier Mountains dramatic alpine ridge & spires across southern interior
     const glDist = Math.hypot((x - -8) * 0.78, z - 234);
     if (glDist < 34) {
@@ -232,6 +226,12 @@ export function groundHeightAt(x: number, z: number, seed = DEFAULT_WORLD_SEED):
     if (fwDist < 15) {
       const fw = 1 - smoothstep(4.5, 15, fwDist);
       iceH += fw * 9.8;
+    }
+
+    // 4. Frozen Crystal Lake — flatten AFTER mountain & cliff adjustments so the ice plane at y=0.45 is never buried!
+    const lakeMask = sampleFrozenLakeMask(x, z);
+    if (lakeMask > 0) {
+      iceH = iceH * (1 - lakeMask) + 0.38 * lakeMask;
     }
 
     const shoreBlend = smoothstep(0.0, 0.34, frostMask);

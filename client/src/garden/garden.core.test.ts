@@ -575,9 +575,19 @@ describe('Roadcode Garden 2.0 — Pure Core', () => {
     expect(groundHeightAt(FROST_LANDMARKS.mainlandLanding.x, FROST_LANDMARKS.mainlandLanding.z, DEFAULT_WORLD_SEED)).toBeGreaterThan(WATER_LEVEL + 0.3);
     expect(groundHeightAt(FROST_LANDMARKS.islandLanding.x, FROST_LANDMARKS.islandLanding.z, DEFAULT_WORLD_SEED)).toBeGreaterThan(WATER_LEVEL + 0.3);
 
-    // Frozen Crystal Lake is flat walkable glacial ice above water
+    // Frozen Crystal Lake is flat walkable glacial ice strictly below the ice shader plane (y=0.45)
     expect(sampleFrozenLakeMask(FROST_LANDMARKS.frozenLakeCenter.x, FROST_LANDMARKS.frozenLakeCenter.z)).toBe(1);
-    expect(groundHeightAt(FROST_LANDMARKS.frozenLakeCenter.x, FROST_LANDMARKS.frozenLakeCenter.z, DEFAULT_WORLD_SEED)).toBeGreaterThan(0.3);
+    for (const [lx, lz] of [
+      [FROST_LANDMARKS.frozenLakeCenter.x, FROST_LANDMARKS.frozenLakeCenter.z],
+      [FROST_LANDMARKS.frozenLakeCenter.x, FROST_LANDMARKS.frozenLakeCenter.z + 5.5],
+      [FROST_LANDMARKS.frozenLakeCenter.x, FROST_LANDMARKS.frozenLakeCenter.z - 5.5],
+      [FROST_LANDMARKS.frozenLakeCenter.x + 6.5, FROST_LANDMARKS.frozenLakeCenter.z],
+      [FROST_LANDMARKS.frozenLakeCenter.x - 6.5, FROST_LANDMARKS.frozenLakeCenter.z],
+    ]) {
+      const ly = groundHeightAt(lx, lz, DEFAULT_WORLD_SEED);
+      expect(ly).toBeGreaterThan(0.3);
+      expect(ly).toBeLessThan(0.45);
+    }
 
     // Subregions & deterministic masks
     expect(sampleFrostboundIslandMask(-28, 196, DEFAULT_WORLD_SEED)).toBe(sampleFrostboundIslandMask(-28, 196, DEFAULT_WORLD_SEED));
