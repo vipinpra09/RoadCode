@@ -2,8 +2,10 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   AlertCircle,
   BookmarkPlus,
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
   ExternalLink,
   Link2,
   ListVideo,
@@ -15,6 +17,7 @@ import {
   ShieldCheck,
   SkipBack,
   SkipForward,
+  Sparkles,
   X,
   Youtube,
 } from 'lucide-react';
@@ -76,6 +79,8 @@ interface YouTubeLearningSectionProps {
   showVideoTools?: boolean;
   autoSelectFirstSaved?: boolean;
   studyStudio?: boolean;
+  playerHeightPx?: number;
+  onQuickAskAi?: (prompt: string) => void;
   initialTopicId?: string;
   onClosePreview?: () => void;
   playlistContainer?: HTMLElement | null;
@@ -117,6 +122,8 @@ export function YouTubeLearningSection({
   showVideoTools = false,
   autoSelectFirstSaved = false,
   studyStudio = false,
+  playerHeightPx,
+  onQuickAskAi,
   initialTopicId,
   onClosePreview,
   playlistContainer = null,
@@ -137,6 +144,7 @@ export function YouTubeLearningSection({
   const [isPlayerLoaded, setIsPlayerLoaded] = useState(false);
   const [embedReady, setEmbedReady] = useState(false);
   const [embedError, setEmbedError] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<'playlist' | 'saved'>('saved');
 
   const activePlaylistId = activePreview?.parsed.playlistId ?? null;
@@ -516,6 +524,22 @@ export function YouTubeLearningSection({
     onClosePreview?.();
   };
 
+  const handleCopyLink = async () => {
+    if (!activePreview) return;
+    try {
+      await navigator.clipboard?.writeText(activePreview.parsed.canonicalWatchUrl);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1600);
+    } catch {
+      toast({ variant: 'error', title: 'Could not copy link' });
+    }
+  };
+
+  const dispatchQuickAsk = (prompt: string) => {
+    onQuickAskAi?.(prompt);
+    window.dispatchEvent(new CustomEvent('roadcode:zuno-ask', { detail: { prompt } }));
+  };
+
   useEffect(() => {
     if (!externalSelection) return;
     if (lastHandledNonceRef.current === externalSelection.nonce) return;
@@ -651,9 +675,9 @@ export function YouTubeLearningSection({
               </div>
             </div>
 
-            {!compact && suggestions.length > 0 && (
-              <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-medium text-[var(--rc-text-secondary)] mr-1">
+            {(!compact || studyStudio) && suggestions.length > 0 && (
+              <div className={cn('flex flex-wrap items-center gap-1.5', studyStudio ? 'mt-2' : 'mt-3.5')}>
+                <span className="mr-1 text-[11px] font-medium text-[var(--rc-text-secondary)]">
                   Topics:
                 </span>
                 {suggestions.map((topic) => {
@@ -663,7 +687,7 @@ export function YouTubeLearningSection({
                       key={topic}
                       type="button"
                       onClick={() => setSearchQuery(value)}
-                      className="max-w-[180px] truncate rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--rc-text-secondary)] transition-colors hover:border-red-400 hover:text-[var(--rc-danger-text)]"
+                      className="max-w-[180px] truncate rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--rc-text-secondary)] transition-colors hover:border-red-400 hover:text-[var(--rc-danger-text)]"
                     >
                       {topic}
                     </button>
@@ -750,7 +774,13 @@ export function YouTubeLearningSection({
           <p className="text-sm text-[var(--rc-text-secondary)]">No videos are attached to this roadmap yet.</p>
         )}
         {studyStudio && !activePreview && (
-          <div className="relative flex aspect-video w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest-deep)] px-6 text-center text-[#edf4ec]">
+          <div
+            style={playerHeightPx ? { height: `${playerHeightPx}px` } : undefined}
+            className={cn(
+              'relative mt-3 flex w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest-deep)] px-6 text-center text-[#edf4ec] shadow-elevated',
+              !playerHeightPx && 'aspect-video',
+            )}
+          >
             <div className="flex h-16 w-16 items-center justify-center rounded-xl border border-red-400/40 bg-red-500/15 text-red-300 shadow-lg">
               <Youtube className="h-8 w-8" aria-hidden="true" />
             </div>
@@ -760,7 +790,7 @@ export function YouTubeLearningSection({
               </p>
               <p className="text-xs leading-relaxed text-[var(--rc-forest-muted)]">
                 Paste any YouTube video or playlist URL above, click Search YouTube, or pick a
-                video from the Playlist or Attached Docs box.
+                video from the Playlist or Attached Docs box below.
               </p>
             </div>
           </div>
@@ -815,17 +845,21 @@ export function YouTubeLearningSection({
 
         {/* Lazy-Loaded Official YouTube Embed Area (+ Side Playlist & Zuno AI) */}
         {activePreview && (
-          <div className={cn("grid grid-cols-1 items-stretch gap-4", !inResourcePanel && "lg:grid-cols-12")}>
+          <div className={cn("grid grid-cols-1 items-stretch gap-4", !inResourcePanel && "lg:grid-cols-12", studyStudio && "mt-3")}>
           <div
             className={cn(
               'flex flex-col overflow-hidden bg-[var(--rc-surface)]',
-              compact ? 'rounded-none border-0' : 'rounded-xl border border-[var(--rc-border)] shadow-soft',
+              studyStudio
+                ? 'rounded-2xl border border-[var(--rc-border)] shadow-elevated'
+                : compact
+                  ? 'rounded-none border-0'
+                  : 'rounded-xl border border-[var(--rc-border)] shadow-soft',
               !inResourcePanel && (playlistContainer || aiContainer ? 'lg:col-span-12' : 'lg:col-span-8'),
             )}
           >
             {/* Player Header Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-4 py-2.5 text-[var(--rc-text)]">
-              <div className="flex min-w-0 items-center gap-2">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
                 <Badge
                   variant={activePreview.parsed.kind === 'playlist' ? 'blue' : 'red'}
                   className="shrink-0 capitalize"
@@ -834,7 +868,56 @@ export function YouTubeLearningSection({
                 </Badge>
                 <p className={cn("text-sm font-semibold", inResourcePanel ? "min-w-0 break-words" : "truncate")}>{activePreview.title}</p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1.5">
+                {studyStudio &&
+                  ((activeTab === 'playlist' && playlistItems.length > 1) ||
+                    (activeTab === 'saved' && savedVideos.length > 1)) && (
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          activeTab === 'playlist' ? handleStepPlaylist(-1) : handleStepSaved(-1)
+                        }
+                        aria-label="Previous video in player"
+                        title="Previous video"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-wash)]"
+                      >
+                        <SkipBack className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          activeTab === 'playlist' ? handleStepPlaylist(1) : handleStepSaved(1)
+                        }
+                        aria-label="Next video in player"
+                        title="Next video"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-wash)]"
+                      >
+                        <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+                {studyStudio && (
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyLink()}
+                    aria-label="Copy video link"
+                    title="Copy YouTube link"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-2.5 text-xs font-medium text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-wash)]"
+                  >
+                    {copiedLink ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-[var(--rc-success)]" aria-hidden="true" />
+                        <span className="hidden sm:inline">Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span className="hidden sm:inline">Copy link</span>
+                      </>
+                    )}
+                  </button>
+                )}
                 {isOwner && !activePreview.isSaved && (
                   <Button
                     type="button"
@@ -859,14 +942,20 @@ export function YouTubeLearningSection({
             </div>
 
             {/* Facade Placeholder vs Mounted Official IFrame */}
-            <div className="relative aspect-video w-full bg-[var(--rc-forest-deep)]">
+            <div
+              style={studyStudio && playerHeightPx ? { height: `${playerHeightPx}px` } : undefined}
+              className={cn(
+                'relative flex w-full items-center justify-center bg-[var(--rc-forest-deep)]',
+                !(studyStudio && playerHeightPx) && 'aspect-video',
+              )}
+            >
               {isPlayerLoaded ? (
                 <>
-                {inResourcePanel && !embedReady && !embedError && (
-                  <span role="status" className="pointer-events-none absolute left-2 top-2 rounded bg-[#10251e]/90 px-2 py-1 text-xs text-[#edf4ec]">Loading video…</span>
+                {(inResourcePanel || studyStudio) && !embedReady && !embedError && (
+                  <span role="status" className="pointer-events-none absolute left-3 top-3 z-10 rounded-lg bg-[#10251e]/90 px-2.5 py-1 text-xs font-medium text-[#edf4ec]">Loading video…</span>
                 )}
-                {inResourcePanel && embedError && (
-                  <p role="alert" className="absolute inset-x-2 top-2 rounded bg-[var(--rc-danger-button)] p-2 text-xs text-[#fffdf8]">The embedded video could not load. Use the YouTube link below.</p>
+                {(inResourcePanel || studyStudio) && embedError && (
+                  <p role="alert" className="absolute inset-x-3 top-3 z-10 rounded-lg bg-[var(--rc-danger-button)] p-2.5 text-xs text-[#fffdf8]">The embedded video could not load. Use the YouTube link below.</p>
                 )}
                 <iframe
                   ref={iframeRef}
@@ -1013,10 +1102,42 @@ export function YouTubeLearningSection({
 
             {(!compact || inResourcePanel || studyStudio) && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-4 py-2.5 text-xs text-[var(--rc-text-secondary)]">
-              <p>
-                If playback is unavailable due to embedding or age restrictions, open it directly
-                on YouTube.
-              </p>
+              {studyStudio && enableAiChat ? (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--rc-primary)]">
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    Ask Zuno:
+                  </span>
+                  {[
+                    {
+                      label: 'Summarize',
+                      prompt: `Summarize the key ideas of "${activePreview.title}" in clear bullet points.`,
+                    },
+                    {
+                      label: 'Key takeaways',
+                      prompt: `List the top 5 practical takeaways to remember from "${activePreview.title}".`,
+                    },
+                    {
+                      label: 'Quiz me',
+                      prompt: `Ask me 3 quick practice questions to test my understanding of "${activePreview.title}".`,
+                    },
+                  ].map((chip) => (
+                    <button
+                      key={chip.label}
+                      type="button"
+                      onClick={() => dispatchQuickAsk(chip.prompt)}
+                      className="rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--rc-text)] transition-colors hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-primary)]"
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p>
+                  If playback is unavailable due to embedding or age restrictions, open it directly
+                  on YouTube.
+                </p>
+              )}
               <div className="flex items-center gap-2">
                 {isPlayerLoaded && (
                   <button
@@ -1326,6 +1447,7 @@ export function YouTubeLearningSection({
                 roadmapTitle={roadmapTitle}
                 activeVideoTitle={activePreview.title}
                 enabled={enableAiChat}
+                compactHeader={studyStudio}
                 className={cn(
                   'min-h-0',
                   aiContainer
@@ -1365,6 +1487,7 @@ export function YouTubeLearningSection({
                 roadmapId={roadmapId}
                 roadmapTitle={roadmapTitle}
                 enabled={enableAiChat}
+                compactHeader={studyStudio}
                 className="h-full min-h-0 flex-1 rounded-none border-0"
               />,
               aiContainer,
