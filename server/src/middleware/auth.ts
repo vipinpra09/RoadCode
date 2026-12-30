@@ -90,7 +90,7 @@ export async function requireAuth(
       };
     } | null = null;
 
-    if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+    if (typeof prisma.$queryRaw === 'function') {
       type SessionUserRow = {
         sessionId: string;
         csrfToken: string;

@@ -6,6 +6,11 @@ import {
   listPublicNotes,
 } from '../src/services/notes.service.js';
 
+vi.mock('../src/db/prisma.js', async (importOriginal) => {
+  const { prisma } = await importOriginal<typeof import('../src/db/prisma.js')>();
+  return { prisma: { note: prisma.note } };
+});
+
 describe('notes PDF download count', () => {
   beforeEach(() => {
     vi.restoreAllMocks();

@@ -39,7 +39,7 @@ import { Skeleton } from '../components/ui/skeleton';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
-import { queryClient } from '../lib/queryClient';
+import { queryClient, publicContentQueryOptions } from '../lib/queryClient';
 import { cn, formatRelativeDate } from '../lib/utils';
 
 interface OverviewStats {
@@ -95,6 +95,7 @@ export function DashboardPage() {
   });
 
   const publicRoadmapsQuery = useQuery({
+    ...publicContentQueryOptions,
     queryKey: ['roadmaps', 'public', 'featured'],
     queryFn: () => apiRequest<{ items: RoadmapListItem[] }>('/roadmaps?scope=public&limit=6'),
   });

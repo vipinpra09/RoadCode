@@ -213,7 +213,7 @@ export async function uploadRoadmapAttachment(
     try {
       return await prisma.$transaction(
         async (tx) => {
-          if (env.nodeEnv !== 'test' && typeof tx.$queryRaw === 'function') {
+          if (typeof tx.$queryRaw === 'function') {
             await tx.$queryRaw`SELECT "id" FROM "Roadmap" WHERE "id" = ${roadmapId}::uuid FOR UPDATE`;
           }
           const currentCount = await tx.roadmapAttachment.count({
@@ -286,7 +286,7 @@ export async function uploadRoadmapAttachment(
 
   return prisma.$transaction(
     async (tx) => {
-      if (env.nodeEnv !== 'test' && typeof tx.$queryRaw === 'function') {
+      if (typeof tx.$queryRaw === 'function') {
         await tx.$queryRaw`SELECT "id" FROM "Roadmap" WHERE "id" = ${roadmapId}::uuid FOR UPDATE`;
       }
       const currentCount = await tx.roadmapAttachment.count({

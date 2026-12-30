@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import { apiRequest } from '../../lib/api';
-import { queryClient } from '../../lib/queryClient';
+import { queryClient, publicContentQueryOptions } from '../../lib/queryClient';
 import { DIFFICULTY_LABELS } from '../../lib/utils';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
@@ -43,7 +43,8 @@ export function RoadmapFeedbackModal({
   const endpoint = user ? `/roadmaps/${roadmapId}/feedback` : `/roadmaps/public/${roadmapId}/feedback`;
 
   const query = useQuery({
-    queryKey: ['roadmap-feedback', roadmapId, Boolean(user)],
+    ...publicContentQueryOptions,
+    queryKey: ['roadmap-feedback', roadmapId, user?.id ?? 'guest'],
     queryFn: () => apiRequest<FeedbackResponse>(endpoint),
     enabled: open && Boolean(roadmapId),
   });

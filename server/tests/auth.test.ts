@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockPrisma } from './helpers/mockPrisma.js';
 
 const mockPrisma = createMockPrisma();
-vi.mock('../src/db/prisma.js', () => ({ prisma: mockPrisma }));
+vi.mock('../src/db/prisma.js', () => ({ prisma: mockPrisma, checkDatabaseConnection: async () => undefined }));
 
 let app: ReturnType<(typeof import('../src/app.js'))['createApp']>;
 

@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { publicContentQueryOptions } from '../lib/queryClient';
 import { NOTE_CATEGORIES, NOTE_CATEGORY_LABELS, type NoteItem } from '@roadcode/shared';
 import {
   Download,
@@ -74,6 +75,7 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
   };
 
   const query = useInfiniteQuery({
+    ...publicContentQueryOptions,
     queryKey: ['public-notes', selectedCategory, search.trim()],
     initialPageParam: 1,
     queryFn: ({ pageParam, signal }) => {
@@ -83,9 +85,9 @@ export function NotesPage({ standalone = false }: { standalone?: boolean }) {
       return apiRequest<NoteItem[]>(`/study-material/public?${params}`, { signal });
     },
     getNextPageParam: (last, _pages, page) => last.length === 24 ? page + 1 : undefined,
-    staleTime: 30_000,
   });
   const categoriesQuery = useQuery({
+    ...publicContentQueryOptions,
     queryKey: ['public-note-categories'],
     queryFn: ({ signal }) => apiRequest<Array<{ category: string; count: number }>>('/study-material/public/categories', { signal }),
   });

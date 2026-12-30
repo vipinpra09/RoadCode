@@ -78,7 +78,7 @@ export async function listResources(
     if (!remaining) return curatedPage;
 
     const dbSkip = Math.max(0, skip - curated.length);
-    if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+    if (typeof prisma.$queryRaw === 'function') {
       const conditions: Prisma.Sql[] = [
         Prisma.sql`res."visibility" = 'PUBLIC'`,
         Prisma.sql`res."moderationStatus" IN ('NONE', 'APPROVED')`,

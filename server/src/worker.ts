@@ -91,7 +91,7 @@ async function checkOptionalEdgeRateLimit(
           success: false,
           error: { code, message },
         }),
-        { status: 429, headers: { 'Content-Type': 'application/json' } },
+        { status: 429, headers: { 'Content-Type': 'application/json', 'Cache-Control': PRIVATE_CACHE_CONTROL } },
       );
     }
   } catch {
@@ -100,25 +100,22 @@ async function checkOptionalEdgeRateLimit(
   return null;
 }
 
-const EDGE_CACHEABLE_PUBLIC_PATHS = new Set([
-  '/api/v1/jobs',
-  '/api/v1/roadmaps/public',
-  '/api/v1/study-material/public',
-  '/api/v1/study-material/public/categories',
-  '/api/v1/notes/public',
-  '/api/v1/notes/public/categories',
-  '/api/v1/company-packs/public',
-  '/api/v1/company-packs/public/companies',
-  '/api/v1/resources/public',
-]);
-
-function isEdgeCacheablePublicGet(pathname: string): boolean {
-  const normalized = pathname.length > 1 ? pathname.toLowerCase().replace(/\/+$/, '') : pathname.toLowerCase();
-  if (EDGE_CACHEABLE_PUBLIC_PATHS.has(normalized)) return true;
-  return /^\/api\/v1\/roadmaps\/public\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
-    normalized,
-  );
-}
+// Jobs are an external, non-personalized feed. All database-backed content bypasses this cache.
+const JOBS_CACHE_CONTROL = 'public, max-age=30, s-maxage=60';
+const PRIVATE_CACHE_CONTROL = 'private, no-store';
+const JOBS_CACHE_BYPASS_HEADERS = [
+  'Authorization',
+  'Cookie',
+  'Origin',
+  'Range',
+  'If-Range',
+  'If-None-Match',
+  'If-Modified-Since',
+  'If-Match',
+  'If-Unmodified-Since',
+  'Cache-Control',
+  'Pragma',
+];
 
 type WorkerHandler = {
   fetch(request: Request, env: unknown, ctx: unknown): Promise<Response>;
@@ -430,7 +427,7 @@ function applySecurityHeaders(headers: Headers): void {
   headers.set('X-Frame-Options', 'SAMEORIGIN');
   headers.set('Permissions-Policy', 'geolocation=(), camera=(), microphone=()');
   headers.set('Content-Security-Policy', SECURITY_CSP);
-  headers.set('Cache-Control', 'no-cache');
+  headers.set('Cache-Control', PRIVATE_CACHE_CONTROL);
 }
 
 export default {
@@ -555,7 +552,7 @@ export default {
               message: 'Request could not be safely limited.',
             },
           }),
-          { status: 503, headers: { 'Content-Type': 'application/json' } },
+          { status: 503, headers: { 'Content-Type': 'application/json', 'Cache-Control': PRIVATE_CACHE_CONTROL } },
         );
       }
 
@@ -569,7 +566,7 @@ export default {
               message: 'Request could not be safely limited.',
             },
           }),
-          { status: 503, headers: { 'Content-Type': 'application/json' } },
+          { status: 503, headers: { 'Content-Type': 'application/json', 'Cache-Control': PRIVATE_CACHE_CONTROL } },
         );
       }
 
@@ -581,7 +578,7 @@ export default {
               success: false,
               error: { code: 'AUTH_RATE_LIMITED', message: 'Too many authentication attempts.' },
             }),
-            { status: 429, headers: { 'Content-Type': 'application/json' } },
+            { status: 429, headers: { 'Content-Type': 'application/json', 'Cache-Control': PRIVATE_CACHE_CONTROL } },
           );
         }
       } catch {
@@ -593,7 +590,7 @@ export default {
               message: 'Request could not be safely limited.',
             },
           }),
-          { status: 503, headers: { 'Content-Type': 'application/json' } },
+          { status: 503, headers: { 'Content-Type': 'application/json', 'Cache-Control': PRIVATE_CACHE_CONTROL } },
         );
       }
     }
@@ -628,14 +625,20 @@ export default {
       if (limited) return limited;
     }
 
-    const canEdgeCache =
+    const isAnonymousJobsRequest =
       request.method === 'GET' &&
-      isEdgeCacheablePublicGet(pathname) &&
-      typeof caches !== 'undefined';
+      pathname === '/api/v1/jobs' &&
+      !JOBS_CACHE_BYPASS_HEADERS.some((header) => request.headers.has(header));
+    const edgeCache =
+      isAnonymousJobsRequest && typeof caches !== 'undefined'
+        ? (caches as unknown as WorkerCacheStorage).default
+        : undefined;
+    // Retain the full query string and isolate new entries from the previous cache policy.
+    const cacheKey = edgeCache
+      ? new Request(new URL('/.roadcode-cache/v2/jobs' + requestUrl.search, requestUrl))
+      : undefined;
 
-    if (canEdgeCache) {
-      const edgeCache = (caches as unknown as WorkerCacheStorage).default;
-      const cacheKey = new Request(request.url, { method: 'GET' });
+    if (edgeCache && cacheKey) {
       try {
         const cached = await edgeCache.match(cacheKey);
         if (cached) {
@@ -652,10 +655,8 @@ export default {
           hitHeaders.set('Server-Timing', `worker;dur=${elapsed}, edge-cache;desc="HIT"`);
           hitHeaders.set('X-Response-Time', `${elapsed}ms`);
           hitHeaders.set('X-Edge-Cache', 'HIT');
-          const cachedCc = hitHeaders.get('Cache-Control');
-          if (cachedCc && /\bmax-age=14400\b/.test(cachedCc)) {
-            hitHeaders.set('Cache-Control', cachedCc.replace(/\bmax-age=14400\b/, 'max-age=30'));
-          }
+          hitHeaders.set('Cache-Control', JOBS_CACHE_CONTROL);
+          hitHeaders.set('Vary', 'Origin, Cookie, Authorization');
           return new Response(cached.body, {
             status: cached.status,
             statusText: cached.statusText,
@@ -669,37 +670,42 @@ export default {
 
     const response = await (await getHandler(env)).fetch(request, env, ctx);
 
-    if (canEdgeCache && response.status === 200) {
-      const cc = response.headers.get('cache-control') || '';
-      const hasSetCookie = response.headers.has('set-cookie');
-      if (cc.includes('public') && !hasSetCookie) {
-        const edgeCache = (caches as unknown as WorkerCacheStorage).default;
-        const cacheKey = new Request(request.url, { method: 'GET' });
-        const missHeaders = new Headers(response.headers);
-        missHeaders.set('X-Edge-Cache', 'MISS');
-        missHeaders.append('Server-Timing', `worker;dur=${workerElapsedMs(startedAt)}`);
-        missHeaders.append('Server-Timing', 'edge-cache;desc="MISS"');
-        const outgoingResponse = new Response(response.body, {
-          status: response.status,
-          statusText: response.statusText,
-          headers: missHeaders,
-        });
-        // Keep request-specific measurements and identifiers out of the stored representation.
-        const cacheHeaders = new Headers(missHeaders);
-        removeRequestSpecificCacheHeaders(cacheHeaders);
-        const cachedResponse = new Response(outgoingResponse.clone().body, {
-          status: response.status,
-          statusText: response.statusText,
-          headers: cacheHeaders,
-        });
-        const putPromise = edgeCache.put(cacheKey, cachedResponse).catch(() => undefined);
-        if (typeof ctx?.waitUntil === 'function') {
-          ctx.waitUntil(putPromise);
-        }
-        return outgoingResponse;
-      }
+    const headers = new Headers(response.headers);
+    const vary = (headers.get('Vary') ?? '')
+      .toLowerCase()
+      .split(',')
+      .map((value) => value.trim());
+    const canCacheJobs =
+      isAnonymousJobsRequest &&
+      response.status === 200 &&
+      !headers.has('Set-Cookie') &&
+      vary.every((value) => value === '' || value === 'origin');
+
+    headers.set('Cache-Control', canCacheJobs ? JOBS_CACHE_CONTROL : PRIVATE_CACHE_CONTROL);
+    if (canCacheJobs && edgeCache) {
+      headers.set('X-Edge-Cache', 'MISS');
+      headers.append('Server-Timing', `worker;dur=${workerElapsedMs(startedAt)}`);
+      headers.append('Server-Timing', 'edge-cache;desc="MISS"');
+    }
+    const outgoingResponse = new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+
+    if (canCacheJobs && edgeCache && cacheKey && ctx?.waitUntil) {
+      const cacheHeaders = new Headers(headers);
+      removeRequestSpecificCacheHeaders(cacheHeaders);
+      cacheHeaders.set('Cache-Control', 'public, max-age=60');
+      const cachedResponse = new Response(outgoingResponse.clone().body, {
+        status: outgoingResponse.status,
+        statusText: outgoingResponse.statusText,
+        headers: cacheHeaders,
+      });
+      ctx.waitUntil(edgeCache.put(cacheKey, cachedResponse).catch(() => undefined));
     }
 
-    return response;
+    if (canCacheJobs) outgoingResponse.headers.set('Vary', 'Origin, Cookie, Authorization');
+    return outgoingResponse;
   },
 };

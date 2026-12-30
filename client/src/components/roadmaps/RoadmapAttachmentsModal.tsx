@@ -21,7 +21,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import { apiRequest, uploadFormDataWithProgress } from '../../lib/api';
-import { queryClient } from '../../lib/queryClient';
+import { queryClient, publicContentQueryOptions } from '../../lib/queryClient';
 import { cn } from '../../lib/utils';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
@@ -98,10 +98,10 @@ export function RoadmapAttachmentsModal({
   });
 
   const studySheetsQuery = useQuery({
+    ...publicContentQueryOptions,
     queryKey: ['study-material', 'public', 'sheets'],
     queryFn: () => apiRequest<NoteItem[]>('/study-material/public?category=Sheets'),
     enabled: open,
-    staleTime: 60_000,
   });
 
   const studySheets = useMemo(() => {

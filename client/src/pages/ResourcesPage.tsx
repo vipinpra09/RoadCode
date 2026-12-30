@@ -33,7 +33,7 @@ import { Progress } from '../components/ui/progress';
 import { Skeleton } from '../components/ui/skeleton';
 import { useToast } from '../hooks/useToast';
 import { apiRequest } from '../lib/api';
-import { queryClient } from '../lib/queryClient';
+import { queryClient, publicContentQueryOptions } from '../lib/queryClient';
 import { RESOURCE_TYPE_LABELS, cn } from '../lib/utils';
 
 interface ResourceItem {
@@ -125,6 +125,7 @@ export function ResourcesPage() {
   const [notes, setNotes] = useState('');
 
   const resourcesQuery = useInfiniteQuery({
+    ...(scope === 'public' ? publicContentQueryOptions : {}),
     queryKey: ['resources', scope, search, typeFilter, scope === 'mine' ? roadmapFilter : 'ALL'],
     initialPageParam: 1,
     queryFn: ({ pageParam, signal }) => {

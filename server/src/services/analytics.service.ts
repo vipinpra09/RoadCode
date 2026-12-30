@@ -93,7 +93,7 @@ export async function getAnalyticsOverview(userId: string, timeZone = 'UTC') {
   const todayKey = toDateKey(new Date(), tz);
   const sevenDaysAgoKey = addDaysToDateKey(todayKey, -6);
 
-  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+  if (typeof prisma.$queryRaw === 'function') {
     type OverviewAggRow = {
       totalRoadmaps: number;
       activeRoadmaps: number;
@@ -395,7 +395,7 @@ export async function getAnalyticsActivity(
     }
   }
 
-  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+  if (typeof prisma.$queryRaw === 'function') {
     type SessionDayRow = { day: string; studyMinutes: number; sessionsCount: number };
     type TopicDayRow = { day: string; topicsCompleted: number };
 
@@ -549,7 +549,7 @@ export async function getAnalyticsActivity(
 }
 
 export async function getAnalyticsRoadmaps(userId: string) {
-  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+  if (typeof prisma.$queryRaw === 'function') {
     type AnalyticsRoadmapRow = {
       id: string;
       title: string;

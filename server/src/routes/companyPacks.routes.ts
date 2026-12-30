@@ -14,7 +14,6 @@ export const companyPacksRouter = Router();
 
 companyPacksRouter.get('/public/companies', async (_req, res, next) => {
   try {
-    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=120');
     res.json({ success: true, data: await listPublicCompanies() });
   } catch (err) {
     next(err);
@@ -34,7 +33,6 @@ companyPacksRouter.get('/public', async (req, res, next) => {
       timeframe: typeof req.query.timeframe === 'string' ? req.query.timeframe : undefined,
       difficulty: typeof req.query.difficulty === 'string' ? req.query.difficulty : undefined,
     });
-    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=120');
     res.json({ success: true, data: items });
   } catch (err) {
     next(err);

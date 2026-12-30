@@ -10,3 +10,9 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+export const publicContentQueryOptions = {
+  staleTime: 0,
+  gcTime: 0,
+  refetchOnWindowFocus: true,
+} as const;

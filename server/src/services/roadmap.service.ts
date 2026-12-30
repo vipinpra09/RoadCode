@@ -97,7 +97,7 @@ export async function listRoadmaps(
     ];
   }
 
-  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+  if (typeof prisma.$queryRaw === 'function') {
     const conditions: Prisma.Sql[] =
       scope === 'public'
         ? [
@@ -302,12 +302,15 @@ export async function listRoadmaps(
     `;
 
     const isPublicScope = scope === 'public';
-    const total =
-      rows.length > 0
-        ? Number(rows[0].totalCount)
-        : skip > 0
-          ? await prisma.roadmap.count({ where })
-          : 0;
+    let total = Number(rows[0]?.totalCount ?? 0);
+    if (rows.length === 0 && skip > 0) {
+      const [result] = await prisma.$queryRaw<{ count: number }[]>`
+        SELECT COUNT(*)::int AS "count"
+        FROM "Roadmap" r
+        WHERE ${whereSql}
+      `;
+      total = result.count;
+    }
 
     const items = rows.map((rm) => {
       const totalTopics = Number(rm.totalTopics) || 0;
@@ -655,7 +658,7 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
     topDifficulty: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'EXPERT' | null;
   } | null = null;
 
-  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+  if (typeof prisma.$queryRaw === 'function') {
     const rows = await prisma.$queryRaw<FullRoadmapRow[]>`
       SELECT
         r."id",

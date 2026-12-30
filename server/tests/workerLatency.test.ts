@@ -44,7 +44,7 @@ describe('Worker response latency and cold startup', () => {
             'X-Response-Time': '279ms',
             'X-Request-Id': 'previous-request',
             'X-Edge-Cache': 'MISS',
-            'Cache-Control': 'public, max-age=30',
+            'Cache-Control': 'public, max-age=14400',
             'Content-Type': 'application/json',
           },
         }),
@@ -62,7 +62,7 @@ describe('Worker response latency and cold startup', () => {
     expect(response.headers.get('X-Response-Time')).toBe('12ms');
     expect(response.headers.get('X-Request-Id')).toBe('current-request');
     expect(response.headers.get('X-Edge-Cache')).toBe('HIT');
-    expect(response.headers.get('Cache-Control')).toBe('public, max-age=30');
+    expect(response.headers.get('Cache-Control')).toBe('public, max-age=30, s-maxage=60');
     expect(response.headers.get('Content-Type')).toBe('application/json');
     expect(mocks.createApp).not.toHaveBeenCalled();
   });
@@ -108,9 +108,110 @@ describe('Worker response latency and cold startup', () => {
     for (const header of ['Server-Timing', 'X-Response-Time', 'X-Request-Id', 'X-Edge-Cache']) {
       expect(stored.headers.has(header)).toBe(false);
     }
-    expect(stored.headers.get('Cache-Control')).toBe('public, max-age=30');
+    expect(response.headers.get('Cache-Control')).toBe('public, max-age=30, s-maxage=60');
+    expect(stored.headers.get('Cache-Control')).toBe('public, max-age=60');
     expect(stored.headers.get('Content-Type')).toBe('application/json');
     expect(await stored.text()).toBe('fresh content');
+  });
+
+  it('keeps jobs cache keys scoped to host and query and skips credentialed or CORS requests', async () => {
+    const { default: worker } = await import('../src/worker.js');
+    const entries = new Map<string, Response>();
+    const match = vi.fn(async (key: Request) => entries.get(key.url)?.clone());
+    const put = vi.fn(async (key: Request, response: Response) => {
+      entries.set(key.url, response);
+    });
+    vi.stubGlobal('caches', { default: { match, put } });
+    mocks.fetch.mockImplementation(async (request: Request) => {
+      const origin = request.headers.get('Origin');
+      const headers = new Headers({ Vary: 'Origin' });
+      if (origin === 'https://allowed.example') headers.set('Access-Control-Allow-Origin', origin);
+      return new Response(request.headers.get('Cookie') ?? request.url, { headers });
+    });
+    const pending: Promise<unknown>[] = [];
+    const ctx = { waitUntil: (promise: Promise<unknown>) => pending.push(promise) };
+    const filtered = `${publicUrl}?source=remoteok&search=a%2Bb`;
+    const first = await worker.fetch(new Request(filtered), env, ctx);
+    expect(first.headers.get('X-Edge-Cache')).toBe('MISS');
+    await Promise.all(pending);
+    expect(match.mock.calls[0][0].url).toBe(
+      'https://roadcode.xyz/.roadcode-cache/v2/jobs?source=remoteok&search=a%2Bb',
+    );
+    const hit = await worker.fetch(new Request(filtered), env, ctx);
+    expect(hit.headers.get('X-Edge-Cache')).toBe('HIT');
+    expect(hit.headers.get('Cache-Control')).toBe(first.headers.get('Cache-Control'));
+    for (const url of [publicUrl, filtered.replace('roadcode.xyz', 'preview.example')]) {
+      expect((await worker.fetch(new Request(url), env, ctx)).headers.get('X-Edge-Cache')).toBe('MISS');
+    }
+    expect(match).toHaveBeenCalledTimes(4);
+    expect(put).toHaveBeenCalledTimes(3);
+
+    for (const headers of [
+      { Cookie: 'test_user=a' }, { Cookie: 'test_user=b' }, { Authorization: 'Bearer test' },
+      { Origin: 'https://allowed.example' }, { Origin: 'https://other.example' },
+      { 'If-None-Match': '"old-representation"' }, { Range: 'bytes=0-10' },
+    ] as HeadersInit[]) {
+      const response = await worker.fetch(new Request(filtered, { headers }), env, ctx);
+      expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+      expect(response.headers.get('X-Edge-Cache')).toBeNull();
+      const requestHeaders = new Headers(headers);
+      const origin = requestHeaders.get('Origin');
+      expect(response.headers.get('Access-Control-Allow-Origin')).toBe(
+        origin === 'https://allowed.example' ? origin : null,
+      );
+      expect(response.headers.get('Vary')).toContain('Origin');
+      expect(await response.text()).toBe(requestHeaders.get('Cookie') ?? filtered);
+    }
+    expect(match).toHaveBeenCalledTimes(4);
+    expect(put).toHaveBeenCalledTimes(3);
+  });
+
+  it('bypasses previously cached public content after privacy and moderation changes', async () => {
+    const { default: worker } = await import('../src/worker.js');
+    const match = vi.fn(async () => new Response('obsolete public fixture'));
+    const put = vi.fn();
+    vi.stubGlobal('caches', { default: { match, put } });
+    for (const [path, nextStatus] of [
+      ['/api/v1/roadmaps/public', 200],
+      ['/api/v1/roadmaps/public/11111111-1111-4111-8111-111111111111', 403],
+      ['/api/v1/notes/public', 200],
+      ['/api/v1/study-material/public/categories', 200],
+      ['/api/v1/resources/public', 200],
+      ['/api/v1/company-packs/public/companies', 200],
+      ['/api/v1/company-packs/public/11111111-1111-4111-8111-111111111111/download', 404],
+      ['/sitemap.xml', 200],
+    ] as const) {
+      const url = `https://roadcode.xyz${path}?page=2`;
+      mocks.fetch.mockResolvedValueOnce(new Response('public fixture', {
+        headers: { 'Cache-Control': 'public, max-age=14400' },
+      }));
+      const first = await worker.fetch(new Request(url), env, {});
+      expect(first.headers.get('Cache-Control')).toBe('private, no-store');
+      expect(await first.text()).toBe('public fixture');
+      mocks.fetch.mockResolvedValueOnce(new Response('updated fixture', { status: nextStatus }));
+      const next = await worker.fetch(new Request(url), env, {});
+      expect(next.status).toBe(nextStatus);
+      expect(next.headers.get('Cache-Control')).toBe('private, no-store');
+      expect(await next.text()).toBe('updated fixture');
+    }
+    expect(match).not.toHaveBeenCalled();
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  it('never stores jobs with Set-Cookie, unrecognized Vary, or failure responses', async () => {
+    const { default: worker } = await import('../src/worker.js');
+    const match = vi.fn(async () => undefined);
+    const put = vi.fn();
+    vi.stubGlobal('caches', { default: { match, put } });
+    mocks.fetch
+      .mockResolvedValueOnce(new Response('fixture', { headers: { 'Set-Cookie': 'test_user=a' } }))
+      .mockResolvedValueOnce(new Response('fixture', { headers: { Vary: 'Accept-Language' } }))
+      .mockResolvedValueOnce(new Response('fixture', { status: 503 }));
+    for (let i = 0; i < 3; i++) {
+      const result = await worker.fetch(new Request(publicUrl), env, { waitUntil: vi.fn() });
+      expect(result.headers.get('Cache-Control')).toBe('private, no-store');
+    }
+    expect(put).not.toHaveBeenCalled();
   });
 
   it('starts the internal HTTP server once for concurrent cold requests', async () => {

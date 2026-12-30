@@ -655,7 +655,6 @@ export function createMockPrisma() {
   }
 
   const client: AnyRecord = {
-    $queryRaw: async () => [{ '?column?': 1 }],
     $disconnect: async () => undefined,
     $transaction: async (arg: any) => {
       if (typeof arg === 'function') {

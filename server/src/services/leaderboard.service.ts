@@ -61,7 +61,7 @@ export async function getXpLeaderboard(
     perLevel: XP_PER_LEVEL,
   };
 
-  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+  if (typeof prisma.$queryRaw === 'function') {
     const cacheKey = `${safeLimit}`;
     if (env.nodeEnv !== 'test') {
       const cached = leaderboardCache.get(cacheKey);

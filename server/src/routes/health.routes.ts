@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from 'express';
-import { prisma } from '../db/prisma.js';
+import { checkDatabaseConnection } from '../db/prisma.js';
 
 export const healthRouter = Router();
 
@@ -18,7 +18,7 @@ export function livenessHandler(_req: Request, res: Response) {
 export async function readinessHandler(_req: Request, res: Response) {
   const timestamp = new Date().toISOString();
   try {
-    await prisma.$queryRaw`SELECT 1`;
+    await checkDatabaseConnection();
     res.json({
       success: true,
       data: {

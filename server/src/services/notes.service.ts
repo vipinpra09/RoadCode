@@ -87,7 +87,7 @@ export async function listPublicNotes(opts: { search?: string; category?: string
   if (remaining === 0) return curatedPage.map((sheet) => ({ ...sheet, downloadCount: undefined }));
 
   const dbSkip = Math.max(0, skip - curated.length);
-  if (process.env.NODE_ENV !== 'test' && typeof prisma.$queryRaw === 'function') {
+  if (typeof prisma.$queryRaw === 'function') {
     const conditions: Prisma.Sql[] = [Prisma.sql`n."visibility" = 'PUBLIC'`];
     if (category && category.toUpperCase() !== 'ALL') {
       conditions.push(Prisma.sql`LOWER(n."category") = LOWER(${category})`);
