@@ -87,6 +87,7 @@ export class GardenEngine {
   private readonly camera: THREE.PerspectiveCamera;
   private readonly fog: THREE.FogExp2;
   private readonly sunLight: THREE.DirectionalLight;
+  private readonly rimLight: THREE.DirectionalLight;
   private readonly hemiLight: THREE.HemisphereLight;
   private readonly ambientLight: THREE.AmbientLight;
   private readonly audio = new GardenAudio();
@@ -235,7 +236,7 @@ export class GardenEngine {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = TIME_PALETTES[this.settings.timeOfDay].exposure;
     this.renderer.shadowMap.enabled = qualityCfg.shadowsEnabled;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, qualityCfg.dpr[1]));
     this.renderer.setSize(this.container.clientWidth || window.innerWidth, this.container.clientHeight || window.innerHeight);
     this.renderer.domElement.style.display = 'block';
@@ -255,29 +256,34 @@ export class GardenEngine {
 
     // Camera (extended far clip for massive open world mountain vistas)
     const aspect = (this.container.clientWidth || window.innerWidth) / Math.max(1, this.container.clientHeight || window.innerHeight);
-    this.camera = new THREE.PerspectiveCamera(56, aspect, 0.2, 440);
+    this.camera = new THREE.PerspectiveCamera(54, aspect, 0.25, 480);
 
-    // Lighting Rig
+    // Lighting Rig: Hemisphere sky/ground bounce + subtle ambient + Key Sun + Cool Rim Fill
     this.hemiLight = new THREE.HemisphereLight(initPal.hemiSky, initPal.hemiGround, initPal.hemiIntensity);
     this.scene.add(this.hemiLight);
 
-    this.ambientLight = new THREE.AmbientLight('#ffffff', initPal.ambientIntensity);
+    this.ambientLight = new THREE.AmbientLight('#dcece8', initPal.ambientIntensity);
     this.scene.add(this.ambientLight);
 
     this.sunLight = new THREE.DirectionalLight(initPal.sunColor, initPal.sunIntensity);
     this.sunLight.castShadow = qualityCfg.shadowsEnabled;
     this.sunLight.shadow.mapSize.set(qualityCfg.shadowMapSize, qualityCfg.shadowMapSize);
     this.sunLight.shadow.camera.near = 1;
-    this.sunLight.shadow.camera.far = 90;
-    const frust = 34;
+    this.sunLight.shadow.camera.far = 96;
+    const frust = 32;
     this.sunLight.shadow.camera.left = -frust;
     this.sunLight.shadow.camera.right = frust;
     this.sunLight.shadow.camera.top = frust;
     this.sunLight.shadow.camera.bottom = -frust;
-    this.sunLight.shadow.bias = -0.0004;
-    this.sunLight.shadow.normalBias = 0.04;
+    this.sunLight.shadow.bias = -0.0008;
+    this.sunLight.shadow.normalBias = 0.125;
+    this.sunLight.shadow.radius = 2.6;
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
+
+    this.rimLight = new THREE.DirectionalLight(initPal.rimColor, initPal.rimIntensity);
+    this.rimLight.castShadow = false;
+    this.scene.add(this.rimLight);
 
     // Build World
     this.collision = new SpatialCircleGrid(4);
@@ -331,6 +337,51 @@ export class GardenEngine {
     this.audio.configure(this.settings.muted, this.settings.volume);
     this.landmarks.setSecretGateOpen(this.secretUnlocked);
     this.syncStoreFull();
+
+    if (this.debugMode) {
+      (window as unknown as Record<string, unknown>).__GARDEN_DEBUG__ = {
+        getStats: () => ({
+          calls: this.renderer.info.render.calls,
+          triangles: this.renderer.info.render.triangles,
+          geometries: this.renderer.info.memory.geometries,
+          textures: this.renderer.info.memory.textures,
+          programs: this.renderer.info.programs?.length ?? 0,
+          chunks: this.chunks.getLoadedChunkCount(),
+          renderScale: this.renderScale,
+          area: this.currentAreaId,
+          quality: this.settings.quality,
+          timeOfDay: this.settings.timeOfDay,
+          weather: this.settings.weather,
+          player: { x: this.px, y: this.py, z: this.pz, yaw: this.playerYaw },
+          zuno: { x: this.zuno.x, y: this.zuno.y, z: this.zuno.z, state: this.zuno.state },
+        }),
+        setView: (px: number, pz: number, yaw: number, zx?: number, zz?: number, camDist = 9.8, camPitch = 0.42, camYawOffset = Math.PI) => {
+          this.px = px;
+          this.pz = pz;
+          this.py = walkableHeightAt(px, pz, 0, this.seed);
+          this.playerYaw = yaw;
+          this.vx = this.vy = this.vz = 0;
+          if (zx !== undefined && zz !== undefined) {
+            this.zuno.x = zx;
+            this.zuno.z = zz;
+            this.zuno.y = walkableHeightAt(zx, zz, this.py, this.seed);
+          }
+          this.camTargetYaw = yaw + camYawOffset;
+          this.camYaw = this.camTargetYaw;
+          this.camTargetPitch = camPitch;
+          this.camPitch = camPitch;
+          this.camTargetDist = camDist;
+          this.camDist = camDist;
+          this.camPivot.set(this.px, this.py + 1.45, this.pz);
+          this.chunks.update(this.px, this.pz, this.elapsed);
+          this.currentAreaId = detectAreaAt(this.px, this.pz).id;
+          this.syncStoreFull();
+        },
+        setQuality: (q: GameSettings['quality']) => this.updateSettings({ quality: q }),
+        setTimeOfDay: (t: TimeOfDayPreset) => this.setTimeOfDay(t),
+        setWeather: (w: WeatherKind) => this.setWeather(w),
+      };
+    }
 
     // Attach Listeners
     this.bindEvents();
@@ -933,7 +984,8 @@ export class GardenEngine {
     const quality = QUALITY_PRESETS[this.settings.quality];
 
     this.skyWeather.applyPalette(pal, weather.fogMultiplier, weather.rainOpacity);
-    this.water.applyPalette(pal);
+    this.water.applyPalette(pal, weather.fogMultiplier, quality.fogScale);
+    this.vegetation.applyPalette(pal, weather.fogMultiplier, quality.fogScale);
     this.landmarks.setLanternEmissive(pal.lanternEmissive);
     this.wildlife.setFireflyOpacity(pal.fireflyOpacity);
 
@@ -945,6 +997,8 @@ export class GardenEngine {
     this.ambientLight.intensity = pal.ambientIntensity;
     this.sunLight.color.set(pal.sunColor);
     this.sunLight.intensity = pal.sunIntensity * weather.sunMultiplier;
+    this.rimLight.color.set(pal.rimColor);
+    this.rimLight.intensity = pal.rimIntensity * (weather.sunMultiplier * 0.6 + 0.4);
     this.renderer.toneMappingExposure = pal.exposure;
   }
 
@@ -1162,18 +1216,21 @@ export class GardenEngine {
 
     this.stepCamera(dt);
 
-    // Keep shadow frustum centered around player for razor-sharp nearby shadows
+    // Keep shadow frustum texel-snapped around player to eliminate shadow shimmer & acne
     const pal = TIME_PALETTES[this.settings.timeOfDay];
     const cosEl = Math.cos(pal.sunElevation);
-    this.sunLight.position.set(
-      this.px + Math.cos(pal.sunAzimuth) * cosEl * 38,
-      this.py + Math.sin(pal.sunElevation) * 38,
-      this.pz + Math.sin(pal.sunAzimuth) * cosEl * 38,
-    );
-    this.sunLight.target.position.set(this.px, this.py, this.pz);
+    const sunDirX = Math.cos(pal.sunAzimuth) * cosEl;
+    const sunDirY = Math.sin(pal.sunElevation);
+    const sunDirZ = Math.sin(pal.sunAzimuth) * cosEl;
+    const snap = 64 / Math.max(256, this.sunLight.shadow.mapSize.x);
+    const tx = Math.round(this.px / snap) * snap;
+    const tz = Math.round(this.pz / snap) * snap;
+    this.sunLight.target.position.set(tx, this.py, tz);
+    this.sunLight.position.set(tx + sunDirX * 42, this.py + sunDirY * 42, tz + sunDirZ * 42);
+    this.rimLight.position.set(this.px - sunDirX * 28, this.py + 16, this.pz - sunDirZ * 28);
 
     const weatherCfg = WEATHER_CONFIGS[this.settings.weather];
-    this.chunks.update(this.px, this.pz);
+    this.chunks.update(this.px, this.pz, this.elapsed);
     this.skyWeather.update(dt, this.elapsed, this.px, this.pz);
     this.water.update(this.elapsed);
     this.vegetation.update(
@@ -1404,7 +1461,7 @@ export class GardenEngine {
 
     // Subtle cinematic FOV boost while sprinting across the open world
     const sprinting = this.mode === 'playing' && this.isSprinting() && Math.hypot(this.vx, this.vz) > 4.5;
-    const targetFov = sprinting ? 62 : 56;
+    const targetFov = sprinting ? 60 : 54;
     if (Math.abs(this.camera.fov - targetFov) > 0.05) {
       this.camera.fov += (targetFov - this.camera.fov) * (1 - Math.exp(-6.5 * dt));
       this.camera.updateProjectionMatrix();
@@ -1731,6 +1788,9 @@ export class GardenEngine {
     dom.removeEventListener('contextmenu', this.onContextMenu);
     dom.removeEventListener('webglcontextlost', this.onContextLost);
 
+    if (this.debugMode) {
+      delete (window as unknown as Record<string, unknown>).__GARDEN_DEBUG__;
+    }
     this.persistProgress();
     this.audio.dispose();
     this.skyWeather.dispose();

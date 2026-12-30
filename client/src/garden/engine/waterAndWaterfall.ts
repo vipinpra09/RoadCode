@@ -1,104 +1,243 @@
 import * as THREE from 'three';
 import type { WorldPalette } from '../core/palette';
 import { WATER_LEVEL, WORLD_LANDMARKS } from '../core/worldLayout';
-import { createGlowSpriteTexture } from './textures';
+import { buildSculptedRockGeo } from './geometryBuilders';
+import { createMistPuffTexture } from './textures';
 
 export interface WaterAndWaterfallBundle {
   group: THREE.Group;
-  applyPalette: (palette: WorldPalette) => void;
+  applyPalette: (palette: WorldPalette, fogMultiplier?: number, fogScale?: number) => void;
   update: (elapsed: number) => void;
   dispose: () => void;
 }
 
 /**
- * Stylized animated pond water shader (zero extra render-target pass!)
- * plus cascading waterfall ribbon & rising splash mist particles.
+ * Enchanted Bamboo Sanctuary water & waterfall system (ZERO extra render targets!):
+ * - Organic shoreline-aware turquoise pond shader with dual scrolling ripples,
+ *   concentric waterfall impact rings, Fresnel sky reflection, sun glint & distance fog
+ * - Hidden Islands coastal lagoon water plane sharing the same lightweight shader
+ * - Dramatic sculpted mossy stone waterfall gorge & completely unobstructed curved cascade
+ * - Soft billowing mist clouds, plunge-pool foam collar, and lily pads with lotus blossoms
  */
 export function createWaterAndWaterfall(): WaterAndWaterfallBundle {
   const group = new THREE.Group();
   group.name = 'WaterAndWaterfall';
-
-  // 1. Pond Water Surface
-  const waterGeo = new THREE.PlaneGeometry(24, 18, 36, 28);
-  waterGeo.rotateX(-Math.PI / 2);
+  const disposables: Array<{ dispose: () => void }> = [];
 
   const waterUniforms = {
     uTime: { value: 0 },
-    uShallow: { value: new THREE.Color('#5ad6e2') },
-    uDeep: { value: new THREE.Color('#1d7698') },
-    uFoam: { value: new THREE.Color('#eafaff') },
-    uSky: { value: new THREE.Color('#b7e4ff') },
+    uShallow: { value: new THREE.Color('#58bfc2') },
+    uDeep: { value: new THREE.Color('#185f73') },
+    uFoam: { value: new THREE.Color('#ecfbff') },
+    uSky: { value: new THREE.Color('#f2e7d3') },
+    uSunDir: { value: new THREE.Vector3(0.6, 0.5, 0.5).normalize() },
+    uSunColor: { value: new THREE.Color('#ffe1ad') },
+    uFogColor: { value: new THREE.Color('#dce8e0') },
+    uFogDensity: { value: 0.0044 },
+    uImpactPos: { value: new THREE.Vector2(-24.2, -4.5) },
   };
 
-  const waterMat = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    uniforms: waterUniforms,
-    vertexShader: /* glsl */ `
-      uniform float uTime;
-      varying vec2 vUv;
-      varying float vWave;
-      varying vec3 vWorld;
-      void main() {
-        vUv = uv;
-        vec3 p = position;
-        float w1 = sin(p.x * 0.9 + uTime * 1.45) * 0.04;
-        float w2 = cos(p.z * 1.15 - uTime * 1.15) * 0.035;
-        p.y += w1 + w2;
-        vWave = (w1 + w2) * 10.0;
-        vWorld = (modelMatrix * vec4(p, 1.0)).xyz;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      uniform float uTime;
-      uniform vec3 uShallow;
-      uniform vec3 uDeep;
-      uniform vec3 uFoam;
-      uniform vec3 uSky;
-      varying vec2 vUv;
-      varying float vWave;
-      varying vec3 vWorld;
-      void main() {
-        vec2 c = (vUv - 0.5) * 2.0;
-        float radial = length(c);
-        vec3 col = mix(uDeep, uShallow, smoothstep(0.25, 0.92, radial));
-        // Subtle animated glint ripples
-        float ripple = sin((vUv.x * 22.0 + vUv.y * 14.0) - uTime * 2.4) * 0.5 + 0.5;
-        float ripple2 = sin((vUv.x * 13.0 - vUv.y * 18.0) + uTime * 1.8) * 0.5 + 0.5;
-        float glint = smoothstep(0.84, 0.99, ripple * ripple2);
-        col = mix(col, uFoam, glint * 0.55 + smoothstep(0.55, 0.85, radial) * 0.14);
-        // View-dependent sky reflection, without a second scene render.
-        vec3 viewDir = normalize(cameraPosition - vWorld);
-        vec3 normal = normalize(vec3(0.10 * cos(vWorld.x * 1.5 + uTime), 1.0,
-          0.10 * sin(vWorld.z * 1.9 - uTime)));
-        float fresnel = pow(1.0 - max(dot(viewDir, normal), 0.0), 3.0);
-        col = mix(col, uSky, 0.08 + fresnel * 0.52);
-        float shore = smoothstep(0.74, 0.92, radial) * (1.0 - smoothstep(0.94, 1.1, radial));
-        col = mix(col, uFoam, shore * smoothstep(0.42, 0.85, ripple) * 0.42);
-        col += vec3(0.06, 0.1, 0.12) * max(vWave, 0.0);
-        gl_FragColor = vec4(col, 0.88 * (1.0 - smoothstep(0.96, 1.12, radial)));
-      }
-    `,
-  });
+  const makeWaterMat = (isLagoon: boolean) =>
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        ...waterUniforms,
+        uIsLagoon: { value: isLagoon ? 1.0 : 0.0 },
+      },
+      vertexShader: /* glsl */ `
+        uniform float uTime;
+        uniform float uIsLagoon;
+        varying vec2 vUv;
+        varying float vWave;
+        varying vec3 vWorld;
+        varying float vFogDepth;
+        void main() {
+          vUv = uv;
+          vec3 p = position;
+          float amp = uIsLagoon > 0.5 ? 0.075 : 0.032;
+          float w1 = sin(p.x * 0.72 + uTime * 1.4) * amp;
+          float w2 = cos(p.z * 0.94 - uTime * 1.15) * amp * 0.85;
+          p.y += w1 + w2;
+          vWave = (w1 + w2) * 12.0;
+          vec4 wp = modelMatrix * vec4(p, 1.0);
+          vWorld = wp.xyz;
+          vec4 mv = viewMatrix * wp;
+          vFogDepth = -mv.z;
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        uniform vec3 uShallow;
+        uniform vec3 uDeep;
+        uniform vec3 uFoam;
+        uniform vec3 uSky;
+        uniform vec3 uSunDir;
+        uniform vec3 uSunColor;
+        uniform vec3 uFogColor;
+        uniform float uFogDensity;
+        uniform vec2 uImpactPos;
+        uniform float uIsLagoon;
+        varying vec2 vUv;
+        varying float vWave;
+        varying vec3 vWorld;
+        varying float vFogDepth;
+        void main() {
+          vec2 c = (vUv - 0.5) * 2.0;
+          // Organic bean wobble matching samplePondMask() shoreline
+          float ang = atan(c.y, c.x);
+          float wobble = uIsLagoon > 0.5 ? 0.05 * sin(ang * 4.0) : 0.08 * sin(ang * 3.0 + 0.7);
+          float radial = length(c) + wobble;
 
-  const pond = new THREE.Mesh(waterGeo, waterMat);
+          vec3 col = mix(uDeep, uShallow, smoothstep(0.28, 0.92, radial));
+
+          // Animated dual-layer normal-like wave caustics
+          float n1 = sin(vWorld.x * 1.4 + uTime * 1.8 + sin(vWorld.z * 0.9) * 1.1) * 0.5 + 0.5;
+          float n2 = cos(vWorld.z * 1.6 - uTime * 1.45 + cos(vWorld.x * 0.8) * 1.1) * 0.5 + 0.5;
+          float caustic = smoothstep(0.76, 0.98, n1 * n2);
+          col = mix(col, uFoam, caustic * 0.28);
+
+          // Expanding concentric ripple rings from waterfall plunge pool
+          if (uIsLagoon < 0.5) {
+            float impDist = length(vWorld.xz - uImpactPos);
+            float rings = sin(impDist * 4.2 - uTime * 4.0) * 0.5 + 0.5;
+            float ringMask = (1.0 - smoothstep(0.5, 6.2, impDist)) * smoothstep(0.62, 0.95, rings);
+            float plungeFoam = 1.0 - smoothstep(0.2, 2.25, impDist);
+            col = mix(col, uFoam, ringMask * 0.42 + plungeFoam * (0.55 + 0.2 * sin(uTime * 5.0 + impDist * 3.0)));
+          }
+
+          // Fresnel sky reflection + warm sun specular sparkle (keep turquoise rich!)
+          vec3 viewDir = normalize(cameraPosition - vWorld);
+          vec3 surfN = normalize(vec3(
+            0.09 * cos(vWorld.x * 1.6 + uTime * 1.2),
+            1.0,
+            0.09 * sin(vWorld.z * 1.9 - uTime * 1.05)
+          ));
+          float fresnel = pow(1.0 - max(dot(viewDir, surfN), 0.0), 3.4);
+          col = mix(col, uSky, 0.04 + fresnel * 0.28);
+          vec3 halfVec = normalize(normalize(uSunDir) + viewDir);
+          float spec = pow(max(dot(surfN, halfVec), 0.0), 72.0);
+          col += uSunColor * spec * 0.85;
+
+          // Animated shoreline foam ribbon hugging edge
+          float shoreWave = 0.03 * sin(uTime * 2.1 + ang * 7.0);
+          float shoreMask = smoothstep(0.79 + shoreWave, 0.92 + shoreWave, radial) * (1.0 - smoothstep(0.95, 1.06, radial));
+          col = mix(col, uFoam, shoreMask * (0.48 + 0.3 * n1));
+
+          col += vec3(0.04, 0.08, 0.09) * max(vWave, 0.0);
+
+          float alpha = (uIsLagoon > 0.5 ? 0.84 : 0.88) * (1.0 - smoothstep(0.93, 1.08, radial));
+          float fogF = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
+          col = mix(col, uFogColor, clamp(fogF, 0.0, 1.0));
+          gl_FragColor = vec4(col, alpha);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `,
+    });
+
+  // 1. Waterfall Valley Pond Surface
+  const pondGeo = new THREE.PlaneGeometry(25, 19, 36, 28);
+  pondGeo.rotateX(-Math.PI / 2);
+  const pondMat = makeWaterMat(false);
+  const pond = new THREE.Mesh(pondGeo, pondMat);
   pond.position.set(WORLD_LANDMARKS.pondCenter.x, WATER_LEVEL, WORLD_LANDMARKS.pondCenter.z);
   group.add(pond);
+  disposables.push(pondGeo, pondMat);
 
-  // 2. Cascading Waterfall Ribbon down the west cliff
-  const wfGeo = new THREE.PlaneGeometry(4.2, 8.6, 12, 24);
-  // Gently bend the ribbon forward like a natural waterfall arc
-  const wfPos = wfGeo.getAttribute('position') as THREE.BufferAttribute;
-  for (let i = 0; i < wfPos.count; i++) {
-    const v = (wfPos.getY(i) + 4.3) / 8.6; // 0 bottom .. 1 top
-    wfPos.setZ(i, Math.sin(v * Math.PI * 0.7) * 0.95);
+  // 2. Hidden Islands Coastal Turquoise Lagoon Surface (zero extra render target!)
+  const lagoonGeo = new THREE.PlaneGeometry(132, 132, 24, 24);
+  lagoonGeo.rotateX(-Math.PI / 2);
+  const lagoonMat = makeWaterMat(true);
+  const lagoon = new THREE.Mesh(lagoonGeo, lagoonMat);
+  lagoon.position.set(-168, WATER_LEVEL, 118);
+  group.add(lagoon);
+  disposables.push(lagoonGeo, lagoonMat);
+
+  // 3. Sculpted Mossy Waterfall Gorge wrapping the ACTUAL hillside slope (-33.. -24)
+  const cliffRockGeo = buildSculptedRockGeo(5.1, true);
+  const cliffRockMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+  const wetSlateMat = new THREE.MeshStandardMaterial({ color: '#3b4a4e', roughness: 0.65 });
+  const cliffGroup = new THREE.Group();
+  const cliffBoulders: Array<[number, number, number, number, number, number, number]> = [
+    // Upper crest rim ledge framing the spill lip
+    [-33.2, 7.6, -4.7, 3.2, 1.5, 4.2, 0.4],
+    // North (right) mossy stepped cliff wall
+    [-31.2, 6.2, -1.6, 2.5, 2.1, 2.1, 1.1],
+    [-28.6, 4.4, -1.7, 2.3, 2.0, 1.9, 2.2],
+    [-26.2, 2.2, -1.9, 2.1, 1.8, 1.8, 0.5],
+    [-24.2, 0.1, -2.0, 1.6, 1.1, 1.5, 1.8],
+    // South (left) mossy stepped cliff wall
+    [-31.2, 6.2, -7.8, 2.6, 2.2, 2.1, 0.7],
+    [-28.5, 4.4, -7.6, 2.4, 2.0, 1.9, 1.9],
+    [-26.0, 2.3, -7.3, 2.1, 1.8, 1.8, 2.8],
+    [-24.2, 0.1, -7.1, 1.7, 1.2, 1.5, 0.9],
+    // Subtle submerged shoreline stepping stones along pond edge
+    [-22.2, -0.25, 4.1, 1.25, 0.6, 1.05, 0.3],
+    [-27.8, -0.25, 3.2, 1.35, 0.65, 1.1, 1.5],
+    [-19.8, -0.25, -7.6, 1.2, 0.58, 1.05, 2.4],
+  ];
+  for (const [bx, by, bz, sx, sy, sz, rot] of cliffBoulders) {
+    const m = new THREE.Mesh(cliffRockGeo, cliffRockMat);
+    m.position.set(bx, by, bz);
+    m.scale.set(sx, sy, sz);
+    m.rotation.set(0.08, rot, -0.06);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    cliffGroup.add(m);
   }
-  wfGeo.computeVertexNormals();
+  // Dark wet rock ramp backing right beneath the rushing cascade
+  const wetBedCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-32.2, 6.9, -4.7),
+    new THREE.Vector3(-29.6, 5.5, -4.65),
+    new THREE.Vector3(-27.0, 3.15, -4.55),
+    new THREE.Vector3(-24.8, 0.85, -4.5),
+    new THREE.Vector3(-23.8, -0.7, -4.45),
+  ]);
+  const wetBedGeo = new THREE.PlaneGeometry(4.9, 1, 10, 20);
+  const wbPos = wetBedGeo.getAttribute('position') as THREE.BufferAttribute;
+  const tmpPt = new THREE.Vector3();
+  for (let i = 0; i < wbPos.count; i++) {
+    const u = (wbPos.getX(i) + 2.45) / 4.9;
+    const v = wbPos.getY(i) + 0.5;
+    wetBedCurve.getPointAt(1 - v, tmpPt);
+    wbPos.setXYZ(i, tmpPt.x - 0.35, tmpPt.y - 0.25, tmpPt.z + (u - 0.5) * 4.9);
+  }
+  wetBedGeo.computeVertexNormals();
+  const wetBed = new THREE.Mesh(wetBedGeo, wetSlateMat);
+  wetBed.receiveShadow = true;
+  cliffGroup.add(wetBed);
+  group.add(cliffGroup);
+  disposables.push(cliffRockGeo, cliffRockMat, wetSlateMat, wetBedGeo);
 
-  const wfUniforms = {
-    uTime: { value: 0 },
+  // 4. Hillside-Hugging Dual-Layer Cascading Waterfall (100% unobstructed view!)
+  const makeSlopeCascadeGeo = (width: number, heightOffset: number, forwardOffset: number) => {
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-32.2, 7.65 + heightOffset, -4.7),
+      new THREE.Vector3(-29.4, 6.15 + heightOffset, -4.62),
+      new THREE.Vector3(-26.8, 3.85 + heightOffset, -4.55),
+      new THREE.Vector3(-24.75, 1.65 + heightOffset, -4.48),
+      new THREE.Vector3(-23.85 + forwardOffset, -0.32, -4.42),
+    ]);
+    const segsX = 12;
+    const segsY = 26;
+    const g = new THREE.PlaneGeometry(width, 1, segsX, segsY);
+    const pos = g.getAttribute('position') as THREE.BufferAttribute;
+    const pt = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      const side = pos.getX(i); // -width/2 .. +width/2
+      const v = pos.getY(i) + 0.5; // 0 bottom .. 1 top
+      curve.getPointAt(1 - v, pt);
+      // Natural widening near plunge pool
+      const widen = 0.88 + (1 - v) * 0.28;
+      const arch = Math.sin((side / (width * 0.5)) * Math.PI * 0.5) * 0.08;
+      pos.setXYZ(i, pt.x + forwardOffset + arch, pt.y, pt.z + side * widen);
+    }
+    g.computeVertexNormals();
+    return g;
   };
+  const wfUniforms = { uTime: { value: 0 } };
   const wfMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -115,74 +254,122 @@ export function createWaterAndWaterfall(): WaterAndWaterfallBundle {
       uniform float uTime;
       varying vec2 vUv;
       void main() {
-        float flow = vUv.y * 5.0 + uTime * 3.1;
-        float streak1 = sin(vUv.x * 26.0 + sin(flow) * 0.6) * 0.5 + 0.5;
-        float streak2 = sin(vUv.x * 42.0 - flow * 1.4) * 0.5 + 0.5;
-        float foam = smoothstep(0.45, 0.92, streak1 * 0.65 + streak2 * 0.55);
-        vec3 base = mix(vec3(0.32, 0.78, 0.94), vec3(0.92, 0.98, 1.0), foam);
-        float bottomFoam = 1.0 - smoothstep(0.0, 0.22, vUv.y);
+        float flow = vUv.y * 5.6 + uTime * 3.6;
+        float s1 = sin(vUv.x * 24.0 + sin(flow * 0.85) * 0.65) * 0.5 + 0.5;
+        float s2 = sin(vUv.x * 42.0 - flow * 1.45) * 0.5 + 0.5;
+        float s3 = sin(vUv.x * 14.0 + flow * 0.7) * 0.5 + 0.5;
+        float foam = smoothstep(0.38, 0.9, s1 * 0.45 + s2 * 0.35 + s3 * 0.35);
+        vec3 base = mix(vec3(0.22, 0.72, 0.78), vec3(0.95, 0.99, 1.0), foam);
+        float bottomFoam = 1.0 - smoothstep(0.0, 0.26, vUv.y);
+        float topCrest = smoothstep(0.84, 1.0, vUv.y);
         float edgeFade = smoothstep(0.0, 0.14, vUv.x) * (1.0 - smoothstep(0.86, 1.0, vUv.x));
-        base = mix(base, vec3(0.97, 0.99, 1.0), bottomFoam * 0.85);
-        gl_FragColor = vec4(base, (0.68 + foam * 0.22) * edgeFade);
+        base = mix(base, vec3(0.97, 1.0, 1.0), max(bottomFoam * 0.9, topCrest * 0.68));
+        gl_FragColor = vec4(base, (0.78 + foam * 0.18) * edgeFade);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `,
   });
+  const wfGeo = makeSlopeCascadeGeo(4.4, 0.08, 0.2);
   const waterfall = new THREE.Mesh(wfGeo, wfMat);
-  waterfall.position.set(-32.2, 3.65, -4.9);
-  waterfall.rotation.y = 1.18;
-  waterfall.rotation.x = 0.22;
   group.add(waterfall);
+  disposables.push(wfGeo, wfMat);
 
-  // 3. Rising Splash Mist at waterfall base (1 Points draw call)
-  const mistCount = 54;
+  // Outer translucent misty spray sheet
+  const sprayGeo = makeSlopeCascadeGeo(5.1, 0.28, 0.52);
+  const sprayMat = new THREE.MeshBasicMaterial({
+    color: '#d9f8ff',
+    transparent: true,
+    opacity: 0.24,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const sprayVeil = new THREE.Mesh(sprayGeo, sprayMat);
+  group.add(sprayVeil);
+  disposables.push(sprayGeo, sprayMat);
+
+  // 5. Rising Billowing Mist Clouds directly at the Plunge Pool (-24.0, -4.4)
+  const mistCount = 34;
   const mistPos = new Float32Array(mistCount * 3);
   const mistSeed = new Float32Array(mistCount);
   for (let i = 0; i < mistCount; i++) {
     mistSeed[i] = i / mistCount;
-    mistPos[i * 3] = -31.2 + Math.sin(i * 3.7) * 2.2;
-    mistPos[i * 3 + 1] = WATER_LEVEL + 0.2;
-    mistPos[i * 3 + 2] = -4.5 + Math.cos(i * 2.9) * 1.8;
+    mistPos[i * 3] = -24.0 + Math.sin(i * 3.7) * 2.2;
+    mistPos[i * 3 + 1] = WATER_LEVEL + 0.35;
+    mistPos[i * 3 + 2] = -4.5 + Math.cos(i * 2.9) * 2.4;
   }
   const mistGeo = new THREE.BufferGeometry();
   mistGeo.setAttribute('position', new THREE.BufferAttribute(mistPos, 3));
-  mistGeo.setAttribute('aSeed', new THREE.BufferAttribute(mistSeed, 1));
-  const mistTex = createGlowSpriteTexture();
+  const mistTex = createMistPuffTexture();
   const mistMat = new THREE.PointsMaterial({
     map: mistTex,
-    color: '#e6f7ff',
-    size: 2.4,
+    color: '#ebfbff',
+    size: 4.3,
     transparent: true,
-    opacity: 0.48,
+    opacity: 0.54,
     depthWrite: false,
   });
   const mist = new THREE.Points(mistGeo, mistMat);
   group.add(mist);
+  disposables.push(mistGeo, mistMat, mistTex);
 
-  // Small decorative lily pads on the pond
-  const lilyGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.03, 10, 1, false, 0.25, Math.PI * 1.85);
-  const lilyMat = new THREE.MeshStandardMaterial({ color: '#3f8f4e', roughness: 0.72 });
-  const lilyPositions = [
-    [-20.5, 2.2], [-18.2, -1.8], [-27.2, 2.5], [-26.0, -5.8], [-19.4, -4.6], [-23.8, 3.6],
+  // 6. Notched Lily Pads + Pink Lotus Blossoms (cleanly above pond surface!)
+  const lilyGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.035, 14, 1, false, 0.3, Math.PI * 1.82);
+  const lilyMat = new THREE.MeshStandardMaterial({ color: '#42854b', roughness: 0.68 });
+  const lotusGeo = new THREE.ConeGeometry(0.18, 0.14, 6);
+  lotusGeo.rotateX(Math.PI);
+  const lotusMat = new THREE.MeshStandardMaterial({ color: '#efa8ba', emissive: '#e08ca4', emissiveIntensity: 0.1, roughness: 0.58 });
+  const lilyPositions: Array<[number, number, boolean]> = [
+    [-20.5, 2.2, true],
+    [-18.8, -1.6, false],
+    [-26.8, 2.4, true],
+    [-25.8, -5.6, false],
+    [-19.6, -4.4, false],
+    [-23.8, 3.2, true],
   ];
   const lilies = new THREE.InstancedMesh(lilyGeo, lilyMat, lilyPositions.length);
+  const lotusCount = lilyPositions.filter((l) => l[2]).length;
+  const lotuses = new THREE.InstancedMesh(lotusGeo, lotusMat, lotusCount);
   const dummy = new THREE.Object3D();
-  lilyPositions.forEach(([lx, lz], i) => {
-    dummy.position.set(lx, WATER_LEVEL + 0.04, lz);
-    dummy.rotation.y = i * 1.4;
-    const sc = 0.8 + (i % 3) * 0.25;
+  let lIdx = 0;
+  lilyPositions.forEach(([lx, lz, hasLotus], i) => {
+    const sc = 0.78 + (i % 3) * 0.22;
+    dummy.position.set(lx, WATER_LEVEL + 0.06, lz);
+    dummy.rotation.set(0, i * 1.4, 0);
     dummy.scale.set(sc, 1, sc);
     dummy.updateMatrix();
     lilies.setMatrixAt(i, dummy.matrix);
+    if (hasLotus) {
+      dummy.position.set(lx, WATER_LEVEL + 0.14, lz);
+      dummy.scale.setScalar(1.0);
+      dummy.updateMatrix();
+      lotuses.setMatrixAt(lIdx++, dummy.matrix);
+    }
   });
   lilies.instanceMatrix.needsUpdate = true;
-  group.add(lilies);
+  lotuses.instanceMatrix.needsUpdate = true;
+  group.add(lilies, lotuses);
+  disposables.push(lilyGeo, lilyMat, lotusGeo, lotusMat);
 
   return {
     group,
-    applyPalette: (palette) => {
+    applyPalette: (palette, fogMultiplier = 1, fogScale = 1) => {
       waterUniforms.uShallow.value.set(palette.waterShallow);
       waterUniforms.uDeep.value.set(palette.waterDeep);
       waterUniforms.uSky.value.set(palette.skyHorizon);
+      waterUniforms.uSunColor.value.set(palette.sunColor);
+      waterUniforms.uFogColor.value.set(palette.fogColor);
+      waterUniforms.uFogDensity.value = palette.fogDensity * fogMultiplier * fogScale;
+      const cosEl = Math.cos(palette.sunElevation);
+      waterUniforms.uSunDir.value
+        .set(
+          Math.cos(palette.sunAzimuth) * cosEl,
+          Math.sin(palette.sunElevation),
+          Math.sin(palette.sunAzimuth) * cosEl,
+        )
+        .normalize();
+      mistMat.color.set(palette.id === 'night' ? '#8ab2cc' : palette.id === 'sunset' ? '#ffe0c4' : '#e8faff');
+      sprayMat.color.set(palette.id === 'night' ? '#709cb8' : palette.id === 'sunset' ? '#ffe4cc' : '#d9f8ff');
     },
     update: (elapsed) => {
       waterUniforms.uTime.value = elapsed;
@@ -190,21 +377,14 @@ export function createWaterAndWaterfall(): WaterAndWaterfallBundle {
       const attr = mistGeo.getAttribute('position') as THREE.BufferAttribute;
       const arr = attr.array as Float32Array;
       for (let i = 0; i < mistCount; i++) {
-        const phase = (elapsed * 0.55 + mistSeed[i] * 3.1) % 1;
-        arr[i * 3 + 1] = WATER_LEVEL + 0.1 + phase * 2.5;
+        const phase = (elapsed * 0.42 + mistSeed[i] * 3.1) % 1;
+        arr[i * 3] = -23.8 + Math.sin(i * 3.7 + elapsed * 0.3) * (1.6 + phase * 1.3);
+        arr[i * 3 + 1] = WATER_LEVEL + 0.1 + phase * 2.9;
       }
       attr.needsUpdate = true;
     },
     dispose: () => {
-      waterGeo.dispose();
-      waterMat.dispose();
-      wfGeo.dispose();
-      wfMat.dispose();
-      mistGeo.dispose();
-      mistMat.dispose();
-      mistTex.dispose();
-      lilyGeo.dispose();
-      lilyMat.dispose();
+      disposables.forEach((d) => d.dispose());
     },
   };
 }

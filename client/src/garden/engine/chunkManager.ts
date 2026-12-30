@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { smoothstep } from '../core/characterMath';
 import { SeededRng } from '../core/random';
-import { createGroundDetailTexture } from './textures';
 import { groundHeightAt, groundNormalAt } from '../core/terrain';
 import {
   WATER_LEVEL,
@@ -9,6 +8,22 @@ import {
   samplePondMask,
   sampleRoadDistance,
 } from '../core/worldLayout';
+import {
+  buildAcaciaCanopyGeo,
+  buildAcaciaTrunkGeo,
+  buildBambooSprigClusterGeo,
+  buildCurvedBambooCulmGeo,
+  buildFernRosetteGeo,
+  buildGrassTuftGeo,
+  buildLayeredCanopyGeo,
+  buildMushroomGeo,
+  buildPalmCrownGeo,
+  buildPalmTrunkGeo,
+  buildPineCanopyGeo,
+  buildSculptedRockGeo,
+  buildBranchingTreeTrunkGeo,
+} from './geometryBuilders';
+import { createBambooLeafCardTexture, createBarkTexture, createGroundDetailTexture } from './textures';
 
 export const CHUNK_SIZE = 64;
 
@@ -22,7 +37,7 @@ interface LoadedChunk {
 
 export interface ChunkManagerBundle {
   group: THREE.Group;
-  update: (playerX: number, playerZ: number) => void;
+  update: (playerX: number, playerZ: number, elapsed?: number) => void;
   setViewRadius: (radius: number) => void;
   getLoadedChunkCount: () => number;
   dispose: () => void;
@@ -30,46 +45,221 @@ export interface ChunkManagerBundle {
 
 /**
  * Seamless chunk-based open-world terrain & biome streaming manager.
- * - Streams 64m × 64m chunks dynamically around the player (inner chunks high-res)
- * - Uses analytic groundHeightAt(x, z) so neighbor boundaries match with zero cracks
- * - Populates regional trees, savannah acacias, enchanted glowing mushrooms & palms
- * - Strictly disposes geometries of unloaded chunks for stable mobile memory
+ * - Uses uniform edge subdivisions so adjacent chunks stitch with zero T-junction cracks
+ * - World-space noise & cliff rock strata injected via onBeforeCompile (no tiled blotches)
+ * - Distinct region-specific flora & ruins across ALL 10 regions:
+ *   Oak/Blossom, Bamboo groves, Umbrella Acacias, Coconut Palms, Alpine Pines,
+ *   Ancient Mossy Ruins, and Enchanted Bioluminescent Mushrooms + local grass tufts!
  */
 export function createChunkManager(seed: number, initialRadius = 2): ChunkManagerBundle {
   const group = new THREE.Group();
   group.name = 'TerrainChunkManager';
 
   const groundDetail = createGroundDetailTexture(seed);
+  const barkTex = createBarkTexture();
+  const bambooLeafTex = createBambooLeafCardTexture();
+
+  const terrainUniforms = {
+    uWaterLevel: { value: WATER_LEVEL },
+  };
   const terrainMat = new THREE.MeshStandardMaterial({
     map: groundDetail,
     vertexColors: true,
-    roughness: 0.92,
+    roughness: 0.93,
     metalness: 0.0,
   });
+  terrainMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uWaterLevel = terrainUniforms.uWaterLevel;
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        /* glsl */ `
+        #include <common>
+        varying vec3 vTerrainWorldPos;
+        varying vec3 vTerrainWorldNormal;
+      `,
+      )
+      .replace(
+        '#include <worldpos_vertex>',
+        /* glsl */ `
+        #include <worldpos_vertex>
+        vec4 tWp = modelMatrix * vec4(transformed, 1.0);
+        vTerrainWorldPos = tWp.xyz;
+        vTerrainWorldNormal = normalize(mat3(modelMatrix) * objectNormal);
+      `,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        /* glsl */ `
+        #include <common>
+        uniform float uWaterLevel;
+        varying vec3 vTerrainWorldPos;
+        varying vec3 vTerrainWorldNormal;
 
-  // Shared prototype geometries/materials for chunk props (zero duplication!)
-  const treeTrunkGeo = new THREE.CylinderGeometry(0.22, 0.38, 3.2, 6);
-  treeTrunkGeo.translate(0, 1.6, 0);
-  const treeTrunkMat = new THREE.MeshStandardMaterial({ color: '#6b4931', roughness: 0.92 });
-  const treeCrownGeo = new THREE.SphereGeometry(1.75, 9, 6);
-  treeCrownGeo.translate(0, 4.0, 0);
-  const treeCrownMat = new THREE.MeshStandardMaterial({ roughness: 0.85 });
+        float tHash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+        }
+        float tNoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          float a = tHash(i);
+          float b = tHash(i + vec2(1.0, 0.0));
+          float c = tHash(i + vec2(0.0, 1.0));
+          float d = tHash(i + vec2(1.0, 1.0));
+          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+        }
+      `,
+      )
+      .replace(
+        '#include <color_fragment>',
+        /* glsl */ `
+        #include <color_fragment>
+        // Multi-scale deterministic world-space breakup kills tiling repetition
+        float nMacro = tNoise(vTerrainWorldPos.xz * 0.055);
+        float nMed = tNoise(vTerrainWorldPos.xz * 0.22);
+        float nMicro = tNoise(vTerrainWorldPos.xz * 0.95);
+        float patchVar = (nMacro - 0.5) * 0.16 + (nMed - 0.5) * 0.1 + (nMicro - 0.5) * 0.06;
+        diffuseColor.rgb *= (1.0 + patchVar);
+
+        // Stratified rock bands on steep cliffs & alpine peaks
+        float tSlope = 1.0 - clamp(vTerrainWorldNormal.y, 0.0, 1.0);
+        if (tSlope > 0.15) {
+          float strata = sin(vTerrainWorldPos.y * 2.6 + nMed * 2.4) * 0.5 + 0.5;
+          vec3 bandCol = mix(vec3(0.42, 0.45, 0.49), vec3(0.60, 0.63, 0.67), strata);
+          float rockMask = smoothstep(0.15, 0.34, tSlope);
+          diffuseColor.rgb = mix(diffuseColor.rgb, bandCol, rockMask * 0.52);
+        }
+
+        // Damp darkened shoreline soil/sand right next to water level
+        float dampBand = 1.0 - smoothstep(uWaterLevel - 0.2, uWaterLevel + 0.72, vTerrainWorldPos.y);
+        diffuseColor.rgb *= mix(1.0, 0.78, dampBand * 0.65);
+
+        // Subtle warm-cool valley shadow modulation (fake macro ambient occlusion)
+        float valleyAO = smoothstep(-0.6, 2.5, vTerrainWorldPos.y);
+        diffuseColor.rgb *= mix(0.86, 1.04, valleyAO);
+      `,
+      );
+  };
+  terrainMat.customProgramCacheKey = () => 'sanctuary-terrain-blend-v2';
+
+  // Shared prototype geometries & materials across ALL loaded chunks
+  const oakTrunkGeo = buildBranchingTreeTrunkGeo(3.4);
+  const oakCanopyGeo = buildLayeredCanopyGeo(6);
+  const pineCanopyGeo = buildPineCanopyGeo();
+  const acaciaTrunkGeo = buildAcaciaTrunkGeo();
+  const acaciaCanopyGeo = buildAcaciaCanopyGeo();
+  const palmTrunkGeo = buildPalmTrunkGeo();
+  const palmCrownGeo = buildPalmCrownGeo();
+  const bambooCulmGeo = buildCurvedBambooCulmGeo();
+  const bambooLeafGeo = buildBambooSprigClusterGeo();
+  const rockGeo = buildSculptedRockGeo(1.7, true);
+  const mushroomGeo = buildMushroomGeo();
+  const tuftGeo = buildGrassTuftGeo();
+  const fernGeo = buildFernRosetteGeo();
+  const ruinPillarGeo = new THREE.BoxGeometry(0.95, 3.6, 0.95);
+  ruinPillarGeo.translate(0, 1.75, 0);
+
+  const barkMat = new THREE.MeshStandardMaterial({ map: barkTex, color: '#8f6e52', roughness: 0.94 });
+  const canopyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.84, metalness: 0.0 });
+  const palmLeafMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.78,
+    side: THREE.DoubleSide,
+  });
+  const bambooCulmMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 });
+  const bambooLeafMat = new THREE.MeshStandardMaterial({
+    map: bambooLeafTex,
+    alphaTest: 0.42,
+    side: THREE.DoubleSide,
+    roughness: 0.72,
+    color: '#8fd16f',
+  });
+  const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+  const ruinMat = new THREE.MeshStandardMaterial({ color: '#788480', roughness: 0.93 });
+  const mushroomGlowMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    color: '#c8f8ff',
+    emissive: '#38bdf8',
+    emissiveIntensity: 1.25,
+    roughness: 0.35,
+  });
+  const tuftMat = new THREE.MeshStandardMaterial({
+    roughness: 0.88,
+    side: THREE.DoubleSide,
+  });
+  const fernMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.84,
+    side: THREE.DoubleSide,
+  });
+
+  // Gentle traveling wind on distant canopy clusters
+  const chunkWindUniforms = { uWindTime: { value: 0 } };
+  canopyMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uWindTime = chunkWindUniforms.uWindTime;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uWindTime;')
+      .replace(
+        '#include <begin_vertex>',
+        /* glsl */ `
+        #include <begin_vertex>
+        #ifdef USE_INSTANCING
+          vec2 cwp = instanceMatrix[3].xz;
+        #else
+          vec2 cwp = vec2(0.0);
+        #endif
+        float cSway = clamp((position.y - 2.2) / 3.2, 0.0, 1.0);
+        transformed.x += sin(uWindTime * 1.15 + cwp.x * 0.08 + cwp.y * 0.06) * cSway * 0.14;
+      `,
+      );
+  };
+  canopyMat.customProgramCacheKey = () => 'sanctuary-chunk-canopy-wind-v2';
 
   const chunks = new Map<string, LoadedChunk>();
   let viewRadius = Math.max(1, Math.min(3, Math.round(initialRadius)));
   let lastCx = Number.NaN;
   let lastCz = Number.NaN;
 
-  const cGrassLow = new THREE.Color('#4f8f45');
-  const cGrassHigh = new THREE.Color('#74b34d');
-  const cSavannah = new THREE.Color('#b69e4f');
-  const cEnchanted = new THREE.Color('#3e5a6b');
-  const cIslandSand = new THREE.Color('#e2c991');
-  const cPath = new THREE.Color('#c8aa7e');
-  const cRock = new THREE.Color('#6f746f');
-  const cSnow = new THREE.Color('#eef4ff');
+  // Sanctuary biome palette colors
+  const cGrassLow = new THREE.Color('#477843');
+  const cGrassHigh = new THREE.Color('#91b965');
+  const cValleyLush = new THREE.Color('#6dad53');
+  const cBambooFloor = new THREE.Color('#35613d');
+  const cSavannah = new THREE.Color('#c8a758');
+  const cSavannahEarth = new THREE.Color('#9d7145');
+  const cEnchanted = new THREE.Color('#1c3c3c');
+  const cEnchantedMoss = new THREE.Color('#2d5a58');
+  const cRuinsFloor = new THREE.Color('#365749');
+  const cIslandSand = new THREE.Color('#dfc690');
+  const cPath = new THREE.Color('#c7ab82');
+  const cPathEdge = new THREE.Color('#8c7f62');
+  const cRock = new THREE.Color('#7c858f');
+  const cCliffMoss = new THREE.Color('#3f6449');
+  const cSnow = new THREE.Color('#e8eff7');
   const cTmp = new THREE.Color();
   const dummy = new THREE.Object3D();
+
+  const buildInstanced = (
+    geo: THREE.BufferGeometry,
+    mat: THREE.Material,
+    matrices: THREE.Matrix4[],
+    colors: THREE.Color[] | null,
+    castShadow = false,
+  ): THREE.InstancedMesh | null => {
+    if (matrices.length === 0) return null;
+    const mesh = new THREE.InstancedMesh(geo, mat, matrices.length);
+    mesh.castShadow = castShadow;
+    mesh.receiveShadow = true;
+    for (let i = 0; i < matrices.length; i++) {
+      mesh.setMatrixAt(i, matrices[i]);
+      if (colors && colors[i]) mesh.setColorAt(i, colors[i]);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    return mesh;
+  };
 
   const buildChunk = (cx: number, cz: number): LoadedChunk => {
     const key = `${cx},${cz}`;
@@ -78,7 +268,8 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
 
     const centerX = cx * CHUNK_SIZE;
     const centerZ = cz * CHUNK_SIZE;
-    const segs = Math.abs(cx) <= 1 && Math.abs(cz) <= 1 ? 24 : 14;
+    // Uniform edge subdivision guarantees zero T-junction cracks between neighbor chunks
+    const segs = 18;
     const geo = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE, segs, segs);
     geo.rotateX(-Math.PI / 2);
 
@@ -91,42 +282,58 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
       const wz = centerZ + pos.getZ(i);
       const wy = groundHeightAt(wx, wz, seed);
       pos.setY(i, wy);
-      uv.setXY(i, wx / 5, wz / 5);
+      uv.setXY(i, wx / 12, wz / 12);
 
       const normal = groundNormalAt(wx, wz, seed);
       const slope = 1 - normal.y;
       const area = detectAreaAt(wx, wz);
 
-      // Base meadow tint
-      cTmp.copy(cGrassLow).lerp(cGrassHigh, smoothstep(0.1, 3.6, wy));
+      // Base rolling meadow color
+      cTmp.copy(cGrassLow).lerp(cGrassHigh, smoothstep(0.0, 3.8, wy));
 
-      // Regional biome tinting
-      if (area.id === 'savannah') {
-        cTmp.lerp(cSavannah, 0.72);
+      // Regional Sanctuary art direction tinting
+      if (area.id === 'entrance') {
+        cTmp.lerp(cValleyLush, 0.35);
+      } else if (area.id === 'bamboo') {
+        cTmp.lerp(cBambooFloor, 0.62);
+      } else if (area.id === 'savannah') {
+        const dryMix = smoothstep(-0.2, 1.2, Math.sin(wx * 0.05) + Math.cos(wz * 0.04));
+        cTmp.lerp(cSavannah, 0.78).lerp(cSavannahEarth, dryMix * 0.28);
       } else if (area.id === 'enchanted') {
-        cTmp.lerp(cEnchanted, 0.65);
-      } else if (area.id === 'islands' && wy < 2.2) {
-        cTmp.lerp(cIslandSand, 0.75);
+        const glade = Math.sin(wx * 0.09) * Math.cos(wz * 0.08) * 0.5 + 0.5;
+        cTmp.lerp(cEnchanted, 0.76).lerp(cEnchantedMoss, glade * 0.35);
+      } else if (area.id === 'secret') {
+        cTmp.lerp(cRuinsFloor, 0.58);
+      } else if (area.id === 'islands' && wy < 2.6) {
+        cTmp.lerp(cIslandSand, 0.85 * (1 - smoothstep(1.2, 2.6, wy)));
+      } else if (area.id === 'waterfall') {
+        cTmp.lerp(cCliffMoss, 0.35);
       }
 
-      // Winding road SDF blend
+      // Winding dirt/stone path blending with crisp compacted edge
       const roadDist = sampleRoadDistance(wx, wz);
       const pondMask = samplePondMask(wx, wz);
-      if (roadDist < 2.8 && pondMask < 0.2) {
-        cTmp.lerp(cPath, (1 - smoothstep(0.8, 2.8, roadDist)) * 0.82);
+      if (roadDist < 2.95 && pondMask < 0.22) {
+        const edge = (1 - smoothstep(1.15, 2.95, roadDist)) * 0.62;
+        const core = (1 - smoothstep(0.45, 1.65, roadDist)) * 0.88;
+        cTmp.lerp(cPathEdge, edge);
+        cTmp.lerp(cPath, core);
       }
 
-      // Sandy shorelines
-      if (wy < WATER_LEVEL + 0.55) {
-        cTmp.lerp(cIslandSand, (1 - smoothstep(WATER_LEVEL - 0.5, WATER_LEVEL + 0.55, wy)) * 0.9);
+      // Sandy shorelines near water level
+      if (wy < WATER_LEVEL + 0.62) {
+        cTmp.lerp(cIslandSand, (1 - smoothstep(WATER_LEVEL - 0.5, WATER_LEVEL + 0.62, wy)) * 0.92);
       }
 
-      // Rocky cliffs & snow-dusted alpine peaks
-      if (slope > 0.16) {
-        cTmp.lerp(cRock, smoothstep(0.16, 0.38, slope));
+      // Mossy rock cliffs & sunlit snow-capped Misty Mountains
+      if (slope > 0.14) {
+        cTmp.lerp(cRock, smoothstep(0.14, 0.35, slope));
+        if (wy > 1.2 && wy < 10 && slope < 0.28 && area.id !== 'savannah') {
+          cTmp.lerp(cCliffMoss, 0.38);
+        }
       }
       if (wy > 13.5) {
-        cTmp.lerp(cSnow, smoothstep(13.5, 24.0, wy) * 0.88);
+        cTmp.lerp(cSnow, smoothstep(13.5, 24.5, wy) * 0.86);
       }
 
       colors[i * 3] = cTmp.r;
@@ -143,62 +350,205 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
     cGroup.add(mesh);
     disposables.push(geo);
 
-    // Outer chunks get deterministic regional trees so far horizons feel lush!
-    const isCoreHub = Math.abs(cx) === 0 && Math.abs(cz) === 0;
+    // Populate region-specific flora & storytelling landmarks on outer chunks
+    const isCoreHub = cx === 0 && cz === 0;
     if (!isCoreHub) {
       const cRng = new SeededRng(seed + cx * 73856093 + cz * 19349663);
-      const propCount = 12;
-      const trunks = new THREE.InstancedMesh(treeTrunkGeo, treeTrunkMat, propCount);
-      const crowns = new THREE.InstancedMesh(treeCrownGeo, treeCrownMat, propCount);
-      const crownLobes = new THREE.InstancedMesh(treeCrownGeo, treeCrownMat, propCount);
-      let placed = 0;
+      const oakMats: THREE.Matrix4[] = [];
+      const oakColors: THREE.Color[] = [];
+      const pineMats: THREE.Matrix4[] = [];
+      const pineColors: THREE.Color[] = [];
+      const acaciaMats: THREE.Matrix4[] = [];
+      const acaciaColors: THREE.Color[] = [];
+      const palmMats: THREE.Matrix4[] = [];
+      const bambooMats: THREE.Matrix4[] = [];
+      const bambooLeafMats: THREE.Matrix4[] = [];
+      const bambooColors: THREE.Color[] = [];
+      const rockMats: THREE.Matrix4[] = [];
+      const mushMats: THREE.Matrix4[] = [];
+      const mushColors: THREE.Color[] = [];
+      const ruinMats: THREE.Matrix4[] = [];
+      const fernMats: THREE.Matrix4[] = [];
+      const tuftMats: THREE.Matrix4[] = [];
+      const tuftColors: THREE.Color[] = [];
 
-      for (let i = 0; i < propCount * 3 && placed < propCount; i++) {
-        const wx = centerX + cRng.range(-CHUNK_SIZE * 0.45, CHUNK_SIZE * 0.45);
-        const wz = centerZ + cRng.range(-CHUNK_SIZE * 0.45, CHUNK_SIZE * 0.45);
-        if (sampleRoadDistance(wx, wz) < 3.4 || samplePondMask(wx, wz) > 0.08) continue;
+      const treeTargets = 12;
+      for (let i = 0; i < treeTargets * 4 && (oakMats.length + pineMats.length + acaciaMats.length + palmMats.length + bambooMats.length) < 28; i++) {
+        const wx = centerX + cRng.range(-CHUNK_SIZE * 0.46, CHUNK_SIZE * 0.46);
+        const wz = centerZ + cRng.range(-CHUNK_SIZE * 0.46, CHUNK_SIZE * 0.46);
+        if (sampleRoadDistance(wx, wz) < 3.6 || samplePondMask(wx, wz) > 0.08) continue;
         const wy = groundHeightAt(wx, wz, seed);
-        if (wy < WATER_LEVEL + 0.3 || wy > 16) continue;
+        if (wy < WATER_LEVEL + 0.25 || wy > 20) continue;
 
         const area = detectAreaAt(wx, wz);
-        const sc = cRng.range(0.9, 1.55);
-        dummy.position.set(wx, wy - 0.1, wz);
-        dummy.rotation.set(0, cRng.range(0, Math.PI * 2), 0);
-        dummy.scale.set(sc, sc * (area.id === 'mountain' ? 1.35 : 1.0), sc);
-        dummy.updateMatrix();
-        trunks.setMatrixAt(placed, dummy.matrix);
-        crowns.setMatrixAt(placed, dummy.matrix);
+        const sc = cRng.range(0.88, 1.52);
+        const rotY = cRng.range(0, Math.PI * 2);
 
-        if (area.id === 'savannah') cTmp.setHex(0xb49f3a);
-        else if (area.id === 'enchanted') cTmp.setHex(cRng.chance(0.5) ? 0xc084fc : 0x2dd4bf);
-        else if (area.id === 'bamboo') cTmp.setHex(0x65a30d);
-        else if (area.id === 'mountain') cTmp.setHex(0x2f6e49);
-        else if (area.id === 'entrance') cTmp.setHex(cRng.chance(0.4) ? 0xf9a8d4 : 0x3f8f47);
-        else cTmp.setHex(0x3f8f47);
-
-        crowns.setColorAt(placed, cTmp);
-        dummy.position.set(wx + Math.cos(dummy.rotation.y) * sc * 0.65, wy + sc * 0.72, wz + Math.sin(dummy.rotation.y) * sc * 0.65);
-        dummy.scale.set(sc * 0.72, sc * 0.68, sc * 0.72);
-        dummy.updateMatrix();
-        crownLobes.setMatrixAt(placed, dummy.matrix);
-        crownLobes.setColorAt(placed, cTmp.clone().offsetHSL(0, 0, 0.035));
-        placed++;
+        if (area.id === 'savannah' && acaciaMats.length < 7) {
+          dummy.position.set(wx, wy - 0.1, wz);
+          dummy.rotation.set(0, rotY, 0);
+          dummy.scale.setScalar(sc * 1.1);
+          dummy.updateMatrix();
+          acaciaMats.push(dummy.matrix.clone());
+          acaciaColors.push(new THREE.Color(cRng.chance(0.5) ? '#8a9a4a' : '#a89643'));
+        } else if (area.id === 'islands' && palmMats.length < 10) {
+          dummy.position.set(wx, wy - 0.08, wz);
+          dummy.rotation.set(0, rotY, 0);
+          dummy.scale.setScalar(sc * 0.95);
+          dummy.updateMatrix();
+          palmMats.push(dummy.matrix.clone());
+        } else if (area.id === 'bamboo' && bambooMats.length < 22) {
+          const h = cRng.range(6.4, 10.8);
+          dummy.position.set(wx, wy - 0.1, wz);
+          dummy.rotation.set(cRng.range(-0.08, 0.08), rotY, cRng.range(-0.08, 0.08));
+          dummy.scale.set(1.0, h, 1.0);
+          dummy.updateMatrix();
+          bambooMats.push(dummy.matrix.clone());
+          bambooColors.push(new THREE.Color(cRng.chance(0.4) ? '#6dad53' : cRng.chance(0.5) ? '#559643' : '#7bbd5c'));
+          // Feathery sprig clusters on top half
+          dummy.position.set(wx + Math.cos(rotY) * 0.35, wy + h * 0.86, wz - Math.sin(rotY) * 0.35);
+          dummy.rotation.set(0, rotY, 0);
+          dummy.scale.setScalar(cRng.range(1.15, 1.65));
+          dummy.updateMatrix();
+          bambooLeafMats.push(dummy.matrix.clone());
+        } else if (area.id === 'mountain' && pineMats.length < 12) {
+          dummy.position.set(wx, wy - 0.14, wz);
+          dummy.rotation.set(0, rotY, 0);
+          dummy.scale.set(sc * 0.95, sc * cRng.range(1.05, 1.4), sc * 0.95);
+          dummy.updateMatrix();
+          pineMats.push(dummy.matrix.clone());
+          pineColors.push(new THREE.Color(cRng.chance(0.5) ? '#234f42' : '#2e6350'));
+        } else if (oakMats.length < 11) {
+          dummy.position.set(wx, wy - 0.12, wz);
+          dummy.rotation.set(0, rotY, 0);
+          dummy.scale.setScalar(sc);
+          dummy.updateMatrix();
+          oakMats.push(dummy.matrix.clone());
+          if (area.id === 'enchanted') {
+            oakColors.push(new THREE.Color(cRng.chance(0.46) ? '#2f726e' : cRng.chance(0.55) ? '#635aa6' : '#3a847e'));
+          } else if (area.id === 'entrance' && cRng.chance(0.45)) {
+            oakColors.push(new THREE.Color('#efa8ba'));
+          } else if (area.id === 'secret') {
+            oakColors.push(new THREE.Color(cRng.chance(0.45) ? '#2a5a4d' : '#7b74ad'));
+          } else {
+            oakColors.push(new THREE.Color(cRng.chance(0.45) ? '#4f8c4a' : '#65a352'));
+          }
+        }
       }
-      trunks.count = placed;
-      crowns.count = crownLobes.count = placed;
-      trunks.instanceMatrix.needsUpdate = true;
-      crowns.instanceMatrix.needsUpdate = crownLobes.instanceMatrix.needsUpdate = true;
-      if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
-      if (crownLobes.instanceColor) crownLobes.instanceColor.needsUpdate = true;
-      cGroup.add(trunks, crowns, crownLobes);
-      disposables.push(trunks, crowns, crownLobes);
+
+      // Outer boulders, enchanted glowing mushrooms, ancient mossy ruin pillars & regional grass tufts
+      const chunkArea = detectAreaAt(centerX, centerZ);
+      const rockCount = chunkArea.id === 'mountain' || chunkArea.id === 'waterfall' ? 9 : 4;
+      for (let i = 0; i < rockCount * 2 && rockMats.length < rockCount; i++) {
+        const wx = centerX + cRng.range(-CHUNK_SIZE * 0.44, CHUNK_SIZE * 0.44);
+        const wz = centerZ + cRng.range(-CHUNK_SIZE * 0.44, CHUNK_SIZE * 0.44);
+        if (sampleRoadDistance(wx, wz) < 3.4) continue;
+        const wy = groundHeightAt(wx, wz, seed);
+        if (wy < WATER_LEVEL + 0.1) continue;
+        dummy.position.set(wx, wy - 0.06, wz);
+        dummy.rotation.set(cRng.range(-0.1, 0.1), cRng.range(0, Math.PI * 2), cRng.range(-0.1, 0.1));
+        dummy.scale.set(cRng.range(0.7, 1.9), cRng.range(0.45, 1.25), cRng.range(0.7, 1.8));
+        dummy.updateMatrix();
+        rockMats.push(dummy.matrix.clone());
+      }
+
+      if (chunkArea.id === 'enchanted' || chunkArea.id === 'secret') {
+        for (let i = 0; i < 18; i++) {
+          const wx = centerX + cRng.range(-CHUNK_SIZE * 0.42, CHUNK_SIZE * 0.42);
+          const wz = centerZ + cRng.range(-CHUNK_SIZE * 0.42, CHUNK_SIZE * 0.42);
+          const rd = sampleRoadDistance(wx, wz);
+          if (rd < 1.8) continue;
+          const wy = groundHeightAt(wx, wz, seed);
+          if (wy < WATER_LEVEL + 0.15) continue;
+          dummy.position.set(wx, wy - 0.02, wz);
+          dummy.rotation.set(cRng.range(-0.08, 0.08), cRng.range(0, Math.PI * 2), cRng.range(-0.08, 0.08));
+          dummy.scale.setScalar(cRng.range(0.85, 2.1));
+          dummy.updateMatrix();
+          mushMats.push(dummy.matrix.clone());
+          mushColors.push(new THREE.Color(cRng.chance(0.55) ? '#58bfc2' : '#c4a8f0'));
+        }
+      }
+
+      if (chunkArea.id === 'secret') {
+        for (let i = 0; i < 4; i++) {
+          const wx = centerX + cRng.range(-CHUNK_SIZE * 0.36, CHUNK_SIZE * 0.36);
+          const wz = centerZ + cRng.range(-CHUNK_SIZE * 0.36, CHUNK_SIZE * 0.36);
+          if (sampleRoadDistance(wx, wz) < 4.5) continue;
+          const wy = groundHeightAt(wx, wz, seed);
+          if (wy < WATER_LEVEL + 0.3) continue;
+          dummy.position.set(wx, wy - 0.15, wz);
+          dummy.rotation.set(cRng.range(-0.14, 0.14), cRng.range(0, Math.PI * 2), cRng.range(-0.12, 0.12));
+          dummy.scale.set(cRng.range(0.9, 1.3), cRng.range(0.65, 1.35), cRng.range(0.9, 1.3));
+          dummy.updateMatrix();
+          ruinMats.push(dummy.matrix.clone());
+        }
+      }
+
+      // Outer grass & fern clusters so outer regions (Enchanted Forest, Savannah, Islands) feel lush!
+      const farFromOrigin = Math.hypot(centerX, centerZ) > 64;
+      if (farFromOrigin) {
+        const tuftCount = chunkArea.id === 'enchanted' ? 62 : 36;
+        for (let i = 0; i < tuftCount; i++) {
+          const wx = centerX + cRng.range(-CHUNK_SIZE * 0.45, CHUNK_SIZE * 0.45);
+          const wz = centerZ + cRng.range(-CHUNK_SIZE * 0.45, CHUNK_SIZE * 0.45);
+          if (sampleRoadDistance(wx, wz) < 2.0 || samplePondMask(wx, wz) > 0.08) continue;
+          const wy = groundHeightAt(wx, wz, seed);
+          if (wy < WATER_LEVEL + 0.12 || wy > 13.5) continue;
+          dummy.position.set(wx, wy - 0.03, wz);
+          dummy.rotation.set(0, cRng.range(0, Math.PI * 2), 0);
+          dummy.scale.setScalar(cRng.range(1.15, 2.05));
+          dummy.updateMatrix();
+          tuftMats.push(dummy.matrix.clone());
+          if (chunkArea.id === 'savannah') tuftColors.push(new THREE.Color(cRng.chance(0.5) ? '#d1b35f' : '#b89444'));
+          else if (chunkArea.id === 'enchanted') tuftColors.push(new THREE.Color(cRng.chance(0.5) ? '#3f8a85' : '#316a61'));
+          else if (chunkArea.id === 'islands') tuftColors.push(new THREE.Color('#69a354'));
+          else tuftColors.push(new THREE.Color(cRng.chance(0.5) ? '#5b9449' : '#7ba655'));
+        }
+        if (chunkArea.id === 'enchanted' || chunkArea.id === 'bamboo' || chunkArea.id === 'secret') {
+          const fCount = chunkArea.id === 'enchanted' ? 22 : 12;
+          for (let i = 0; i < fCount; i++) {
+            const wx = centerX + cRng.range(-CHUNK_SIZE * 0.42, CHUNK_SIZE * 0.42);
+            const wz = centerZ + cRng.range(-CHUNK_SIZE * 0.42, CHUNK_SIZE * 0.42);
+            if (sampleRoadDistance(wx, wz) < 2.4) continue;
+            const wy = groundHeightAt(wx, wz, seed);
+            if (wy < WATER_LEVEL + 0.15) continue;
+            dummy.position.set(wx, wy - 0.02, wz);
+            dummy.rotation.set(0, cRng.range(0, Math.PI * 2), 0);
+            dummy.scale.setScalar(cRng.range(1.0, 1.8));
+            dummy.updateMatrix();
+            fernMats.push(dummy.matrix.clone());
+          }
+        }
+      }
+
+      const addInst = (m: THREE.InstancedMesh | null) => {
+        if (!m) return;
+        cGroup.add(m);
+        disposables.push(m);
+      };
+      addInst(buildInstanced(oakTrunkGeo, barkMat, oakMats, null));
+      addInst(buildInstanced(oakCanopyGeo, canopyMat, oakMats, oakColors));
+      addInst(buildInstanced(oakTrunkGeo, barkMat, pineMats, null));
+      addInst(buildInstanced(pineCanopyGeo, canopyMat, pineMats, pineColors));
+      addInst(buildInstanced(acaciaTrunkGeo, barkMat, acaciaMats, null));
+      addInst(buildInstanced(acaciaCanopyGeo, canopyMat, acaciaMats, acaciaColors));
+      addInst(buildInstanced(palmTrunkGeo, barkMat, palmMats, null));
+      addInst(buildInstanced(palmCrownGeo, palmLeafMat, palmMats, null));
+      addInst(buildInstanced(bambooCulmGeo, bambooCulmMat, bambooMats, bambooColors));
+      addInst(buildInstanced(bambooLeafGeo, bambooLeafMat, bambooLeafMats, null));
+      addInst(buildInstanced(rockGeo, rockMat, rockMats, null));
+      addInst(buildInstanced(mushroomGeo, mushroomGlowMat, mushMats, mushColors));
+      addInst(buildInstanced(ruinPillarGeo, ruinMat, ruinMats, null));
+      addInst(buildInstanced(tuftGeo, tuftMat, tuftMats, tuftColors));
+      addInst(buildInstanced(fernGeo, fernMat, fernMats, null));
     }
 
     group.add(cGroup);
     return { key, cx, cz, group: cGroup, disposables };
   };
 
-  const update = (playerX: number, playerZ: number) => {
+  const update = (playerX: number, playerZ: number, elapsed = 0) => {
+    chunkWindUniforms.uWindTime.value = elapsed;
     const curCx = Math.round(playerX / CHUNK_SIZE);
     const curCz = Math.round(playerZ / CHUNK_SIZE);
     if (curCx === lastCx && curCz === lastCz) return;
@@ -206,7 +556,6 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
     lastCz = curCz;
 
     const needed = new Set<string>();
-
     for (let dz = -viewRadius; dz <= viewRadius; dz++) {
       for (let dx = -viewRadius; dx <= viewRadius; dx++) {
         const cx = curCx + dx;
@@ -219,7 +568,6 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
       }
     }
 
-    // Dispose chunks that left the streaming window
     for (const [key, ch] of chunks.entries()) {
       if (!needed.has(key)) {
         group.remove(ch.group);
@@ -248,10 +596,32 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
       chunks.clear();
       terrainMat.dispose();
       groundDetail.dispose();
-      treeTrunkGeo.dispose();
-      treeTrunkMat.dispose();
-      treeCrownGeo.dispose();
-      treeCrownMat.dispose();
+      barkTex.dispose();
+      bambooLeafTex.dispose();
+      barkMat.dispose();
+      canopyMat.dispose();
+      palmLeafMat.dispose();
+      bambooCulmMat.dispose();
+      bambooLeafMat.dispose();
+      rockMat.dispose();
+      ruinMat.dispose();
+      mushroomGlowMat.dispose();
+      tuftMat.dispose();
+      fernMat.dispose();
+      oakTrunkGeo.dispose();
+      oakCanopyGeo.dispose();
+      pineCanopyGeo.dispose();
+      acaciaTrunkGeo.dispose();
+      acaciaCanopyGeo.dispose();
+      palmTrunkGeo.dispose();
+      palmCrownGeo.dispose();
+      bambooCulmGeo.dispose();
+      bambooLeafGeo.dispose();
+      rockGeo.dispose();
+      mushroomGeo.dispose();
+      tuftGeo.dispose();
+      fernGeo.dispose();
+      ruinPillarGeo.dispose();
     },
   };
 }
