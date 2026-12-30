@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { SimpleAnalyticsFooter } from '../components/analytics/SimpleAnalyticsBadge';
 import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
 import { SeoHead } from '../components/seo/SeoHead';
 import { Button } from '../components/ui/button';
@@ -214,6 +215,23 @@ export function PrivacyPolicyPage() {
                   </tr>
                   <tr>
                     <td className="py-3 pr-4 font-medium">
+                      {lang === 'en'
+                        ? 'Cookie-Free Traffic Analytics (Simple Analytics)'
+                        : 'कुकी-रहित ट्रैफ़िक एनालिटिक्स (Simple Analytics)'}
+                    </td>
+                    <td className="py-3 pr-4">
+                      {lang === 'en'
+                        ? 'Aggregated pageviews, referrers, and device categories via Simple Analytics to understand overall site usage. No cookies, IP addresses, or personal identifiers are stored.'
+                        : 'समग्र वेबसाइट उपयोग को समझने के लिए Simple Analytics के माध्यम से समेकित पेजव्यू, रेफ़रर और डिवाइस श्रेणियां। कोई कुकी, IP पता या व्यक्तिगत पहचानकर्ता संग्रहीत नहीं किया जाता।'}
+                    </td>
+                    <td className="py-3 text-xs">
+                      {lang === 'en'
+                        ? 'Non-personal, aggregated metrics (no profiling)'
+                        : 'गैर-व्यक्तिगत, समेकित आंकड़े (कोई प्रोफ़ाइलिंग नहीं)'}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="py-3 pr-4 font-medium">
                       {lang === 'en' ? 'Zuno AI Prompts & Learning Context (Optional)' : 'Zuno AI प्रॉम्प्ट (वैकल्पिक)'}
                     </td>
                     <td className="py-3 pr-4">
@@ -347,6 +365,7 @@ export function PrivacyPolicyPage() {
           </CardContent>
         </Card>
       </main>
+      <SimpleAnalyticsFooter />
     </div>
   );
 }

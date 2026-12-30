@@ -41,6 +41,7 @@ export function createApp() {
           defaultSrc: ["'self'"],
           scriptSrc: [
             "'self'",
+            'https://scripts.simpleanalyticscdn.com',
             'https://*.clerk.accounts.dev',
             'https://clerk.roadcode.xyz',
             'https://cdn.protect.clerk.com',
@@ -50,7 +51,7 @@ export function createApp() {
           ],
           styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
           fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
-          imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+          imgSrc: ["'self'", 'data:', 'blob:', 'https:', 'https://queue.simpleanalyticscdn.com'],
           frameSrc: [
             "'self'",
             'blob:',
@@ -65,6 +66,7 @@ export function createApp() {
           connectSrc: [
             "'self'",
             'https://*.ufs.sh',
+            'https://queue.simpleanalyticscdn.com',
             'https://*.clerk.accounts.dev',
             'https://clerk.roadcode.xyz',
             'https://*.protect.clerk.com',

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, GitFork, Lock, Moon, Sun } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { SimpleAnalyticsFooter } from '../components/analytics/SimpleAnalyticsBadge';
 import { RoadcodeLogo } from '../components/layout/RoadcodeLogo';
 import { RoadmapVisualizer } from '../components/roadmaps/RoadmapVisualizer';
 import {
@@ -219,6 +220,7 @@ export function PublicRoadmapChartPage() {
           </div>
         )}
       </main>
+      <SimpleAnalyticsFooter />
     </div>
   );
 }
