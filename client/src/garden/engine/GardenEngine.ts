@@ -136,6 +136,9 @@ export class GardenEngine {
   private frostWorld: FrostboundWorldBundle | null = null;
   private frostLoading = false;
   private frostLoaded = false;
+  private frostLoadPromise: Promise<boolean> | null = null;
+  private frostLoadForce = false;
+  private frostAutoLoadRetryAfter = 0;
 
   // Player kinematic state (hot loop — zero React re-renders!)
   private px = 0;
@@ -198,6 +201,8 @@ export class GardenEngine {
   private visitedYetiPeak = false;
   private currentSubregionName: string | null = null;
   private ferryTimeoutId: number | null = null;
+  private travelInProgress = false;
+  private travelToken = 0;
   private lastSauropodAmbienceAt = 0;
   private customization: ZunoCustomization = { ...DEFAULT_CUSTOMIZATION };
   private homeDecor = new Set<HomeDecorId>(['cozy_rug']);
@@ -1012,23 +1017,52 @@ export class GardenEngine {
     }
   }
 
-  private async ensureFrostWorldLoaded(force = false): Promise<void> {
-    if (this.frostWorld || this.frostLoading || this.disposed) return;
-    this.frostLoading = true;
-    try {
-      const mod = await import('./frostboundIslandWorld');
-      if (this.disposed) return;
-      const dist = Math.hypot(this.px - FROSTBOUND_ISLAND_CENTER.x, this.pz - FROSTBOUND_ISLAND_CENTER.z);
-      if (!force && dist > 220) return;
-      const bundle = mod.createFrostboundIslandWorld(this.seed, this.settings.quality);
-      bundle.syncState(this.frostDiscoveryIds, this.frostTreasureIds);
-      this.frostWorld = bundle;
-      this.frostLoaded = true;
-      this.scene.add(bundle.group);
-      this.applyFrostAtmosphere();
-    } finally {
-      this.frostLoading = false;
+  private ensureFrostWorldLoaded(force = false): Promise<boolean> {
+    if (this.disposed) return Promise.resolve(false);
+    if (this.frostWorld) return Promise.resolve(true);
+    if (force) {
+      this.frostLoadForce = true;
     }
+    if (this.frostLoadPromise) {
+      return this.frostLoadPromise;
+    }
+
+    this.frostLoading = true;
+    const loadPromise = (async () => {
+      try {
+        const mod = await import('./frostboundIslandWorld');
+        if (this.disposed) return false;
+        if (this.frostWorld) return true;
+        const dist = Math.hypot(
+          this.px - FROSTBOUND_ISLAND_CENTER.x,
+          this.pz - FROSTBOUND_ISLAND_CENTER.z,
+        );
+        if (!this.frostLoadForce && dist > 220) return false;
+        const bundle = mod.createFrostboundIslandWorld(this.seed, this.settings.quality);
+        if (this.disposed) {
+          bundle.dispose();
+          return false;
+        }
+        bundle.syncState(this.frostDiscoveryIds, this.frostTreasureIds);
+        this.frostWorld = bundle;
+        this.frostLoaded = true;
+        this.frostAutoLoadRetryAfter = 0;
+        this.scene.add(bundle.group);
+        this.applyFrostAtmosphere();
+        return true;
+      } catch (err) {
+        console.error('Failed to load Frostbound Island world:', err);
+        this.frostAutoLoadRetryAfter = performance.now() + 5000;
+        return false;
+      } finally {
+        this.frostLoading = false;
+        this.frostLoadForce = false;
+        this.frostLoadPromise = null;
+      }
+    })();
+
+    this.frostLoadPromise = loadPromise;
+    return loadPromise;
   }
 
   private unloadFrostWorld(): void {
@@ -1066,7 +1100,9 @@ export class GardenEngine {
   }
 
   crossFrostFerry(toFrost: boolean): void {
-    if (this.ferryTimeoutId !== null) return;
+    if (this.travelInProgress || this.ferryTimeoutId !== null || this.disposed) return;
+    this.travelInProgress = true;
+    const token = ++this.travelToken;
     this.audio.playDinosaurAmbience('ferry');
     gardenStore.patch({
       ferryTransition: {
@@ -1074,62 +1110,85 @@ export class GardenEngine {
         label: toFrost ? 'Sailing to Frostbound Island…' : 'Returning to Grand Flower Valley…',
       },
     });
-    if (toFrost) {
-      void this.ensureFrostWorldLoaded();
-    }
+    const loadPromise = toFrost ? this.ensureFrostWorldLoaded(true) : Promise.resolve(true);
     this.ferryTimeoutId = window.setTimeout(async () => {
       this.ferryTimeoutId = null;
-      if (this.disposed) return;
-      if (toFrost) {
-        await this.ensureFrostWorldLoaded(true);
-      }
-      const landing = toFrost ? FROST_LANDMARKS.islandLanding : FROST_LANDMARKS.mainlandLanding;
-      this.px = landing.x;
-      this.pz = landing.z;
-      this.py = walkableHeightAt(this.px, this.pz, 0, this.seed);
-      this.vx = this.vy = this.vz = 0;
-      this.playerYaw = toFrost ? 0 : Math.PI;
-      this.camTargetYaw = this.playerYaw + Math.PI;
-      this.camYaw = this.camTargetYaw;
-      this.zuno.commandMode = 'follow';
-      this.zuno.x = this.px + (toFrost ? -1.8 : 1.8);
-      this.zuno.z = this.pz + (toFrost ? 1.4 : -1.4);
-      this.zuno.y = walkableHeightAt(this.zuno.x, this.zuno.z, this.py, this.seed);
-      this.chunks.update(this.px, this.pz, this.elapsed);
-      this.camPivot.set(this.px, this.py + 1.45, this.pz);
-      const area = detectAreaAt(this.px, this.pz);
-      this.currentAreaId = area.id;
-      this.currentSubregionName = toFrost ? detectFrostboundSubregionAt(this.px, this.pz).name : null;
+      try {
+        const loaded = await loadPromise;
+        if (this.disposed || token !== this.travelToken) return;
+        if (toFrost && (!loaded || !this.frostWorld)) {
+          gardenStore.pushToast({
+            title: 'Frostbound Island Failed to Load',
+            subtitle: 'Please try boarding the ferry again.',
+            tone: 'quest',
+          });
+          return;
+        }
+        const landing = toFrost ? FROST_LANDMARKS.islandLanding : FROST_LANDMARKS.mainlandLanding;
+        this.px = landing.x;
+        this.pz = landing.z;
+        this.py = walkableHeightAt(this.px, this.pz, 0, this.seed);
+        this.vx = this.vy = this.vz = 0;
+        this.playerYaw = toFrost ? 0 : Math.PI;
+        this.camTargetYaw = this.playerYaw + Math.PI;
+        this.camYaw = this.camTargetYaw;
+        this.zuno.commandMode = 'follow';
+        this.zuno.x = this.px + (toFrost ? -1.8 : 1.8);
+        this.zuno.z = this.pz + (toFrost ? 1.4 : -1.4);
+        this.zuno.y = walkableHeightAt(this.zuno.x, this.zuno.z, this.py, this.seed);
+        this.chunks.update(this.px, this.pz, this.elapsed);
+        this.camPivot.set(this.px, this.py + 1.45, this.pz);
+        const area = detectAreaAt(this.px, this.pz);
+        this.currentAreaId = area.id;
+        this.currentSubregionName = toFrost ? detectFrostboundSubregionAt(this.px, this.pz).name : null;
 
-      if (!toFrost) {
-        this.unloadFrostWorld();
-      }
+        if (!toFrost) {
+          this.unloadFrostWorld();
+        }
 
-      if (toFrost && !this.discoveredAreas.has('frostbound_island')) {
-        this.discoveredAreas.add('frostbound_island');
-        this.audio.playDiscovery();
-        this.zuno.celebrateCollectible(true);
-        gardenStore.pushToast({
-          title: 'Welcome to Frostbound Island!',
-          subtitle: "Zuno's Frost Knit Scarf & Fast Travel unlocked!",
-          tone: 'discovery',
-        });
-      } else {
-        gardenStore.pushToast({
-          title: toFrost ? 'Arrived: Frosthaven Village' : 'Returned: Southern Coast',
-          subtitle: 'Zuno steps safely ashore right beside you!',
-          tone: 'discovery',
-        });
+        if (toFrost && !this.discoveredAreas.has('frostbound_island')) {
+          this.discoveredAreas.add('frostbound_island');
+          this.audio.playDiscovery();
+          this.zuno.celebrateCollectible(true);
+          gardenStore.pushToast({
+            title: 'Welcome to Frostbound Island!',
+            subtitle: "Zuno's Frost Knit Scarf & Fast Travel unlocked!",
+            tone: 'discovery',
+          });
+        } else {
+          gardenStore.pushToast({
+            title: toFrost ? 'Arrived: Frosthaven Village' : 'Returned: Southern Coast',
+            subtitle: 'Zuno steps safely ashore right beside you!',
+            tone: 'discovery',
+          });
+        }
+        this.evaluateGoalsAndAchievements();
+        this.syncStoreFull();
+        this.persistProgress();
+      } catch (err) {
+        console.error('Frostbound ferry transition failed:', err);
+        if (!this.disposed && token === this.travelToken) {
+          gardenStore.pushToast({
+            title: 'Ferry Crossing Failed',
+            subtitle: 'Please try boarding the ferry again.',
+            tone: 'quest',
+          });
+        }
+      } finally {
+        if (token === this.travelToken) {
+          this.travelInProgress = false;
+          if (!this.disposed) {
+            gardenStore.patch({ ferryTransition: null });
+          }
+        }
       }
-      gardenStore.patch({ ferryTransition: null });
-      this.evaluateGoalsAndAchievements();
-      this.syncStoreFull();
-      this.persistProgress();
     }, 650);
   }
 
   crossFerry(toIsland: boolean): void {
-    if (this.ferryTimeoutId !== null) return;
+    if (this.travelInProgress || this.ferryTimeoutId !== null || this.disposed) return;
+    this.travelInProgress = true;
+    const token = ++this.travelToken;
     this.audio.playDinosaurAmbience('ferry');
     gardenStore.patch({
       ferryTransition: {
@@ -1139,47 +1198,64 @@ export class GardenEngine {
     });
     this.ferryTimeoutId = window.setTimeout(() => {
       this.ferryTimeoutId = null;
-      if (this.disposed) return;
-      const landing = toIsland ? ISLAND_LANDMARKS.islandLanding : ISLAND_LANDMARKS.mainlandLanding;
-      this.px = landing.x;
-      this.pz = landing.z;
-      this.py = walkableHeightAt(this.px, this.pz, 0, this.seed);
-      this.vx = this.vy = this.vz = 0;
-      this.playerYaw = toIsland
-        ? Math.atan2(-196 - this.px, -138 - this.pz)
-        : Math.atan2(-72 - this.px, -84 - this.pz);
-      this.camTargetYaw = this.playerYaw + Math.PI;
-      this.camYaw = this.camTargetYaw;
-      this.zuno.commandMode = 'follow';
-      this.zuno.x = this.px + (toIsland ? -1.8 : 1.8);
-      this.zuno.z = this.pz + 1.6;
-      this.zuno.y = walkableHeightAt(this.zuno.x, this.zuno.z, this.py, this.seed);
-      this.chunks.update(this.px, this.pz, this.elapsed);
-      this.camPivot.set(this.px, this.py + 1.45, this.pz);
-      const area = detectAreaAt(this.px, this.pz);
-      this.currentAreaId = area.id;
-      this.currentSubregionName = toIsland ? detectIslandSubregionAt(this.px, this.pz).name : null;
+      try {
+        if (this.disposed || token !== this.travelToken) return;
+        const landing = toIsland ? ISLAND_LANDMARKS.islandLanding : ISLAND_LANDMARKS.mainlandLanding;
+        this.px = landing.x;
+        this.pz = landing.z;
+        this.py = walkableHeightAt(this.px, this.pz, 0, this.seed);
+        this.vx = this.vy = this.vz = 0;
+        this.playerYaw = toIsland
+          ? Math.atan2(-196 - this.px, -138 - this.pz)
+          : Math.atan2(-72 - this.px, -84 - this.pz);
+        this.camTargetYaw = this.playerYaw + Math.PI;
+        this.camYaw = this.camTargetYaw;
+        this.zuno.commandMode = 'follow';
+        this.zuno.x = this.px + (toIsland ? -1.8 : 1.8);
+        this.zuno.z = this.pz + 1.6;
+        this.zuno.y = walkableHeightAt(this.zuno.x, this.zuno.z, this.py, this.seed);
+        this.chunks.update(this.px, this.pz, this.elapsed);
+        this.camPivot.set(this.px, this.py + 1.45, this.pz);
+        const area = detectAreaAt(this.px, this.pz);
+        this.currentAreaId = area.id;
+        this.currentSubregionName = toIsland ? detectIslandSubregionAt(this.px, this.pz).name : null;
 
-      if (toIsland && !this.discoveredAreas.has('dinosaur_island')) {
-        this.discoveredAreas.add('dinosaur_island');
-        this.audio.playDiscovery();
-        this.zuno.celebrateCollectible(true);
-        gardenStore.pushToast({
-          title: 'Welcome to Dinosaur Island!',
-          subtitle: 'Amber Explorer Scarf & Fast Travel unlocked!',
-          tone: 'discovery',
-        });
-      } else {
-        gardenStore.pushToast({
-          title: toIsland ? 'Arrived: Amber Cove' : 'Returned: Mainland Coast',
-          subtitle: 'Zuno steps safely ashore right beside you!',
-          tone: 'discovery',
-        });
+        if (toIsland && !this.discoveredAreas.has('dinosaur_island')) {
+          this.discoveredAreas.add('dinosaur_island');
+          this.audio.playDiscovery();
+          this.zuno.celebrateCollectible(true);
+          gardenStore.pushToast({
+            title: 'Welcome to Dinosaur Island!',
+            subtitle: 'Amber Explorer Scarf & Fast Travel unlocked!',
+            tone: 'discovery',
+          });
+        } else {
+          gardenStore.pushToast({
+            title: toIsland ? 'Arrived: Amber Cove' : 'Returned: Mainland Coast',
+            subtitle: 'Zuno steps safely ashore right beside you!',
+            tone: 'discovery',
+          });
+        }
+        this.evaluateGoalsAndAchievements();
+        this.syncStoreFull();
+        this.persistProgress();
+      } catch (err) {
+        console.error('Ferry transition failed:', err);
+        if (!this.disposed && token === this.travelToken) {
+          gardenStore.pushToast({
+            title: 'Ferry Crossing Failed',
+            subtitle: 'Please try boarding the ferry again.',
+            tone: 'quest',
+          });
+        }
+      } finally {
+        if (token === this.travelToken) {
+          this.travelInProgress = false;
+          if (!this.disposed) {
+            gardenStore.patch({ ferryTransition: null });
+          }
+        }
       }
-      gardenStore.patch({ ferryTransition: null });
-      this.evaluateGoalsAndAchievements();
-      this.syncStoreFull();
-      this.persistProgress();
     }, 650);
   }
 
@@ -1225,6 +1301,7 @@ export class GardenEngine {
   }
 
   fastTravelToRegion(areaId: GardenAreaId): void {
+    if (this.travelInProgress || this.ferryTimeoutId !== null || this.disposed) return;
     const target = AREA_BY_ID[areaId];
     if (!target) return;
     if (!this.discoveredAreas.has(areaId) && areaId !== 'entrance') {
@@ -1240,19 +1317,45 @@ export class GardenEngine {
       });
       return;
     }
-    if (areaId === 'frostbound_island') {
-      if (!this.frostWorld) {
-        gardenStore.patch({
-          activePanel: 'none',
-          ferryTransition: { active: true, label: 'Traveling to Frostbound Island…' },
-        });
-        void this.ensureFrostWorldLoaded(true).then(() => {
-          if (this.disposed) return;
-          gardenStore.patch({ ferryTransition: null });
+    if (areaId === 'frostbound_island' && !this.frostWorld) {
+      this.travelInProgress = true;
+      const token = ++this.travelToken;
+      gardenStore.patch({
+        activePanel: 'none',
+        ferryTransition: { active: true, label: 'Traveling to Frostbound Island…' },
+      });
+      void this.ensureFrostWorldLoaded(true)
+        .then((loaded) => {
+          if (this.disposed || token !== this.travelToken) return;
+          if (!loaded || !this.frostWorld) {
+            gardenStore.pushToast({
+              title: 'Frostbound Island Failed to Load',
+              subtitle: 'Please try fast traveling again.',
+              tone: 'quest',
+            });
+            return;
+          }
           this.completeFastTravel(areaId, target);
+        })
+        .catch((err) => {
+          console.error('Frostbound fast travel failed:', err);
+          if (!this.disposed && token === this.travelToken) {
+            gardenStore.pushToast({
+              title: 'Fast Travel Failed',
+              subtitle: 'Please try again.',
+              tone: 'quest',
+            });
+          }
+        })
+        .finally(() => {
+          if (token === this.travelToken) {
+            this.travelInProgress = false;
+            if (!this.disposed) {
+              gardenStore.patch({ ferryTransition: null });
+            }
+          }
         });
-        return;
-      }
+      return;
     }
     this.completeFastTravel(areaId, target);
   }
@@ -1688,9 +1791,14 @@ export class GardenEngine {
 
     // Lazy-load / unload Frostbound Island 3D bundle based on distance with 40m hysteresis
     const distToFrost = Math.hypot(this.px - FROSTBOUND_ISLAND_CENTER.x, this.pz - FROSTBOUND_ISLAND_CENTER.z);
-    if (distToFrost < 175 && !this.frostWorld && !this.frostLoading) {
+    if (
+      distToFrost < 175 &&
+      !this.frostWorld &&
+      !this.frostLoading &&
+      performance.now() >= this.frostAutoLoadRetryAfter
+    ) {
       void this.ensureFrostWorldLoaded();
-    } else if (distToFrost > 215 && this.frostWorld) {
+    } else if (distToFrost > 215 && this.frostWorld && !this.travelInProgress) {
       this.unloadFrostWorld();
     }
     if (this.frostWorld) {
@@ -2497,10 +2605,13 @@ export class GardenEngine {
     dom.removeEventListener('contextmenu', this.onContextMenu);
     dom.removeEventListener('webglcontextlost', this.onContextLost);
 
+    this.travelToken++;
+    this.travelInProgress = false;
     if (this.ferryTimeoutId !== null) {
       window.clearTimeout(this.ferryTimeoutId);
       this.ferryTimeoutId = null;
     }
+    gardenStore.patch({ ferryTransition: null });
     if (this.debugMode) {
       delete (window as unknown as Record<string, unknown>).__GARDEN_DEBUG__;
     }
