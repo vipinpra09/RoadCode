@@ -401,6 +401,8 @@ export function GardenExpansionPanels({
   const iBridgePt = toNorm(ISLAND_LANDMARKS.bridgeEnd.x, ISLAND_LANDMARKS.bridgeEnd.z);
   const fMainDockPt = toNorm(FROST_LANDMARKS.mainlandDock.x, FROST_LANDMARKS.mainlandDock.z);
   const fIslDockPt = toNorm(FROST_LANDMARKS.islandDock.x, FROST_LANDMARKS.islandDock.z);
+  const fMainBridgePt = toNorm(FROST_LANDMARKS.bridgeStart.x, FROST_LANDMARKS.bridgeStart.z);
+  const fIslBridgePt = toNorm(FROST_LANDMARKS.bridgeEnd.x, FROST_LANDMARKS.bridgeEnd.z);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a1914]/70 p-4 backdrop-blur-sm">
@@ -478,6 +480,16 @@ export function GardenExpansionPanels({
               strokeWidth="0.6"
               strokeDasharray="1.6 1.2"
               opacity="0.85"
+            />
+            <line
+              x1={fMainBridgePt.px}
+              y1={fMainBridgePt.py}
+              x2={fIslBridgePt.px}
+              y2={fIslBridgePt.py}
+              stroke="#bae6fd"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+              opacity="0.95"
             />
             <line
               x1={fMainDockPt.px}

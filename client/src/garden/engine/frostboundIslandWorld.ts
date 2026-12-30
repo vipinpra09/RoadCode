@@ -7,6 +7,7 @@ import {
   FROST_PALETTE,
   FROST_TREASURES,
   YETI_TRACK_WAYPOINTS,
+  frostboundBridgeDeckY,
   sampleFrostboundIslandMask,
   type FrostDiscoveryDef,
   type FrostTreasureDef,
@@ -403,6 +404,157 @@ export function createFrostboundIslandWorld(
     'Sail Back to Grand Flower Valley',
     'Press E to Return to Mainland',
   );
+
+  // ── 1b. Frostbound Strait Bridge (Walkable Arched Timber & Ice-Stone Bridge beside the Ferry) ──
+  const fb = FROST_LANDMARKS.bridgeCenter;
+  const frostBridge = new THREE.Group();
+  frostBridge.name = 'FrostboundStraitBridge';
+  frostBridge.position.set(fb.x, 0, fb.z);
+  frostBridge.rotation.y = fb.yaw;
+
+  const fbPlankParts: THREE.BufferGeometry[] = [];
+  const fbPostParts: THREE.BufferGeometry[] = [];
+  const fbStoneParts: THREE.BufferGeometry[] = [];
+  const fbIceParts: THREE.BufferGeometry[] = [];
+  const fbPlankCount = 60;
+  const fbLeftRopePts: THREE.Vector3[] = [];
+  const fbRightRopePts: THREE.Vector3[] = [];
+  const fbLeftLowRopePts: THREE.Vector3[] = [];
+  const fbRightLowRopePts: THREE.Vector3[] = [];
+  const fbSinYaw = Math.sin(fb.yaw);
+  const fbCosYaw = Math.cos(fb.yaw);
+
+  const fbSlopeAt = (s: number): number =>
+    Math.atan(((fb.endY - fb.startY) + 4 * (1 - 2 * s) * fb.archHeight) / fb.length);
+
+  for (let i = 0; i < fbPlankCount; i++) {
+    const s = i / (fbPlankCount - 1);
+    const lz = (s - 0.5) * fb.length;
+    const deckY = frostboundBridgeDeckY(s);
+    const slope = fbSlopeAt(s);
+    const plank = new THREE.BoxGeometry(fb.width, 0.2, (fb.length / fbPlankCount) * 0.94);
+    plank.rotateX(-slope);
+    plank.translate(0, deckY - 0.1, lz);
+    fbPlankParts.push(plank);
+
+    if (i % 6 === 0 || i === fbPlankCount - 1) {
+      for (const side of [-1, 1]) {
+        const px = side * (fb.width * 0.49);
+        const post = new THREE.CylinderGeometry(0.095, 0.115, 1.24, 8);
+        post.translate(px, deckY + 0.52, lz);
+        fbPostParts.push(post);
+      }
+      fbLeftRopePts.push(new THREE.Vector3(-fb.width * 0.49, deckY + 1.04, lz));
+      fbRightRopePts.push(new THREE.Vector3(fb.width * 0.49, deckY + 1.04, lz));
+      fbLeftLowRopePts.push(new THREE.Vector3(-fb.width * 0.49, deckY + 0.56, lz));
+      fbRightLowRopePts.push(new THREE.Vector3(fb.width * 0.49, deckY + 0.56, lz));
+
+      if (i > 0 && i < fbPlankCount - 1 && i % 12 === 0) {
+        for (const side of [-1, 1]) {
+          const lx = side * (fb.width * 0.49);
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.28), darkWoodMat);
+          cap.position.set(lx, deckY + 1.48, lz);
+          const orb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), lanternMat);
+          orb.position.set(lx, deckY + 1.26, lz);
+          const halo = new THREE.Sprite(glowSpriteMat);
+          halo.position.set(lx, deckY + 1.26, lz);
+          halo.scale.set(2.3, 2.3, 1);
+          frostBridge.add(cap, orb, halo);
+        }
+      }
+    }
+  }
+
+  // Twin curved structural timber stringers beneath the deck
+  for (const side of [-1, 1]) {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 14; i++) {
+      const s = i / 14;
+      const lz = (s - 0.5) * fb.length;
+      pts.push(new THREE.Vector3(side * (fb.width * 0.42), frostboundBridgeDeckY(s) - 0.28, lz));
+    }
+    fbPostParts.push(buildTaperedTube(new THREE.CatmullRomCurve3(pts), 24, 6, 0.2, 0.2));
+  }
+
+  // Frosted stone piers anchored solidly into the seabed with glacial ice collars
+  for (const s of [0.18, 0.34, 0.5, 0.66, 0.82]) {
+    const lz = (s - 0.5) * fb.length;
+    const deckY = frostboundBridgeDeckY(s);
+    const crossBeam = new THREE.BoxGeometry(fb.width + 0.4, 0.28, 0.56);
+    crossBeam.translate(0, deckY - 0.36, lz);
+    fbPostParts.push(crossBeam);
+
+    for (const side of [-1, 1]) {
+      const lx = side * (fb.width * 0.38);
+      const wx = fb.x + lx * fbCosYaw + lz * fbSinYaw;
+      const wz = fb.z - lx * fbSinYaw + lz * fbCosYaw;
+      const bedY = Math.min(groundHeightAt(wx, wz, seed) - 1.2, WATER_LEVEL - 1.6);
+      const pierH = Math.max(2.2, deckY - 0.32 - bedY);
+      const pier = new THREE.CylinderGeometry(0.32, 0.44, pierH, 8);
+      pier.translate(lx, bedY + pierH * 0.5, lz);
+      fbStoneParts.push(pier);
+
+      const iceCollar = new THREE.CylinderGeometry(0.56, 0.66, 0.78, 7);
+      iceCollar.translate(lx, WATER_LEVEL + 0.1, lz);
+      fbIceParts.push(iceCollar);
+    }
+  }
+
+  // Shore abutments & frosted glacial archway portals welcoming travelers at both ends
+  for (const [endS, signZ] of [[0, -1], [1, 1]] as const) {
+    const endDeckY = frostboundBridgeDeckY(endS);
+    const endLz = (endS - 0.5) * fb.length;
+    const ab = new THREE.BoxGeometry(fb.width + 1.2, 2.2, 2.4);
+    ab.translate(0, endDeckY - 1.15, endLz + signZ * 0.45);
+    fbStoneParts.push(ab);
+
+    for (const side of [-1, 1]) {
+      const px = side * (fb.width * 0.52 + 0.25);
+      const pillar = new THREE.BoxGeometry(0.58, 3.6, 0.58);
+      pillar.translate(px, endDeckY + 1.6, endLz + signZ * 0.1);
+      fbStoneParts.push(pillar);
+      const iceCap = new THREE.ConeGeometry(0.46, 0.72, 6);
+      iceCap.translate(px, endDeckY + 3.82, endLz + signZ * 0.1);
+      fbIceParts.push(iceCap);
+    }
+    const lintel = new THREE.BoxGeometry(fb.width + 1.85, 0.36, 0.56);
+    lintel.translate(0, endDeckY + 3.62, endLz + signZ * 0.1);
+    fbPostParts.push(lintel);
+
+    const archOrb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), lanternMat);
+    archOrb.position.set(0, endDeckY + 3.16, endLz + signZ * 0.1);
+    const archHalo = new THREE.Sprite(glowSpriteMat);
+    archHalo.position.copy(archOrb.position);
+    archHalo.scale.set(2.9, 2.9, 1);
+    frostBridge.add(archOrb, archHalo);
+  }
+
+  const fbPlankGeo = safeMerge(fbPlankParts);
+  const fbPostGeo = safeMerge(fbPostParts);
+  const fbStoneGeo = safeMerge(fbStoneParts);
+  const fbIceGeo = safeMerge(fbIceParts);
+  const fbRopeLGeo = buildTaperedTube(new THREE.CatmullRomCurve3(fbLeftRopePts), 32, 6, 0.055, 0.055);
+  const fbRopeRGeo = buildTaperedTube(new THREE.CatmullRomCurve3(fbRightRopePts), 32, 6, 0.055, 0.055);
+  const fbLowRopeLGeo = buildTaperedTube(new THREE.CatmullRomCurve3(fbLeftLowRopePts), 32, 6, 0.04, 0.04);
+  const fbLowRopeRGeo = buildTaperedTube(new THREE.CatmullRomCurve3(fbRightLowRopePts), 32, 6, 0.04, 0.04);
+
+  const fbPlankMesh = new THREE.Mesh(fbPlankGeo, woodMat);
+  fbPlankMesh.castShadow = true;
+  fbPlankMesh.receiveShadow = true;
+  const fbPostMesh = new THREE.Mesh(fbPostGeo, darkWoodMat);
+  fbPostMesh.castShadow = true;
+  const fbStoneMesh = new THREE.Mesh(fbStoneGeo, stoneMat);
+  fbStoneMesh.castShadow = true;
+  fbStoneMesh.receiveShadow = true;
+  const fbIceMesh = new THREE.Mesh(fbIceGeo, glacierMat);
+  const fbRopeL = new THREE.Mesh(fbRopeLGeo, ropeMat);
+  const fbRopeR = new THREE.Mesh(fbRopeRGeo, ropeMat);
+  const fbLowRopeL = new THREE.Mesh(fbLowRopeLGeo, ropeMat);
+  const fbLowRopeR = new THREE.Mesh(fbLowRopeRGeo, ropeMat);
+
+  frostBridge.add(fbPlankMesh, fbPostMesh, fbStoneMesh, fbIceMesh, fbRopeL, fbRopeR, fbLowRopeL, fbLowRopeR);
+  group.add(frostBridge);
+  disposables.push(fbPlankGeo, fbPostGeo, fbStoneGeo, fbIceGeo, fbRopeLGeo, fbRopeRGeo, fbLowRopeLGeo, fbLowRopeRGeo);
 
   // ── 2. Frosthaven Village: 3 Walkable Cozy Igloos + Warm Glowing Hearths ──
   const fireMeshes: THREE.Mesh[] = [];

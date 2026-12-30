@@ -22,6 +22,7 @@ import {
   FROST_IGLOOS,
   FROST_LANDMARKS,
   detectFrostboundSubregionAt,
+  sampleFrostboundBridgeHeight,
   sampleFrostboundIslandMask,
   sampleFrozenLakeMask,
 } from '../core/frostboundIsland';
@@ -545,6 +546,9 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
         if (Math.hypot(wx - FROST_LANDMARKS.cavernInterior.x, wz - FROST_LANDMARKS.cavernInterior.z) < 9.5) return false;
         if (Math.hypot(wx - FROST_LANDMARKS.yetiPeak.x, wz - FROST_LANDMARKS.yetiPeak.z) < 9.0) return false;
         if (Math.hypot(wx - FROST_LANDMARKS.mammothOverlook.x, wz - FROST_LANDMARKS.mammothOverlook.z) < 9.5) return false;
+        if (sampleFrostboundBridgeHeight(wx, wz) !== null) return false;
+        if (Math.hypot(wx - FROST_LANDMARKS.bridgeStart.x, wz - FROST_LANDMARKS.bridgeStart.z) < 5.5) return false;
+        if (Math.hypot(wx - FROST_LANDMARKS.bridgeEnd.x, wz - FROST_LANDMARKS.bridgeEnd.z) < 5.5) return false;
         // Keep north vista to Frozen Crystal Lake & frozen waterfall crisp and open
         if (wx > 8 && wx < 28 && wz > 200 && wz < 224) return false;
         if (sampleFrozenLakeMask(wx, wz) > 0.08) return false;
@@ -826,6 +830,7 @@ export function createChunkManager(seed: number, initialRadius = 2): ChunkManage
           const isDino = nearDinoIsland && sampleDinosaurIslandMask(wx, wz, seed) > 0.18;
           if (isDino && sampleIslandObservationHeight(wx, wz) !== null) continue;
           if (sampleDinosaurBridgeHeight(wx, wz) !== null) continue;
+          if (sampleFrostboundBridgeHeight(wx, wz) !== null) continue;
           dummy.position.set(wx, wy - 0.03, wz);
           dummy.rotation.set(0, cRng.range(0, Math.PI * 2), 0);
           dummy.scale.setScalar(cRng.range(1.15, isDino ? 2.25 : 2.05));

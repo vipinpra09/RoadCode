@@ -21,6 +21,7 @@ import {
 import {
   FROSTBOUND_ISLAND_CENTER,
   FROST_LANDMARKS,
+  sampleFrostboundBridgeHeight,
   sampleFrostboundIslandMask,
   sampleFrostboundSeaMask,
   sampleFrozenLakeMask,
@@ -170,8 +171,11 @@ export function groundHeightAt(x: number, z: number, seed = DEFAULT_WORLD_SEED):
     h = h * (1 - frostSea) + (WATER_LEVEL - 2.3) * frostSea;
   }
 
-  // Keep mainland Frostbound ferry landing dry and inviting
-  const fMainPad = 1 - smoothstep(4.0, 12.0, Math.hypot(x - FROST_LANDMARKS.mainlandLanding.x, z - FROST_LANDMARKS.mainlandLanding.z));
+  // Keep mainland Frostbound ferry landing & adjacent bridgehead promenade dry and level
+  const padT = Math.max(0, Math.min(1, ((x - -4) * 10 + (z - 113.5) * -1.5) / (10 * 10 + 1.5 * 1.5)));
+  const padPx = -4 + padT * 10;
+  const padPz = 113.5 + padT * -1.5;
+  const fMainPad = 1 - smoothstep(4.0, 12.0, Math.hypot(x - padPx, z - padPz));
   if (fMainPad > 0) {
     h = h * (1 - fMainPad) + 0.72 * fMainPad;
   }
@@ -271,6 +275,11 @@ export function walkableHeightAt(
     h = dinoBridgeY;
   }
 
+  const frostBridgeY = sampleFrostboundBridgeHeight(x, z);
+  if (frostBridgeY !== null && frostBridgeY > h) {
+    h = frostBridgeY;
+  }
+
   const thY = sampleTreehouseHeight(x, z);
   if (thY !== null && currentY >= thY - 1.55 && thY > h) {
     h = thY;
@@ -305,6 +314,7 @@ export function groundNormalAt(
 export function isWalkableWater(x: number, z: number, seed = DEFAULT_WORLD_SEED): boolean {
   if (sampleBridgeHeight(x, z) !== null) return false;
   if (sampleDinosaurBridgeHeight(x, z) !== null) return false;
+  if (sampleFrostboundBridgeHeight(x, z) !== null) return false;
   if (sampleIslandObservationHeight(x, z) !== null) return false;
   return groundHeightAt(x, z, seed) < WATER_LEVEL - 0.15;
 }

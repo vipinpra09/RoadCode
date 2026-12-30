@@ -132,6 +132,18 @@ export const FROST_LANDMARKS = {
   mainlandLanding: { x: -4, z: 113.5 },
   islandDock: { x: -4, z: 147, yaw: Math.PI }, // Faces -Z back toward Mainland
   islandLanding: { x: -4, z: 154.5 },
+  bridgeStart: { x: 6, z: 112 },
+  bridgeEnd: { x: 6, z: 152 },
+  bridgeCenter: {
+    x: 6,
+    z: 132,
+    yaw: Math.atan2(6 - 6, 152 - 112),
+    length: 40,
+    width: 3.6,
+    startY: 0.72,
+    endY: 2.64,
+    archHeight: 2.6,
+  },
   villageSign: { x: 1.5, z: 158.0 },
   villageCampfire: { x: -2.0, z: 164.5 },
   mammothOverlook: { x: -16.5, z: 186.5 },
@@ -153,6 +165,18 @@ export const FROSTBOUND_PATHS: ReadonlyArray<ReadonlyArray<Vec2>> = [
     { x: -2.5, z: 78 },
     { x: -3.5, z: 98 },
     { x: -4, z: 113.5 },
+  ],
+  // Mainland spur connecting ferry dock promenade to the Frostbound Strait Bridge
+  [
+    { x: -3.5, z: 98 },
+    { x: 2, z: 106 },
+    { x: 6, z: 112 },
+  ],
+  // Island bridgehead descending smoothly into Frosthaven Village
+  [
+    { x: 6, z: 152 },
+    { x: 2, z: 158 },
+    { x: -4, z: 163.5 },
   ],
   // Frosthaven Arrival -> Hearth Village -> Mammoth Valley
   [
@@ -241,6 +265,34 @@ export function sampleFrostboundSeaMask(x: number, z: number, seed = 202604): nu
   // Keep mainland trail & dock approach dry north of z = 122
   const mainlandShore = 1 - smoothstep(115, 131, z);
   return Math.max(0, (1 - islandMask) * outerFade * (1 - mainlandShore * 0.97));
+}
+
+/** Deck height along the Frostbound Strait Bridge for normalized span parameter s in [0..1]. */
+export function frostboundBridgeDeckY(s: number): number {
+  const b = FROST_LANDMARKS.bridgeCenter;
+  const clamped = Math.max(0, Math.min(1, s));
+  return b.startY + (b.endY - b.startY) * clamped + 4 * clamped * (1 - clamped) * b.archHeight;
+}
+
+/**
+ * Checks whether (x, z) is on the walkable Frostbound Strait Bridge connecting
+ * the mainland ferry coast to Frosthaven Village. Returns deck height or null.
+ */
+export function sampleFrostboundBridgeHeight(x: number, z: number): number | null {
+  const b = FROST_LANDMARKS.bridgeCenter;
+  const dx = x - b.x;
+  const dz = z - b.z;
+  const cos = Math.cos(b.yaw);
+  const sin = Math.sin(b.yaw);
+  const localX = dx * cos - dz * sin;
+  const localZ = dx * sin + dz * cos;
+  const halfLen = b.length * 0.5 + 0.6;
+  const halfW = b.width * 0.54;
+  if (Math.abs(localX) <= halfW && Math.abs(localZ) <= halfLen) {
+    const s = (localZ + b.length * 0.5) / b.length;
+    return frostboundBridgeDeckY(s);
+  }
+  return null;
 }
 
 /** Frozen Crystal Lake flat walkable ice basin mask [0..1]. */
