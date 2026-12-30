@@ -221,8 +221,15 @@ export function PrivacyPolicyPage() {
                     </td>
                     <td className="py-3 pr-4">
                       {lang === 'en'
-                        ? 'Aggregated pageviews, referrers, and device categories via Simple Analytics to understand overall site usage. No cookies, IP addresses, or personal identifiers are stored.'
-                        : 'समग्र वेबसाइट उपयोग को समझने के लिए Simple Analytics के माध्यम से समेकित पेजव्यू, रेफ़रर और डिवाइस श्रेणियां। कोई कुकी, IP पता या व्यक्तिगत पहचानकर्ता संग्रहीत नहीं किया जाता।'}
+                        ? 'If you allow analytics in the privacy banner, Simple Analytics measures page views, referrers, and device categories without analytics cookies. See the '
+                        : 'यदि आप गोपनीयता बैनर में एनालिटिक्स की अनुमति देते हैं, तो Simple Analytics बिना एनालिटिक्स कुकी के पेजव्यू, रेफ़रर और डिवाइस श्रेणियों को मापता है। '}
+                      <a
+                        href="https://www.simpleanalytics.com/privacy-policy"
+                        className="underline"
+                      >
+                        {lang === 'en' ? 'Simple Analytics privacy policy' : 'Simple Analytics की गोपनीयता नीति'}
+                      </a>
+                      {lang === 'en' ? ' for details.' : ' में विवरण देखें।'}
                     </td>
                     <td className="py-3 text-xs">
                       {lang === 'en'

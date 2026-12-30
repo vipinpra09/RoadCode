@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const DPDP_NOTICE_VERSION = '2025.1';
+export const DPDP_NOTICE_VERSION = '2026.1';
 
 export const CONSENT_PURPOSES = [
   'CORE_ACCOUNT',
