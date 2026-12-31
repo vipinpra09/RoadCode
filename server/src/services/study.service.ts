@@ -98,6 +98,13 @@ export async function listStudySessions(
 }
 
 export async function createStudySession(userId: string, input: CreateStudySessionInput) {
+  if (input.expectedAccountId && input.expectedAccountId !== userId) {
+    throw new ForbiddenError('Tracking event belongs to another account.');
+  }
+  if (input.idempotencyKey) {
+    const existing = await prisma.studySession.findFirst({ where: { userId, idempotencyKey: input.idempotencyKey }, include: { roadmap: { select: { id: true, title: true } }, topic: { select: { id: true, title: true, status: true } } } });
+    if (existing) return existing;
+  }
   const { resolvedRoadmapId } = await assertOwnership(userId, input.roadmapId, input.topicId);
 
   const isCompleted = input.completed ?? true;
@@ -134,6 +141,7 @@ export async function createStudySession(userId: string, input: CreateStudySessi
   }
 
   const rawComputedDuration =
+    input.durationSeconds !== undefined ? Math.floor(input.durationSeconds / 60) :
     input.durationMinutes !== undefined
       ? Math.round(input.durationMinutes)
       : endedAt
@@ -164,6 +172,8 @@ export async function createStudySession(userId: string, input: CreateStudySessi
         pausedAt: null,
         pausedSeconds: 0,
         durationMinutes: isCompleted ? computedDuration : 0,
+        durationSeconds: input.durationSeconds ?? null,
+        idempotencyKey: input.idempotencyKey ?? null,
         notes: input.notes ?? '',
         completed: isCompleted,
         source: isCompleted ? 'MANUAL' : 'TIMER',
@@ -174,14 +184,17 @@ export async function createStudySession(userId: string, input: CreateStudySessi
       },
     });
 
-    if (isCompleted && input.topicId && computedDuration > 0) {
-      await tx.topic.update({
-        where: { id: input.topicId },
-        data: {
-          actualMinutes: { increment: computedDuration },
-          ...(session.topic?.status === 'NOT_STARTED' ? { status: 'IN_PROGRESS', startedAt } : {}),
-        },
-      });
+    if (isCompleted && input.topicId && (computedDuration > 0 || input.durationSeconds)) {
+      // A write lock makes remainder carry atomic across concurrent precise events.
+      await tx.topic.update({ where: { id: input.topicId }, data: { actualMinutes: { increment: 0 } } });
+      const topic = await tx.topic.findUnique({ where: { id: input.topicId }, select: { actualSecondsRemainder: true } });
+      const seconds = input.durationSeconds ?? computedDuration * 60;
+      const total = (topic?.actualSecondsRemainder ?? 0) + seconds;
+      await tx.topic.update({ where: { id: input.topicId }, data: {
+        actualMinutes: { increment: Math.floor(total / 60) },
+        actualSecondsRemainder: total % 60,
+        ...(session.topic?.status === 'NOT_STARTED' ? { status: 'IN_PROGRESS', startedAt } : {}),
+      } });
     }
 
     if (resolvedRoadmapId) {
@@ -192,7 +205,11 @@ export async function createStudySession(userId: string, input: CreateStudySessi
     }
 
     return session;
-  }).catch((error: unknown) => {
+  }).catch(async (error: unknown) => {
+    if (input.idempotencyKey && typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002') {
+      const existing = await prisma.studySession.findFirst({ where: { userId, idempotencyKey: input.idempotencyKey }, include: { roadmap: { select: { id: true, title: true } }, topic: { select: { id: true, title: true, status: true } } } });
+      if (existing) return existing;
+    }
     if (!isCompleted && typeof error === 'object' && error !== null &&
         'code' in error && error.code === 'P2002') {
       throw new ConflictError('An active study session is already running. Finish or discard it before starting a new one.');
@@ -527,9 +544,19 @@ export async function createStudyPlan(userId: string, input: CreateStudyPlanInpu
 
 export async function updateStudyPlan(planId: string, userId: string, input: UpdateStudyPlanInput) {
   return prisma.$transaction(async (tx) => {
-    // Serialize all mutations of this plan before reading the items and validating dates.
-    const locked = await tx.studyPlan.updateMany({ where: { id: planId, userId }, data: { updatedAt: new Date() } });
-    if (!locked.count) throw new NotFoundError('Study plan not found');
+    // Bulk replacements require a snapshot version, and all writes advance it under a row lock.
+    if (input.items && input.expectedVersion === undefined) {
+      throw new ConflictError('Refresh the study plan before replacing its items.');
+    }
+    const locked = await tx.studyPlan.updateMany({
+      where: { id: planId, userId, ...(input.items ? { version: input.expectedVersion } : {}) },
+      data: { version: { increment: 1 } },
+    });
+    if (!locked.count) {
+      const owned = await tx.studyPlan.findFirst({ where: { id: planId, userId }, select: { id: true } });
+      if (!owned) throw new NotFoundError('Study plan not found');
+      throw new ConflictError('The study plan changed. Refresh it and try again.');
+    }
     const existing = await tx.studyPlan.findUnique({
       where: { id: planId },
       include: { items: true },

@@ -6,9 +6,12 @@ export const createStudySessionSchema = z.object({
   startedAt: z.string().datetime().optional(),
   endedAt: z.string().datetime().optional().nullable(),
   durationMinutes: z.number().int().min(0).max(1440).optional(),
+  durationSeconds: z.number().int().min(1).max(86400).optional(),
+  idempotencyKey: z.string().uuid().optional(),
+  expectedAccountId: z.string().uuid().optional(),
   notes: z.string().max(4000).optional().default(''),
   completed: z.boolean().optional().default(true),
-});
+}).refine((v) => v.durationSeconds === undefined || (v.completed && !!v.idempotencyKey && !!v.expectedAccountId && v.durationMinutes === undefined), { message: 'Precise tracking requires a completed, account-scoped idempotent event.' });
 
 export const completeStudySessionSchema = z.object({
   endedAt: z.string().datetime().optional(),
@@ -59,6 +62,7 @@ export const updateStudyPlanSchema = z
     startDate: z.string().datetime().optional(),
     endDate: z.string().datetime().optional(),
     items: z.array(studyPlanItemInputSchema).min(1).max(100).optional(),
+    expectedVersion: z.number().int().nonnegative().optional(),
     editItemId: z.string().uuid().optional(),
     itemTitle: z.string().trim().min(1).max(200).optional(),
     toggleItemId: z.string().uuid().optional(),

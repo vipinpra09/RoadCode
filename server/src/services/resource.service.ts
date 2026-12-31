@@ -389,6 +389,12 @@ export async function clonePublicResource(resourceId: string, userId: string) {
     throw new ForbiddenError('Cannot clone this resource');
   }
 
+  const { settings } = await getPlatformSettings();
+  if (!settings.allowResourceSubmissions &&
+      (source.visibility !== 'PUBLIC' || ['REJECTED', 'REPORTED', 'PENDING_REVIEW'].includes(String(modStatus ?? 'NONE')))) {
+    throw new ForbiddenError('Resource submissions are disabled.', 'RESOURCE_SUBMISSIONS_DISABLED');
+  }
+
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { role: true, username: true },

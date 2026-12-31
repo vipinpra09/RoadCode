@@ -21,7 +21,9 @@ import {
 import { getXpLeaderboard } from '../../src/services/leaderboard.service.js';
 import { getRoadmapCommunitySummaries } from '../../src/services/roadmapCommunity.service.js';
 import { hashSessionToken } from '../../src/utils/crypto.js';
-import { updateStudyPlan } from '../../src/services/study.service.js';
+import { createStudySession, updateStudyPlan } from '../../src/services/study.service.js';
+import { syncRoadmapFromUpstream } from '../../src/services/roadmapCommunity.service.js';
+import { createStudySessionSchema } from '@roadcode/shared';
 
 const dbUrl = new URL(process.env.DATABASE_URL ?? 'invalid:');
 if (
@@ -1395,6 +1397,65 @@ describe('Parameterized queries against migrated PostgreSQL', () => {
     ]);
     const item = await prisma.studyPlanItem.findUniqueOrThrow({ where: { id: itemId } });
     expect(item).toMatchObject({ title: 'Renamed', completed: true, scheduledDate: end });
+    const staleItems = [{ id: itemId, title: 'Stale title', scheduledDate: start.toISOString(), plannedMinutes: 30, completed: false, missed: false, notes: '' }];
+    await expect(updateStudyPlan(plan.id, user.id, { items: staleItems, expectedVersion: plan.version })).rejects.toMatchObject({ statusCode: 409 });
+    await expect(updateStudyPlan(plan.id, user.id, { items: staleItems })).rejects.toMatchObject({ statusCode: 409 });
+    const retained = await prisma.studyPlanItem.findUniqueOrThrow({ where: { id: itemId } });
+    expect(retained).toMatchObject({ title: 'Renamed', completed: true, scheduledDate: end });
+  });
+
+  it('keeps exact session seconds and deduplicates simultaneous deliveries', async () => {
+    const user = await prisma.user.create({ data: { username: 'precise_tracker', usernameLower: 'precise_tracker' } });
+    const roadmap = await prisma.roadmap.create({ data: { userId: user.id, title: 'Precise', category: 'Test' } });
+    const section = await prisma.section.create({ data: { roadmapId: roadmap.id, title: 'Section' } });
+    const topic = await prisma.topic.create({ data: { userId: user.id, roadmapId: roadmap.id, sectionId: section.id, title: 'Topic' } });
+    for (const seconds of [15, 30, 59, 60, 90]) {
+      const input = createStudySessionSchema.parse({ expectedAccountId: user.id, idempotencyKey: randomUUID(), durationSeconds: seconds, roadmapId: roadmap.id, topicId: topic.id, completed: true });
+      const [first, second] = await Promise.all([createStudySession(user.id, input), createStudySession(user.id, input)]);
+      expect(first.id).toBe(second.id);
+    }
+    const foreignEvent = createStudySessionSchema.parse({ expectedAccountId: randomUUID(), idempotencyKey: randomUUID(), durationSeconds: 15, completed: true });
+    await expect(createStudySession(user.id, foreignEvent)).rejects.toMatchObject({ statusCode: 403 });
+    const sessions = await prisma.studySession.findMany({ where: { userId: user.id } });
+    expect(sessions.map((s) => s.durationSeconds).sort((a, b) => a! - b!)).toEqual([15, 30, 59, 60, 90]);
+    const updated = await prisma.topic.findUniqueOrThrow({ where: { id: topic.id } });
+    expect(updated.actualMinutes).toBe(4);
+    expect(updated.actualSecondsRemainder).toBe(14);
+    expect((await getAnalyticsOverview(user.id)).totalLearningMinutes).toBeCloseTo(254 / 60);
+  });
+
+  it('preserves mapped upstream identities through renames and duplicate topic titles', async () => {
+    const user = await prisma.user.create({ data: { username: 'mapped_sync', usernameLower: 'mapped_sync' } });
+    const source = await prisma.roadmap.create({ data: { userId: user.id, title: 'Source', category: 'Test', visibility: 'PUBLIC' } });
+    const sourceSection = await prisma.section.create({ data: { roadmapId: source.id, title: 'Renamed section' } });
+    const first = await prisma.topic.create({ data: { userId: user.id, roadmapId: source.id, sectionId: sourceSection.id, title: 'Same title' } });
+    await prisma.topic.create({ data: { userId: user.id, roadmapId: source.id, sectionId: sourceSection.id, title: 'Same title' } });
+    const clone = await prisma.roadmap.create({ data: { userId: user.id, title: 'Clone', category: 'Test', clonedFromId: source.id, upstreamIdentityInitialized: true } });
+    const section = await prisma.section.create({ data: { roadmapId: clone.id, title: 'Custom section', upstreamSectionId: sourceSection.id } });
+    const topic = await prisma.topic.create({ data: { userId: user.id, roadmapId: clone.id, sectionId: section.id, title: 'My custom title', notes: 'Keep this', actualMinutes: 20, upstreamTopicId: first.id } });
+    expect(await syncRoadmapFromUpstream(clone.id, user.id)).toEqual({ addedSections: 0, addedTopics: 1 });
+    expect(await syncRoadmapFromUpstream(clone.id, user.id)).toEqual({ addedSections: 0, addedTopics: 0 });
+    const topics = await prisma.topic.findMany({ where: { roadmapId: clone.id } });
+    expect(topics).toHaveLength(2);
+    expect(topics.find((t) => t.id === topic.id)).toMatchObject({ title: 'My custom title', notes: 'Keep this', actualMinutes: 20 });
+  });
+
+  it('matches unambiguous legacy clones and refuses to guess renamed legacy topics', async () => {
+    const user = await prisma.user.create({ data: { username: 'legacy_identity', usernameLower: 'legacy_identity' } });
+    const source = await prisma.roadmap.create({ data: { userId: user.id, title: 'Legacy source', category: 'Test', visibility: 'PUBLIC' } });
+    const sourceSection = await prisma.section.create({ data: { roadmapId: source.id, title: 'Section' } });
+    const sourceTopic = await prisma.topic.create({ data: { userId: user.id, roadmapId: source.id, sectionId: sourceSection.id, title: 'Original topic' } });
+    const clone = await prisma.roadmap.create({ data: { userId: user.id, title: 'Legacy clone', category: 'Test', clonedFromId: source.id } });
+    const section = await prisma.section.create({ data: { roadmapId: clone.id, title: 'Section' } });
+    const topic = await prisma.topic.create({ data: { userId: user.id, roadmapId: clone.id, sectionId: section.id, title: 'Original topic', notes: 'Preserve' } });
+    expect(await syncRoadmapFromUpstream(clone.id, user.id)).toEqual({ addedSections: 0, addedTopics: 0 });
+    expect((await prisma.topic.findUniqueOrThrow({ where: { id: topic.id } })).upstreamTopicId).toBe(sourceTopic.id);
+    const ambiguous = await prisma.roadmap.create({ data: { userId: user.id, title: 'Ambiguous clone', category: 'Test', clonedFromId: source.id } });
+    const ambiguousSection = await prisma.section.create({ data: { roadmapId: ambiguous.id, title: 'Section' } });
+    const local = await prisma.topic.create({ data: { userId: user.id, roadmapId: ambiguous.id, sectionId: ambiguousSection.id, title: 'Renamed locally', notes: 'Keep' } });
+    await expect(syncRoadmapFromUpstream(ambiguous.id, user.id)).rejects.toMatchObject({ statusCode: 409 });
+    expect((await prisma.topic.findUniqueOrThrow({ where: { id: local.id } })).notes).toBe('Keep');
+    expect(await prisma.topic.count({ where: { roadmapId: ambiguous.id } })).toBe(1);
   });
 
 });

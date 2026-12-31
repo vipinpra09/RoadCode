@@ -336,7 +336,7 @@ export function YouTubeLearningSection({
       (item) => item.parsed.canonicalWatchUrl === parsed.canonicalWatchUrl,
     );
     if (unsyncedSecondsRef.current >= 30) {
-      void flushStudyTime(30, false);
+      void flushStudyTime(1, false);
     }
     setUrlError(null);
     setIsPlayerLoaded(false);
@@ -475,7 +475,7 @@ export function YouTubeLearningSection({
     autoLoad = false,
   ) => {
     if (unsyncedSecondsRef.current >= 30) {
-      void flushStudyTime(30, false);
+      void flushStudyTime(1, false);
     }
     setUrlError(null);
     setIsPlayerLoaded(autoLoad);
@@ -495,7 +495,7 @@ export function YouTubeLearningSection({
     if (!embedUrl || !canonicalWatchUrl) return;
 
     if (unsyncedSecondsRef.current >= 30) {
-      void flushStudyTime(30, false);
+      void flushStudyTime(1, false);
     }
     setUrlError(null);
     setIsPlaying(false);
@@ -539,7 +539,7 @@ export function YouTubeLearningSection({
     setIsPlaying(false);
     setIsPlayerLoaded(false);
     if (unsyncedSecondsRef.current >= 30) {
-      void flushStudyTime(30, false);
+      void flushStudyTime(1, false);
     }
   };
 
@@ -575,7 +575,7 @@ export function YouTubeLearningSection({
     if (!parsed) return;
 
     if (unsyncedSecondsRef.current >= 30) {
-      void flushStudyTime(30, false);
+      void flushStudyTime(1, false);
     }
 
     const alreadySaved = savedVideos.some(
@@ -1325,7 +1325,7 @@ export function YouTubeLearningSection({
                       <button
                         type="button"
                         disabled={isSavingTime}
-                        onClick={() => void flushStudyTime(30, false)}
+                        onClick={() => void flushStudyTime(1, false)}
                         className="h-7 rounded-lg border border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] px-2 text-[11px] font-semibold text-[var(--rc-success-text)] transition-opacity hover:opacity-90 disabled:opacity-50"
                       >
                         {isSavingTime ? 'Saving…' : 'Save'}
@@ -1459,7 +1459,7 @@ export function YouTubeLearningSection({
                     <button
                       type="button"
                       disabled={isSavingTime}
-                      onClick={() => void flushStudyTime(30, false)}
+                      onClick={() => void flushStudyTime(1, false)}
                       className="rounded-lg border border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--rc-success-text)] transition-opacity hover:opacity-90 disabled:opacity-50"
                     >
                       {isSavingTime ? 'Saving…' : 'Save now'}

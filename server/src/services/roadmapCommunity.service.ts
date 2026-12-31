@@ -13,7 +13,7 @@ import type {
 } from '@roadcode/shared';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../db/prisma.js';
-import { AppError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+import { AppError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { getPlatformSettings } from './admin/settings.service.js';
 
 function emptyCommunitySummary(): RoadmapCommunitySummary {
@@ -876,21 +876,29 @@ export async function syncRoadmapFromUpstream(roadmapId: string, userId: string)
       );
     }
 
-    const localSectionByKey = new Map<
-      string,
-      { id: string; maxOrder: number; topicKeys: Set<string> }
-    >();
-    let nextSectionOrder =
-      local.sections.reduce((max, sec) => Math.max(max, sec.orderIndex), -1) + 1;
-
-    for (const sec of local.sections) {
-      const key = normalizeTitle(sec.title);
-      localSectionByKey.set(key, {
-        id: sec.id,
-        maxOrder: sec.topics.reduce((max, t) => Math.max(max, t.orderIndex), -1) + 1,
-        topicKeys: new Set(sec.topics.map((t) => normalizeTitle(t.title))),
-      });
+    // Legacy clones have no identities. Only infer unique, unambiguous title matches;
+    // otherwise stop without altering local progress or inventing identities.
+    const sectionBySource = new Map(local.sections.filter((s) => s.upstreamSectionId).map((s) => [s.upstreamSectionId!, s]));
+    if (!local.upstreamIdentityInitialized) {
+      const sourceUnmapped = source.sections.filter((s) => !sectionBySource.has(s.id));
+      const localUnmapped = local.sections.filter((s) => !s.upstreamSectionId);
+      for (const src of sourceUnmapped) {
+        const matches = localUnmapped.filter((s) => normalizeTitle(s.title) === normalizeTitle(src.title));
+        const sourceMatches = sourceUnmapped.filter((s) => normalizeTitle(s.title) === normalizeTitle(src.title));
+        if (matches.length > 1 || (matches.length && sourceMatches.length > 1)) {
+          throw new ConflictError('Cannot safely match legacy sections. Review the clone before syncing.');
+        }
+        if (matches.length === 1) sectionBySource.set(src.id, matches[0]);
+      }
+      const matchedLocal = new Set(sectionBySource.values());
+      if (sourceUnmapped.some((s) => !sectionBySource.has(s.id)) && localUnmapped.some((s) => !matchedLocal.has(s))) {
+        throw new ConflictError('Cannot safely identify renamed legacy sections. Review the clone before syncing.');
+      }
+      for (const [sourceId, section] of sectionBySource) {
+        if (!section.upstreamSectionId) await tx.section.update({ where: { id: section.id }, data: { upstreamSectionId: sourceId } });
+      }
     }
+    let nextSectionOrder = local.sections.reduce((max, sec) => Math.max(max, sec.orderIndex), -1) + 1;
 
     let addedSections = 0;
     let addedTopics = 0;
@@ -906,39 +914,50 @@ export async function syncRoadmapFromUpstream(roadmapId: string, userId: string)
     }> = [];
 
     for (const srcSec of source.sections) {
-      const secKey = normalizeTitle(srcSec.title);
-      let target = localSectionByKey.get(secKey);
-
+      const matchedSection = sectionBySource.get(srcSec.id);
+      let target = matchedSection
+        ? { id: matchedSection.id, maxOrder: matchedSection.topics.reduce((max, t) => Math.max(max, t.orderIndex), -1) + 1 }
+        : null;
+      const matchedTopicIds = new Set(matchedSection?.topics.map((t) => t.upstreamTopicId).filter(Boolean) ?? []);
+      if (matchedSection && !local.upstreamIdentityInitialized) {
+        const localUnmapped = matchedSection.topics.filter((t) => !t.upstreamTopicId);
+        const sourceUnmapped = srcSec.topics.filter((t) => !matchedTopicIds.has(t.id));
+        const matchedLocal = new Set<string>();
+        for (const src of sourceUnmapped) {
+          const matches = localUnmapped.filter((t) => normalizeTitle(t.title) === normalizeTitle(src.title));
+          const sourceMatches = sourceUnmapped.filter((t) => normalizeTitle(t.title) === normalizeTitle(src.title));
+          if (matches.length > 1 || (matches.length && sourceMatches.length > 1)) {
+            throw new ConflictError('Cannot safely match legacy topics. Review the clone before syncing.');
+          }
+          if (matches.length === 1) {
+            matchedLocal.add(matches[0].id);
+            matchedTopicIds.add(src.id);
+            await tx.topic.update({ where: { id: matches[0].id }, data: { upstreamTopicId: src.id } });
+          }
+        }
+        if (sourceUnmapped.some((t) => !matchedTopicIds.has(t.id)) && localUnmapped.some((t) => !matchedLocal.has(t.id))) {
+          throw new ConflictError('Cannot safely identify renamed legacy topics. Review the clone before syncing.');
+        }
+      }
       if (!target) {
         const createdSec = await tx.section.create({
-          data: {
-            roadmapId: local.id,
-            title: srcSec.title,
-            description: srcSec.description,
-            phaseLabel: srcSec.phaseLabel,
-            orderIndex: nextSectionOrder,
-          },
+          data: { roadmapId: local.id, upstreamSectionId: srcSec.id, title: srcSec.title,
+            description: srcSec.description, phaseLabel: srcSec.phaseLabel, orderIndex: nextSectionOrder },
           select: { id: true },
         });
         nextSectionOrder += 1;
         addedSections += 1;
-        addedSectionRecords.push({
-          id: createdSec.id,
-          title: srcSec.title,
-          description: srcSec.description ?? '',
-        });
-        target = { id: createdSec.id, maxOrder: 0, topicKeys: new Set() };
-        localSectionByKey.set(secKey, target);
+        addedSectionRecords.push({ id: createdSec.id, title: srcSec.title, description: srcSec.description ?? '' });
+        target = { id: createdSec.id, maxOrder: 0 };
       }
-
       for (const srcTopic of srcSec.topics) {
-        const topicKey = normalizeTitle(srcTopic.title);
-        if (target.topicKeys.has(topicKey)) continue;
+        if (matchedTopicIds.has(srcTopic.id)) continue;
 
         const createdTopic = await tx.topic.create({
           data: {
             sectionId: target.id,
             roadmapId: local.id,
+            upstreamTopicId: srcTopic.id,
             userId,
             title: srcTopic.title,
             description: srcTopic.description,
@@ -962,7 +981,6 @@ export async function syncRoadmapFromUpstream(roadmapId: string, userId: string)
           select: { id: true },
         });
         target.maxOrder += 1;
-        target.topicKeys.add(topicKey);
         addedTopics += 1;
         addedTopicRecords.push({
           id: createdTopic.id,
@@ -1006,6 +1024,7 @@ export async function syncRoadmapFromUpstream(roadmapId: string, userId: string)
       where: { id: local.id },
       data: {
         upstreamSyncedAt: new Date(),
+        upstreamIdentityInitialized: true,
         lastActivityAt: new Date(),
         ...(updatedGraphData !== undefined ? { graphData: updatedGraphData } : {}),
         ...(needsRenewedModeration

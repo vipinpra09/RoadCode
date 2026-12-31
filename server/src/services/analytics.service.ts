@@ -124,8 +124,8 @@ export async function getAnalyticsOverview(userId: string, timeZone = 'UTC') {
           COALESCE(tp."onHoldTopics", 0)::int AS "onHoldTopics",
           COALESCE(tp."remainingEstimatedMinutes", 0)::int AS "remainingEstimatedMinutes",
           COALESCE(ss."totalSessions", 0)::int AS "totalSessions",
-          COALESCE(ss."totalLearningMinutes", 0)::int AS "totalLearningMinutes",
-          COALESCE(ss."last7DaysMinutes", 0)::int AS "last7DaysMinutes",
+          COALESCE(ss."totalLearningMinutes", 0)::float8 AS "totalLearningMinutes",
+          COALESCE(ss."last7DaysMinutes", 0)::float8 AS "last7DaysMinutes",
           qz."quizAveragePercentage"
         FROM (
           SELECT
@@ -141,10 +141,10 @@ export async function getAnalyticsOverview(userId: string, timeZone = 'UTC') {
         CROSS JOIN (
           SELECT
             COUNT(*)::int AS "totalSessions",
-            COALESCE(SUM(GREATEST(0, COALESCE("durationMinutes", 0))), 0)::int AS "totalLearningMinutes",
-            COALESCE(SUM(GREATEST(0, COALESCE("durationMinutes", 0))) FILTER (
+            COALESCE(SUM(GREATEST(0, COALESCE("durationSeconds", "durationMinutes" * 60, 0))::float8 / 60), 0)::float8 AS "totalLearningMinutes",
+            COALESCE(SUM(GREATEST(0, COALESCE("durationSeconds", "durationMinutes" * 60, 0))::float8 / 60) FILTER (
               WHERE to_char(("startedAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}, 'YYYY-MM-DD') >= ${sevenDaysAgoKey}
-            ), 0)::int AS "last7DaysMinutes"
+            ), 0)::float8 AS "last7DaysMinutes"
           FROM "StudySession"
           WHERE "userId" = ${userId}::uuid AND "completed" = true
         ) ss
@@ -262,7 +262,7 @@ export async function getAnalyticsOverview(userId: string, timeZone = 'UTC') {
     }),
     prisma.studySession.findMany({
       where: { userId, completed: true },
-      select: { startedAt: true, durationMinutes: true },
+      select: { startedAt: true, durationMinutes: true, durationSeconds: true },
     }),
     typeof prisma.quizAttempt.aggregate === 'function'
       ? prisma.quizAttempt
@@ -294,7 +294,7 @@ export async function getAnalyticsOverview(userId: string, timeZone = 'UTC') {
   const progress = calculateRoadmapProgress(topics);
 
   const totalLearningMinutes = sessions.reduce(
-    (sum, s) => sum + Math.max(0, s.durationMinutes || 0),
+    (sum, s) => sum + Math.max(0, s.durationSeconds != null ? s.durationSeconds / 60 : s.durationMinutes || 0),
     0,
   );
   const totalLearningHours = Number((totalLearningMinutes / 60).toFixed(1));
@@ -314,7 +314,7 @@ export async function getAnalyticsOverview(userId: string, timeZone = 'UTC') {
   // Productivity & Goal Completion Prediction
   const last7DaysMinutes = sessions
     .filter((s) => toDateKey(s.startedAt, tz) >= sevenDaysAgoKey)
-    .reduce((sum, s) => sum + Math.max(0, s.durationMinutes || 0), 0);
+    .reduce((sum, s) => sum + Math.max(0, s.durationSeconds != null ? s.durationSeconds / 60 : s.durationMinutes || 0), 0);
   const avgDailyMinutesLast7d = Math.round(last7DaysMinutes / 7);
   const avgSessionMinutes =
     sessions.length > 0 ? Math.round(totalLearningMinutes / sessions.length) : 0;
@@ -404,7 +404,7 @@ export async function getAnalyticsActivity(
         ? prisma.$queryRaw<SessionDayRow[]>`
             SELECT
               to_char(("startedAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}, 'YYYY-MM-DD') AS "day",
-              COALESCE(SUM(GREATEST(0, COALESCE("durationMinutes", 0))), 0)::int AS "studyMinutes",
+              COALESCE(SUM(GREATEST(0, COALESCE("durationSeconds", "durationMinutes" * 60, 0))::float8 / 60), 0)::float8 AS "studyMinutes",
               COUNT(*)::int AS "sessionsCount"
             FROM "StudySession"
             WHERE "userId" = ${userId}::uuid
@@ -415,7 +415,7 @@ export async function getAnalyticsActivity(
         : prisma.$queryRaw<SessionDayRow[]>`
             SELECT
               to_char(("startedAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}, 'YYYY-MM-DD') AS "day",
-              COALESCE(SUM(GREATEST(0, COALESCE("durationMinutes", 0))), 0)::int AS "studyMinutes",
+              COALESCE(SUM(GREATEST(0, COALESCE("durationSeconds", "durationMinutes" * 60, 0))::float8 / 60), 0)::float8 AS "studyMinutes",
               COUNT(*)::int AS "sessionsCount"
             FROM "StudySession"
             WHERE "userId" = ${userId}::uuid
@@ -477,7 +477,7 @@ export async function getAnalyticsActivity(
           completed: true,
           ...(queryStartDate ? { startedAt: { gte: queryStartDate } } : {}),
         },
-        select: { startedAt: true, durationMinutes: true },
+        select: { startedAt: true, durationMinutes: true, durationSeconds: true },
         orderBy: { startedAt: 'asc' },
       }),
       prisma.topic.findMany({
@@ -500,7 +500,7 @@ export async function getAnalyticsActivity(
         topicsCompleted: 0,
         sessionsCount: 0,
       };
-      entry.studyMinutes += Math.max(0, s.durationMinutes || 0);
+      entry.studyMinutes += Math.max(0, s.durationSeconds != null ? s.durationSeconds / 60 : s.durationMinutes || 0);
       entry.sessionsCount += 1;
       bucket.set(key, entry);
     }
@@ -674,6 +674,7 @@ export async function getAnalyticsStudyTime(
     select: {
       startedAt: true,
       durationMinutes: true,
+      durationSeconds: true,
       roadmap: { select: { category: true } },
       topic: { select: { id: true, title: true } },
     },
@@ -694,7 +695,7 @@ export async function getAnalyticsStudyTime(
     const dateKey = toDateKey(s.startedAt, tz);
     if (startDateKey && dateKey < startDateKey) continue;
 
-    const mins = Math.max(0, s.durationMinutes || 0);
+    const mins = Math.max(0, s.durationSeconds != null ? s.durationSeconds / 60 : s.durationMinutes || 0);
     totalMinutes += mins;
 
     // ISO week start (Monday) in user's local calendar date

@@ -464,6 +464,41 @@ describe('Roadmaps, Topics, Progress Calculation & User Isolation', () => {
     expect(replacementRes.status).toBe(201);
   });
 
+  it('allows copies of public resources while submissions are disabled and omits private copies from roadmap clones', async () => {
+    const author = await registerUser('PolicyAuthor');
+    const reader = await registerUser('PolicyReader');
+    const me = await request(app).get('/api/v1/auth/me').set('Cookie', author.cookies);
+    const actorId = me.body.data.user.id;
+    const roadmap = await request(app).post('/api/v1/roadmaps').set('Cookie', author.cookies).set('X-CSRF-Token', author.csrf).send({ title: 'Policy roadmap', category: 'CS', visibility: 'PUBLIC' });
+    const roadmapId = roadmap.body.data.id;
+    await mockPrisma.roadmap.update({ where: { id: roadmapId }, data: { moderationStatus: 'APPROVED' } });
+    const create = (title: string, visibility: string) => request(app).post('/api/v1/resources').set('Cookie', author.cookies).set('X-CSRF-Token', author.csrf).send({ title, type: 'ARTICLE', visibility, roadmapId });
+    const publicResource = await create('Public lesson', 'PUBLIC');
+    const privateResource = await create('Private lesson', 'PRIVATE');
+    const pendingResource = await create('Pending lesson', 'PUBLIC');
+    expect(pendingResource.status).toBe(201);
+    await mockPrisma.resource.update({ where: { id: pendingResource.body.data.id }, data: { moderationStatus: 'PENDING_REVIEW' } });
+    expect(publicResource.status).toBe(201);
+    expect(privateResource.status).toBe(201);
+    await mockPrisma.resource.update({ where: { id: publicResource.body.data.id }, data: { moderationStatus: 'APPROVED' } });
+    const { updatePlatformSettings } = await import('../src/services/admin/settings.service.js');
+    await updatePlatformSettings({ allowResourceSubmissions: false }, actorId);
+    try {
+      const clonePublic = await request(app).post(`/api/v1/resources/${publicResource.body.data.id}/clone`).set('Cookie', reader.cookies).set('X-CSRF-Token', reader.csrf);
+      expect(clonePublic.status).toBe(201);
+      const clonePrivate = await request(app).post(`/api/v1/resources/${privateResource.body.data.id}/clone`).set('Cookie', author.cookies).set('X-CSRF-Token', author.csrf);
+      expect(clonePrivate.status).toBe(403);
+      const clonePending = await request(app).post(`/api/v1/resources/${pendingResource.body.data.id}/clone`).set('Cookie', author.cookies).set('X-CSRF-Token', author.csrf);
+      expect(clonePending.status).toBe(403);
+      const copy = await request(app).post(`/api/v1/roadmaps/${roadmapId}/clone`).set('Cookie', reader.cookies).set('X-CSRF-Token', reader.csrf);
+      expect(copy.status).toBe(201);
+      const resources = await mockPrisma.resource.findMany({ where: { roadmapId: copy.body.data.id } });
+      expect(resources.map((r: { title: string }) => r.title)).toEqual(['Public lesson']);
+    } finally {
+      await updatePlatformSettings({ allowResourceSubmissions: true }, actorId);
+    }
+  });
+
   it('supports public resource sharing, visibility isolation, and cloning', async () => {
     const alice = await registerUser('PublicResAlice');
     const bob = await registerUser('PublicResBob');

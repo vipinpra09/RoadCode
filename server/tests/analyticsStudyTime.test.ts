@@ -52,6 +52,7 @@ describe('Study-time analytics regression', () => {
       select: {
         startedAt: true,
         durationMinutes: true,
+        durationSeconds: true,
         roadmap: { select: { category: true } },
         topic: { select: { id: true, title: true } },
       },
