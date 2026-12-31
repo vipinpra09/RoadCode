@@ -35,6 +35,8 @@ export const GRIEVANCE_CATEGORIES = [
 
 export type GrievanceCategory = (typeof GRIEVANCE_CATEGORIES)[number];
 
+export const confirmAdultAgeSchema = z.object({ confirmed: z.literal(true) }).strict();
+
 export const updateConsentSchema = z.object({
   purpose: z.enum(CONSENT_PURPOSES),
   granted: z.boolean(),

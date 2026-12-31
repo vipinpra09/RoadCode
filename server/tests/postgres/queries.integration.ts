@@ -21,6 +21,7 @@ import {
 import { getXpLeaderboard } from '../../src/services/leaderboard.service.js';
 import { getRoadmapCommunitySummaries } from '../../src/services/roadmapCommunity.service.js';
 import { hashSessionToken } from '../../src/utils/crypto.js';
+import { updateStudyPlan } from '../../src/services/study.service.js';
 
 const dbUrl = new URL(process.env.DATABASE_URL ?? 'invalid:');
 if (
@@ -1381,4 +1382,19 @@ describe('Parameterized queries against migrated PostgreSQL', () => {
       .send({ nodes: graphB.nodes, edges: graphB.edges });
     expect(resaveB.status).toBe(200);
   });
+  it('preserves concurrent study plan title, completion and reschedule updates', async () => {
+    const start = new Date('2026-01-01T00:00:00.000Z');
+    const end = new Date('2026-01-03T00:00:00.000Z');
+    const user = await prisma.user.create({ data: { username: 'concurrent_planner', usernameLower: 'concurrent_planner' } });
+    const plan = await prisma.studyPlan.create({ data: { userId: user.id, title: 'Concurrent plan', startDate: start, endDate: end, items: { create: { title: 'Original', scheduledDate: start, plannedMinutes: 30 } } }, include: { items: true } });
+    const itemId = plan.items[0].id;
+    await Promise.all([
+      updateStudyPlan(plan.id, user.id, { editItemId: itemId, itemTitle: 'Renamed' }),
+      updateStudyPlan(plan.id, user.id, { toggleItemId: itemId, toggleCompleted: true }),
+      updateStudyPlan(plan.id, user.id, { rescheduleItemId: itemId, newScheduledDate: end.toISOString() }),
+    ]);
+    const item = await prisma.studyPlanItem.findUniqueOrThrow({ where: { id: itemId } });
+    expect(item).toMatchObject({ title: 'Renamed', completed: true, scheduledDate: end });
+  });
+
 });

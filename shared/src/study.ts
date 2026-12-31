@@ -59,6 +59,8 @@ export const updateStudyPlanSchema = z
     startDate: z.string().datetime().optional(),
     endDate: z.string().datetime().optional(),
     items: z.array(studyPlanItemInputSchema).min(1).max(100).optional(),
+    editItemId: z.string().uuid().optional(),
+    itemTitle: z.string().trim().min(1).max(200).optional(),
     toggleItemId: z.string().uuid().optional(),
     toggleCompleted: z.boolean().optional(),
     markMissedItemId: z.string().uuid().optional(),
@@ -66,8 +68,9 @@ export const updateStudyPlanSchema = z
     newScheduledDate: z.string().datetime().optional(),
   })
   .superRefine((plan, ctx) => {
-    const operations = [plan.items, plan.toggleItemId, plan.markMissedItemId, plan.rescheduleItemId].filter(Boolean);
+    const operations = [plan.items, plan.editItemId, plan.toggleItemId, plan.markMissedItemId, plan.rescheduleItemId].filter(Boolean);
     if (operations.length > 1) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Only one item update operation is allowed at a time' });
+    if (Boolean(plan.editItemId) !== Boolean(plan.itemTitle)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Editing a title requires an item and title' });
     if (Boolean(plan.rescheduleItemId) !== Boolean(plan.newScheduledDate)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Rescheduling requires an item and a date' });
     if (plan.toggleCompleted !== undefined && !plan.toggleItemId) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'A completion value requires an item' });
     if (plan.startDate && plan.endDate && new Date(plan.startDate) > new Date(plan.endDate)) {

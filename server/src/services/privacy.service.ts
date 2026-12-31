@@ -48,7 +48,8 @@ export async function recordConsent(input: {
 
 export async function getConsentSummary(userId: string) {
   const orderBy = [{ createdAt: 'desc' }, { id: 'desc' }] as const;
-  const [history, ...latestRecords] = await Promise.all([
+  const [user, history, ...latestRecords] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { ageAttestation: true } }),
     prisma.consentRecord.findMany({ where: { userId }, orderBy: [...orderBy], take: 50 }),
     ...CONSENT_PURPOSES.map((purpose) =>
       prisma.consentRecord.findFirst({ where: { userId, purpose }, orderBy: [...orderBy] }),
@@ -74,6 +75,7 @@ export async function getConsentSummary(userId: string) {
 
   return {
     noticeVersion: DPDP_NOTICE_VERSION,
+    ageAttestation: user?.ageAttestation ?? null,
     current,
     history,
   };
@@ -106,6 +108,21 @@ export async function updateConsentPreference(
     userAgent: meta.userAgent,
   });
 
+  return getConsentSummary(userId);
+}
+
+export async function confirmAdultAge(userId: string) {
+  const result = await prisma.user.updateMany({
+    where: { id: userId, ageAttestation: null },
+    data: { ageAttestation: 'ADULT', ageConfirmedAt: new Date() },
+  });
+  if (!result.count) {
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { ageAttestation: true } });
+    if (!user) throw new NotFoundError('Account not found');
+    if (user.ageAttestation !== 'ADULT') {
+      throw new ForbiddenError('This account cannot confirm its age through this flow.', 'AGE_CONFIRMATION_UNAVAILABLE');
+    }
+  }
   return getConsentSummary(userId);
 }
 

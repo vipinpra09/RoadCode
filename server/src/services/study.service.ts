@@ -526,29 +526,37 @@ export async function createStudyPlan(userId: string, input: CreateStudyPlanInpu
 }
 
 export async function updateStudyPlan(planId: string, userId: string, input: UpdateStudyPlanInput) {
-  const existing = await prisma.studyPlan.findUnique({
-    where: { id: planId },
-    include: { items: true },
-  });
-  if (!existing) throw new NotFoundError('Study plan not found');
-  if (existing.userId !== userId) throw new ForbiddenError('Access denied');
-
-  const startDate = input.startDate ? new Date(input.startDate) : existing.startDate;
-  const endDate = input.endDate ? new Date(input.endDate) : existing.endDate;
-  if (startDate > endDate) {
-    throw new AppError('End date must be on or after the start date', 400, 'INVALID_DATE_RANGE');
-  }
-
-  if (input.items) {
-    await assertStudyPlanTopicsOwned(userId, input.items, existing.roadmapId);
-  }
-
-  const dates = input.items ? input.items.map((item) => new Date(item.scheduledDate)) : existing.items.map((item) => input.rescheduleItemId === item.id && input.newScheduledDate ? new Date(input.newScheduledDate) : item.scheduledDate);
-  if (dates.some((date) => date < startDate || date > endDate)) {
-    throw new AppError('Scheduled dates must be within the plan dates', 400, 'INVALID_DATE_RANGE');
-  }
-
   return prisma.$transaction(async (tx) => {
+    // Serialize all mutations of this plan before reading the items and validating dates.
+    const locked = await tx.studyPlan.updateMany({ where: { id: planId, userId }, data: { updatedAt: new Date() } });
+    if (!locked.count) throw new NotFoundError('Study plan not found');
+    const existing = await tx.studyPlan.findUnique({
+      where: { id: planId },
+      include: { items: true },
+    });
+    if (!existing) throw new NotFoundError('Study plan not found');
+    if (existing.userId !== userId) throw new ForbiddenError('Access denied');
+
+    const startDate = input.startDate ? new Date(input.startDate) : existing.startDate;
+    const endDate = input.endDate ? new Date(input.endDate) : existing.endDate;
+    if (startDate > endDate) {
+      throw new AppError('End date must be on or after the start date', 400, 'INVALID_DATE_RANGE');
+    }
+
+    if (input.items) {
+      await assertStudyPlanTopicsOwned(userId, input.items, existing.roadmapId);
+    }
+
+    const dates = input.items ? input.items.map((item) => new Date(item.scheduledDate)) : existing.items.map((item) => input.rescheduleItemId === item.id && input.newScheduledDate ? new Date(input.newScheduledDate) : item.scheduledDate);
+    if (dates.some((date) => date < startDate || date > endDate)) {
+      throw new AppError('Scheduled dates must be within the plan dates', 400, 'INVALID_DATE_RANGE');
+    }
+
+    if (input.editItemId && input.itemTitle) {
+      const target = existing.items.find((item) => item.id === input.editItemId);
+      if (!target) throw new NotFoundError('Study plan item not found');
+      await tx.studyPlanItem.update({ where: { id: target.id }, data: { title: input.itemTitle } });
+    }
     if (input.toggleItemId) {
       const target = existing.items.find((i) => i.id === input.toggleItemId);
       if (!target) throw new NotFoundError('Study plan item not found');

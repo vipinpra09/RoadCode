@@ -97,6 +97,7 @@ model User {
   authProvider    String        @default("LEGACY") @db.VarChar(24)
   clerkLinkedAt   DateTime?
   ageAttestation  String?       @db.VarChar(8)
+  ageConfirmedAt  DateTime?
   role            UserRole      @default(USER)
   status          AccountStatus @default(ACTIVE)
   lastActiveAt    DateTime?

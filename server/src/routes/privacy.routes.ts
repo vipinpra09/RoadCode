@@ -1,4 +1,5 @@
 import {
+  confirmAdultAgeSchema,
   createGrievanceSchema,
   eraseAccountSchema,
   parentalConsentRequestSchema,
@@ -17,6 +18,7 @@ import { requireCsrf } from '../middleware/csrf.js';
 import { authRateLimiter } from '../middleware/rateLimit.js';
 import { validateBody } from '../middleware/validate.js';
 import {
+  confirmAdultAge,
   createGrievance,
   deleteNominee,
   eraseUserAccount,
@@ -40,6 +42,14 @@ privacyRouter.get('/consent', async (req: AuthenticatedRequest, res, next) => {
   try {
     const summary = await getConsentSummary(req.user!.id);
     res.json({ success: true, data: summary });
+  } catch (err) {
+    next(err);
+  }
+});
+
+privacyRouter.post('/age-confirmation', validateBody(confirmAdultAgeSchema), async (req: AuthenticatedRequest, res, next) => {
+  try {
+    res.json({ success: true, data: await confirmAdultAge(req.user!.id) });
   } catch (err) {
     next(err);
   }

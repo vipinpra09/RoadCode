@@ -192,6 +192,24 @@ describe('Study Sessions, Study Plans & Analytics Calculations', () => {
     expect(invalidDates.status).toBe(400);
   });
 
+  it('edits only the requested item while retaining newer completion and scheduling changes', async () => {
+    const user = await registerUser('EditPlannerUser');
+    const start = '2026-01-01T09:00:00.000Z';
+    const end = '2026-01-03T09:00:00.000Z';
+    const created = await request(app).post('/api/v1/study-plans').set('Cookie', user.cookies).set('X-CSRF-Token', user.csrf).send({ title: 'Plan', startDate: start, endDate: end, items: [{ title: 'Original', scheduledDate: start, plannedMinutes: 30 }] });
+    const planId = created.body.data.id;
+    const itemId = created.body.data.items[0].id;
+    const update = (body: object) => request(app).put(`/api/v1/study-plans/${planId}`).set('Cookie', user.cookies).set('X-CSRF-Token', user.csrf).send(body);
+    expect((await update({ toggleItemId: itemId, toggleCompleted: true })).status).toBe(200);
+    expect((await update({ rescheduleItemId: itemId, newScheduledDate: end })).status).toBe(200);
+    const edit = await update({ editItemId: itemId, itemTitle: 'Renamed' });
+    expect(edit.status).toBe(200);
+    expect(edit.body.data.items[0]).toMatchObject({ title: 'Renamed', completed: true, scheduledDate: end });
+    expect((await update({ editItemId: '00000000-0000-4000-8000-000000000000', itemTitle: 'Other' })).status).toBe(404);
+    const other = await registerUser('OtherPlannerUser');
+    expect((await request(app).put(`/api/v1/study-plans/${planId}`).set('Cookie', other.cookies).set('X-CSRF-Token', other.csrf).send({ editItemId: itemId, itemTitle: 'Other' })).status).toBe(404);
+  });
+
   it('rejects invalid plan items and conflicting updates', async () => {
     const user = await registerUser('InvalidPlannerUser');
     const start = '2026-01-01T09:00:00.000Z';
