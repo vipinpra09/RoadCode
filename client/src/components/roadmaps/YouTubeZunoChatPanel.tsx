@@ -56,6 +56,7 @@ export function YouTubeZunoChatPanel({
 
   const suggestions = [
     `Explain the key concepts of "${contextLabel}" simply.`,
+    `Summarize the main takeaways from "${contextLabel}".`,
     `Give me 3 quick practice questions on "${contextLabel}".`,
   ];
 
@@ -121,7 +122,7 @@ export function YouTubeZunoChatPanel({
       <div
         className={cn(
           'flex shrink-0 items-center justify-between gap-2 border-b border-[var(--rc-border)] px-3',
-          compactHeader ? 'bg-[var(--rc-surface)] py-1.5' : 'bg-[var(--rc-bg-secondary)] py-2',
+          compactHeader ? 'bg-[var(--rc-bg-secondary)] py-2' : 'bg-[var(--rc-bg-secondary)] py-2',
         )}
       >
         <div className="flex min-w-0 items-center gap-2">
@@ -136,7 +137,7 @@ export function YouTubeZunoChatPanel({
                 Zuno AI
               </p>
             )}
-            <p className={cn('truncate text-[var(--rc-text-secondary)]', compactHeader ? 'text-[11px]' : 'text-[10px]')}>
+            <p className={cn('truncate text-[var(--rc-text-secondary)]', compactHeader ? 'text-[11px] font-medium' : 'text-[10px]')}>
               {activeVideoTitle ? `Context: ${activeVideoTitle}` : 'Video study assistant'}
             </p>
           </div>
@@ -155,7 +156,7 @@ export function YouTubeZunoChatPanel({
           )}
           <a
             href="/ai"
-            className="rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-[var(--rc-primary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-primary-hover)]"
+            className="rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-[var(--rc-primary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-primary-hover)]"
           >
             Full
           </a>
@@ -180,23 +181,29 @@ export function YouTubeZunoChatPanel({
         <>
           <div
             aria-live="polite"
-            className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-2.5"
+            className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3"
           >
             {messages.length === 0 ? (
-              <div className="space-y-1.5">
-                <p className="text-[11px] text-[var(--rc-text-secondary)]">
-                  Ask doubts while watching without leaving the player:
+              <div className="space-y-2 py-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--rc-text)]">
+                  <Sparkles className="h-3.5 w-3.5 text-[var(--rc-primary)]" aria-hidden="true" />
+                  <span>Ask Zuno about this lesson</span>
+                </div>
+                <p className="text-xs leading-relaxed text-[var(--rc-text-secondary)]">
+                  Get instant explanations, summaries, or practice questions without leaving the video.
                 </p>
-                {suggestions.map((suggestion) => (
-                  <button
-                    key={suggestion}
-                    type="button"
-                    onClick={() => void handleSend(suggestion)}
-                    className="block w-full rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-2.5 py-1.5 text-left text-[11px] leading-snug text-[var(--rc-text)] transition-colors hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)]"
-                  >
-                    {suggestion}
-                  </button>
-                ))}
+                <div className="space-y-1.5 pt-1">
+                  {suggestions.map((suggestion) => (
+                    <button
+                      key={suggestion}
+                      type="button"
+                      onClick={() => void handleSend(suggestion)}
+                      className="block w-full rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3 py-2 text-left text-xs leading-snug text-[var(--rc-text)] transition-colors hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)]"
+                    >
+                      {suggestion}
+                    </button>
+                  ))}
+                </div>
               </div>
             ) : (
               messages.map((msg, idx) => (
@@ -268,22 +275,22 @@ export function YouTubeZunoChatPanel({
           {/* Input Form */}
           <form
             onSubmit={handleSubmit}
-            className="flex shrink-0 items-center gap-1.5 border-t border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-2"
+            className="flex shrink-0 items-center gap-2 border-t border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] p-2.5"
           >
             <input
               type="text"
               aria-label="Ask Zuno AI"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask Zuno AI…"
+              placeholder="Ask Zuno AI about this lesson…"
               disabled={loading}
-              className="h-8 min-w-0 flex-1 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-2.5 text-xs text-[var(--rc-text)] placeholder:text-[var(--rc-placeholder)] focus:border-[var(--rc-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--rc-primary)] disabled:opacity-50"
+              className="h-9 min-w-0 flex-1 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-3 text-xs text-[var(--rc-text)] placeholder:text-[var(--rc-placeholder)] focus:border-[var(--rc-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--rc-primary)] disabled:opacity-50"
             />
             <button
               type="submit"
               aria-label="Send message to Zuno AI"
               disabled={loading || !input.trim()}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--rc-button)] text-[var(--rc-button-text)] transition-colors hover:bg-[var(--rc-button-hover)] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--rc-button)] text-[var(--rc-button-text)] transition-colors hover:bg-[var(--rc-button-hover)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Send className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
