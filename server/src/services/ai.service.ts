@@ -939,6 +939,9 @@ Include 3 to 6 well-structured learning phases (sections), each with 3 to 6 conc
 }
 
 export async function saveGeneratedRoadmap(userId: string, draft: GeneratedRoadmap) {
+  const resourceCount = draft.sections.reduce((sum, section) => sum + section.topics.reduce((n, topic) => n + (topic.recommendedResources?.length ?? 0), 0), 0);
+  const { settings } = await getPlatformSettings();
+  if (resourceCount > 0 && !settings.allowResourceSubmissions) throw new AppError('Resource submissions are disabled. Remove recommended resources before saving.', 403, 'RESOURCE_SUBMISSIONS_DISABLED');
   return prisma.$transaction(
     async (tx) => {
       await lockUserQuotaRow(tx, userId);
@@ -953,6 +956,8 @@ export async function saveGeneratedRoadmap(userId: string, draft: GeneratedRoadm
       let remainingResourceSlots = unlimited
         ? Number.MAX_SAFE_INTEGER
         : Math.max(0, env.maxResourcesPerUser - existingResourceCount);
+
+      if (resourceCount > remainingResourceSlots) throw new AppError(`This draft contains ${resourceCount} recommended resources, but only ${remainingResourceSlots} resource slots are available. Remove resources or free capacity before saving.`, 400, 'RESOURCE_LIMIT_REACHED');
 
       const roadmap = await tx.roadmap.create({
         data: {
@@ -1309,6 +1314,17 @@ Return ONLY valid JSON:
       feature: 'create_study_plan',
     }),
   );
+
+  const authorizedTopics = new Set(topics.map((topic) => topic.id));
+  const dailyTotals = new Map<number, number>();
+  for (const item of draft.items) {
+    if (item.dayOffset >= input.days || (item.topicId && !authorizedTopics.has(item.topicId))) {
+      throw new AppError('AI generated an invalid schedule. Please regenerate it.', 502, 'INVALID_AI_SCHEDULE');
+    }
+    const total = (dailyTotals.get(item.dayOffset) ?? 0) + item.plannedMinutes;
+    if (total > input.dailyStudyMinutes) throw new AppError('AI generated a schedule exceeding your daily limit. Please regenerate it.', 502, 'INVALID_AI_SCHEDULE');
+    dailyTotals.set(item.dayOffset, total);
+  }
 
   return {
     draft,

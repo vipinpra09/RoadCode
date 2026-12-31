@@ -6,6 +6,8 @@ import { ConsentBanner } from './components/privacy/ConsentBanner';
 import { useAuth } from './hooks/useAuth';
 import { useClerkConfig } from './hooks/useClerkConfig';
 
+const StudyPlannerPage = lazy(() => import('./pages/StudyPlannerPage').then((m) => ({ default: m.StudyPlannerPage })));
+
 const AppShell = lazy(() =>
   import('./components/layout/AppShell').then((m) => ({ default: m.AppShell })),
 );
@@ -422,7 +424,7 @@ export function App() {
             <Route path="/roadmaps/:id/builder" element={<VisualRoadmapBuilderPage />} />
             <Route path="/roadmaps/:id/edit" element={<RoadmapEditorPage />} />
             <Route path="/ai" element={<AiWorkspacePage />} />
-            <Route path="/planner" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/planner" element={<StudyPlannerPage />} />
             <Route path="/analytics" element={<AnalyticsPage />} />
             <Route path="/leaderboard" element={<LeaderboardPage />} />
             <Route path="/resources" element={<ResourcesPage />} />

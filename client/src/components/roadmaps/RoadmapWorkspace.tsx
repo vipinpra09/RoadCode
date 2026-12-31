@@ -188,6 +188,8 @@ export function RoadmapWorkspace({
   const [studyPlaylistSlot, setStudyPlaylistSlot] = useState<HTMLDivElement | null>(null);
   const [studyAiSlot, setStudyAiSlot] = useState<HTMLDivElement | null>(null);
   const studySplitRef = useRef<HTMLDivElement>(null);
+  const resizeCleanupRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => resizeCleanupRef.current?.(), []);
   const companionRef = useRef<HTMLElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
   const outlineRef = useRef<HTMLElement>(null);
@@ -276,6 +278,7 @@ export function RoadmapWorkspace({
     event.preventDefault();
     const container = studySplitRef.current;
     if (!container) return;
+    resizeCleanupRef.current?.();
     setIsStudyResizing(true);
 
     const onMove = (moveEvent: PointerEvent) => {
@@ -289,10 +292,16 @@ export function RoadmapWorkspace({
       setIsStudyResizing(false);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('blur', onUp);
+      resizeCleanupRef.current = null;
     };
 
+    resizeCleanupRef.current = onUp;
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    window.addEventListener('blur', onUp);
   }, []);
 
   const handleStudyResizeKeyDown = useCallback((event: KeyboardEvent<HTMLDivElement>) => {

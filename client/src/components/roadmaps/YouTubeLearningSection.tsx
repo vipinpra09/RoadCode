@@ -552,11 +552,12 @@ export function YouTubeLearningSection({
   const handleCopyLink = async () => {
     if (!activePreview) return;
     try {
-      await navigator.clipboard?.writeText(activePreview.parsed.canonicalWatchUrl);
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(activePreview.parsed.canonicalWatchUrl);
       setCopiedLink(true);
       window.setTimeout(() => setCopiedLink(false), 1600);
     } catch {
-      toast({ variant: 'error', title: 'Could not copy link' });
+      toast({ variant: 'error', title: 'Could not copy link', description: `Copy this link manually: ${activePreview.parsed.canonicalWatchUrl}` });
     }
   };
 

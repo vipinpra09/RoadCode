@@ -28,6 +28,23 @@ afterEach(() => {
 });
 
 describe('YouTubeLearningSection', () => {
+  it.each(['unavailable', 'rejected'])('does not report a successful copy when clipboard is %s', async (mode) => {
+    const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: mode === 'rejected' ? { writeText: vi.fn().mockRejectedValue(new Error('denied')) } : undefined });
+    try {
+      renderSection({ studyStudio: true, resources: [{ id: 'copy-video', title: 'Saved video', url: 'https://youtu.be/dQw4w9WgXcQ', type: 'YOUTUBE' }] });
+      fireEvent.click(screen.getByText('Saved video'));
+      fireEvent.click(screen.getByRole('button', { name: 'Video options and topic suggestions' }));
+      fireEvent.click(screen.getByRole('button', { name: /Copy link/i }));
+      await waitFor(() => expect(screen.getByText('Could not copy link')).toBeTruthy());
+      expect(screen.queryByText('Copied')).toBeNull();
+      expect(screen.getByText(/Copy this link manually/)).toBeTruthy();
+    } finally {
+      if (original) Object.defineProperty(navigator, 'clipboard', original);
+      else Reflect.deleteProperty(navigator, 'clipboard');
+    }
+  });
+
   it('reports a failed quick playlist save and allows retry without losing the URL', async () => {
     vi.spyOn(apiModule, 'apiRequest').mockRejectedValue(new Error('Save failed'));
     renderSection({
@@ -363,7 +380,7 @@ describe('YouTubeLearningSection', () => {
       method: 'POST',
       body: JSON.stringify({
         roadmapId: uuidRoadmapId,
-        message: '[Watching video: "Part 1: Basics"] What are generics?',
+        message: '[Video title: "Part 1: Basics". No transcript or video content is available. Do not claim to have watched or summarized the video. Clearly state that any explanation is general and based only on the title.] What are generics?',
       }),
     });
   });

@@ -35,6 +35,15 @@ export function YouTubeZunoChatPanel({
   const [error, setError] = useState<string | null>(null);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const generationRef = useRef(0);
+  useEffect(() => {
+    generationRef.current += 1;
+    setMessages([]);
+    setConversationId(undefined);
+    setLoading(false);
+    setError(null);
+    return () => { generationRef.current += 1; };
+  }, [roadmapId, activeVideoTitle]);
   const handleSendRef = useRef<(promptText?: string) => Promise<void>>(async () => {});
 
   useEffect(() => {
@@ -64,6 +73,7 @@ export function YouTubeZunoChatPanel({
     const text = (promptText ?? input).trim();
     if (!text || loading || !enabled) return;
 
+    const generation = generationRef.current;
     setError(null);
     setMessages((prev) => [...prev, { role: 'USER', content: text }]);
     if (!promptText) setInput('');
@@ -71,7 +81,7 @@ export function YouTubeZunoChatPanel({
 
     try {
       const messagePayload = activeVideoTitle
-        ? `[Watching video: "${activeVideoTitle}"] ${text}`
+        ? `[Video title: "${activeVideoTitle}". No transcript or video content is available. Do not claim to have watched or summarized the video. Clearly state that any explanation is general and based only on the title.] ${text}`
         : text;
       const res = await apiRequest<{
         conversationId: string;
@@ -84,17 +94,19 @@ export function YouTubeZunoChatPanel({
           message: messagePayload,
         }),
       });
+      if (generation !== generationRef.current) return;
       setConversationId(res.conversationId);
       setMessages((prev) => [
         ...prev,
         { role: 'ASSISTANT', content: res.assistantMessage.content },
       ]);
     } catch (err) {
+      if (generation !== generationRef.current) return;
       setError(
         err instanceof Error ? err.message : 'Zuno AI is unavailable right now. Please try again.',
       );
     } finally {
-      setLoading(false);
+      if (generation === generationRef.current) setLoading(false);
     }
   };
   handleSendRef.current = handleSend;
@@ -105,6 +117,8 @@ export function YouTubeZunoChatPanel({
   };
 
   const handleClear = () => {
+    generationRef.current += 1;
+    setLoading(false);
     setMessages([]);
     setConversationId(undefined);
     setError(null);
@@ -163,6 +177,7 @@ export function YouTubeZunoChatPanel({
         </div>
       </div>
 
+      {activeVideoTitle && <p className="px-3 py-1 text-xs text-[var(--rc-text-secondary)]">Video transcript unavailable. Answers are general explanations based on the title, not verified summaries.</p>}
       {/* Messages Area */}
       {!enabled ? (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2.5 px-4 text-center">
