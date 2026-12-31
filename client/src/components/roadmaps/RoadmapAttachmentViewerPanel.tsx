@@ -6,9 +6,14 @@ import {
   FileText,
   Loader2,
   Lock,
+  Maximize2,
+  Minimize2,
   Play,
+  RotateCcw,
   Search,
   X,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
@@ -146,6 +151,10 @@ export function RoadmapAttachmentViewerPanel({
   onClose,
   onOpenYouTube,
   embedded = false,
+  isMaximized = false,
+  onToggleMaximize,
+  showCloseButton = true,
+  headerActions,
 }: {
   attachment: RoadmapAttachmentItem;
   attachments: RoadmapAttachmentItem[];
@@ -154,6 +163,10 @@ export function RoadmapAttachmentViewerPanel({
   onClose: () => void;
   onOpenYouTube?: (url: string, title?: string) => void;
   embedded?: boolean;
+  isMaximized?: boolean;
+  onToggleMaximize?: () => void;
+  showCloseButton?: boolean;
+  headerActions?: React.ReactNode;
 }) {
   const { user } = useAuth();
   const isPdf = attachment.fileType === 'pdf';
@@ -162,10 +175,21 @@ export function RoadmapAttachmentViewerPanel({
   const [xlsxLoading, setXlsxLoading] = useState(false);
   const [xlsxError, setXlsxError] = useState<string | null>(null);
   const [rowFilter, setRowFilter] = useState('');
+  const [zoomPct, setZoomPct] = useState(100);
 
   useEffect(() => {
     setRowFilter('');
   }, [attachment.id]);
+
+  const adjustZoom = (delta: number) => {
+    setZoomPct((prev) => Math.min(160, Math.max(70, prev + delta)));
+  };
+
+  const pdfInlineUrl = useMemo(() => {
+    const base = getDownloadUrl(attachment, true);
+    if (!isPdf || zoomPct === 100) return base;
+    return base.includes('#') ? base : `${base}#zoom=${zoomPct}`;
+  }, [attachment, getDownloadUrl, isPdf, zoomPct]);
 
   useEffect(() => {
     if (!user || isPdf) {
@@ -258,30 +282,30 @@ export function RoadmapAttachmentViewerPanel({
       )}
     >
       {/* Header */}
-      <div className="flex items-start justify-between gap-2 border-b border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3.5 py-3">
-        <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-3 py-2">
+        <div className="flex min-w-0 items-center gap-2">
           <div
             className={cn(
-              'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+              'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg',
               isPdf
                 ? 'bg-[var(--rc-danger-bg)] text-[var(--rc-danger-text)]'
                 : 'bg-[var(--rc-success-bg)] text-[var(--rc-success-text)]',
             )}
           >
             {isPdf ? (
-              <FileText className="h-4 w-4" />
+              <FileText className="h-3.5 w-3.5" aria-hidden="true" />
             ) : (
-              <FileSpreadsheet className="h-4 w-4" />
+              <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
             )}
           </div>
           <div className="min-w-0">
             <p
-              className="truncate text-xs font-bold text-[var(--rc-text)]"
+              className="truncate text-xs font-semibold text-[var(--rc-text)]"
               title={attachment.fileName}
             >
               {attachment.fileName}
             </p>
-            <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-[var(--rc-text-secondary)]">
+            <div className="flex items-center gap-1.5 text-[10px] text-[var(--rc-text-secondary)]">
               <Badge
                 variant={isPdf ? 'red' : 'green'}
                 className="px-1.5 py-0 text-[9px] uppercase"
@@ -294,15 +318,91 @@ export function RoadmapAttachmentViewerPanel({
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
-          <button
-            type="button"
-            onClick={onClose}
-            title="Close preview"
-            aria-label="Close attachment preview"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] transition hover:border-[var(--rc-danger-border)] hover:bg-[var(--rc-danger-bg)] hover:text-[var(--rc-danger-text)]"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
+          {user && (
+            <div
+              role="group"
+              aria-label="Document zoom controls"
+              className="hidden items-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] p-0.5 sm:flex"
+            >
+              <button
+                type="button"
+                onClick={() => adjustZoom(-15)}
+                disabled={zoomPct <= 70}
+                aria-label="Zoom out"
+                title="Zoom out"
+                className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--rc-text-secondary)] transition hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)] disabled:opacity-35"
+              >
+                <ZoomOut className="h-3 w-3" aria-hidden="true" />
+              </button>
+              <span className="min-w-[2.5rem] text-center font-mono text-[10px] font-medium tabular-nums text-[var(--rc-text)]">
+                {zoomPct}%
+              </span>
+              <button
+                type="button"
+                onClick={() => adjustZoom(15)}
+                disabled={zoomPct >= 160}
+                aria-label="Zoom in"
+                title="Zoom in"
+                className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--rc-text-secondary)] transition hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)] disabled:opacity-35"
+              >
+                <ZoomIn className="h-3 w-3" aria-hidden="true" />
+              </button>
+              {zoomPct !== 100 && (
+                <button
+                  type="button"
+                  onClick={() => setZoomPct(100)}
+                  aria-label="Reset zoom"
+                  title="Reset zoom"
+                  className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--rc-text-secondary)] transition hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
+                >
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          )}
+          {user && isPdf && (
+            <a
+              href={getDownloadUrl(attachment, true)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open PDF in new tab"
+              title="Open PDF in new tab"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] transition hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
+            >
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          )}
+          {headerActions}
+          {onToggleMaximize && (
+            <button
+              type="button"
+              onClick={onToggleMaximize}
+              title={isMaximized ? 'Exit full view' : 'Expand document viewer'}
+              aria-label={isMaximized ? 'Restore document viewer' : 'Maximize document viewer'}
+              aria-pressed={isMaximized}
+              className="inline-flex h-7 items-center gap-1 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-2 text-[11px] font-medium text-[var(--rc-text)] transition hover:bg-[var(--rc-wash)]"
+            >
+              {isMaximized ? (
+                <>
+                  <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Restore</span>
+                </>
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </button>
+          )}
+          {showCloseButton && (
+            <button
+              type="button"
+              onClick={onClose}
+              title="Close preview"
+              aria-label="Close attachment preview"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] transition hover:border-[var(--rc-danger-border)] hover:bg-[var(--rc-danger-bg)] hover:text-[var(--rc-danger-text)]"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -360,8 +460,8 @@ export function RoadmapAttachmentViewerPanel({
           </div>
         ) : isPdf ? (
           <iframe
-            key={attachment.id}
-            src={getDownloadUrl(attachment, true)}
+            key={`${attachment.id}-${zoomPct}`}
+            src={pdfInlineUrl}
             title={attachment.fileName}
             className="h-full w-full border-0 bg-[#fffdf8]"
           />
@@ -419,11 +519,26 @@ export function RoadmapAttachmentViewerPanel({
                 This sheet is empty.
               </div>
             ) : (
-              <div className="min-h-0 flex-1 overflow-auto bg-[var(--rc-surface)]">
-                <table className="w-full border-collapse text-xs">
+              <div className="min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--rc-surface)]">
+                {!isMaximized && onToggleMaximize && visibleColIndices.length > 3 && (
+                  <div className="flex items-center justify-between gap-2 border-b border-[var(--rc-border)] bg-[var(--rc-wash)] px-3 py-1.5 text-[11px] text-[var(--rc-primary)]">
+                    <span className="truncate">Scroll sideways to see all columns</span>
+                    <button
+                      type="button"
+                      onClick={onToggleMaximize}
+                      className="shrink-0 font-semibold underline underline-offset-2 hover:opacity-80"
+                    >
+                      Expand table
+                    </button>
+                  </div>
+                )}
+                <table
+                  style={{ fontSize: `${(12 * zoomPct) / 100}px` }}
+                  className="w-max min-w-full border-collapse leading-snug"
+                >
                   <thead className="sticky top-0 z-10 bg-[var(--rc-bg-secondary)]">
                     <tr>
-                      <th className="sticky left-0 z-20 w-10 border-b border-r border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-2 py-1.5 text-center font-mono text-[10px] font-semibold text-[var(--rc-text-secondary)]">
+                      <th className="sticky left-0 z-20 w-9 border-b border-r border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-2 py-1.5 text-center font-mono text-[10px] font-semibold text-[var(--rc-text-secondary)]">
                         #
                       </th>
                       {visibleColIndices.map((colIdx) => (
@@ -450,7 +565,10 @@ export function RoadmapAttachmentViewerPanel({
                           return (
                             <td
                               key={colIdx}
-                              className="max-w-[260px] truncate border-b border-r border-[var(--rc-border)] px-3 py-1.5 text-[var(--rc-text)]"
+                              className={cn(
+                                'border-b border-r border-[var(--rc-border)] px-3 py-2 text-[var(--rc-text)] align-top',
+                                isMaximized ? 'max-w-[360px] whitespace-normal break-words' : 'max-w-[240px] whitespace-normal break-words min-w-[110px]',
+                              )}
                               title={cell.href || cell.value}
                             >
                               {renderCellContent(cell, onOpenYouTube)}

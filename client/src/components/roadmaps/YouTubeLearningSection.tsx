@@ -4,6 +4,7 @@ import {
   BookmarkPlus,
   Check,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Copy,
   ExternalLink,
@@ -17,6 +18,7 @@ import {
   ShieldCheck,
   SkipBack,
   SkipForward,
+  SlidersHorizontal,
   Sparkles,
   X,
   Youtube,
@@ -80,6 +82,7 @@ interface YouTubeLearningSectionProps {
   autoSelectFirstSaved?: boolean;
   studyStudio?: boolean;
   playerHeightPx?: number;
+  playerMaxWidthCss?: string;
   onQuickAskAi?: (prompt: string) => void;
   initialTopicId?: string;
   onClosePreview?: () => void;
@@ -123,6 +126,7 @@ export function YouTubeLearningSection({
   autoSelectFirstSaved = false,
   studyStudio = false,
   playerHeightPx,
+  playerMaxWidthCss,
   onQuickAskAi,
   initialTopicId,
   onClosePreview,
@@ -131,12 +135,14 @@ export function YouTubeLearningSection({
 }: YouTubeLearningSectionProps) {
   const { toast } = useToast();
   const sectionRef = useRef<HTMLDivElement | null>(null);
+  const toolbarMenuRef = useRef<HTMLDivElement | null>(null);
   const lastHandledNonceRef = useRef<number | null>(null);
   const didAutoSelectRef = useRef(false);
   const defaultQuery = `${roadmapTitle} tutorial`;
   const [searchQuery, setSearchQuery] = useState(defaultQuery);
   const [urlInput, setUrlInput] = useState('');
   const [urlError, setUrlError] = useState<string | null>(null);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [quickPlaylistUrl, setQuickPlaylistUrl] = useState('');
   const [quickPlaylistError, setQuickPlaylistError] = useState<string | null>(null);
   const [isAddingQuickPlaylist, setIsAddingQuickPlaylist] = useState(false);
@@ -146,6 +152,24 @@ export function YouTubeLearningSection({
   const [embedError, setEmbedError] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<'playlist' | 'saved'>('saved');
+
+  useEffect(() => {
+    if (!toolsOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!toolbarMenuRef.current?.contains(event.target as Node)) {
+        setToolsOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setToolsOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [toolsOpen]);
 
   const activePlaylistId = activePreview?.parsed.playlistId ?? null;
   const playlistQuery = useQuery({
@@ -592,12 +616,22 @@ export function YouTubeLearningSection({
     });
   }, [autoSelectFirstSaved, externalSelection, activePreview, savedVideos, setIsPlaying]);
 
+  const stageWidthStyle =
+    studyStudio && playerMaxWidthCss && !playerHeightPx
+      ? { maxWidth: playerMaxWidthCss }
+      : undefined;
+
+  const canStep =
+    (activeTab === 'playlist' && playlistItems.length > 1) ||
+    (activeTab === 'saved' && savedVideos.length > 1);
+
   return (
     <Card
       ref={sectionRef}
       id="roadmap-videos-section"
       className={cn(
-        'scroll-mt-24 overflow-hidden',
+        'scroll-mt-24',
+        studyStudio ? 'overflow-visible' : 'overflow-hidden',
         compact
           ? 'border-0 shadow-none bg-transparent dark:bg-transparent'
           : 'border-[var(--rc-border)]',
@@ -630,8 +664,204 @@ export function YouTubeLearningSection({
           </div>
         )}
 
-        {/* Search + Paste URL Grid */}
-        {(!compact || showVideoTools) && (
+        {/* Compact Single-Row Study Studio Toolbar */}
+        {studyStudio && (
+          <div ref={toolbarMenuRef} className="relative mx-auto w-full" style={stageWidthStyle}>
+            <div className="flex flex-col gap-1.5 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-1.5 sm:flex-row sm:items-center sm:gap-2">
+              <form
+                onSubmit={handleSearchSubmit}
+                className="flex min-w-0 flex-1 items-center gap-1.5"
+              >
+                <div className="relative min-w-0 flex-1">
+                  <Search
+                    className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--rc-placeholder)]"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="yt-search-input"
+                    type="search"
+                    aria-label="Search YouTube Tutorials"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={`Search ${roadmapTitle} tutorials…`}
+                    className="h-8 w-full min-w-0 rounded-lg border border-transparent bg-[var(--rc-bg-secondary)] pl-8 pr-2 text-xs text-[var(--rc-text)] placeholder:text-[var(--rc-placeholder)] transition-colors focus:border-[var(--rc-primary)] focus:bg-[var(--rc-surface)] focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  aria-label="Search YouTube"
+                  title="Open YouTube search in a new tab"
+                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-2.5 text-xs font-medium text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-wash)]"
+                >
+                  <ExternalLink className="h-3.5 w-3.5 text-[var(--rc-danger-text)]" aria-hidden="true" />
+                  <span className="hidden xl:inline">Search</span>
+                </button>
+              </form>
+
+              <span className="hidden h-5 w-px shrink-0 bg-[var(--rc-border)] sm:block" aria-hidden="true" />
+
+              <form
+                onSubmit={handleLoadUrlSubmit}
+                noValidate
+                className="flex min-w-0 flex-[1.2] items-center gap-1.5"
+              >
+                <div className="relative min-w-0 flex-1">
+                  <Link2
+                    className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--rc-placeholder)]"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="yt-url-input"
+                    type="url"
+                    aria-label="Paste Video or Playlist URL"
+                    value={urlInput}
+                    onChange={(e) => {
+                      setUrlInput(e.target.value);
+                      if (urlError) setUrlError(null);
+                    }}
+                    placeholder="Paste YouTube video or playlist URL…"
+                    aria-invalid={Boolean(urlError)}
+                    aria-describedby={urlError ? 'yt-url-error' : undefined}
+                    className={cn(
+                      'h-8 w-full min-w-0 rounded-lg border border-transparent bg-[var(--rc-bg-secondary)] pl-8 pr-2 text-xs text-[var(--rc-text)] placeholder:text-[var(--rc-placeholder)] transition-colors focus:border-[var(--rc-primary)] focus:bg-[var(--rc-surface)] focus:outline-none',
+                      urlError && 'border-[var(--rc-error)] focus:border-[var(--rc-error)]',
+                    )}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[var(--rc-button)] px-3 text-xs font-semibold text-[var(--rc-button-text)] transition-colors hover:bg-[var(--rc-button-hover)]"
+                >
+                  <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+                  <span>Load</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setToolsOpen((prev) => !prev)}
+                  aria-expanded={toolsOpen}
+                  aria-label="Video options and topic suggestions"
+                  title="Topics & options"
+                  className={cn(
+                    'inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors',
+                    toolsOpen
+                      ? 'border-[var(--rc-primary)] bg-[var(--rc-wash)] text-[var(--rc-primary)]'
+                      : 'border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]',
+                  )}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ChevronDown
+                    className={cn('h-3 w-3 transition-transform', toolsOpen && 'rotate-180')}
+                    aria-hidden="true"
+                  />
+                </button>
+              </form>
+            </div>
+
+            {urlError && (
+              <p
+                id="yt-url-error"
+                role="alert"
+                className="mt-1.5 px-1 text-xs font-medium text-[var(--rc-danger-text)]"
+              >
+                {urlError}
+              </p>
+            )}
+
+            {toolsOpen && (
+              <div
+                role="region"
+                aria-label="Video options"
+                className="mt-1.5 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-3 shadow-elevated sm:absolute sm:right-0 sm:z-30 sm:w-[min(28rem,100%)]"
+              >
+                {suggestions.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-semibold text-[var(--rc-text-secondary)]">
+                      Quick search topics
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {suggestions.map((topic) => {
+                        const value = `${roadmapTitle} ${topic} tutorial`;
+                        return (
+                          <button
+                            key={topic}
+                            type="button"
+                            onClick={() => {
+                              setSearchQuery(value);
+                              setToolsOpen(false);
+                            }}
+                            className="max-w-[200px] truncate rounded-full border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-2.5 py-1 text-[11px] font-medium text-[var(--rc-text)] transition-colors hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-primary)]"
+                          >
+                            {topic}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {activePreview && (
+                  <div
+                    className={cn(
+                      'flex flex-wrap items-center gap-1.5',
+                      suggestions.length > 0 && 'mt-3 border-t border-[var(--rc-border)] pt-2.5',
+                    )}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyLink()}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-2.5 text-xs font-medium text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-wash)]"
+                    >
+                      {copiedLink ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-[var(--rc-success)]" aria-hidden="true" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          Copy link
+                        </>
+                      )}
+                    </button>
+                    {isPlayerLoaded && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleUnloadPlayer();
+                          setToolsOpen(false);
+                        }}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-2.5 text-xs font-medium text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-wash)]"
+                      >
+                        Unload player
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleClearPreview();
+                        setToolsOpen(false);
+                      }}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-2.5 text-xs font-medium text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-danger-bg)] hover:text-[var(--rc-danger-text)]"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      Clear player
+                    </button>
+                  </div>
+                )}
+
+                <p className="mt-2.5 flex items-center gap-1.5 border-t border-[var(--rc-border)] pt-2 text-[11px] text-[var(--rc-text-secondary)]">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--rc-success)]" aria-hidden="true" />
+                  <span>
+                    Uses privacy-enhanced <span className="font-mono">youtube-nocookie.com</span> embeds on demand.
+                  </span>
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Search + Paste URL Grid (non-Study Studio views) */}
+        {!studyStudio && (!compact || showVideoTools) && (
         <div className={cn('grid gap-4', !inResourcePanel && 'lg:grid-cols-2', inResourcePanel && 'mb-3')}>
           {/* Search YouTube Panel */}
           <form
@@ -775,22 +1005,25 @@ export function YouTubeLearningSection({
         )}
         {studyStudio && !activePreview && (
           <div
-            style={playerHeightPx ? { height: `${playerHeightPx}px` } : undefined}
+            style={
+              playerHeightPx
+                ? { height: `${playerHeightPx}px` }
+                : stageWidthStyle
+            }
             className={cn(
-              'relative mt-3 flex w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest-deep)] px-6 text-center text-[#edf4ec] shadow-elevated',
+              'relative mx-auto mt-2.5 flex w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest-deep)] px-6 text-center text-[#edf4ec]',
               !playerHeightPx && 'aspect-video',
             )}
           >
-            <div className="flex h-16 w-16 items-center justify-center rounded-xl border border-red-400/40 bg-red-500/15 text-red-300 shadow-lg">
-              <Youtube className="h-8 w-8" aria-hidden="true" />
+            <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-[var(--rc-forest-line)] bg-[var(--rc-forest)] text-[var(--rc-mint)]">
+              <Youtube className="h-7 w-7" aria-hidden="true" />
             </div>
-            <div className="max-w-md space-y-1.5">
+            <div className="max-w-md space-y-1">
               <p className="text-base font-bold text-[#edf4ec]">
                 Ready to watch &amp; learn
               </p>
               <p className="text-xs leading-relaxed text-[var(--rc-forest-muted)]">
-                Paste any YouTube video or playlist URL above, click Search YouTube, or pick a
-                video from the Playlist or Attached Docs box below.
+                Paste a YouTube video or playlist URL above, search tutorials, or pick a saved lesson from the Playlist panel.
               </p>
             </div>
           </div>
@@ -845,19 +1078,21 @@ export function YouTubeLearningSection({
 
         {/* Lazy-Loaded Official YouTube Embed Area (+ Side Playlist & Zuno AI) */}
         {activePreview && (
-          <div className={cn("grid grid-cols-1 items-stretch gap-4", !inResourcePanel && "lg:grid-cols-12", studyStudio && "mt-3")}>
+          <div className={cn('grid grid-cols-1 items-stretch gap-3', !inResourcePanel && 'lg:grid-cols-12', studyStudio && 'mt-2.5')}>
           <div
+            style={studyStudio ? stageWidthStyle : undefined}
             className={cn(
-              'flex flex-col overflow-hidden bg-[var(--rc-surface)]',
+              'mx-auto flex w-full flex-col',
               studyStudio
-                ? 'rounded-2xl border border-[var(--rc-border)] shadow-elevated'
+                ? 'bg-transparent'
                 : compact
-                  ? 'rounded-none border-0'
-                  : 'rounded-xl border border-[var(--rc-border)] shadow-soft',
+                  ? 'overflow-hidden rounded-none border-0 bg-[var(--rc-surface)]'
+                  : 'overflow-hidden rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] shadow-soft',
               !inResourcePanel && (playlistContainer || aiContainer ? 'lg:col-span-12' : 'lg:col-span-8'),
             )}
           >
-            {/* Player Header Bar */}
+            {/* Player Header Bar (only in non-Study Studio mode — Study Studio puts title/controls cleanly beneath the video) */}
+            {!studyStudio && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-4 py-2.5 text-[var(--rc-text)]">
               <div className="flex min-w-0 flex-1 items-center gap-2">
                 <Badge
@@ -866,58 +1101,9 @@ export function YouTubeLearningSection({
                 >
                   {activePreview.parsed.kind}
                 </Badge>
-                <p className={cn("text-sm font-semibold", inResourcePanel ? "min-w-0 break-words" : "truncate")}>{activePreview.title}</p>
+                <p className={cn('text-sm font-semibold', inResourcePanel ? 'min-w-0 break-words' : 'truncate')}>{activePreview.title}</p>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
-                {studyStudio &&
-                  ((activeTab === 'playlist' && playlistItems.length > 1) ||
-                    (activeTab === 'saved' && savedVideos.length > 1)) && (
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          activeTab === 'playlist' ? handleStepPlaylist(-1) : handleStepSaved(-1)
-                        }
-                        aria-label="Previous video in player"
-                        title="Previous video"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-wash)]"
-                      >
-                        <SkipBack className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          activeTab === 'playlist' ? handleStepPlaylist(1) : handleStepSaved(1)
-                        }
-                        aria-label="Next video in player"
-                        title="Next video"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-wash)]"
-                      >
-                        <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    </div>
-                  )}
-                {studyStudio && (
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyLink()}
-                    aria-label="Copy video link"
-                    title="Copy YouTube link"
-                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-2.5 text-xs font-medium text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-wash)]"
-                  >
-                    {copiedLink ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-[var(--rc-success)]" aria-hidden="true" />
-                        <span className="hidden sm:inline">Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span className="hidden sm:inline">Copy link</span>
-                      </>
-                    )}
-                  </button>
-                )}
                 {isOwner && !activePreview.isSaved && (
                   <Button
                     type="button"
@@ -940,12 +1126,14 @@ export function YouTubeLearningSection({
                 </button>
               </div>
             </div>
+            )}
 
             {/* Facade Placeholder vs Mounted Official IFrame */}
             <div
               style={studyStudio && playerHeightPx ? { height: `${playerHeightPx}px` } : undefined}
               className={cn(
-                'relative flex w-full items-center justify-center bg-[var(--rc-forest-deep)]',
+                'relative flex w-full items-center justify-center overflow-hidden bg-[var(--rc-forest-deep)]',
+                studyStudio && 'rounded-xl border border-[var(--rc-border)] shadow-soft',
                 !(studyStudio && playerHeightPx) && 'aspect-video',
               )}
             >
@@ -978,44 +1166,44 @@ export function YouTubeLearningSection({
                   <Button type="button" onClick={() => setIsPlayerLoaded(true)}><Play size={16} /> Load player</Button>
                 </div>
               ) : (
-                <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-[var(--rc-forest-deep)] px-6 text-center text-[#edf4ec]">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-xl border border-red-400/40 bg-red-500/15 text-red-300 shadow-lg">
+                <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[var(--rc-forest-deep)] px-4 py-3 text-center text-[#edf4ec] sm:gap-3.5 sm:px-6">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-red-400/40 bg-red-500/15 text-red-300 shadow-lg sm:h-14 sm:w-14">
                     {activePreview.parsed.kind === 'playlist' ? (
-                      <ListVideo className="h-8 w-8" aria-hidden="true" />
+                      <ListVideo className="h-5 w-5 sm:h-7 sm:w-7" aria-hidden="true" />
                     ) : (
-                      <Play className="h-8 w-8 fill-current" aria-hidden="true" />
+                      <Play className="h-5 w-5 fill-current sm:h-7 sm:w-7" aria-hidden="true" />
                     )}
                   </div>
-                  <div className="max-w-md space-y-1.5">
-                    <p className="text-base font-bold text-[#edf4ec]">
+                  <div className="max-w-md space-y-1">
+                    <p className="text-sm font-bold text-[#edf4ec] sm:text-base">
                       Ready to load {activePreview.parsed.kind} player
                     </p>
-                    <p className="text-xs leading-relaxed text-[var(--rc-forest-muted)]">
+                    <p className="hidden text-xs leading-relaxed text-[var(--rc-forest-muted)] sm:block">
                       Nothing is fetched from YouTube until you click below. Embeds use{' '}
                       <span className="font-mono text-[var(--rc-mint)]">youtube-nocookie.com</span>.
                     </p>
-                    <p className="font-mono text-[11px] text-[var(--rc-forest-muted)]">
+                    <p className="hidden font-mono text-[11px] text-[var(--rc-forest-muted)] sm:block">
                       {activePreview.parsed.videoId
                         ? `Video ID: ${activePreview.parsed.videoId}`
                         : `Playlist ID: ${activePreview.parsed.playlistId}`}
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  <div className="flex flex-wrap items-center justify-center gap-2">
                     <Button
                       type="button"
                       onClick={() => setIsPlayerLoaded(true)}
-                      className="bg-red-600 text-white hover:bg-red-500 dark:bg-red-600 dark:text-white dark:hover:bg-red-500"
+                      className="h-8 bg-red-600 px-3 text-xs text-white hover:bg-red-500 dark:bg-red-600 dark:text-white dark:hover:bg-red-500 sm:h-10 sm:px-4 sm:text-sm"
                     >
-                      <Play className="h-4 w-4 fill-current" />
+                      <Play className="h-3.5 w-3.5 fill-current sm:h-4 sm:w-4" />
                       Load Player
                     </Button>
                     <a
                       href={activePreview.parsed.canonicalWatchUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[var(--rc-forest-line)] bg-[var(--rc-forest)] px-4 text-sm font-semibold text-[#edf4ec] transition-colors hover:bg-[#193b2f]"
+                      className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-[var(--rc-forest-line)] bg-[var(--rc-forest)] px-3 text-xs font-semibold text-[#edf4ec] transition-colors hover:bg-[#193b2f] sm:h-10 sm:gap-2 sm:px-4 sm:text-sm"
                     >
-                      <ExternalLink className="h-4 w-4" />
+                      <ExternalLink className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                       Watch on YouTube
                     </a>
                   </div>
@@ -1023,7 +1211,207 @@ export function YouTubeLearningSection({
               )}
             </div>
 
-            {/* Study Time Tracker & Fallback Footer Bar */}
+            {/* Clean metadata + controls strip beneath the video (Study Studio) */}
+            {studyStudio ? (
+              <div className="mt-2 space-y-2">
+                {/* Row 1: Title, Prev/Next, Study Timer, Topic Selector */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:flex-1">
+                    <span
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--rc-wash)] text-[var(--rc-primary)]"
+                      aria-hidden="true"
+                    >
+                      {activePreview.parsed.kind === 'playlist' ? (
+                        <ListVideo className="h-3.5 w-3.5" />
+                      ) : (
+                        <Play className="h-3 w-3 fill-current" />
+                      )}
+                    </span>
+                    <p
+                      title={activePreview.title}
+                      className="truncate font-display text-sm font-bold text-[var(--rc-text)] sm:text-[15px]"
+                    >
+                      {activePreview.title}
+                    </p>
+                    {isOwner && !activePreview.isSaved && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        loading={saveResourceMutation.isPending}
+                        onClick={() => saveResourceMutation.mutate(activePreview)}
+                        className="h-7 shrink-0 px-2 text-[11px]"
+                      >
+                        <BookmarkPlus className="h-3 w-3" />
+                        Save
+                      </Button>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {canStep && (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            activeTab === 'playlist' ? handleStepPlaylist(-1) : handleStepSaved(-1)
+                          }
+                          aria-label="Previous video in player"
+                          title="Previous video"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-wash)]"
+                        >
+                          <SkipBack className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            activeTab === 'playlist' ? handleStepPlaylist(1) : handleStepSaved(1)
+                          }
+                          aria-label="Next video in player"
+                          title="Next video"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] transition-colors hover:bg-[var(--rc-wash)]"
+                        >
+                          <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    )}
+
+                    {trackStudyTime && (
+                      <button
+                        type="button"
+                        onClick={() => setTrackingEnabled((v) => !v)}
+                        aria-pressed={trackingEnabled}
+                        title="Toggle automatic study time tracking"
+                        className={cn(
+                          'inline-flex h-7 items-center gap-1.5 rounded-lg border px-2 text-[11px] font-medium transition-colors',
+                          trackingEnabled
+                            ? isPlaying
+                              ? 'border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] text-[var(--rc-success-text)]'
+                              : 'border-[var(--rc-border)] bg-[var(--rc-wash)] text-[var(--rc-primary)]'
+                            : 'border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)]',
+                        )}
+                      >
+                        {trackingEnabled ? (
+                          isPlaying ? (
+                            <Clock className="h-3 w-3 animate-pulse" aria-hidden="true" />
+                          ) : (
+                            <Pause className="h-3 w-3" aria-hidden="true" />
+                          )
+                        ) : (
+                          <Clock className="h-3 w-3" aria-hidden="true" />
+                        )}
+                        <span className="tabular-nums">
+                          {trackingEnabled
+                            ? isPlaying
+                              ? `Counting ${formatPlaybackDuration(sessionSeconds)}`
+                              : sessionSeconds > 0
+                                ? `Paused ${formatPlaybackDuration(sessionSeconds)}`
+                                : 'Track time'
+                            : 'Tracking off'}
+                        </span>
+                      </button>
+                    )}
+
+                    {trackStudyTime && savedMinutes > 0 && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--rc-success-text)]">
+                        <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                        {savedMinutes}m
+                      </span>
+                    )}
+
+                    {trackStudyTime && trackingEnabled && unsyncedSeconds >= 30 && (
+                      <button
+                        type="button"
+                        disabled={isSavingTime}
+                        onClick={() => void flushStudyTime(30, false)}
+                        className="h-7 rounded-lg border border-[var(--rc-success-border)] bg-[var(--rc-success-bg)] px-2 text-[11px] font-semibold text-[var(--rc-success-text)] transition-opacity hover:opacity-90 disabled:opacity-50"
+                      >
+                        {isSavingTime ? 'Saving…' : 'Save'}
+                      </button>
+                    )}
+
+                    {trackStudyTime && isOwner && topics.length > 0 && trackingEnabled && (
+                      <Select
+                        id="yt-topic-select"
+                        aria-label="Topic for study time"
+                        value={selectedTopicId}
+                        onChange={(e) => setSelectedTopicId(e.target.value)}
+                        className="h-7 w-auto max-w-[170px] rounded-lg px-2 py-0 text-[11px]"
+                      >
+                        <option value="">General roadmap</option>
+                        {topics.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.title}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+                  </div>
+                </div>
+
+                {/* Row 2: Contextual AI actions + quiet external link */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--rc-border)] pt-2">
+                  {enableAiChat ? (
+                    <div role="group" aria-label="Ask Zuno AI actions" className="flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--rc-text-secondary)]">
+                        <Sparkles className="h-3 w-3 text-[var(--rc-primary)]" aria-hidden="true" />
+                        <span className="hidden sm:inline">Ask Zuno:</span>
+                      </span>
+                      {[
+                        {
+                          label: 'Summarize',
+                          prompt: `Summarize the key ideas of "${activePreview.title}" in clear bullet points.`,
+                        },
+                        {
+                          label: 'Key takeaways',
+                          prompt: `List the top 5 practical takeaways to remember from "${activePreview.title}".`,
+                        },
+                        {
+                          label: 'Quiz me',
+                          prompt: `Ask me 3 quick practice questions to test my understanding of "${activePreview.title}".`,
+                        },
+                      ].map((chip) => (
+                        <button
+                          key={chip.label}
+                          type="button"
+                          onClick={() => dispatchQuickAsk(chip.prompt)}
+                          className="h-7 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-surface)] px-2.5 text-[11px] font-medium text-[var(--rc-text)] transition-colors hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-primary)]"
+                        >
+                          {chip.label}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="text-[11px] text-[var(--rc-text-secondary)]">
+                      Sign in to use Zuno AI study actions.
+                    </span>
+                  )}
+
+                  <div className="flex items-center gap-1.5">
+                    <a
+                      href={activePreview.parsed.canonicalWatchUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[11px] font-medium text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
+                    >
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      <span>YouTube</span>
+                    </a>
+                    {isPlayerLoaded && (
+                      <button
+                        type="button"
+                        onClick={handleUnloadPlayer}
+                        className="inline-flex h-7 items-center rounded-lg px-2 text-[11px] font-medium text-[var(--rc-text-secondary)] transition-colors hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]"
+                      >
+                        Unload
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : (
+            <>
+            {/* Study Time Tracker & Fallback Footer Bar (non-Study Studio) */}
             {trackStudyTime && (
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-4 py-2.5 text-xs text-[var(--rc-text)]">
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -1078,7 +1466,7 @@ export function YouTubeLearningSection({
                 </div>
 
                 {isOwner && topics.length > 0 && trackingEnabled && (
-                  <div className={cn("flex items-center gap-2", inResourcePanel && "min-w-0 w-full")}>
+                  <div className={cn('flex items-center gap-2', inResourcePanel && 'min-w-0 w-full')}>
                     <label htmlFor="yt-topic-select" className="text-[11px] text-[var(--rc-text-secondary)]">
                       Topic:
                     </label>
@@ -1086,7 +1474,7 @@ export function YouTubeLearningSection({
                       id="yt-topic-select"
                       value={selectedTopicId}
                       onChange={(e) => setSelectedTopicId(e.target.value)}
-                      className={cn("h-8 w-auto max-w-[200px] px-2.5 py-1 text-xs", inResourcePanel && "min-w-0 flex-1")}
+                      className={cn('h-8 w-auto max-w-[200px] px-2.5 py-1 text-xs', inResourcePanel && 'min-w-0 flex-1')}
                     >
                       <option value="">General roadmap time</option>
                       {topics.map((t) => (
@@ -1100,44 +1488,12 @@ export function YouTubeLearningSection({
               </div>
             )}
 
-            {(!compact || inResourcePanel || studyStudio) && (
+            {(!compact || inResourcePanel) && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-4 py-2.5 text-xs text-[var(--rc-text-secondary)]">
-              {studyStudio && enableAiChat ? (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--rc-primary)]">
-                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    Ask Zuno:
-                  </span>
-                  {[
-                    {
-                      label: 'Summarize',
-                      prompt: `Summarize the key ideas of "${activePreview.title}" in clear bullet points.`,
-                    },
-                    {
-                      label: 'Key takeaways',
-                      prompt: `List the top 5 practical takeaways to remember from "${activePreview.title}".`,
-                    },
-                    {
-                      label: 'Quiz me',
-                      prompt: `Ask me 3 quick practice questions to test my understanding of "${activePreview.title}".`,
-                    },
-                  ].map((chip) => (
-                    <button
-                      key={chip.label}
-                      type="button"
-                      onClick={() => dispatchQuickAsk(chip.prompt)}
-                      className="rounded-full border border-[var(--rc-border)] bg-[var(--rc-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--rc-text)] transition-colors hover:border-[var(--rc-primary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-primary)]"
-                    >
-                      {chip.label}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <p>
-                  If playback is unavailable due to embedding or age restrictions, open it directly
-                  on YouTube.
-                </p>
-              )}
+              <p>
+                If playback is unavailable due to embedding or age restrictions, open it directly
+                on YouTube.
+              </p>
               <div className="flex items-center gap-2">
                 {isPlayerLoaded && (
                   <button
@@ -1159,6 +1515,8 @@ export function YouTubeLearningSection({
                 </a>
               </div>
             </div>
+            )}
+            </>
             )}
           </div>
 
@@ -1229,15 +1587,15 @@ export function YouTubeLearningSection({
                 </div>
 
                 {showPlaylistTab && savedVideos.length > 0 && (
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => setSidebarTab('playlist')}
                       className={cn(
-                        'rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                        'rounded-md px-2 py-1 text-[11px] font-semibold transition-colors',
                         activeTab === 'playlist'
-                          ? 'bg-red-600 text-white'
-                          : 'border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]',
+                          ? 'bg-[var(--rc-button)] text-[var(--rc-button-text)]'
+                          : 'text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]',
                       )}
                     >
                       Playlist{playlistItems.length > 0 ? ` (${playlistItems.length})` : ''}
@@ -1246,10 +1604,10 @@ export function YouTubeLearningSection({
                       type="button"
                       onClick={() => setSidebarTab('saved')}
                       className={cn(
-                        'rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                        'rounded-md px-2 py-1 text-[11px] font-semibold transition-colors',
                         activeTab === 'saved'
                           ? 'bg-[var(--rc-button)] text-[var(--rc-button-text)]'
-                          : 'border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]',
+                          : 'text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]',
                       )}
                     >
                       Saved ({savedVideos.length})
@@ -1297,8 +1655,8 @@ export function YouTubeLearningSection({
                             className={cn(
                               'flex items-center gap-2 rounded-lg p-1.5 transition-colors',
                               isSelected
-                                ? 'bg-[var(--rc-danger-bg)] ring-1 ring-[var(--rc-danger-border)]'
-                                : 'hover:bg-[var(--rc-wash)]',
+                                ? 'bg-[var(--rc-wash)] ring-1 ring-[var(--rc-primary)]/40'
+                                : 'hover:bg-[var(--rc-bg-secondary)]',
                             )}
                           >
                             <button
@@ -1310,7 +1668,7 @@ export function YouTubeLearningSection({
                               <span
                                 className={cn(
                                   'flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold',
-                                  isSelected ? 'bg-red-600 text-white' : 'text-[var(--rc-text-secondary)]',
+                                  isSelected ? 'bg-[var(--rc-button)] text-[var(--rc-button-text)]' : 'text-[var(--rc-text-secondary)]',
                                 )}
                               >
                                 {isSelected ? (
@@ -1329,7 +1687,7 @@ export function YouTubeLearningSection({
                                 <span
                                   className={cn(
                                     'line-clamp-2 text-[11px] font-semibold leading-snug',
-                                    isSelected ? 'text-[var(--rc-danger-text)]' : 'text-[var(--rc-text)]',
+                                    isSelected ? 'text-[var(--rc-primary)]' : 'text-[var(--rc-text)]',
                                   )}
                                 >
                                   {item.title}
@@ -1379,8 +1737,8 @@ export function YouTubeLearningSection({
                         className={cn(
                           'flex items-center gap-2 rounded-lg p-2 transition-colors',
                           isSelected
-                            ? 'bg-[var(--rc-danger-bg)] ring-1 ring-[var(--rc-danger-border)]'
-                            : 'hover:bg-[var(--rc-wash)]',
+                            ? 'bg-[var(--rc-wash)] ring-1 ring-[var(--rc-primary)]/40'
+                            : 'hover:bg-[var(--rc-bg-secondary)]',
                         )}
                       >
                         <button
@@ -1393,7 +1751,7 @@ export function YouTubeLearningSection({
                             className={cn(
                               'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold',
                               isSelected
-                                ? 'bg-red-600 text-white'
+                                ? 'bg-[var(--rc-button)] text-[var(--rc-button-text)]'
                                 : 'bg-[var(--rc-bg-secondary)] text-[var(--rc-text-secondary)]',
                             )}
                           >
@@ -1407,7 +1765,7 @@ export function YouTubeLearningSection({
                             <span
                               className={cn(
                                 'block truncate text-xs font-semibold',
-                                isSelected ? 'text-[var(--rc-danger-text)]' : 'text-[var(--rc-text)]',
+                                isSelected ? 'text-[var(--rc-primary)]' : 'text-[var(--rc-text)]',
                               )}
                             >
                               {item.title}

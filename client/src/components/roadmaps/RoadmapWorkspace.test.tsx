@@ -14,13 +14,22 @@ vi.mock('../../hooks/useAuth', () => ({
 vi.mock('./RoadmapAttachmentViewerPanel', () => ({
   RoadmapAttachmentViewerPanel: ({
     attachment,
+    isMaximized,
+    onToggleMaximize,
     onOpenYouTube,
   }: {
     attachment: { fileName: string };
+    isMaximized?: boolean;
+    onToggleMaximize?: () => void;
     onOpenYouTube?: (url: string, title?: string) => void;
   }) => (
-    <div data-testid="mock-attachment-viewer">
+    <div data-testid="mock-attachment-viewer" data-maximized={String(Boolean(isMaximized))}>
       <span>Previewing {attachment.fileName}</span>
+      {onToggleMaximize && (
+        <button type="button" onClick={onToggleMaximize}>
+          {isMaximized ? 'Restore document viewer' : 'Maximize document viewer'}
+        </button>
+      )}
       {onOpenYouTube && (
         <button
           type="button"
@@ -120,15 +129,18 @@ function stubDesktopMatchMedia(matches: boolean) {
   });
 }
 
-function renderWorkspace(initialEntry = '/roadmaps/00000000-0000-4000-8000-000000000001') {
+function renderWorkspace(
+  initialEntry = '/roadmaps/00000000-0000-4000-8000-000000000001',
+  roadmapOverride?: RoadmapFull,
+) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <ToastProvider>
         <MemoryRouter initialEntries={[initialEntry]}>
           <RoadmapWorkspace
-            roadmap={sampleRoadmap}
-            title={sampleRoadmap.title}
+            roadmap={roadmapOverride ?? sampleRoadmap}
+            title={(roadmapOverride ?? sampleRoadmap).title}
             cloned={false}
             actions={{
               savingProgress: false,
@@ -148,6 +160,7 @@ function renderWorkspace(initialEntry = '/roadmaps/00000000-0000-4000-8000-00000
 }
 
 beforeEach(() => {
+  window.localStorage.clear();
   stubDesktopMatchMedia(true);
   vi.stubGlobal(
     'ResizeObserver',
@@ -166,7 +179,7 @@ afterEach(() => {
 });
 
 describe('RoadmapWorkspace Study Studio', () => {
-  it('opens YouTube, Playlist, Zuno AI, and Attached Docs boxes together when Resume Learning is clicked', () => {
+  it('opens in 68/32 Split layout with Playlist tab active by default and compact header', () => {
     const sidebarEventSpy = vi.fn();
     window.addEventListener('roadcode:sidebar-collapsed', sidebarEventSpy);
 
@@ -175,202 +188,184 @@ describe('RoadmapWorkspace Study Studio', () => {
 
     expect(screen.getByLabelText('Study Studio')).toBeTruthy();
     expect(screen.getByLabelText('YouTube video workspace')).toBeTruthy();
-    expect(screen.getByLabelText('Playlist box')).toBeTruthy();
-    expect(screen.getByLabelText('Zuno AI box')).toBeTruthy();
-    expect(screen.getByLabelText('Attached Docs box')).toBeTruthy();
-
-    // Auto-selects the first saved YouTube resource in both the player and Playlist box (facade only, no iframe yet)
-    const ytWorkspace = screen.getByLabelText('YouTube video workspace');
-    const playlistBox = screen.getByLabelText('Playlist box');
-    expect(within(ytWorkspace).getByText('System Design Lecture 1')).toBeTruthy();
-    expect(within(playlistBox).getByText('System Design Lecture 1')).toBeTruthy();
-    expect(document.querySelector('iframe')).toBeNull();
-    // Auto-opens the first attached doc inside the Attached Docs box
-    expect(screen.getByText('Previewing system-design-sheet.xlsx')).toBeTruthy();
+    expect(screen.getByLabelText('Study companion panel')).toBeTruthy();
     expect(sidebarEventSpy).toHaveBeenCalledTimes(1);
 
-    // Default layout opens Playlist, Attached Docs, and Zuno AI side by side below YouTube
-    const companion = screen.getByLabelText('Study companion boxes');
-    expect(companion.className).toContain('lg:grid-cols-3');
+    // Compact header removes duplicate Resume Learning and separate size presets
+    expect(screen.queryByRole('button', { name: /Resume Learning/i })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'YouTube stage size' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Standard' })).toBeNull();
 
-    // Horizontal height separator resizes the YouTube stage (default 480px, keyboard adjustable)
-    const heightSep = screen.getByRole('separator', {
-      name: /Resize YouTube video height/i,
+    // Navigation retains Flow Graph, Timeline, Study Studio
+    const viewNav = screen.getByRole('group', { name: 'Roadmap view' });
+    expect(within(viewNav).getByRole('button', { name: /Flow Graph/i })).toBeTruthy();
+    expect(within(viewNav).getByRole('button', { name: /Timeline/i })).toBeTruthy();
+    expect(within(viewNav).getByRole('button', { name: /Study Studio/i })).toBeTruthy();
+
+    // Layout selector uses Split & Stacked + separate Focus button
+    const layoutNav = screen.getByRole('group', { name: 'Study Studio layout' });
+    expect(within(layoutNav).getByRole('button', { name: /Split/i })).toBeTruthy();
+    expect(within(layoutNav).getByRole('button', { name: /Stacked/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Focus$/i })).toBeTruthy();
+
+    // Default split ratio is 68% with keyboard-resizable vertical divider
+    const separator = screen.getByRole('separator', {
+      name: /Resize video and companion panel/i,
     });
-    expect(heightSep.getAttribute('aria-orientation')).toBe('horizontal');
-    expect(heightSep.getAttribute('aria-valuenow')).toBe('480');
-    fireEvent.keyDown(heightSep, { key: 'ArrowDown' });
-    expect(heightSep.getAttribute('aria-valuenow')).toBe('504');
+    expect(separator.getAttribute('aria-orientation')).toBe('vertical');
+    expect(separator.getAttribute('aria-valuenow')).toBe('68');
+    fireEvent.keyDown(separator, { key: 'ArrowRight' });
+    expect(separator.getAttribute('aria-valuenow')).toBe('71');
 
-    // Stage size presets adjust player height cleanly
-    fireEvent.click(screen.getByRole('button', { name: 'Max' }));
-    expect(heightSep.getAttribute('aria-valuenow')).toBe('640');
-    fireEvent.click(screen.getByRole('button', { name: 'Standard' }));
-    expect(heightSep.getAttribute('aria-valuenow')).toBe('360');
+    // Companion dock defaults to Playlist tab with 3 clearly labeled tabs
+    const playlistTab = screen.getByRole('tab', { name: /^Playlist$/i });
+    const docsTab = screen.getByRole('tab', { name: /^Docs/i });
+    const aiTab = screen.getByRole('tab', { name: /^Zuno AI$/i });
+    expect(playlistTab.getAttribute('aria-selected')).toBe('true');
+    expect(docsTab.getAttribute('aria-selected')).toBe('false');
+    expect(aiTab.getAttribute('aria-selected')).toBe('false');
 
-    // Collapsing Attached Docs in Side by Side mode removes it from grid placement so Playlist + Zuno AI share 2 columns
-    const docsToggle = screen.getByRole('button', { name: /^Attached Docs/i, pressed: true });
-    fireEvent.click(docsToggle);
-    expect(companion.className).toContain('md:grid-cols-2');
-    expect(companion.className).not.toContain('lg:grid-cols-3');
-    const collapsedDocsBox = screen.getByLabelText('Attached Docs box');
-    expect(collapsedDocsBox.classList.contains('hidden')).toBe(true);
-    expect(collapsedDocsBox.classList.contains('flex')).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: /^Attached Docs/i, pressed: false }));
-    expect(companion.className).toContain('lg:grid-cols-3');
-    expect(screen.getByLabelText('Attached Docs box').classList.contains('hidden')).toBe(false);
+    // Auto-selects the first saved YouTube resource (facade only, no iframe yet)
+    const ytWorkspace = screen.getByLabelText('YouTube video workspace');
+    const playlistPanel = screen.getByLabelText('Playlist panel');
+    expect(within(ytWorkspace).getByText('System Design Lecture 1')).toBeTruthy();
+    expect(within(playlistPanel).getByText('System Design Lecture 1')).toBeTruthy();
+    expect(document.querySelector('iframe')).toBeNull();
 
-    // Quick Ask Zuno AI chip reopens Zuno AI box and dispatches prompt event
+    // Keyboard tab navigation switches between Playlist, Docs, and Zuno AI
+    playlistTab.focus();
+    fireEvent.keyDown(playlistTab, { key: 'ArrowRight' });
+    expect(docsTab.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByText('Previewing system-design-sheet.xlsx')).toBeTruthy();
+
+    // Docs maximize toggles full-workspace overlay without unmounting viewer
+    fireEvent.click(screen.getByRole('button', { name: 'Maximize document viewer' }));
+    expect(screen.getByTestId('mock-attachment-viewer').getAttribute('data-maximized')).toBe('true');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByTestId('mock-attachment-viewer').getAttribute('data-maximized')).toBe('false');
+
+    // Clicking a YouTube link in Docs loads it in the player
+    fireEvent.click(screen.getByRole('button', { name: 'Open Sheet Video' }));
+    expect(within(ytWorkspace).getByText('Sheet Video')).toBeTruthy();
+
+    // Clicking Summarize quick action automatically switches companion dock to Zuno AI and dispatches prompt
     const zunoAskSpy = vi.fn();
     window.addEventListener('roadcode:zuno-ask', zunoAskSpy);
-    const aiToggle = screen.getByRole('button', { name: /^Zuno AI$/i, pressed: true });
-    fireEvent.click(aiToggle);
-    expect(screen.getByRole('button', { name: 'Summarize' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Summarize' }));
+    expect(aiTab.getAttribute('aria-selected')).toBe('true');
     expect(zunoAskSpy).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: /^Zuno AI$/i, pressed: true })).toBeTruthy();
     window.removeEventListener('roadcode:zuno-ask', zunoAskSpy);
 
-    // Switching to Split layout enables the vertical width splitter (default 66%, keyboard adjustable)
-    fireEvent.click(screen.getByRole('button', { name: /Split/i }));
-    const separator = screen.getByRole('separator', {
-      name: /Resize YouTube video and study panels/i,
-    });
-    expect(separator.getAttribute('aria-valuenow')).toBe('66');
-    fireEvent.keyDown(separator, { key: 'ArrowRight' });
-    expect(separator.getAttribute('aria-valuenow')).toBe('69');
+    // Zuno AI draft input persists across tab switches
+    const composer = screen.getByLabelText('Ask Zuno AI') as HTMLInputElement;
+    fireEvent.change(composer, { target: { value: 'Explain sharding' } });
+    fireEvent.click(playlistTab);
+    expect(playlistTab.getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(aiTab);
+    expect((screen.getByLabelText('Ask Zuno AI') as HTMLInputElement).value).toBe('Explain sharding');
 
-    // Wide Video (theater mode) hides the companion column and gives YouTube 100% width
-    fireEvent.click(screen.getByRole('button', { name: /Wide Video/i }));
+    // Focus mode hides companion panel without losing video state
+    fireEvent.click(screen.getByRole('button', { name: /^Focus$/i }));
     const ytStage = screen.getByLabelText('YouTube video workspace') as HTMLElement;
     expect(ytStage.style.width).toBe('100%');
-    expect(screen.getByLabelText('Study companion boxes').hasAttribute('hidden')).toBe(true);
+    expect(screen.getByLabelText('Study companion panel').hasAttribute('hidden')).toBe(true);
+    expect(within(ytStage).getByText('Sheet Video')).toBeTruthy();
 
-    // Restoring boxes brings back all three boxes
-    fireEvent.click(screen.getByRole('button', { name: /Show Boxes/i }));
-    expect(screen.getByLabelText('Study companion boxes').hasAttribute('hidden')).toBe(false);
+    // Exit Focus restores companion panel
+    fireEvent.click(screen.getByRole('button', { name: /Exit Focus/i }));
+    expect(screen.getByLabelText('Study companion panel').hasAttribute('hidden')).toBe(false);
 
-    // Clicking a YouTube link in Attached Docs loads it in the Study Studio YouTube player
-    fireEvent.click(screen.getByRole('button', { name: 'Open Sheet Video' }));
-    expect(screen.getByLabelText('Study Studio')).toBeTruthy();
-    expect(within(screen.getByLabelText('YouTube video workspace')).getByText('Sheet Video')).toBeTruthy();
+    // Switching to Stacked shows all 3 panels side by side
+    fireEvent.click(screen.getByRole('button', { name: /Stacked/i }));
+    expect(screen.queryByRole('tablist', { name: 'Study companion tabs' })).toBeNull();
+    expect(screen.getByLabelText('Playlist panel')).toBeTruthy();
+    expect(screen.getByLabelText('Docs panel')).toBeTruthy();
+    expect(screen.getByLabelText('Zuno AI panel')).toBeTruthy();
 
     window.removeEventListener('roadcode:sidebar-collapsed', sidebarEventSpy);
   });
 
-  it('opens Study Studio immediately when navigating with ?mode=study', () => {
+  it('persists layout and split width preferences in localStorage', () => {
+    window.localStorage.setItem(
+      'roadcode_study_studio_prefs_v1',
+      JSON.stringify({ layout: 'split', leftPct: 62 }),
+    );
     renderWorkspace('/roadmaps/00000000-0000-4000-8000-000000000001?mode=study');
 
-    expect(screen.getByLabelText('Study Studio')).toBeTruthy();
-    expect(screen.getByLabelText('YouTube video workspace')).toBeTruthy();
-    expect(screen.getByLabelText('Playlist box')).toBeTruthy();
-    expect(screen.getByLabelText('Zuno AI box')).toBeTruthy();
-    expect(screen.getByLabelText('Attached Docs box')).toBeTruthy();
+    const separator = screen.getByRole('separator', {
+      name: /Resize video and companion panel/i,
+    });
+    expect(separator.getAttribute('aria-valuenow')).toBe('62');
+
+    fireEvent.click(screen.getByRole('button', { name: /Stacked/i }));
+    const saved = JSON.parse(window.localStorage.getItem('roadcode_study_studio_prefs_v1') || '{}');
+    expect(saved.layout).toBe('stacked');
+    expect(saved.leftPct).toBe(62);
   });
 
-  it('shows expandable empty YouTube stage and empty Attached Docs box when none are attached', () => {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      <QueryClientProvider client={client}>
-        <ToastProvider>
-          <MemoryRouter initialEntries={['/roadmaps/00000000-0000-4000-8000-000000000001?mode=study']}>
-            <RoadmapWorkspace
-              roadmap={{ ...sampleRoadmap, attachments: [], resources: [] }}
-              title={sampleRoadmap.title}
-              cloned={false}
-              actions={{
-                savingProgress: false,
-                onStatusChange: vi.fn(),
-                onToggleSubtopic: vi.fn(),
-                onSaveNotes: vi.fn(),
-                onQuizTopic: vi.fn(),
-              }}
-              menu={<button type="button">Menu</button>}
-              emptyState={<div>Empty</div>}
-              classic={<div>Classic</div>}
-            />
-          </MemoryRouter>
-        </ToastProvider>
-      </QueryClientProvider>,
-    );
+  it('shows clean empty states when no videos or documents are attached', () => {
+    renderWorkspace('/roadmaps/00000000-0000-4000-8000-000000000001?mode=study', {
+      ...sampleRoadmap,
+      attachments: [],
+      resources: [],
+    });
 
     expect(screen.getByText(/Ready to watch & learn/i)).toBeTruthy();
-    expect(screen.getByText(/No attached documents or sheets yet/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: /^Docs$/i }));
+    expect(screen.getByText(/No documents attached/i)).toBeTruthy();
   });
 
-  it('hides YouTube stage size presets below the desktop breakpoint', () => {
+  it('places video first with tabs directly beneath on mobile widths', () => {
     stubDesktopMatchMedia(false);
     renderWorkspace('/roadmaps/00000000-0000-4000-8000-000000000001?mode=study');
 
     expect(screen.getByLabelText('Study Studio')).toBeTruthy();
-    expect(screen.queryByRole('group', { name: 'YouTube stage size' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Standard' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Study Studio layout' })).toBeNull();
+    expect(screen.getByRole('tablist', { name: 'Study companion tabs' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /^Playlist$/i }).getAttribute('aria-selected')).toBe('true');
   });
 
   it('includes YouTube URLs saved on graph nodes in Study Studio', () => {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      <QueryClientProvider client={client}>
-        <ToastProvider>
-          <MemoryRouter initialEntries={['/roadmaps/00000000-0000-4000-8000-000000000001?mode=study']}>
-            <RoadmapWorkspace
-              roadmap={{
-                ...sampleRoadmap,
-                attachments: [],
-                resources: [],
-                graphData: {
-                  nodes: [
-                    {
-                      id: 'n-video-1',
-                      kind: 'TOPIC',
-                      title: 'Graph Node Lecture',
-                      description: 'Stored directly on graph node',
-                      url: 'https://youtu.be/9bZkp7q19f0',
-                      difficulty: 'BEGINNER',
-                      priority: 'HIGH',
-                      estimatedMinutes: 45,
-                      x: 100,
-                      y: 100,
-                    },
-                    {
-                      id: 'n-non-yt',
-                      kind: 'TOPIC',
-                      title: 'Docs Node',
-                      description: '',
-                      url: 'https://example.com/docs',
-                      difficulty: 'BEGINNER',
-                      priority: 'MEDIUM',
-                      estimatedMinutes: 30,
-                      x: 350,
-                      y: 100,
-                    },
-                  ],
-                  edges: [],
-                  topicNodeMap: { 'n-video-1': 'topic-1' },
-                },
-              }}
-              title={sampleRoadmap.title}
-              cloned={false}
-              actions={{
-                savingProgress: false,
-                onStatusChange: vi.fn(),
-                onToggleSubtopic: vi.fn(),
-                onSaveNotes: vi.fn(),
-                onQuizTopic: vi.fn(),
-              }}
-              menu={<button type="button">Menu</button>}
-              emptyState={<div>Empty</div>}
-              classic={<div>Classic</div>}
-            />
-          </MemoryRouter>
-        </ToastProvider>
-      </QueryClientProvider>,
-    );
+    renderWorkspace('/roadmaps/00000000-0000-4000-8000-000000000001?mode=study', {
+      ...sampleRoadmap,
+      attachments: [],
+      resources: [],
+      graphData: {
+        nodes: [
+          {
+            id: 'n-video-1',
+            kind: 'TOPIC',
+            title: 'Graph Node Lecture',
+            description: 'Stored directly on graph node',
+            url: 'https://youtu.be/9bZkp7q19f0',
+            difficulty: 'BEGINNER',
+            priority: 'HIGH',
+            estimatedMinutes: 45,
+            x: 100,
+            y: 100,
+          },
+          {
+            id: 'n-non-yt',
+            kind: 'TOPIC',
+            title: 'Docs Node',
+            description: '',
+            url: 'https://example.com/docs',
+            difficulty: 'BEGINNER',
+            priority: 'MEDIUM',
+            estimatedMinutes: 30,
+            x: 350,
+            y: 100,
+          },
+        ],
+        edges: [],
+        topicNodeMap: { 'n-video-1': 'topic-1' },
+      },
+    });
 
     const ytWorkspace = screen.getByLabelText('YouTube video workspace');
-    const playlistBox = screen.getByLabelText('Playlist box');
+    const playlistPanel = screen.getByLabelText('Playlist panel');
     expect(within(ytWorkspace).getByText('Graph Node Lecture')).toBeTruthy();
-    expect(within(playlistBox).getByText('Graph Node Lecture')).toBeTruthy();
-    expect(within(playlistBox).queryByText('Docs Node')).toBeNull();
+    expect(within(playlistPanel).getByText('Graph Node Lecture')).toBeTruthy();
+    expect(within(playlistPanel).queryByText('Docs Node')).toBeNull();
   });
 });
