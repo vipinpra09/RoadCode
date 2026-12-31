@@ -15,6 +15,7 @@ import './landing.css';
 import { SeoHead } from '../components/seo/SeoHead';
 import { SITE_URL } from '../lib/seo';
 import { ALL_DSA_PATTERNS, getDsaPattern } from '../features/dsa-visualizer/engine/registry';
+import { useDsaSound } from '../features/dsa-visualizer/sound';
 import { StageRouter } from '../features/dsa-visualizer/components/StageRouter';
 import {
   PatternSidebar,
@@ -66,6 +67,16 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
   const [speedMs, setSpeedMs] = useState(900);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const {
+    muted: soundMuted,
+    volume: soundVolume,
+    toggleMute: handleToggleMute,
+    setVolume: handleVolumeChange,
+    unlock: unlockSound,
+    playAction: playStepSound,
+    stopAll: stopAllSound,
+  } = useDsaSound();
+
   const mode = modeByPattern[pattern.id] ?? pattern.modes?.[0]?.id ?? '';
   const customInput =
     inputDraftByPattern[pattern.id] ?? pattern.inputConfig?.defaultValue ?? '';
@@ -80,18 +91,20 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
 
   const handleSelectPattern = useCallback(
     (next: DsaPatternDefinition) => {
+      stopAllSound();
       setIsPlaying(false);
       setStepIndex(0);
       setSearchParams({ pattern: next.id }, { replace: true });
     },
-    [setSearchParams],
+    [setSearchParams, stopAllSound],
   );
 
-  // Reset step & playback whenever the URL pattern changes externally
+  // Reset step, playback, and pending audio whenever the URL pattern changes externally
   useEffect(() => {
+    stopAllSound();
     setStepIndex(0);
     setIsPlaying(false);
-  }, [pattern.id]);
+  }, [pattern.id, stopAllSound]);
 
   // Playback timer
   useEffect(() => {
@@ -101,32 +114,84 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
       return;
     }
     const timer = window.setTimeout(() => {
-      setStepIndex((i) => Math.min(steps.length - 1, i + 1));
+      const nextIndex = Math.min(steps.length - 1, stepIndex + 1);
+      if (nextIndex > stepIndex) {
+        const nextStep = steps[nextIndex];
+        if (nextStep) {
+          playStepSound(nextStep.action);
+        }
+        setStepIndex(nextIndex);
+      }
     }, speedMs);
     return () => window.clearTimeout(timer);
-  }, [isPlaying, stepIndex, steps.length, speedMs]);
+  }, [isPlaying, stepIndex, steps, speedMs, playStepSound]);
 
   const handleTogglePlay = useCallback(() => {
+    if (isPlaying) {
+      stopAllSound();
+      setIsPlaying(false);
+      return;
+    }
+    unlockSound();
     if (stepIndex >= steps.length - 1) {
+      const firstStep = steps[0];
+      if (firstStep) {
+        playStepSound(firstStep.action);
+      }
       setStepIndex(0);
       setIsPlaying(true);
     } else {
-      setIsPlaying((p) => !p);
+      if (stepIndex === 0) {
+        const firstStep = steps[0];
+        if (firstStep) {
+          playStepSound(firstStep.action);
+        }
+      }
+      setIsPlaying(true);
     }
-  }, [stepIndex, steps.length]);
+  }, [isPlaying, playStepSound, stepIndex, steps, stopAllSound, unlockSound]);
 
   const handleStep = useCallback(
     (delta: number) => {
       setIsPlaying(false);
-      setStepIndex((i) => Math.max(0, Math.min(steps.length - 1, i + delta)));
+      const nextIndex = Math.max(0, Math.min(steps.length - 1, stepIndex + delta));
+      if (delta > 0 && nextIndex > stepIndex) {
+        const nextStep = steps[nextIndex];
+        if (nextStep) {
+          unlockSound();
+          playStepSound(nextStep.action);
+        }
+      } else {
+        stopAllSound();
+      }
+      setStepIndex(nextIndex);
     },
-    [steps.length],
+    [playStepSound, stepIndex, steps, stopAllSound, unlockSound],
+  );
+
+  const handleJump = useCallback(
+    (idx: number) => {
+      const clamped = Math.max(0, Math.min(steps.length - 1, idx));
+      setIsPlaying(false);
+      if (clamped > stepIndex) {
+        const nextStep = steps[clamped];
+        if (nextStep) {
+          unlockSound();
+          playStepSound(nextStep.action);
+        }
+      } else {
+        stopAllSound();
+      }
+      setStepIndex(clamped);
+    },
+    [playStepSound, stepIndex, steps, stopAllSound, unlockSound],
   );
 
   const handleReset = useCallback(() => {
+    stopAllSound();
     setIsPlaying(false);
     setStepIndex(0);
-  }, []);
+  }, [stopAllSound]);
 
   const [inputError, setInputError] = useState<{ patternId: string; message: string } | null>(null);
   const activeError = inputError?.patternId === pattern.id ? inputError.message : null;
@@ -150,6 +215,7 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
       return;
     }
     setInputError(null);
+    stopAllSound();
     setAppliedInputByPattern((prev) => ({ ...prev, [pattern.id]: customInput }));
     setStepIndex(0);
     setIsPlaying(false);
@@ -274,6 +340,7 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
                     key={m.id}
                     type="button"
                     onClick={() => {
+                      stopAllSound();
                       setModeByPattern((prev) => ({ ...prev, [pattern.id]: m.id }));
                       setStepIndex(0);
                       setIsPlaying(false);
@@ -390,12 +457,13 @@ export function DsaVisualizerPage({ standalone = false }: { standalone?: boolean
             speedMs={speedMs}
             onTogglePlay={handleTogglePlay}
             onStep={handleStep}
-            onJump={(idx) => {
-              setIsPlaying(false);
-              setStepIndex(idx);
-            }}
+            onJump={handleJump}
             onSpeedChange={setSpeedMs}
             onReset={handleReset}
+            muted={soundMuted}
+            volume={soundVolume}
+            onToggleMute={handleToggleMute}
+            onVolumeChange={handleVolumeChange}
           />
 
           <p className="hidden text-right font-mono text-[11px] text-[var(--rc-text-secondary)] sm:block">

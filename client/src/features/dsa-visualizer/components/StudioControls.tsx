@@ -7,6 +7,9 @@ import {
   Search,
   SkipBack,
   SkipForward,
+  Volume1,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -72,6 +75,10 @@ export function PlaybackControls({
   onJump,
   onSpeedChange,
   onReset,
+  muted = true,
+  volume = 0.5,
+  onToggleMute,
+  onVolumeChange,
 }: {
   stepIndex: number;
   totalSteps: number;
@@ -82,11 +89,16 @@ export function PlaybackControls({
   onJump: (index: number) => void;
   onSpeedChange: (ms: number) => void;
   onReset: () => void;
+  muted?: boolean;
+  volume?: number;
+  onToggleMute?: () => void;
+  onVolumeChange?: (volume: number) => void;
 }) {
   const maxIdx = Math.max(0, totalSteps - 1);
+  const VolumeIcon = muted || volume <= 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
       {/* Transport buttons */}
       <div className="flex items-center justify-center gap-1.5 sm:justify-start">
         <button
@@ -146,7 +158,7 @@ export function PlaybackControls({
       </div>
 
       {/* Scrubber */}
-      <div className="flex flex-1 items-center gap-3 px-1">
+      <div className="flex min-w-[140px] flex-1 items-center gap-3 px-1">
         <input
           type="range"
           min={0}
@@ -161,23 +173,60 @@ export function PlaybackControls({
         </span>
       </div>
 
-      {/* Speed control */}
-      <div className="flex items-center justify-center gap-1 rounded-lg bg-[var(--rc-bg-secondary)] p-1">
-        {SPEEDS.map((s) => (
-          <button
-            key={s.ms}
-            type="button"
-            onClick={() => onSpeedChange(s.ms)}
-            className={cn(
-              'rounded-md px-2 py-1 font-mono text-[11px] font-semibold transition-colors',
-              speedMs === s.ms
-                ? 'border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] shadow-sm'
-                : 'border border-transparent text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]',
-            )}
-          >
-            {s.label}
-          </button>
-        ))}
+      {/* Speed & Sound controls */}
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <div className="flex items-center justify-center gap-1 rounded-lg bg-[var(--rc-bg-secondary)] p-1">
+          {SPEEDS.map((s) => (
+            <button
+              key={s.ms}
+              type="button"
+              onClick={() => onSpeedChange(s.ms)}
+              className={cn(
+                'rounded-md px-2 py-1 font-mono text-[11px] font-semibold transition-colors',
+                speedMs === s.ms
+                  ? 'border border-[var(--rc-border)] bg-[var(--rc-surface)] text-[var(--rc-text)] shadow-sm'
+                  : 'border border-transparent text-[var(--rc-text-secondary)] hover:text-[var(--rc-text)]',
+              )}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+
+        {onToggleMute && onVolumeChange && (
+          <div className="flex items-center gap-1.5 rounded-lg border border-[var(--rc-border)] bg-[var(--rc-bg-secondary)] px-1.5 py-0.5">
+            <button
+              type="button"
+              onClick={onToggleMute}
+              aria-label={muted ? 'Unmute sound effects' : 'Mute sound effects'}
+              aria-pressed={!muted}
+              title={muted ? 'Unmute sound effects' : 'Mute sound effects'}
+              className={cn(
+                'inline-flex size-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]',
+                muted
+                  ? 'text-[var(--rc-text-secondary)] hover:bg-[var(--rc-wash)] hover:text-[var(--rc-text)]'
+                  : 'bg-[var(--rc-surface)] text-[var(--rc-primary)] shadow-sm hover:bg-[var(--rc-wash)]',
+              )}
+            >
+              <VolumeIcon className="size-3.5" aria-hidden="true" />
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={volume}
+              onChange={(e) => onVolumeChange(Number(e.target.value))}
+              aria-label="Sound effects volume"
+              aria-valuetext={`${Math.round(volume * 100)}%`}
+              title={`Volume: ${Math.round(volume * 100)}%`}
+              className={cn(
+                'h-1.5 w-16 cursor-pointer accent-[var(--rc-primary)] transition-opacity sm:w-20',
+                muted && 'opacity-60',
+              )}
+            />
+          </div>
+        )}
       </div>
     </div>
   );
