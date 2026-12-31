@@ -445,13 +445,15 @@ export function DpdpRightsCenter() {
               <p className="text-xs text-[var(--rc-text-secondary)]">
                 Allows sending roadmap and study prompts to Google Gemini and Resource Finder queries (with preferred resource types) to TinyFish Search API, falling back to Gemini if unavailable. Personal details are automatically masked.
               </p>
-              {consentQuery.data?.ageAttestation === null && !aiGranted && <p className="mt-1 text-xs text-[var(--rc-text-secondary)]">Confirm that you are 18 or older above before granting AI consent. This is a self-confirmation; consent is a separate choice.</p>}
+              {consentQuery.data?.ageAttestation === null && !aiGranted && <p className="mt-1 text-xs text-[var(--rc-text-secondary)]">Confirm your age in the age confirmation section above before granting AI consent. This is a self-confirmation; consent is a separate choice.</p>}
+              {consentQuery.data?.ageAttestation === 'MINOR' && !aiGranted && <p className="mt-1 text-xs text-[var(--rc-text-secondary)]">AI processing is unavailable for minor accounts.</p>}
             </div>
             <Button
               type="button"
               variant={aiGranted ? 'outline' : 'gradient'}
               size="sm"
               loading={consentMutation.isPending}
+              disabled={!aiGranted && consentQuery.data?.ageAttestation !== 'ADULT'}
               onClick={() =>
                 consentMutation.mutate({ purpose: 'AI_PROCESSING', granted: !aiGranted })
               }
