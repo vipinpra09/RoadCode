@@ -157,6 +157,9 @@ function validateGraphIntegrity(
   });
 }
 
+export const MAX_GRAPH_NODES = 150;
+export const MAX_GRAPH_EDGES = 400;
+
 export const createRoadmapFromGraphSchema = z
   .object({
     title: z.string().trim().min(2, 'Title must be at least 2 characters').max(140),
@@ -164,15 +167,15 @@ export const createRoadmapFromGraphSchema = z
     category: z.string().trim().min(1, 'Category is required').max(60),
     difficulty: DifficultyEnum.default('BEGINNER'),
     visibility: VisibilityEnum.default('PRIVATE'),
-    nodes: z.array(graphNodeSchema).min(1, 'Add at least one node to save').max(150),
-    edges: z.array(graphEdgeSchema).max(400).default([]),
+    nodes: z.array(graphNodeSchema).min(1, 'Add at least one node to save').max(MAX_GRAPH_NODES),
+    edges: z.array(graphEdgeSchema).max(MAX_GRAPH_EDGES).default([]),
   })
   .superRefine(validateGraphIntegrity);
 
 export const updateRoadmapGraphSchema = z
   .object({
-    nodes: z.array(graphNodeSchema).min(1).max(150),
-    edges: z.array(graphEdgeSchema).max(400).default([]),
+    nodes: z.array(graphNodeSchema).min(1).max(MAX_GRAPH_NODES),
+    edges: z.array(graphEdgeSchema).max(MAX_GRAPH_EDGES).default([]),
   })
   .superRefine(validateGraphIntegrity);
 

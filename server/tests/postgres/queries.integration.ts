@@ -1211,4 +1211,174 @@ describe('Parameterized queries against migrated PostgreSQL', () => {
       updatedTopic.lastReviewedAt!.getTime(),
     );
   });
+
+  it('materializes implicit phases on upstream sync and respects the 150-node/400-edge graph limits on PostgreSQL', async () => {
+    const srcOwner = randomUUID();
+    const dstOwner = randomUUID();
+    const dstToken = `pg-sync-edge-${randomUUID()}`;
+    const csrf = 'csrf-pg-sync-edge';
+    const cookie = `roadcode_session=${dstToken}; roadcode_csrf=${csrf}`;
+
+    await prisma.user.createMany({
+      data: [
+        { id: srcOwner, username: 'pg_syne_src', usernameLower: `pg_es_${srcOwner.slice(0, 6)}` },
+        { id: dstOwner, username: 'pg_syne_dst', usernameLower: `pg_ed_${dstOwner.slice(0, 6)}` },
+      ],
+    });
+    await prisma.session.create({
+      data: {
+        userId: dstOwner,
+        tokenHash: hashSessionToken(dstToken),
+        csrfToken: csrf,
+        expiresAt: new Date(Date.now() + 3600_000),
+      },
+    });
+
+    // Case 1: TOPIC-only custom graph (__default_phase__) + new upstream section
+    const sourceA = await prisma.roadmap.create({
+      data: { userId: srcOwner, title: 'Implicit Phase Source', category: 'SQL', visibility: 'PUBLIC' },
+    });
+    const srcASec1 = await prisma.section.create({ data: { roadmapId: sourceA.id, title: 'Core Learning Path', orderIndex: 0 } });
+    const srcASec2 = await prisma.section.create({ data: { roadmapId: sourceA.id, title: 'Bonus Phase', orderIndex: 1 } });
+    await prisma.topic.createMany({
+      data: [
+        { roadmapId: sourceA.id, sectionId: srcASec1.id, userId: srcOwner, title: 'Original Topic', orderIndex: 0 },
+        { roadmapId: sourceA.id, sectionId: srcASec2.id, userId: srcOwner, title: 'Bonus Topic', orderIndex: 0 },
+      ],
+    });
+
+    const localA = await prisma.roadmap.create({
+      data: {
+        userId: dstOwner,
+        title: 'Implicit Phase Clone',
+        category: 'SQL',
+        visibility: 'PRIVATE',
+        clonedFromId: sourceA.id,
+      },
+    });
+    const localASec1 = await prisma.section.create({ data: { roadmapId: localA.id, title: 'Core Learning Path', orderIndex: 0 } });
+    const localATopic1 = await prisma.topic.create({
+      data: {
+        roadmapId: localA.id,
+        sectionId: localASec1.id,
+        userId: dstOwner,
+        title: 'Original Topic',
+        status: 'COMPLETED',
+        orderIndex: 0,
+      },
+    });
+    await prisma.roadmap.update({
+      where: { id: localA.id },
+      data: {
+        graphData: {
+          nodes: [
+            { id: 'only-topic-1', kind: 'TOPIC', title: 'Original Topic', description: '', difficulty: 'BEGINNER', priority: 'MEDIUM', estimatedMinutes: 60, x: 100, y: 220 },
+          ],
+          edges: [],
+          sectionNodeMap: { __default_phase__: localASec1.id },
+          topicNodeMap: { 'only-topic-1': localATopic1.id },
+        },
+      },
+    });
+
+    const syncA = await app
+      .post(`/api/v1/roadmaps/${localA.id}/sync-upstream`)
+      .set('Cookie', cookie)
+      .set('X-CSRF-Token', csrf);
+    expect(syncA.status).toBe(200);
+    expect(syncA.body.data).toMatchObject({ addedSections: 1, addedTopics: 1 });
+
+    const afterSyncA = await prisma.roadmap.findUniqueOrThrow({ where: { id: localA.id } });
+    const graphA = afterSyncA.graphData as {
+      nodes: Array<{ id: string; kind: string; title: string }>;
+      edges: Array<{ id: string; source: string; target: string; label: string }>;
+      sectionNodeMap: Record<string, string>;
+    };
+    expect(graphA.nodes.filter((n) => n.kind === 'PHASE')).toHaveLength(2);
+    expect(graphA.sectionNodeMap.__default_phase__).toBeUndefined();
+
+    // Resaving the synced graph unchanged must preserve BOTH sections and original topic progress
+    const resaveA = await app
+      .put(`/api/v1/roadmaps/${localA.id}/graph`)
+      .set('Cookie', cookie)
+      .set('X-CSRF-Token', csrf)
+      .send({ nodes: graphA.nodes, edges: graphA.edges });
+    expect(resaveA.status).toBe(200);
+
+    const sectionsA = await prisma.section.findMany({
+      where: { roadmapId: localA.id },
+      include: { topics: true },
+    });
+    expect(sectionsA).toHaveLength(2);
+    const origSecA = sectionsA.find((s) => s.id === localASec1.id);
+    expect(origSecA).toBeTruthy();
+    expect(origSecA!.topics.some((t) => t.id === localATopic1.id && t.status === 'COMPLETED')).toBe(true);
+
+    // Case 2: 150-node custom graph stays <= 150 nodes and remains editable via PUT /graph
+    const sourceB = await prisma.roadmap.create({
+      data: { userId: srcOwner, title: 'Limit Source', category: 'SQL', visibility: 'PUBLIC' },
+    });
+    const srcBSec = await prisma.section.create({ data: { roadmapId: sourceB.id, title: 'Packed Phase', orderIndex: 0 } });
+    await prisma.topic.create({
+      data: { roadmapId: sourceB.id, sectionId: srcBSec.id, userId: srcOwner, title: 'Overflow Topic', orderIndex: 0 },
+    });
+
+    const localB = await prisma.roadmap.create({
+      data: {
+        userId: dstOwner,
+        title: 'Limit Clone',
+        category: 'SQL',
+        visibility: 'PRIVATE',
+        clonedFromId: sourceB.id,
+      },
+    });
+    const localBSec = await prisma.section.create({ data: { roadmapId: localB.id, title: 'Packed Phase', orderIndex: 0 } });
+    const fullNodes = [
+      { id: 'packed-phase', kind: 'PHASE', title: 'Packed Phase', description: '', difficulty: 'BEGINNER', priority: 'MEDIUM', estimatedMinutes: 60, x: 40, y: 40 },
+      ...Array.from({ length: 149 }, (_, i) => ({
+        id: `packed-t-${i}`,
+        kind: 'TOPIC',
+        title: `Topic ${i}`,
+        description: '',
+        difficulty: 'BEGINNER',
+        priority: 'MEDIUM',
+        estimatedMinutes: 60,
+        x: 360 + (i % 5) * 100,
+        y: 40 + Math.floor(i / 5) * 100,
+      })),
+    ];
+    await prisma.roadmap.update({
+      where: { id: localB.id },
+      data: {
+        graphData: {
+          nodes: fullNodes,
+          edges: [],
+          sectionNodeMap: { 'packed-phase': localBSec.id },
+          topicNodeMap: {},
+        },
+      },
+    });
+
+    const syncB = await app
+      .post(`/api/v1/roadmaps/${localB.id}/sync-upstream`)
+      .set('Cookie', cookie)
+      .set('X-CSRF-Token', csrf);
+    expect(syncB.status).toBe(200);
+    expect(syncB.body.data).toMatchObject({ addedSections: 0, addedTopics: 1 });
+
+    const afterSyncB = await prisma.roadmap.findUniqueOrThrow({ where: { id: localB.id } });
+    const graphB = afterSyncB.graphData as {
+      nodes: Array<{ id: string }>;
+      edges: Array<{ id: string; source: string; target: string; label: string }>;
+    };
+    expect(graphB.nodes).toHaveLength(150);
+    expect(graphB.edges.length).toBeLessThanOrEqual(400);
+
+    const resaveB = await app
+      .put(`/api/v1/roadmaps/${localB.id}/graph`)
+      .set('Cookie', cookie)
+      .set('X-CSRF-Token', csrf)
+      .send({ nodes: graphB.nodes, edges: graphB.edges });
+    expect(resaveB.status).toBe(200);
+  });
 });

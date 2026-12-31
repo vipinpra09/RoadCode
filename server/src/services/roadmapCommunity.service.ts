@@ -1,5 +1,9 @@
 import { isPublicRoadmap } from '../utils/publicRoadmap.js';
-import { isReservedGraphKey } from '@roadcode/shared';
+import {
+  MAX_GRAPH_EDGES,
+  MAX_GRAPH_NODES,
+  isReservedGraphKey,
+} from '@roadcode/shared';
 import type {
   Difficulty,
   RoadmapCommunitySummary,
@@ -512,7 +516,12 @@ function makeUniqueGraphId(prefix: string, rawSuffix: string, used: Set<string>)
 
 function mergeSyncedEntriesIntoGraphData(
   rawGraphData: Prisma.JsonValue | null | undefined,
-  localSections: Array<{ id: string; title: string }>,
+  localSections: Array<{
+    id: string;
+    title: string;
+    description?: string;
+    topics?: Array<{ id: string; title: string }>;
+  }>,
   addedSections: Array<{ id: string; title: string; description: string }>,
   addedTopics: Array<{
     id: string;
@@ -543,13 +552,28 @@ function mergeSyncedEntriesIntoGraphData(
   const usedNodeIds = new Set<string>();
   const usedEdgeIds = new Set<string>();
   let minX = Infinity;
+  let minY = Infinity;
   let maxY = 0;
 
   const phaseNodeIdBySectionId = new Map<string, string>();
   const sectionIdByTitle = new Map(
     localSections.map((sec) => [normalizeTitle(sec.title), sec.id]),
   );
+  const sectionById = new Map(localSections.map((sec) => [sec.id, sec]));
 
+  const topicToSectionId = new Map<string, string>();
+  const topicTitleToSectionId = new Map<string, string>();
+  for (const sec of localSections) {
+    for (const topic of sec.topics ?? []) {
+      topicToSectionId.set(topic.id, sec.id);
+      const tKey = normalizeTitle(topic.title);
+      if (!topicTitleToSectionId.has(tKey)) {
+        topicTitleToSectionId.set(tKey, sec.id);
+      }
+    }
+  }
+
+  let hasExplicitPhaseNode = false;
   for (const node of nodes) {
     const id = typeof node.id === 'string' ? node.id : '';
     if (id) usedNodeIds.add(id);
@@ -557,16 +581,18 @@ function mergeSyncedEntriesIntoGraphData(
       minX = Math.min(minX, node.x);
     }
     if (typeof node.y === 'number' && Number.isFinite(node.y)) {
+      minY = Math.min(minY, node.y);
       maxY = Math.max(maxY, node.y);
     }
 
     if (node.kind === 'PHASE' && id) {
+      hasExplicitPhaseNode = true;
       const mappedSectionId = sectionNodeMap.get(id);
       if (mappedSectionId) {
         phaseNodeIdBySectionId.set(mappedSectionId, id);
       } else if (id.startsWith('phase-')) {
         const legacyId = id.slice('phase-'.length);
-        if (localSections.some((sec) => sec.id === legacyId)) {
+        if (sectionById.has(legacyId)) {
           phaseNodeIdBySectionId.set(legacyId, id);
           sectionNodeMap.set(id, legacyId);
         }
@@ -588,8 +614,96 @@ function mergeSyncedEntriesIntoGraphData(
 
   const baseX = clampCoord(Number.isFinite(minX) ? minX : 60);
   let cursorY = clampCoord(maxY + 220);
+  let mutated = false;
+  const addedSectionIdSet = new Set(addedSections.map((s) => s.id));
+  const blockedSectionIds = new Set<string>();
+
+  // If a custom graph has only TOPIC nodes (implicit __default_phase__) and we are
+  // introducing explicit PHASE nodes for newly synced sections, materialize the
+  // existing implicit phase(s) and connect their existing topic nodes first so a
+  // subsequent graph save does not reassign original topics or delete their section.
+  if (!hasExplicitPhaseNode && addedSections.length > 0) {
+    const existingTopicNodesBySectionId = new Map<string, string[]>();
+    const defaultSectionId = sectionNodeMap.get('__default_phase__');
+    for (const node of nodes) {
+      if (node.kind !== 'TOPIC' || typeof node.id !== 'string' || !node.id) continue;
+      const mappedTopicId = topicNodeMap.get(node.id);
+      const secId =
+        (mappedTopicId ? topicToSectionId.get(mappedTopicId) : undefined) ??
+        (typeof node.title === 'string'
+          ? topicTitleToSectionId.get(normalizeTitle(node.title))
+          : undefined) ??
+        (defaultSectionId && sectionById.has(defaultSectionId) ? defaultSectionId : undefined) ??
+        localSections.find((s) => !addedSectionIdSet.has(s.id))?.id;
+      if (!secId) continue;
+      const list = existingTopicNodesBySectionId.get(secId) ?? [];
+      list.push(node.id);
+      existingTopicNodesBySectionId.set(secId, list);
+    }
+
+    const implicitSectionIds = Array.from(existingTopicNodesBySectionId.keys());
+    const requiredNodesForMaterialize = implicitSectionIds.length;
+    const requiredEdgesForMaterialize = Array.from(existingTopicNodesBySectionId.values()).reduce(
+      (sum, list) => sum + list.length,
+      0,
+    );
+
+    const canMaterializeAndAdd =
+      nodes.length + requiredNodesForMaterialize + 1 <= MAX_GRAPH_NODES &&
+      edges.length + requiredEdgesForMaterialize <= MAX_GRAPH_EDGES;
+
+    if (!canMaterializeAndAdd) {
+      // Do not introduce explicit PHASE nodes without preserving the implicit phase(s);
+      // also keep synced topics belonging to those unadded sections out of the graph
+      // so they cannot be folded into the wrong section on a subsequent graph save.
+      for (const sec of addedSections) {
+        blockedSectionIds.add(sec.id);
+      }
+    } else {
+      const materializeBaseY = clampCoord(Number.isFinite(minY) ? minY - 180 : 0);
+      implicitSectionIds.forEach((secId, idx) => {
+        const sec = sectionById.get(secId);
+        const phaseNodeId = makeUniqueGraphId('sync-phase', secId, usedNodeIds);
+        nodes.push({
+          id: phaseNodeId,
+          kind: 'PHASE',
+          title: sec?.title ?? 'Core Learning Path',
+          description: sec?.description ?? '',
+          difficulty: 'BEGINNER',
+          priority: 'MEDIUM',
+          estimatedMinutes: 60,
+          x: clampCoord(baseX + idx * 340),
+          y: materializeBaseY,
+        });
+        sectionNodeMap.set(phaseNodeId, secId);
+        phaseNodeIdBySectionId.set(secId, phaseNodeId);
+        mutated = true;
+
+        for (const topicNodeId of existingTopicNodesBySectionId.get(secId) ?? []) {
+          const edgeId = makeUniqueGraphId(
+            'sync-edge',
+            `${phaseNodeId}-${topicNodeId}`,
+            usedEdgeIds,
+          );
+          edges.push({
+            id: edgeId,
+            source: phaseNodeId,
+            target: topicNodeId,
+            label: '',
+          });
+        }
+      });
+      sectionNodeMap.delete('__default_phase__');
+      hasExplicitPhaseNode = true;
+    }
+  }
 
   for (const sec of addedSections) {
+    if (blockedSectionIds.has(sec.id)) continue;
+    if (nodes.length >= MAX_GRAPH_NODES) {
+      blockedSectionIds.add(sec.id);
+      continue;
+    }
     const nodeId = makeUniqueGraphId('sync-phase', sec.id, usedNodeIds);
     nodes.push({
       id: nodeId,
@@ -605,10 +719,12 @@ function mergeSyncedEntriesIntoGraphData(
     sectionNodeMap.set(nodeId, sec.id);
     phaseNodeIdBySectionId.set(sec.id, nodeId);
     cursorY = clampCoord(cursorY + 200);
+    mutated = true;
   }
 
   const topicsBySectionId = new Map<string, typeof addedTopics>();
   for (const topic of addedTopics) {
+    if (blockedSectionIds.has(topic.sectionId)) continue;
     const group = topicsBySectionId.get(topic.sectionId) ?? [];
     group.push(topic);
     topicsBySectionId.set(topic.sectionId, group);
@@ -619,10 +735,14 @@ function mergeSyncedEntriesIntoGraphData(
       .filter((n): n is Record<string, unknown> & { id: string } => typeof n.id === 'string')
       .map((n) => [n.id, n]),
   );
-  const addedSectionIdSet = new Set(addedSections.map((s) => s.id));
 
   for (const [sectionId, topics] of topicsBySectionId.entries()) {
+    if (nodes.length >= MAX_GRAPH_NODES) break;
     const parentNodeId = phaseNodeIdBySectionId.get(sectionId);
+    if (hasExplicitPhaseNode && !parentNodeId) {
+      // Avoid inserting an orphan topic that would get reassigned to the wrong phase.
+      continue;
+    }
     const parentNode = parentNodeId ? nodeById.get(parentNodeId) : undefined;
     const isNewSec = addedSectionIdSet.has(sectionId);
     const parentY =
@@ -637,7 +757,10 @@ function mergeSyncedEntriesIntoGraphData(
     const topicY = isNewSec ? parentY : cursorY;
     const topicX = clampCoord(parentX + 360);
 
-    topics.forEach((topic, idx) => {
+    let placedCount = 0;
+    for (let idx = 0; idx < topics.length; idx++) {
+      if (nodes.length >= MAX_GRAPH_NODES) break;
+      const topic = topics[idx];
       const col = idx % 3;
       const row = Math.floor(idx / 3);
       const x = clampCoord(topicX + col * 340);
@@ -655,8 +778,10 @@ function mergeSyncedEntriesIntoGraphData(
         y,
       });
       topicNodeMap.set(nodeId, topic.id);
+      mutated = true;
+      placedCount += 1;
 
-      if (parentNodeId) {
+      if (parentNodeId && edges.length < MAX_GRAPH_EDGES) {
         const edgeId = makeUniqueGraphId('sync-edge', `${parentNodeId}-${nodeId}`, usedEdgeIds);
         edges.push({
           id: edgeId,
@@ -665,14 +790,20 @@ function mergeSyncedEntriesIntoGraphData(
           label: '',
         });
       }
-    });
-
-    const rowsUsed = Math.ceil(topics.length / 3);
-    if (!isNewSec) {
-      cursorY = clampCoord(cursorY + rowsUsed * 190 + 40);
-    } else if (rowsUsed > 1) {
-      cursorY = clampCoord(Math.max(cursorY, parentY + rowsUsed * 190 + 40));
     }
+
+    const rowsUsed = Math.ceil(placedCount / 3);
+    if (rowsUsed > 0) {
+      if (!isNewSec) {
+        cursorY = clampCoord(cursorY + rowsUsed * 190 + 40);
+      } else if (rowsUsed > 1) {
+        cursorY = clampCoord(Math.max(cursorY, parentY + rowsUsed * 190 + 40));
+      }
+    }
+  }
+
+  if (!mutated) {
+    return undefined;
   }
 
   graph.nodes = nodes;
@@ -848,8 +979,18 @@ export async function syncRoadmapFromUpstream(roadmapId: string, userId: string)
     const updatedGraphData = mergeSyncedEntriesIntoGraphData(
       local.graphData,
       [
-        ...local.sections.map((s) => ({ id: s.id, title: s.title })),
-        ...addedSectionRecords.map((s) => ({ id: s.id, title: s.title })),
+        ...local.sections.map((s) => ({
+          id: s.id,
+          title: s.title,
+          description: s.description,
+          topics: s.topics.map((t) => ({ id: t.id, title: t.title })),
+        })),
+        ...addedSectionRecords.map((s) => ({
+          id: s.id,
+          title: s.title,
+          description: s.description,
+          topics: [],
+        })),
       ],
       addedSectionRecords,
       addedTopicRecords,
