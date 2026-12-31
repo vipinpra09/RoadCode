@@ -1028,7 +1028,10 @@ export async function saveGeneratedRoadmap(userId: string, draft: GeneratedRoadm
     {
       timeout: 60000,
       maxWait: 15000,
-      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      // lockUserQuotaRow serializes this user's quota-sensitive saves. ReadCommitted
+      // then gives each post-lock quota count a fresh snapshot instead of raising
+      // a serialization failure when a concurrent save was waiting on that row.
+      isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
     },
   );
 }
