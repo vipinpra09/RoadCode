@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../../hooks/useAuth';
-import { activeTrackingDraftIds, drainTrackingQueue, hasTrackingEvent, saveTrackingEvent, type TrackingEvent } from './studyTrackingQueue';
-import { queryClient } from '../../../lib/queryClient';
+import { activeTrackingDraftIds, drainTrackingQueue, hasTrackingEvent, isAppendableDraft, saveTrackingEvent, type TrackingEvent } from './studyTrackingQueue';
 import {
   YOUTUBE_MESSAGE_ORIGINS,
   YOUTUBE_PLAYER_STATE,
@@ -72,6 +71,7 @@ export function useYouTubePlaybackTracker({
   const [totalUnsyncedSeconds, setTotalUnsyncedSeconds] = useState(0);
   const [savedMinutes, setSavedMinutes] = useState(0);
   const [isSavingTime, setIsSavingTime] = useState(false);
+  const [storageUnavailable, setStorageUnavailable] = useState(false);
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const handshakeTimerRef = useRef<number | null>(null);
@@ -173,6 +173,27 @@ export function useYouTubePlaybackTracker({
         bucket.startedAt = new Date(prev).toISOString();
       }
       if (!bucket.accountId) return 0;
+      // A stale draft may be recovered by another tab. Never append to it after
+      // a long timer suspension; leave it for retry and start a fresh event.
+      if (bucket.draftId && now - prev >= 10_000) {
+        activeDraftIdsRef.current.delete(bucket.draftId);
+        bucket.draftId = null;
+        bucket.unsyncedSeconds = 0;
+        bucket.startedAt = new Date(prev).toISOString();
+      }
+      if (bucket.draftId) {
+        try {
+          if (!isAppendableDraft(bucket.accountId, bucket.draftId)) {
+            activeDraftIdsRef.current.delete(bucket.draftId);
+            bucket.draftId = null;
+            bucket.unsyncedSeconds = 0;
+            bucket.startedAt = new Date(prev).toISOString();
+          }
+        } catch {
+          if (isMountedRef.current) setStorageUnavailable(true);
+          return 0;
+        }
+      }
       const seconds = bucket.unsyncedSeconds + deltaSec;
       const draftId = bucket.draftId ?? crypto.randomUUID();
       const event: TrackingEvent = {
@@ -182,7 +203,11 @@ export function useYouTubePlaybackTracker({
         topicId: bucket.isOwner ? bucket.topicId : null,
         notes: bucket.videoUrl ? `YouTube study: ${bucket.videoTitle} (${bucket.videoUrl})` : `YouTube study: ${bucket.fallbackTitle}`,
       };
-      if (!saveTrackingEvent(event)) return 0;
+      if (!saveTrackingEvent(event)) {
+        if (isMountedRef.current) setStorageUnavailable(true);
+        return 0;
+      }
+      if (isMountedRef.current) setStorageUnavailable(false);
       bucket.draftId = draftId;
       activeDraftIdsRef.current.add(draftId);
       bucket.unsyncedSeconds = seconds;
@@ -204,7 +229,11 @@ export function useYouTubePlaybackTracker({
       topicId: bucket.isOwner ? bucket.topicId : null,
       notes: bucket.videoUrl ? `YouTube study: ${bucket.videoTitle} (${bucket.videoUrl})` : `YouTube study: ${bucket.fallbackTitle}`,
     };
-    if (!saveTrackingEvent(event)) return;
+    if (!saveTrackingEvent(event)) {
+      if (isMountedRef.current) setStorageUnavailable(true);
+      return;
+    }
+    if (isMountedRef.current) setStorageUnavailable(false);
     activeDraftIdsRef.current.delete(bucket.draftId);
     bucket.draftId = null;
     bucket.unsyncedSeconds = 0;
@@ -215,8 +244,6 @@ export function useYouTubePlaybackTracker({
     try {
       const delivered = await drainTrackingQueue(bucket.accountId, activeDraftIdsRef.current, keepalive);
       if (delivered && !hasTrackingEvent(event)) bucket.savedMinutes += seconds / 60;
-      void queryClient.invalidateQueries({ queryKey: ['study-sessions'] });
-      void queryClient.invalidateQueries({ queryKey: ['analytics'] });
     } catch {
       // The sealed event remains in local storage for a later retry.
     } finally {
@@ -241,8 +268,13 @@ export function useYouTubePlaybackTracker({
   );
 
   useEffect(() => {
+    if (trackingActiveRef.current && !trackingActive) {
+      if (lastTickRef.current !== null) commitElapsedToKey(activeKeyRef.current);
+      lastTickRef.current = null;
+      void flushBucket(activeKeyRef.current, 1);
+    }
     trackingActiveRef.current = trackingActive;
-  }, [trackingActive]);
+  }, [trackingActive, commitElapsedToKey, flushBucket]);
 
   // Reset selected topic when switching to a different roadmap
   useEffect(() => {
@@ -454,6 +486,7 @@ export function useYouTubePlaybackTracker({
     unsyncedSecondsRef,
     savedMinutes,
     isSavingTime,
+    storageUnavailable,
     iframeRef,
     trackingActive,
     flushStudyTime,

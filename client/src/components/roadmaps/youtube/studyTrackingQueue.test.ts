@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as api from '../../../lib/api';
+import { queryClient } from '../../../lib/queryClient';
 import { drainTrackingQueue, saveTrackingEvent, type TrackingEvent } from './studyTrackingQueue';
 
 afterEach(() => { localStorage.clear(); vi.restoreAllMocks(); vi.useRealTimers(); });
@@ -29,6 +30,15 @@ describe('durable YouTube tracking queue', () => {
     expect(await drainTrackingQueue(accountId, new Set())).toBe(false);
     expect(localStorage.length).toBe(1);
     expect(request).toHaveBeenCalledTimes(1);
+  });
+  it('refreshes roadmap and analytics caches after a background retry succeeds', async () => {
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue();
+    vi.spyOn(api, 'apiRequest').mockImplementation(async (_path, options) => { const body = JSON.parse(String(options?.body)); return { id: 'saved', userId: body.expectedAccountId, idempotencyKey: body.idempotencyKey }; });
+    saveTrackingEvent({ ...event(), roadmapId: 'roadmap-1' });
+    await drainTrackingQueue(accountId, new Set());
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['roadmap', 'roadmap-1'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['roadmaps'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['analytics'] });
   });
   it('never delivers another account’s events', async () => {
     const request = vi.spyOn(api, 'apiRequest').mockResolvedValue({});

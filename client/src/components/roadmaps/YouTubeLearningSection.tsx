@@ -206,6 +206,7 @@ export function YouTubeLearningSection({
     unsyncedSecondsRef,
     savedMinutes,
     isSavingTime,
+    storageUnavailable,
     iframeRef,
     flushStudyTime,
     handleIframeLoad,
@@ -1314,10 +1315,13 @@ export function YouTubeLearningSection({
                       </button>
                     )}
 
+                    {trackStudyTime && trackingEnabled && <span className="text-[11px] text-[var(--rc-text-secondary)]">Tracking pauses when this tab is hidden.</span>}
+                    {trackStudyTime && storageUnavailable && <span role="alert" className="text-[11px] text-[var(--rc-danger-text)]">Study time cannot be saved: browser storage is unavailable.</span>}
+
                     {trackStudyTime && savedMinutes > 0 && (
                       <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--rc-success-text)]">
                         <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                        {savedMinutes}m
+                        {Math.round(savedMinutes * 100) / 100}m
                       </span>
                     )}
 
@@ -1448,10 +1452,13 @@ export function YouTubeLearningSection({
                       : 'Tracking Off'}
                   </button>
 
+                  {trackingEnabled && <span className="text-[11px] text-[var(--rc-text-secondary)]">Tracking pauses when this tab is hidden.</span>}
+                  {storageUnavailable && <span role="alert" className="text-[11px] text-[var(--rc-danger-text)]">Study time cannot be saved: browser storage is unavailable.</span>}
+
                   {savedMinutes > 0 && (
                     <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--rc-success-text)]">
                       <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                      {savedMinutes}m logged
+                      {Math.round(savedMinutes * 100) / 100}m logged
                     </span>
                   )}
 

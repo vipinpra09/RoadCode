@@ -1,4 +1,5 @@
 import { apiRequest } from '../../../lib/api';
+import { queryClient } from '../../../lib/queryClient';
 
 const PREFIX = 'roadcode:youtube-study:v1:';
 const inFlight = new Set<string>();
@@ -20,6 +21,13 @@ const keyFor = (event: TrackingEvent) => `${PREFIX}${event.accountId}:${event.id
 
 export function hasTrackingEvent(event: TrackingEvent): boolean {
   return localStorage.getItem(keyFor(event)) !== null;
+}
+
+export function isAppendableDraft(accountId: string, id: string): boolean {
+  const raw = localStorage.getItem(`${PREFIX}${accountId}:${id}`);
+  if (!raw) return false;
+  const event = JSON.parse(raw) as TrackingEvent;
+  return event.accountId === accountId && event.id === id && !event.sealed;
 }
 
 export function saveTrackingEvent(event: TrackingEvent): boolean {
@@ -64,6 +72,12 @@ export async function drainTrackingQueue(accountId: string, activeIds: Set<strin
         throw new Error('Study event acknowledgement was incomplete.');
       }
       localStorage.removeItem(key);
+      void queryClient.invalidateQueries({ queryKey: ['study-sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['analytics'] });
+      if (event.roadmapId) {
+        void queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
+        void queryClient.invalidateQueries({ queryKey: ['roadmap', event.roadmapId] });
+      }
     } catch {
       failed = true;
       if (event) {

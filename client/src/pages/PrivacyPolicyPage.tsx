@@ -371,8 +371,8 @@ export function PrivacyPolicyPage() {
             </CardHeader>
             <CardContent className="text-sm leading-relaxed text-[var(--rc-text-secondary)]">
               {lang === 'en'
-                ? 'Under DPDPA, individuals under 18 require verifiable parental consent. RoadCode performs zero behavioural tracking, zero cross-site profiling, and zero targeted advertising for any user.'
-                : 'DPDPA के तहत, 18 वर्ष से कम आयु के व्यक्तियों के लिए सत्यापन योग्य माता-पिता की सहमति आवश्यक है। RoadCode किसी भी उपयोगकर्ता के लिए कोई व्यवहारिक ट्रैकिंग या लक्षित विज्ञापन नहीं करता है।'}
+                ? 'Under DPDPA, individuals under 18 require verifiable parental consent. Adult age confirmation is a self-statement and does not itself grant AI consent. RoadCode performs zero behavioural tracking, zero cross-site profiling, and zero targeted advertising for any user.'
+                : 'DPDPA के तहत, 18 वर्ष से कम आयु के व्यक्तियों के लिए सत्यापन योग्य माता-पिता की सहमति आवश्यक है। वयस्क आयु की पुष्टि एक स्व-घोषणा है और इससे AI सहमति अपने आप नहीं मिलती। RoadCode किसी भी उपयोगकर्ता के लिए कोई व्यवहारिक ट्रैकिंग या लक्षित विज्ञापन नहीं करता है।'}
             </CardContent>
           </Card>
 

@@ -886,18 +886,21 @@ export async function syncRoadmapFromUpstream(roadmapId: string, userId: string)
         const matches = localUnmapped.filter((s) => normalizeTitle(s.title) === normalizeTitle(src.title));
         const sourceMatches = sourceUnmapped.filter((s) => normalizeTitle(s.title) === normalizeTitle(src.title));
         if (matches.length > 1 || (matches.length && sourceMatches.length > 1)) {
-          throw new ConflictError('Cannot safely match legacy sections. Review the clone before syncing.');
+          throw new ConflictError('Cannot safely match legacy sections. Compare the source and your copy, and restore unique matching section and topic titles before retrying. If titles cannot be matched, create a new copy; your existing copy will remain unchanged.');
         }
         if (matches.length === 1) sectionBySource.set(src.id, matches[0]);
       }
       const matchedLocal = new Set(sectionBySource.values());
       if (sourceUnmapped.some((s) => !sectionBySource.has(s.id)) && localUnmapped.some((s) => !matchedLocal.has(s))) {
-        throw new ConflictError('Cannot safely identify renamed legacy sections. Review the clone before syncing.');
+        throw new ConflictError('Cannot safely identify renamed legacy sections. Compare the source and your copy, and restore unique matching section and topic titles before retrying. If titles cannot be matched, create a new copy; your existing copy will remain unchanged.');
       }
       for (const [sourceId, section] of sectionBySource) {
         if (!section.upstreamSectionId) await tx.section.update({ where: { id: section.id }, data: { upstreamSectionId: sourceId } });
       }
     }
+    const mappedTopicIds = new Set(local.sections.flatMap((section) =>
+      section.topics.flatMap((topic) => topic.upstreamTopicId ? [topic.upstreamTopicId] : []),
+    ));
     let nextSectionOrder = local.sections.reduce((max, sec) => Math.max(max, sec.orderIndex), -1) + 1;
 
     let addedSections = 0;
@@ -918,7 +921,7 @@ export async function syncRoadmapFromUpstream(roadmapId: string, userId: string)
       let target = matchedSection
         ? { id: matchedSection.id, maxOrder: matchedSection.topics.reduce((max, t) => Math.max(max, t.orderIndex), -1) + 1 }
         : null;
-      const matchedTopicIds = new Set(matchedSection?.topics.map((t) => t.upstreamTopicId).filter(Boolean) ?? []);
+      const matchedTopicIds = mappedTopicIds;
       if (matchedSection && !local.upstreamIdentityInitialized) {
         const localUnmapped = matchedSection.topics.filter((t) => !t.upstreamTopicId);
         const sourceUnmapped = srcSec.topics.filter((t) => !matchedTopicIds.has(t.id));
@@ -927,7 +930,7 @@ export async function syncRoadmapFromUpstream(roadmapId: string, userId: string)
           const matches = localUnmapped.filter((t) => normalizeTitle(t.title) === normalizeTitle(src.title));
           const sourceMatches = sourceUnmapped.filter((t) => normalizeTitle(t.title) === normalizeTitle(src.title));
           if (matches.length > 1 || (matches.length && sourceMatches.length > 1)) {
-            throw new ConflictError('Cannot safely match legacy topics. Review the clone before syncing.');
+            throw new ConflictError('Cannot safely match legacy topics. Compare the source and your copy, and restore unique matching section and topic titles before retrying. If titles cannot be matched, create a new copy; your existing copy will remain unchanged.');
           }
           if (matches.length === 1) {
             matchedLocal.add(matches[0].id);
@@ -936,7 +939,7 @@ export async function syncRoadmapFromUpstream(roadmapId: string, userId: string)
           }
         }
         if (sourceUnmapped.some((t) => !matchedTopicIds.has(t.id)) && localUnmapped.some((t) => !matchedLocal.has(t.id))) {
-          throw new ConflictError('Cannot safely identify renamed legacy topics. Review the clone before syncing.');
+          throw new ConflictError('Cannot safely identify renamed legacy topics. Compare the source and your copy, and restore unique matching section and topic titles before retrying. If titles cannot be matched, create a new copy; your existing copy will remain unchanged.');
         }
       }
       if (!target) {
@@ -981,6 +984,7 @@ export async function syncRoadmapFromUpstream(roadmapId: string, userId: string)
           select: { id: true },
         });
         target.maxOrder += 1;
+        mappedTopicIds.add(srcTopic.id);
         addedTopics += 1;
         addedTopicRecords.push({
           id: createdTopic.id,
