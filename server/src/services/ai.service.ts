@@ -1302,8 +1302,8 @@ Return ONLY valid JSON:
   ]
 }`;
 
-  const { result: draft, quota } = await withAiQuota(userId, () =>
-    callGeminiStructured(generatedStudyPlanSchema, {
+  const { result: draft, quota } = await withAiQuota(userId, async () => {
+    const generated = await callGeminiStructured(generatedStudyPlanSchema, {
       systemInstruction,
       userPrompt: `Focus notes: ${input.focusNotes || 'Balanced steady progress'}
   Pending Topics:
@@ -1312,19 +1312,19 @@ Return ONLY valid JSON:
       model,
       userId,
       feature: 'create_study_plan',
-    }),
-  );
-
-  const authorizedTopics = new Set(topics.map((topic) => topic.id));
-  const dailyTotals = new Map<number, number>();
-  for (const item of draft.items) {
-    if (item.dayOffset >= input.days || (item.topicId && !authorizedTopics.has(item.topicId))) {
-      throw new AppError('AI generated an invalid schedule. Please regenerate it.', 502, 'INVALID_AI_SCHEDULE');
+    });
+    const authorizedTopics = new Set(topics.map((topic) => topic.id));
+    const dailyTotals = new Map<number, number>();
+    for (const item of generated.items) {
+      if (item.dayOffset >= input.days || (item.topicId && !authorizedTopics.has(item.topicId))) {
+        throw new AppError('AI generated an invalid schedule. Please regenerate it.', 502, 'INVALID_AI_SCHEDULE');
+      }
+      const total = (dailyTotals.get(item.dayOffset) ?? 0) + item.plannedMinutes;
+      if (total > input.dailyStudyMinutes) throw new AppError('AI generated a schedule exceeding your daily limit. Please regenerate it.', 502, 'INVALID_AI_SCHEDULE');
+      dailyTotals.set(item.dayOffset, total);
     }
-    const total = (dailyTotals.get(item.dayOffset) ?? 0) + item.plannedMinutes;
-    if (total > input.dailyStudyMinutes) throw new AppError('AI generated a schedule exceeding your daily limit. Please regenerate it.', 502, 'INVALID_AI_SCHEDULE');
-    dailyTotals.set(item.dayOffset, total);
-  }
+    return generated;
+  });
 
   return {
     draft,
