@@ -1500,7 +1500,13 @@ export async function clonePublicRoadmap(roadmapId: string, userId: string) {
     throw new ForbiddenError('Cannot clone this roadmap');
   }
 
-  const incomingResourceCount = source.resources?.length ?? 0;
+  // Existing public resources may be copied even when new submissions are disabled.
+  const { settings } = await getPlatformSettings();
+  const resourcesToClone = settings.allowResourceSubmissions
+    ? source.resources
+    : source.resources.filter((resource) => resource.visibility === 'PUBLIC' &&
+      !['REJECTED', 'REPORTED', 'PENDING_REVIEW'].includes(resource.moderationStatus));
+  const incomingResourceCount = resourcesToClone.length;
 
   const cloned = await prisma.$transaction(
     async (tx) => {
@@ -1526,6 +1532,7 @@ export async function clonePublicRoadmap(roadmapId: string, userId: string) {
           status: 'ACTIVE',
           clonedFromId: source.id,
           upstreamSyncedAt: new Date(),
+          upstreamIdentityInitialized: true,
         },
       });
 
@@ -1542,6 +1549,7 @@ export async function clonePublicRoadmap(roadmapId: string, userId: string) {
           return {
             id: newId,
             roadmapId: newRoadmap.id,
+            upstreamSectionId: sec.id,
             title: sec.title,
             description: sec.description,
             phaseLabel: sec.phaseLabel,
@@ -1558,6 +1566,7 @@ export async function clonePublicRoadmap(roadmapId: string, userId: string) {
               id: newTopicId,
               sectionId: newSectionId,
               roadmapId: newRoadmap.id,
+              upstreamTopicId: top.id,
               userId,
               title: top.title,
               description: top.description,
@@ -1589,6 +1598,7 @@ export async function clonePublicRoadmap(roadmapId: string, userId: string) {
           const newSec = await tx.section.create({
             data: {
               roadmapId: newRoadmap.id,
+              upstreamSectionId: sec.id,
               title: sec.title,
               description: sec.description,
               phaseLabel: sec.phaseLabel,
@@ -1602,6 +1612,7 @@ export async function clonePublicRoadmap(roadmapId: string, userId: string) {
               data: {
                 sectionId: newSec.id,
                 roadmapId: newRoadmap.id,
+                upstreamTopicId: top.id,
                 userId,
                 title: top.title,
                 description: top.description,
@@ -1625,8 +1636,8 @@ export async function clonePublicRoadmap(roadmapId: string, userId: string) {
         }
       }
 
-      if (source.resources && source.resources.length > 0) {
-        const resourceRows = source.resources.map((res) => ({
+      if (resourcesToClone.length > 0) {
+        const resourceRows = resourcesToClone.map((res) => ({
           id: crypto.randomUUID(),
           userId,
           roadmapId: newRoadmap.id,

@@ -500,6 +500,7 @@ export function createMockPrisma() {
           defaults.failedAttempts = 0;
         }
         if (model === 'storageCleanupJob') defaults.attempts = 0;
+        if (model === 'studyPlan') defaults.version = data.version ?? 0;
         if (model === 'studySession') {
           defaults.startedAt = data.startedAt || now;
           defaults.durationMinutes = data.durationMinutes ?? 0;

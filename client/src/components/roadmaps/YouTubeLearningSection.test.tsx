@@ -5,6 +5,8 @@ import * as apiModule from '../../lib/api';
 import { ToastProvider } from '../../hooks/useToast';
 import { YouTubeLearningSection } from './YouTubeLearningSection';
 
+vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: '11111111-1111-4111-8111-111111111111' } }) }));
+
 function renderSection(props?: Partial<React.ComponentProps<typeof YouTubeLearningSection>>) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -23,6 +25,7 @@ function renderSection(props?: Partial<React.ComponentProps<typeof YouTubeLearni
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -159,7 +162,7 @@ describe('YouTubeLearningSection', () => {
 
   it('tracks YouTube playback time via official postMessage events and logs to study-sessions', async () => {
     vi.useFakeTimers();
-    const apiSpy = vi.spyOn(apiModule, 'apiRequest').mockResolvedValue({});
+    const apiSpy = vi.spyOn(apiModule, 'apiRequest').mockImplementation(async (_path, options) => { const body = JSON.parse(String(options?.body)); return { id: 'saved', userId: body.expectedAccountId, idempotencyKey: body.idempotencyKey }; });
 
     const { container } = renderSection({
       isOwner: true,
@@ -217,7 +220,7 @@ describe('YouTubeLearningSection', () => {
     expect(body).toMatchObject({
       roadmapId: 'rm-1',
       topicId: 'topic-1',
-      durationMinutes: 1,
+      durationSeconds: 60,
       completed: true,
     });
     expect(body.notes).toContain('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
@@ -233,6 +236,43 @@ describe('YouTubeLearningSection', () => {
       );
     });
     expect(screen.getByText(/Paused/i)).toBeTruthy();
+  });
+
+  it.each([15, 30, 59, 60, 90])('records %i seconds of playback without counting paused time', async (seconds) => {
+    vi.useFakeTimers();
+    const request = vi.spyOn(apiModule, 'apiRequest').mockImplementation(async (_path, options) => { const body = JSON.parse(String(options?.body)); return { id: 'saved', userId: body.expectedAccountId, idempotencyKey: body.idempotencyKey }; });
+    const { container } = renderSection({ isOwner: true, trackStudyTime: true });
+    fireEvent.change(screen.getByLabelText(/Paste Video or Playlist URL/i), { target: { value: 'https://youtu.be/dQw4w9WgXcQ' } });
+    fireEvent.click(screen.getByRole('button', { name: /Load Preview/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Load Player/i }));
+    const source = container.querySelector('iframe')!.contentWindow;
+    const state = (info: number) => window.dispatchEvent(new MessageEvent('message', { origin: 'https://www.youtube-nocookie.com', source, data: JSON.stringify({ event: 'onStateChange', info }) }));
+    act(() => state(1));
+    await act(async () => { vi.advanceTimersByTime(seconds * 1000); await Promise.resolve(); });
+    await act(async () => { state(2); await Promise.resolve(); });
+    await act(async () => { vi.advanceTimersByTime(30_000); await Promise.resolve(); });
+    const total = request.mock.calls.filter(([path]) => path === '/study-sessions').reduce((sum, [, options]) => sum + JSON.parse(String(options?.body)).durationSeconds, 0);
+    expect(total).toBe(seconds);
+  });
+
+  it('does not count hidden playback and resumes when visible', async () => {
+    vi.useFakeTimers();
+    const request = vi.spyOn(apiModule, 'apiRequest').mockImplementation(async (_path, options) => { const body = JSON.parse(String(options?.body)); return { id: 'saved', userId: body.expectedAccountId, idempotencyKey: body.idempotencyKey }; });
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    const { container } = renderSection({ isOwner: true, trackStudyTime: true });
+    fireEvent.change(screen.getByLabelText(/Paste Video or Playlist URL/i), { target: { value: 'https://youtu.be/dQw4w9WgXcQ' } });
+    fireEvent.click(screen.getByRole('button', { name: /Load Preview/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Load Player/i }));
+    const source = container.querySelector('iframe')!.contentWindow;
+    const state = (info: number) => window.dispatchEvent(new MessageEvent('message', { origin: 'https://www.youtube-nocookie.com', source, data: JSON.stringify({ event: 'onStateChange', info }) }));
+    act(() => state(1));
+    await act(async () => { vi.advanceTimersByTime(15_000); await Promise.resolve(); });
+    await act(async () => { visibility.mockReturnValue('hidden'); document.dispatchEvent(new Event('visibilitychange')); await Promise.resolve(); });
+    await act(async () => { vi.advanceTimersByTime(30_000); await Promise.resolve(); });
+    act(() => { visibility.mockReturnValue('visible'); document.dispatchEvent(new Event('visibilitychange')); });
+    await act(async () => { vi.advanceTimersByTime(15_000); state(2); await Promise.resolve(); });
+    const total = request.mock.calls.filter(([path]) => path === '/study-sessions').reduce((sum, [, options]) => sum + JSON.parse(String(options?.body)).durationSeconds, 0);
+    expect(total).toBe(30);
   });
 
   it('opens and loads an attached roadmap YouTube link immediately via externalSelection', () => {
@@ -407,7 +447,7 @@ describe('YouTubeLearningSection', () => {
     vi.useFakeTimers();
     const apiSpy = vi.spyOn(apiModule, 'apiRequest');
     apiSpy.mockRejectedValueOnce(new Error('Network down'));
-    apiSpy.mockResolvedValue({});
+    apiSpy.mockImplementation(async (_path, options) => { const body = JSON.parse(String(options?.body)); return { id: 'saved', userId: body.expectedAccountId, idempotencyKey: body.idempotencyKey }; });
 
     const { container } = renderSection({
       isOwner: true,
@@ -471,22 +511,14 @@ describe('YouTubeLearningSection', () => {
       await Promise.resolve();
     });
 
-    // Second call must attribute ONLY Video Two to topic-b (not topic-a's failed 45s)
-    expect(apiSpy).toHaveBeenCalledTimes(2);
-    const secondBody = JSON.parse(String(apiSpy.mock.calls[1][1]?.body));
-    expect(secondBody.topicId).toBe('topic-b');
+    // Retries preserve their original key and context; the other video is independent.
+    const bodies = apiSpy.mock.calls.map(([, opts]) => JSON.parse(String(opts?.body)));
+    const secondBody = bodies.find((body) => body.topicId === 'topic-b');
     expect(secondBody.notes).toContain('9bZkp7q19f0');
-    expect(secondBody.durationMinutes).toBe(1);
+    expect(secondBody.durationSeconds).toBe(60);
+    const retries = bodies.filter((body) => body.idempotencyKey === failedBody.idempotencyKey);
+    expect(retries.length).toBeGreaterThanOrEqual(2);
+    expect(retries.every((body) => body.topicId === 'topic-a' && body.notes.includes('dQw4w9WgXcQ'))).toBe(true);
 
-    // Clicking "Save now" retries the preserved failed bucket for Video One / topic-a!
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /Save now/i }));
-      await Promise.resolve();
-    });
-    expect(apiSpy).toHaveBeenCalledTimes(3);
-    const retryBody = JSON.parse(String(apiSpy.mock.calls[2][1]?.body));
-    expect(retryBody.topicId).toBe('topic-a');
-    expect(retryBody.notes).toContain('dQw4w9WgXcQ');
-    expect(retryBody.durationMinutes).toBe(1);
   });
 });

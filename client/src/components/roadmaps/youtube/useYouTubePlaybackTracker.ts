@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { apiRequest } from '../../../lib/api';
+import { useAuth } from '../../../hooks/useAuth';
+import { activeTrackingDraftIds, drainTrackingQueue, hasTrackingEvent, saveTrackingEvent, type TrackingEvent } from './studyTrackingQueue';
 import { queryClient } from '../../../lib/queryClient';
 import {
   YOUTUBE_MESSAGE_ORIGINS,
@@ -28,6 +29,8 @@ interface PlaybackBucket {
   savedMinutes: number;
   startedAt: string | null;
   inFlight: boolean;
+  draftId: string | null;
+  accountId: string | null;
 }
 
 interface UseYouTubePlaybackTrackerOptions {
@@ -58,6 +61,9 @@ export function useYouTubePlaybackTracker({
   activePreview,
   initialTopicId = '',
 }: UseYouTubePlaybackTrackerOptions) {
+  const { user } = useAuth();
+  const accountId = user?.id ?? null;
+  const activeDraftIdsRef = useRef(activeTrackingDraftIds);
   const [trackingEnabled, setTrackingEnabled] = useState(true);
   const [selectedTopicId, setSelectedTopicId] = useState(initialTopicId);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -79,7 +85,7 @@ export function useYouTubePlaybackTracker({
   const activeVideoUrl = activePreview?.parsed.canonicalWatchUrl ?? null;
   const activeVideoTitle = activePreview?.title ?? roadmapTitle;
   const activeTopicId = isOwner && selectedTopicId ? selectedTopicId : null;
-  const activeKey = makeBucketKey(roadmapId, isOwner, activeTopicId, activeVideoUrl);
+  const activeKey = `${accountId ?? 'anonymous'}:${makeBucketKey(roadmapId, isOwner, activeTopicId, activeVideoUrl)}`;
   const activeKeyRef = useRef(activeKey);
   const trackingActive = trackStudyTime && trackingEnabled;
   const trackingActiveRef = useRef(trackingActive);
@@ -88,6 +94,9 @@ export function useYouTubePlaybackTracker({
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      for (const bucket of bucketsRef.current.values()) {
+        if (bucket.draftId) activeDraftIdsRef.current.delete(bucket.draftId);
+      }
     };
   }, []);
 
@@ -123,11 +132,13 @@ export function useYouTubePlaybackTracker({
         savedMinutes: 0,
         startedAt: null,
         inFlight: false,
+        draftId: null,
+        accountId,
       };
       bucketsRef.current.set(key, next);
       return next;
     },
-    [roadmapId, isOwner, activeTopicId, activeVideoTitle, activeVideoUrl, roadmapTitle],
+    [roadmapId, isOwner, activeTopicId, activeVideoTitle, activeVideoUrl, roadmapTitle, accountId],
   );
 
   const syncDisplayedCounters = useCallback(() => {
@@ -161,7 +172,20 @@ export function useYouTubePlaybackTracker({
       if (!bucket.startedAt) {
         bucket.startedAt = new Date(prev).toISOString();
       }
-      bucket.unsyncedSeconds += deltaSec;
+      if (!bucket.accountId) return 0;
+      const seconds = bucket.unsyncedSeconds + deltaSec;
+      const draftId = bucket.draftId ?? crypto.randomUUID();
+      const event: TrackingEvent = {
+        id: draftId, accountId: bucket.accountId, seconds, startedAt: bucket.startedAt!,
+        updatedAt: now, sealed: false,
+        roadmapId: bucket.isOwner ? bucket.roadmapId : null,
+        topicId: bucket.isOwner ? bucket.topicId : null,
+        notes: bucket.videoUrl ? `YouTube study: ${bucket.videoTitle} (${bucket.videoUrl})` : `YouTube study: ${bucket.fallbackTitle}`,
+      };
+      if (!saveTrackingEvent(event)) return 0;
+      bucket.draftId = draftId;
+      activeDraftIdsRef.current.add(draftId);
+      bucket.unsyncedSeconds = seconds;
       bucket.sessionSeconds += deltaSec;
       syncDisplayedCounters();
       return deltaSec;
@@ -169,71 +193,41 @@ export function useYouTubePlaybackTracker({
     [syncDisplayedCounters],
   );
 
-  const flushBucket = useCallback(
-    async (key: string, minSeconds = 60, keepalive = false) => {
-      const bucket = bucketsRef.current.get(key);
-      if (!bucket || bucket.inFlight) return;
-      const pending = bucket.unsyncedSeconds;
-      if (pending < minSeconds) return;
-
-      const minutesToLog = Math.max(1, Math.floor(pending >= 60 ? pending / 60 : 1));
-      const secondsConsumed = pending >= 60 ? minutesToLog * 60 : pending;
-      const previousStartedAt = bucket.startedAt;
-      const startedAt =
-        previousStartedAt || new Date(Date.now() - secondsConsumed * 1000).toISOString();
-      const endedAt = new Date().toISOString();
-
-      bucket.inFlight = true;
-      bucket.unsyncedSeconds = Math.max(0, pending - secondsConsumed);
-      bucket.startedAt = bucket.unsyncedSeconds > 0 ? endedAt : null;
-      inFlightCountRef.current += 1;
-      if (isMountedRef.current) setIsSavingTime(true);
+  const flushBucket = useCallback(async (key: string, minSeconds = 1, keepalive = false) => {
+    const bucket = bucketsRef.current.get(key);
+    if (!bucket || !bucket.accountId || !bucket.draftId || bucket.unsyncedSeconds < minSeconds || bucket.unsyncedSeconds < 1) return;
+    const seconds = Math.floor(bucket.unsyncedSeconds);
+    const event: TrackingEvent = {
+      id: bucket.draftId, accountId: bucket.accountId, seconds, startedAt: bucket.startedAt!,
+      updatedAt: Date.now(), sealed: true,
+      roadmapId: bucket.isOwner ? bucket.roadmapId : null,
+      topicId: bucket.isOwner ? bucket.topicId : null,
+      notes: bucket.videoUrl ? `YouTube study: ${bucket.videoTitle} (${bucket.videoUrl})` : `YouTube study: ${bucket.fallbackTitle}`,
+    };
+    if (!saveTrackingEvent(event)) return;
+    activeDraftIdsRef.current.delete(bucket.draftId);
+    bucket.draftId = null;
+    bucket.unsyncedSeconds = 0;
+    bucket.startedAt = null;
+    inFlightCountRef.current += 1;
+    if (isMountedRef.current) setIsSavingTime(true);
+    syncDisplayedCounters();
+    try {
+      const delivered = await drainTrackingQueue(bucket.accountId, activeDraftIdsRef.current, keepalive);
+      if (delivered && !hasTrackingEvent(event)) bucket.savedMinutes += seconds / 60;
+      void queryClient.invalidateQueries({ queryKey: ['study-sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['analytics'] });
+    } catch {
+      // The sealed event remains in local storage for a later retry.
+    } finally {
+      inFlightCountRef.current -= 1;
+      if (isMountedRef.current) setIsSavingTime(inFlightCountRef.current > 0);
       syncDisplayedCounters();
-
-      try {
-        const payload = {
-          roadmapId: bucket.isOwner ? bucket.roadmapId : null,
-          topicId: bucket.isOwner && bucket.topicId ? bucket.topicId : null,
-          startedAt,
-          endedAt,
-          durationMinutes: minutesToLog,
-          notes: bucket.videoUrl
-            ? `YouTube study: ${bucket.videoTitle} (${bucket.videoUrl})`
-            : `YouTube study: ${bucket.fallbackTitle}`,
-          completed: true,
-        };
-        await apiRequest('/study-sessions', {
-          method: 'POST',
-          body: JSON.stringify(payload),
-          ...(keepalive ? { keepalive: true } : {}),
-        });
-        bucket.savedMinutes += minutesToLog;
-        queryClient.invalidateQueries({ queryKey: ['study-sessions'] });
-        queryClient.invalidateQueries({ queryKey: ['analytics'] });
-        if (bucket.isOwner) {
-          queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
-          queryClient.invalidateQueries({ queryKey: ['roadmap', bucket.roadmapId] });
-        }
-      } catch {
-        // Restore pending time and original start timestamp strictly to the same bucket
-        bucket.unsyncedSeconds += secondsConsumed;
-        if (!bucket.startedAt) {
-          bucket.startedAt = previousStartedAt ?? startedAt;
-        } else if (previousStartedAt && previousStartedAt < bucket.startedAt) {
-          bucket.startedAt = previousStartedAt;
-        }
-      } finally {
-        bucket.inFlight = false;
-        inFlightCountRef.current = Math.max(0, inFlightCountRef.current - 1);
-        if (isMountedRef.current) setIsSavingTime(inFlightCountRef.current > 0);
-        syncDisplayedCounters();
-      }
-    },
-    [syncDisplayedCounters],
-  );
+    }
+  }, [syncDisplayedCounters]);
 
   const flushStudyTime = useCallback(
-    async (minSeconds = 60, keepalive = false) => {
+    async (minSeconds = 1, keepalive = false) => {
       if (isPlaying && trackingActiveRef.current) {
         commitElapsedToKey(activeKeyRef.current);
       }
@@ -267,8 +261,8 @@ export function useYouTubePlaybackTracker({
       }
       lastTickRef.current = isPlaying && trackingActiveRef.current ? Date.now() : null;
       const prevBucket = bucketsRef.current.get(previousKey);
-      if (prevBucket && prevBucket.unsyncedSeconds >= 30) {
-        void flushBucket(previousKey, 30, false);
+      if (prevBucket && prevBucket.unsyncedSeconds >= 1) {
+        void flushBucket(previousKey, 1, false);
       }
       activeKeyRef.current = activeKey;
     }
@@ -332,7 +326,7 @@ export function useYouTubePlaybackTracker({
           bucket.startedAt = new Date(now).toISOString();
         }
         setIsPlaying(true);
-        if (!lastTickRef.current) lastTickRef.current = now;
+        if (!lastTickRef.current && document.visibilityState === 'visible') lastTickRef.current = now;
       } else {
         if (lastTickRef.current !== null && trackingActiveRef.current) {
           commitElapsedToKey(activeKeyRef.current);
@@ -340,8 +334,8 @@ export function useYouTubePlaybackTracker({
         setIsPlaying(false);
         lastTickRef.current = null;
         const activeBucket = bucketsRef.current.get(activeKeyRef.current);
-        if (activeBucket && activeBucket.unsyncedSeconds >= 60) {
-          void flushBucket(activeKeyRef.current, 60, false);
+        if (activeBucket && activeBucket.unsyncedSeconds >= 1) {
+          void flushBucket(activeKeyRef.current, 1, false);
         }
       }
     };
@@ -361,9 +355,11 @@ export function useYouTubePlaybackTracker({
       return;
     }
 
-    if (!lastTickRef.current) lastTickRef.current = Date.now();
+    if (!lastTickRef.current && document.visibilityState === 'visible') lastTickRef.current = Date.now();
     const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') { lastTickRef.current = null; return; }
       const targetKey = activeKeyRef.current;
+      if (lastTickRef.current === null) { lastTickRef.current = Date.now(); return; }
       ensureBucket(targetKey);
       commitElapsedToKey(targetKey);
 
@@ -382,14 +378,15 @@ export function useYouTubePlaybackTracker({
         commitElapsedToKey(activeKeyRef.current);
       }
       const keys = Array.from(bucketsRef.current.entries())
-        .filter(([, bucket]) => !bucket.inFlight && bucket.unsyncedSeconds >= 30)
+        .filter(([, bucket]) => !bucket.inFlight && bucket.unsyncedSeconds >= 1)
         .map(([key]) => key);
       for (const key of keys) {
-        void flushBucket(key, 30, true);
+        void flushBucket(key, 1, true);
       }
     };
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') flushAllOnExit();
+      if (document.visibilityState === 'hidden') { flushAllOnExit(); lastTickRef.current = null; }
+      else if (trackingActiveRef.current && isPlaying) lastTickRef.current = Date.now();
     };
 
     document.addEventListener('visibilitychange', onVisibility);
@@ -399,7 +396,7 @@ export function useYouTubePlaybackTracker({
       window.removeEventListener('pagehide', flushAllOnExit);
       flushAllOnExit();
     };
-  }, [commitElapsedToKey, flushBucket]);
+  }, [commitElapsedToKey, flushBucket, isPlaying]);
 
   const sendYouTubeListeningHandshake = useCallback(() => {
     const target = iframeRef.current?.contentWindow;

@@ -68,6 +68,28 @@ describe('DPDP Act 2023 Compliance & Rights', () => {
     expect(withdrawn.body.data.history.length).toBe(4);
   });
 
+  it('requires explicit age confirmation for unconfirmed accounts and keeps consent separate', async () => {
+    const account = await registerWithConsent();
+    await mockPrisma.user.update({ where: { id: account.userId }, data: { ageAttestation: null } });
+    const send = () => request(app).post('/api/v1/privacy/age-confirmation').set('Cookie', account.cookies).set('X-CSRF-Token', account.csrfToken);
+    const before = await request(app).put('/api/v1/privacy/consent').set('Cookie', account.cookies).set('X-CSRF-Token', account.csrfToken).send({ purpose: 'AI_PROCESSING', granted: true });
+    expect(before.status).toBe(403);
+    expect((await send().send({ confirmed: false })).status).toBe(400);
+    expect((await send().send({ confirmed: true, userId: account.userId })).status).toBe(400);
+    expect((await request(app).post('/api/v1/privacy/age-confirmation').send({ confirmed: true })).status).toBe(401);
+    expect((await request(app).post('/api/v1/privacy/age-confirmation').set('Cookie', account.cookies).send({ confirmed: true })).status).toBe(403);
+    const confirmed = await send().send({ confirmed: true });
+    expect(confirmed.status).toBe(200);
+    expect(confirmed.body.data.ageAttestation).toBe('ADULT');
+    expect(confirmed.body.data.current.AI_PROCESSING.granted).toBe(false);
+    expect((await mockPrisma.user.findUnique({ where: { id: account.userId } })).ageConfirmedAt).toBeTruthy();
+    expect((await send().send({ confirmed: true })).status).toBe(200);
+    expect((await request(app).put('/api/v1/privacy/consent').set('Cookie', account.cookies).set('X-CSRF-Token', account.csrfToken).send({ purpose: 'AI_PROCESSING', granted: true })).status).toBe(200);
+    expect((await request(app).put('/api/v1/privacy/consent').set('Cookie', account.cookies).set('X-CSRF-Token', account.csrfToken).send({ purpose: 'AI_PROCESSING', granted: false })).status).toBe(200);
+    await mockPrisma.user.update({ where: { id: account.userId }, data: { ageAttestation: 'MINOR' } });
+    expect((await send().send({ confirmed: true })).status).toBe(403);
+  });
+
   it('exports structured personal data under Section 11 without exposing passwordHash', async () => {
     const owner = await registerWithConsent('export_user');
     const other = await registerWithConsent('other_export_user');

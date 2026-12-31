@@ -20,7 +20,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { RoadmapPreviewEditor } from '../components/roadmaps/RoadmapPreviewEditor';
 import type { RoadmapListItem } from '../components/roadmaps/RoadmapCard';
 import { Badge } from '../components/ui/badge';
@@ -46,6 +46,7 @@ const tabs: Array<{ id: AiTab; label: string; shortDesc: string; icon: typeof Sp
   { id: 'generate', label: 'Roadmap Generator', shortDesc: 'Prompt to curriculum', icon: Sparkles },
   { id: 'improve', label: 'Roadmap Improver', shortDesc: 'Upgrade existing paths', icon: Wand2 },
   { id: 'analyst', label: 'Progress Analyst', shortDesc: 'Real-data insights', icon: BarChart2 },
+  { id: 'planner', label: 'Study Planner', shortDesc: 'Plan your study', icon: CalendarClock },
   { id: 'quiz', label: 'Knowledge Tester', shortDesc: 'Adaptive quizzes', icon: BookOpen },
   { id: 'mentor', label: 'Learning Mentor', shortDesc: 'Context-aware chat', icon: MessageSquare },
   { id: 'resources', label: 'Resource Finder', shortDesc: 'Web search links', icon: Search },
@@ -1362,6 +1363,7 @@ export function AiWorkspacePage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              <Link to="/planner" className="inline-block text-sm font-medium text-[var(--rc-primary)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rc-primary)]">View saved study plans</Link>
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
                   <Label htmlFor="pl-rm">Roadmap (optional)</Label>

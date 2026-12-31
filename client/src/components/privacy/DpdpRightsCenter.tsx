@@ -25,6 +25,7 @@ import { Input, Label, Select } from '../ui/input';
 
 interface ConsentSummaryResponse {
   noticeVersion: string;
+  ageAttestation: string | null;
   current: Record<
     ConsentPurpose,
     { granted: boolean; updatedAt: string | null; noticeVersion: string }
@@ -70,10 +71,11 @@ interface GrievanceListResponse {
 }
 
 export function DpdpRightsCenter() {
-  const { user, setUser, getClerkToken, clearClerkSession, runWithClerkReauth } = useAuth();
+  const { user, setUser, refreshUser, getClerkToken, clearClerkSession, runWithClerkReauth } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
 
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [nomineeName, setNomineeName] = useState('');
   const [relationship, setRelationship] = useState('');
   const [contactInfo, setContactInfo] = useState('');
@@ -111,6 +113,20 @@ export function DpdpRightsCenter() {
       setNomineeNotes(n.notes || '');
     }
   }, [nomineeQuery.data]);
+
+  const ageMutation = useMutation({
+    mutationFn: () => apiRequest<ConsentSummaryResponse>('/privacy/age-confirmation', {
+      method: 'POST', body: JSON.stringify({ confirmed: true }),
+    }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(['privacy', 'consent'], data);
+      void queryClient.invalidateQueries({ queryKey: ['privacy', 'consent'] });
+      void refreshUser();
+      setAgeConfirmed(false);
+      toast({ variant: 'success', title: 'Age confirmation saved', description: 'AI consent remains a separate choice.' });
+    },
+    onError: (err) => toast({ variant: 'error', title: 'Could not confirm age', description: err instanceof Error ? err.message : undefined }),
+  });
 
   const consentMutation = useMutation({
     mutationFn: (vars: { purpose: ConsentPurpose; granted: boolean }) =>
@@ -414,6 +430,13 @@ export function DpdpRightsCenter() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {consentQuery.data && <div className="space-y-2 rounded-xl border border-[var(--rc-border)] p-4">
+            <p className="text-sm font-semibold">Age confirmation: {consentQuery.data.ageAttestation === 'ADULT' ? 'Adult confirmed' : consentQuery.data.ageAttestation === 'MINOR' ? 'Minor' : 'Not confirmed'}</p>
+            {consentQuery.data.ageAttestation === null && <>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ageConfirmed} onChange={(event) => setAgeConfirmed(event.target.checked)} /> I confirm that I am 18 years of age or older.</label>
+              <Button type="button" size="sm" disabled={!ageConfirmed || ageMutation.isPending} onClick={() => ageMutation.mutate()}>Confirm age</Button>
+            </>}
+          </div>}
           <div className="flex flex-col gap-3 rounded-xl border border-[var(--rc-border)] bg-[var(--rc-surface)] p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-sm font-semibold text-[var(--rc-text)]">

@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { ApiError, apiRequest, setCsrfToken } from '../lib/api';
 import { savePendingChallengeMeta } from '../lib/clerkConfig';
 import { queryClient } from '../lib/queryClient';
+import { startTrackingQueue } from '../components/roadmaps/youtube/studyTrackingQueue';
 import { useClerkConfig } from './useClerkConfig';
 
 export interface LogoutResult {
@@ -135,6 +136,7 @@ function ClerkBridge({
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { enabled: clerkEnabled } = useClerkConfig();
   const [user, setUserState] = useState<AuthUser | null>(null);
+  useEffect(() => user?.id ? startTrackingQueue(user.id) : undefined, [user?.id]);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const [clerkSignOutFailed, setClerkSignOutFailed] = useState(false);

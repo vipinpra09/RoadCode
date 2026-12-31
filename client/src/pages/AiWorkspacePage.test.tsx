@@ -83,6 +83,13 @@ describe('AiWorkspacePage hourly quota wording and API-reported limits', () => {
     expect(document.body.textContent).not.toMatch(/up to 5 searches per user/i);
   });
 
+  it('opens the planner tab and links to saved plans', async () => {
+    apiRequestMock.mockImplementation((path: string) => path.startsWith('/roadmaps') ? Promise.resolve({ items: [] }) : Promise.resolve({}));
+    renderWorkspace('/ai?tab=planner');
+    const link = await screen.findByRole('link', { name: 'View saved study plans' });
+    expect(link.getAttribute('href')).toBe('/planner');
+  });
+
   it('shows hourly usage caption on Gemini tabs as well', async () => {
     apiRequestMock.mockImplementation((path: string) => {
       if (path === '/ai/status') {
