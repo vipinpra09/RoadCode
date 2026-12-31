@@ -75,9 +75,10 @@ Errors return:
 - `GET /study-sessions` — List recorded study sessions.
 - `POST /study-sessions` — Start a live study session (`completed: false`) or log a completed session (`completed: true`).
 - `PATCH /study-sessions/:id/complete` — Finish a live session, record duration/notes, accumulate `topic.actualMinutes`, and optionally mark topic `COMPLETED`.
-- `GET /study-plans` — List study plans and scheduled items.
+- `GET /study-plans` — List study plans and scheduled items. Each plan includes an integer `version`.
 - `POST /study-plans` — Create a study plan with scheduled items.
-- `PUT /study-plans/:id` — Update plan, toggle item completion, mark item missed, or reschedule a missed item.
+- `PUT /study-plans/:id` — Update a plan or a single item. For example, `{ "editItemId": "<item UUID>", "itemTitle": "New title" }` changes only that title; `{ "toggleItemId": "<item UUID>", "toggleCompleted": true }` sets completion. Mark an item missed with `markMissedItemId`, or reschedule it with `rescheduleItemId` and `newScheduledDate`.
+- A whole-list replacement (`items`) must include `expectedVersion`, copied from the most recent plan response: `{ "expectedVersion": 4, "items": [...] }`. A missing or stale version returns `409 CONFLICT`; fetch the current plan, reconcile changes, and retry with its version. Each successful update advances `version`. Item operations do not require a version.
 
 ## Analytics (`/api/v1/analytics`)
 - `GET /analytics/overview` — Real totals, hours, streaks, overall percentage, and recently completed topics.

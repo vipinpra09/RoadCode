@@ -255,6 +255,62 @@ describe('YouTubeLearningSection', () => {
     expect(total).toBe(seconds);
   });
 
+  it('warns when browser storage cannot save study time', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Storage blocked'); });
+    const { container } = renderSection({ isOwner: true, trackStudyTime: true });
+    fireEvent.change(screen.getByLabelText(/Paste Video or Playlist URL/i), { target: { value: 'https://youtu.be/dQw4w9WgXcQ' } });
+    fireEvent.click(screen.getByRole('button', { name: /Load Preview/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Load Player/i }));
+    const source = container.querySelector('iframe')!.contentWindow;
+    act(() => window.dispatchEvent(new MessageEvent('message', { origin: 'https://www.youtube-nocookie.com', source, data: JSON.stringify({ event: 'onStateChange', info: 1 }) })));
+    await act(async () => { vi.advanceTimersByTime(2000); await Promise.resolve(); });
+    expect(screen.getByRole('alert').textContent).toContain('browser storage is unavailable');
+  });
+
+  it('rotates the draft key if another tab seals it before playback resumes', async () => {
+    vi.useFakeTimers();
+    const request = vi.spyOn(apiModule, 'apiRequest').mockImplementation(async (_path, options) => { const body = JSON.parse(String(options?.body)); return { id: 'saved', userId: body.expectedAccountId, idempotencyKey: body.idempotencyKey }; });
+    const { container } = renderSection({ isOwner: true, trackStudyTime: true });
+    fireEvent.change(screen.getByLabelText(/Paste Video or Playlist URL/i), { target: { value: 'https://youtu.be/dQw4w9WgXcQ' } });
+    fireEvent.click(screen.getByRole('button', { name: /Load Preview/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Load Player/i }));
+    const source = container.querySelector('iframe')!.contentWindow;
+    const state = (info: number) => window.dispatchEvent(new MessageEvent('message', { origin: 'https://www.youtube-nocookie.com', source, data: JSON.stringify({ event: 'onStateChange', info }) }));
+    act(() => state(1));
+    await act(async () => { vi.advanceTimersByTime(5000); await Promise.resolve(); });
+    const key = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).find((entry) => entry?.startsWith('roadcode:youtube-study:v1:'))!;
+    const draft = JSON.parse(localStorage.getItem(key)!);
+    localStorage.setItem(key, JSON.stringify({ ...draft, sealed: true }));
+    await act(async () => { vi.advanceTimersByTime(5000); state(2); await Promise.resolve(); });
+    const bodies = request.mock.calls.map(([, options]) => JSON.parse(String(options?.body)));
+    const first = bodies.find((body) => body.idempotencyKey === draft.id);
+    const second = bodies.find((body) => body.idempotencyKey !== draft.id);
+    expect(first.durationSeconds).toBe(5);
+    expect(second.durationSeconds).toBe(5);
+    expect(second.idempotencyKey).not.toBe(first.idempotencyKey);
+  });
+
+  it('seals a draft when tracking is switched off and uses a new key when resumed', async () => {
+    vi.useFakeTimers();
+    const request = vi.spyOn(apiModule, 'apiRequest').mockImplementation(async (_path, options) => { const body = JSON.parse(String(options?.body)); return { id: 'saved', userId: body.expectedAccountId, idempotencyKey: body.idempotencyKey }; });
+    const { container } = renderSection({ isOwner: true, trackStudyTime: true });
+    fireEvent.change(screen.getByLabelText(/Paste Video or Playlist URL/i), { target: { value: 'https://youtu.be/dQw4w9WgXcQ' } });
+    fireEvent.click(screen.getByRole('button', { name: /Load Preview/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Load Player/i }));
+    const source = container.querySelector('iframe')!.contentWindow;
+    const state = (info: number) => window.dispatchEvent(new MessageEvent('message', { origin: 'https://www.youtube-nocookie.com', source, data: JSON.stringify({ event: 'onStateChange', info }) }));
+    act(() => state(1));
+    await act(async () => { vi.advanceTimersByTime(5000); await Promise.resolve(); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Counting/ })); await Promise.resolve(); });
+    await act(async () => { vi.advanceTimersByTime(15_000); await Promise.resolve(); });
+    act(() => fireEvent.click(screen.getByRole('button', { name: /Tracking Off/i })));
+    await act(async () => { vi.advanceTimersByTime(5000); state(2); await Promise.resolve(); });
+    const bodies = request.mock.calls.map(([, options]) => JSON.parse(String(options?.body)));
+    expect(bodies.map((body) => body.durationSeconds)).toEqual([5, 5]);
+    expect(bodies[0].idempotencyKey).not.toBe(bodies[1].idempotencyKey);
+  });
+
   it('does not count hidden playback and resumes when visible', async () => {
     vi.useFakeTimers();
     const request = vi.spyOn(apiModule, 'apiRequest').mockImplementation(async (_path, options) => { const body = JSON.parse(String(options?.body)); return { id: 'saved', userId: body.expectedAccountId, idempotencyKey: body.idempotencyKey }; });

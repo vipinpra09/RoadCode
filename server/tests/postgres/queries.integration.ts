@@ -1433,11 +1433,17 @@ describe('Parameterized queries against migrated PostgreSQL', () => {
     const clone = await prisma.roadmap.create({ data: { userId: user.id, title: 'Clone', category: 'Test', clonedFromId: source.id, upstreamIdentityInitialized: true } });
     const section = await prisma.section.create({ data: { roadmapId: clone.id, title: 'Custom section', upstreamSectionId: sourceSection.id } });
     const topic = await prisma.topic.create({ data: { userId: user.id, roadmapId: clone.id, sectionId: section.id, title: 'My custom title', notes: 'Keep this', actualMinutes: 20, upstreamTopicId: first.id } });
+    const localSection = await prisma.section.create({ data: { roadmapId: clone.id, title: 'My other section' } });
+    await prisma.topic.update({ where: { id: topic.id }, data: { sectionId: localSection.id } });
     expect(await syncRoadmapFromUpstream(clone.id, user.id)).toEqual({ addedSections: 0, addedTopics: 1 });
     expect(await syncRoadmapFromUpstream(clone.id, user.id)).toEqual({ addedSections: 0, addedTopics: 0 });
     const topics = await prisma.topic.findMany({ where: { roadmapId: clone.id } });
     expect(topics).toHaveLength(2);
-    expect(topics.find((t) => t.id === topic.id)).toMatchObject({ title: 'My custom title', notes: 'Keep this', actualMinutes: 20 });
+    expect(topics.find((t) => t.id === topic.id)).toMatchObject({ title: 'My custom title', notes: 'Keep this', actualMinutes: 20, sectionId: localSection.id });
+    const newUpstreamSection = await prisma.section.create({ data: { roadmapId: source.id, title: 'Another section' } });
+    await prisma.topic.update({ where: { id: first.id }, data: { sectionId: newUpstreamSection.id } });
+    expect(await syncRoadmapFromUpstream(clone.id, user.id)).toEqual({ addedSections: 1, addedTopics: 0 });
+    expect(await prisma.topic.count({ where: { roadmapId: clone.id } })).toBe(2);
   });
 
   it('matches unambiguous legacy clones and refuses to guess renamed legacy topics', async () => {
