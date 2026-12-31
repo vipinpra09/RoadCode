@@ -26,7 +26,7 @@ export const studyPlanItemInputSchema = z.object({
   completed: z.boolean().default(false),
   missed: z.boolean().default(false),
   notes: z.string().max(1000).optional().default(''),
-});
+}).refine((item) => !(item.completed && item.missed), { message: 'An item cannot be both completed and missed' });
 
 export const createStudyPlanSchema = z
   .object({
@@ -38,6 +38,11 @@ export const createStudyPlanSchema = z
     items: z.array(studyPlanItemInputSchema).min(1).max(100),
   })
   .superRefine((plan, ctx) => {
+    plan.items.forEach((item, index) => {
+      if (new Date(item.scheduledDate) < new Date(plan.startDate) || new Date(item.scheduledDate) > new Date(plan.endDate)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['items', index, 'scheduledDate'], message: 'Scheduled date must be within the plan dates' });
+      }
+    });
     if (new Date(plan.startDate) > new Date(plan.endDate)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -53,7 +58,7 @@ export const updateStudyPlanSchema = z
     notes: z.string().max(10000).optional(),
     startDate: z.string().datetime().optional(),
     endDate: z.string().datetime().optional(),
-    items: z.array(studyPlanItemInputSchema).optional(),
+    items: z.array(studyPlanItemInputSchema).min(1).max(100).optional(),
     toggleItemId: z.string().uuid().optional(),
     toggleCompleted: z.boolean().optional(),
     markMissedItemId: z.string().uuid().optional(),
@@ -61,6 +66,10 @@ export const updateStudyPlanSchema = z
     newScheduledDate: z.string().datetime().optional(),
   })
   .superRefine((plan, ctx) => {
+    const operations = [plan.items, plan.toggleItemId, plan.markMissedItemId, plan.rescheduleItemId].filter(Boolean);
+    if (operations.length > 1) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Only one item update operation is allowed at a time' });
+    if (Boolean(plan.rescheduleItemId) !== Boolean(plan.newScheduledDate)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Rescheduling requires an item and a date' });
+    if (plan.toggleCompleted !== undefined && !plan.toggleItemId) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'A completion value requires an item' });
     if (plan.startDate && plan.endDate && new Date(plan.startDate) > new Date(plan.endDate)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

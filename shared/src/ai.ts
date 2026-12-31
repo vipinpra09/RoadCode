@@ -131,7 +131,8 @@ export const generatedStudyPlanSchema = z.object({
         focusNotes: z.string().max(500).default(''),
       }),
     )
-    .min(1),
+    .min(1)
+    .max(100),
 });
 
 export const generateQuizRequestSchema = z.object({

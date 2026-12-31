@@ -543,6 +543,11 @@ export async function updateStudyPlan(planId: string, userId: string, input: Upd
     await assertStudyPlanTopicsOwned(userId, input.items, existing.roadmapId);
   }
 
+  const dates = input.items ? input.items.map((item) => new Date(item.scheduledDate)) : existing.items.map((item) => input.rescheduleItemId === item.id && input.newScheduledDate ? new Date(input.newScheduledDate) : item.scheduledDate);
+  if (dates.some((date) => date < startDate || date > endDate)) {
+    throw new AppError('Scheduled dates must be within the plan dates', 400, 'INVALID_DATE_RANGE');
+  }
+
   return prisma.$transaction(async (tx) => {
     if (input.toggleItemId) {
       const target = existing.items.find((i) => i.id === input.toggleItemId);
@@ -580,26 +585,25 @@ export async function updateStudyPlan(planId: string, userId: string, input: Upd
     }
 
     if (input.items) {
-      await tx.studyPlanItem.deleteMany({ where: { studyPlanId: planId } });
-      const rows = input.items.map((item, idx) => ({
-        studyPlanId: planId,
-        topicId: item.topicId ?? null,
-        title: item.title,
-        scheduledDate: new Date(item.scheduledDate),
-        plannedMinutes: item.plannedMinutes,
-        completed: item.completed ?? false,
-        missed: item.missed ?? false,
-        notes: item.notes ?? '',
-        orderIndex: idx,
-      }));
-      if (rows.length > 0) {
-        if (typeof tx.studyPlanItem.createMany === 'function') {
-          await tx.studyPlanItem.createMany({ data: rows });
-        } else {
-          for (const data of rows) {
-            await tx.studyPlanItem.create({ data });
-          }
-        }
+      const existingIds = new Set(existing.items.map((item) => item.id));
+      const retainedIds = input.items.flatMap((item) => item.id ? [item.id] : []);
+      if (new Set(retainedIds).size !== retainedIds.length || retainedIds.some((id) => !existingIds.has(id))) {
+        throw new AppError('Invalid study plan item ID', 400, 'INVALID_PLAN_ITEM');
+      }
+      await tx.studyPlanItem.deleteMany({ where: { studyPlanId: planId, id: { notIn: retainedIds } } });
+      for (const [idx, item] of input.items.entries()) {
+        const data = {
+          topicId: item.topicId ?? null,
+          title: item.title,
+          scheduledDate: new Date(item.scheduledDate),
+          plannedMinutes: item.plannedMinutes,
+          completed: item.completed ?? false,
+          missed: item.missed ?? false,
+          notes: item.notes ?? '',
+          orderIndex: idx,
+        };
+        if (item.id) await tx.studyPlanItem.update({ where: { id: item.id }, data });
+        else await tx.studyPlanItem.create({ data: { studyPlanId: planId, ...data } });
       }
     }
 

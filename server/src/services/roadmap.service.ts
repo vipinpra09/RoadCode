@@ -17,7 +17,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
-import { AppError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+import { AppError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { hasUnlimitedUserQuotas } from '../utils/quotas.js';
 import { calculateRoadmapProgress } from '../utils/progress.js';
 import { getPlatformSettings } from './admin/settings.service.js';
@@ -1195,7 +1195,7 @@ export async function createRoadmap(userId: string, input: CreateRoadmapInput) {
       }
       return created;
     },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
   );
 
   return {
@@ -1663,7 +1663,7 @@ export async function clonePublicRoadmap(roadmapId: string, userId: string) {
     {
       timeout: 60000,
       maxWait: 15000,
-      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
     },
   );
 
@@ -2433,6 +2433,7 @@ export async function createRoadmapFromGraph(userId: string, input: CreateRoadma
 
   const createdId = await prisma.$transaction(
     async (tx) => {
+      await lockUserQuotaRow(tx, userId);
       await assertRoadmapLimitNotReached(userId, tx);
       const roadmap = await tx.roadmap.create({
         data: {
@@ -2545,7 +2546,7 @@ export async function createRoadmapFromGraph(userId: string, input: CreateRoadma
 
       return roadmap.id;
     },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
   );
 
   return getRoadmapById(createdId, userId);
@@ -2612,6 +2613,8 @@ export async function updateRoadmapGraph(
 
   await prisma.$transaction(
     async (tx) => {
+      const claim = await tx.roadmap.updateMany({ where: { id: roadmapId, userId, updatedAt: existing.updatedAt }, data: { lastActivityAt: new Date() } });
+      if (claim.count !== 1) throw new ConflictError('Roadmap changed while saving. Refresh and try again.');
       const keptTopicIds = new Set<string>();
       const plannedTopicsByPhase = organized.map((grp) =>
         grp.topics.map((item) => {
@@ -2789,12 +2792,6 @@ export async function updateRoadmapGraph(
                 difficulty: item.node.difficulty ?? matchedTopic.difficulty,
                 priority: item.node.priority ?? matchedTopic.priority,
                 estimatedMinutes: item.node.estimatedMinutes ?? matchedTopic.estimatedMinutes,
-                notes: matchedTopic.notes,
-                status: matchedTopic.status,
-                subtopics: matchedTopic.subtopics as Prisma.InputJsonValue,
-                actualMinutes: matchedTopic.actualMinutes,
-                startedAt: matchedTopic.startedAt,
-                completedAt: matchedTopic.completedAt,
                 orderIndex: tIdx,
               },
             });

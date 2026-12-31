@@ -322,22 +322,27 @@ export function AiWorkspacePage() {
     }>;
   } | null>(null);
 
+  const [planInputs, setPlanInputs] = useState<{ roadmapId: string; days: number; dailyStudyMinutes: number; focusNotes: string; model: string; startDate: string } | null>(null);
+  const currentPlanInputs = { roadmapId: planRoadmapId, days: planDays, dailyStudyMinutes: planDailyMins, focusNotes: planFocusNotes, model: selectedModel };
+  const draftChanged = !!planInputs && JSON.stringify(currentPlanInputs) !== JSON.stringify({ roadmapId: planInputs.roadmapId, days: planInputs.days, dailyStudyMinutes: planInputs.dailyStudyMinutes, focusNotes: planInputs.focusNotes, model: planInputs.model });
+
   const aiPlanMutation = useMutation({
-    mutationFn: () =>
+    mutationFn: (inputs: typeof currentPlanInputs) =>
       apiRequest<{ draft: NonNullable<typeof planDraft>; startDate: string }>(
         '/ai/create-study-plan',
         {
           method: 'POST',
           body: JSON.stringify({
-            roadmapId: planRoadmapId || undefined,
-            days: planDays,
-            dailyStudyMinutes: planDailyMins,
-            focusNotes: planFocusNotes || undefined,
-            model: selectedModel,
+            roadmapId: inputs.roadmapId || undefined,
+            days: inputs.days,
+            dailyStudyMinutes: inputs.dailyStudyMinutes,
+            focusNotes: inputs.focusNotes || undefined,
+            model: inputs.model,
           }),
         },
       ),
-    onSuccess: (res) => {
+    onSuccess: (res, inputs) => {
+      setPlanInputs({ ...inputs, startDate: res.startDate });
       setPlanDraft(res.draft);
       queryClient.invalidateQueries({ queryKey: ['ai', 'status'] });
       toast({ variant: 'success', title: 'Study schedule drafted!' });
@@ -352,23 +357,20 @@ export function AiWorkspacePage() {
 
   const savePlanMutation = useMutation({
     mutationFn: () => {
-      if (!planDraft) throw new Error('No draft');
-      const start = new Date();
-      start.setHours(9, 0, 0, 0);
-      const end = new Date(start);
-      end.setDate(end.getDate() + planDays);
+      if (!planDraft || !planInputs || draftChanged) throw new Error('Regenerate the schedule after changing its inputs');
+      const start = new Date(planInputs.startDate);
+      const end = new Date(start.getTime() + (planInputs.days - 1) * 86400000);
 
       return apiRequest('/study-plans', {
         method: 'POST',
         body: JSON.stringify({
           title: planDraft.title,
-          roadmapId: planRoadmapId || null,
+          roadmapId: planInputs.roadmapId || null,
           startDate: start.toISOString(),
           endDate: end.toISOString(),
           notes: planDraft.strategySummary,
           items: planDraft.items.map((item) => {
-            const d = new Date(start);
-            d.setDate(d.getDate() + item.dayOffset);
+            const d = new Date(start.getTime() + item.dayOffset * 86400000);
             return {
               topicId: item.topicId || null,
               title: item.topicTitle,
@@ -1412,7 +1414,7 @@ export function AiWorkspacePage() {
                 <Button
                   variant="gradient"
                   loading={aiPlanMutation.isPending}
-                  onClick={() => aiPlanMutation.mutate()}
+                  onClick={() => aiPlanMutation.mutate(currentPlanInputs)}
                 >
                   <CalendarClock className="h-4 w-4" />
                   Generate Study Schedule
@@ -1432,6 +1434,7 @@ export function AiWorkspacePage() {
                   <Button
                     variant="gradient"
                     loading={savePlanMutation.isPending}
+                    disabled={draftChanged}
                     onClick={() => savePlanMutation.mutate()}
                   >
                     Save to Study Planner
@@ -1439,6 +1442,7 @@ export function AiWorkspacePage() {
                 </div>
               </CardHeader>
               <CardContent className="space-y-2.5">
+                {draftChanged && <p className="text-sm text-[var(--rc-text-secondary)]">Inputs changed. Regenerate the schedule before saving.</p>}
                 {planDraft.items.map((item, idx) => (
                   <div
                     key={idx}

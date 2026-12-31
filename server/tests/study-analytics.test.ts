@@ -192,6 +192,23 @@ describe('Study Sessions, Study Plans & Analytics Calculations', () => {
     expect(invalidDates.status).toBe(400);
   });
 
+  it('rejects invalid plan items and conflicting updates', async () => {
+    const user = await registerUser('InvalidPlannerUser');
+    const start = '2026-01-01T09:00:00.000Z';
+    const end = '2026-01-02T09:00:00.000Z';
+    const item = { title: 'Practice', scheduledDate: start, plannedMinutes: 30 };
+    const create = (items: object[]) => request(app).post('/api/v1/study-plans').set('Cookie', user.cookies).set('X-CSRF-Token', user.csrf).send({ title: 'Test plan', startDate: start, endDate: end, items });
+    expect((await create([{ ...item, completed: true, missed: true }])).status).toBe(400);
+    expect((await create([{ ...item, scheduledDate: '2026-01-03T09:00:00.000Z' }])).status).toBe(400);
+    const plan = await create([item]);
+    expect(plan.status).toBe(201);
+    const itemId = plan.body.data.items[0].id;
+    const update = (data: object) => request(app).put(`/api/v1/study-plans/${plan.body.data.id}`).set('Cookie', user.cookies).set('X-CSRF-Token', user.csrf).send(data);
+    expect((await update({ rescheduleItemId: itemId, newScheduledDate: '2026-01-03T09:00:00.000Z' })).status).toBe(400);
+    expect((await update({ toggleItemId: itemId, markMissedItemId: itemId })).status).toBe(400);
+    expect((await update({ items: Array.from({ length: 101 }, () => item) })).status).toBe(400);
+  });
+
   it('persists active timer, prevents duplicate active sessions, supports pause/resume, and handles timezone-aware analytics', async () => {
     const user = await registerUser('TimerUser');
 

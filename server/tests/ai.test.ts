@@ -897,7 +897,12 @@ describe('Zuno AI Structured Output Validation & Quiz Grading', () => {
         .set('Cookie', user.cookies)
         .set('X-CSRF-Token', user.csrf)
         .send(draft);
-      expect(first.status).toBe(201);
+      expect(first.status).toBe(400);
+      expect(first.body.error.code).toBe('RESOURCE_LIMIT_REACHED');
+      expect((await request(app).get('/api/v1/roadmaps').set('Cookie', user.cookies)).body.data.items).toHaveLength(0);
+      draft.sections[0].topics[0].recommendedResources.pop();
+      const retry = await request(app).post('/api/v1/ai/save-roadmap').set('Cookie', user.cookies).set('X-CSRF-Token', user.csrf).send(draft);
+      expect(retry.status).toBe(201);
 
       const second = await request(app)
         .post('/api/v1/ai/save-roadmap')

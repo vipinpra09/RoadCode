@@ -6,6 +6,7 @@ import { AppError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { publicRoadmapWhere } from '../utils/publicRoadmap.js';
 import { hasUnlimitedUserQuotas } from '../utils/quotas.js';
 import { getPlatformSettings } from './admin/settings.service.js';
+import { lockUserQuotaRow } from './roadmap.service.js';
 import { CURATED_PUBLIC_RESOURCES } from './curated-resources.js';
 
 export async function listResources(
@@ -229,6 +230,7 @@ export async function createResource(userId: string, input: CreateResourceInput)
 
   return prisma.$transaction(
     async (tx) => {
+      await lockUserQuotaRow(tx, userId);
       if (!unlimited) {
         const existingCount = await tx.resource.count({ where: { userId } });
         if (existingCount >= env.maxResourcesPerUser) {
@@ -259,7 +261,7 @@ export async function createResource(userId: string, input: CreateResourceInput)
         },
       });
     },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
   );
 }
 
@@ -395,6 +397,7 @@ export async function clonePublicResource(resourceId: string, userId: string) {
 
   return prisma.$transaction(
     async (tx) => {
+      await lockUserQuotaRow(tx, userId);
       if (!unlimited) {
         const existingCount = await tx.resource.count({ where: { userId } });
         if (existingCount >= env.maxResourcesPerUser) {
@@ -425,6 +428,6 @@ export async function clonePublicResource(resourceId: string, userId: string) {
         },
       });
     },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
   );
 }
