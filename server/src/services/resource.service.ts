@@ -7,6 +7,7 @@ import { publicRoadmapWhere } from '../utils/publicRoadmap.js';
 import { hasUnlimitedUserQuotas } from '../utils/quotas.js';
 import { getPlatformSettings } from './admin/settings.service.js';
 import { CURATED_PUBLIC_RESOURCES } from './curated-resources.js';
+import { lockUserQuotaRow } from './roadmap.service.js';
 
 export async function listResources(
   userId: string,
@@ -221,14 +222,14 @@ export async function createResource(userId: string, input: CreateResourceInput)
   }
   const roadmapId = await resolveResourceRoadmap(userId, input.roadmapId ?? null, input.topicId ?? null);
 
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { role: true, username: true },
-  });
-  const unlimited = hasUnlimitedUserQuotas(user);
-
   return prisma.$transaction(
     async (tx) => {
+      await lockUserQuotaRow(tx, userId);
+      const user = await (tx.user ?? prisma.user).findUnique({
+        where: { id: userId },
+        select: { role: true, username: true },
+      });
+      const unlimited = hasUnlimitedUserQuotas(user);
       if (!unlimited) {
         const existingCount = await tx.resource.count({ where: { userId } });
         if (existingCount >= env.maxResourcesPerUser) {
@@ -259,7 +260,7 @@ export async function createResource(userId: string, input: CreateResourceInput)
         },
       });
     },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
   );
 }
 
@@ -387,14 +388,14 @@ export async function clonePublicResource(resourceId: string, userId: string) {
     throw new ForbiddenError('Cannot clone this resource');
   }
 
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { role: true, username: true },
-  });
-  const unlimited = hasUnlimitedUserQuotas(user);
-
   return prisma.$transaction(
     async (tx) => {
+      await lockUserQuotaRow(tx, userId);
+      const user = await (tx.user ?? prisma.user).findUnique({
+        where: { id: userId },
+        select: { role: true, username: true },
+      });
+      const unlimited = hasUnlimitedUserQuotas(user);
       if (!unlimited) {
         const existingCount = await tx.resource.count({ where: { userId } });
         if (existingCount >= env.maxResourcesPerUser) {
@@ -425,6 +426,6 @@ export async function clonePublicResource(resourceId: string, userId: string) {
         },
       });
     },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
   );
 }

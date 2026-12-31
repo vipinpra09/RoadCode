@@ -963,6 +963,125 @@ describe('Parameterized queries against migrated PostgreSQL', () => {
     }
   });
 
+  it('serializes AI saves with graph, resource, and public-resource clone quota writers on PostgreSQL', async () => {
+    const prevRmLimit = env.maxRoadmapsPerUser;
+    const prevResLimit = env.maxResourcesPerUser;
+    env.maxRoadmapsPerUser = 1;
+    env.maxResourcesPerUser = 1;
+
+    const makeAuthenticatedUser = async (prefix: string) => {
+      const userId = randomUUID();
+      const token = `${prefix}-${randomUUID()}`;
+      const csrf = `csrf-${prefix}`;
+      await prisma.user.create({
+        data: { id: userId, username: `mix${userId.slice(0, 8)}`, usernameLower: `mix_${userId.slice(0, 8)}` },
+      });
+      await prisma.session.create({
+        data: {
+          userId,
+          tokenHash: hashSessionToken(token),
+          csrfToken: csrf,
+          expiresAt: new Date(Date.now() + 3600_000),
+        },
+      });
+      return { userId, cookie: `roadcode_session=${token}; roadcode_csrf=${csrf}`, csrf };
+    };
+
+    const makeDraft = (title: string) => ({
+      title,
+      description: 'Mixed quota writer concurrency test',
+      category: 'SQL',
+      difficulty: 'BEGINNER',
+      targetDurationDays: 30,
+      dailyStudyMinutes: 60,
+      sections: [{
+        title: 'Section',
+        phaseLabel: 'Phase 1',
+        description: '',
+        topics: [{
+          title: 'Topic',
+          description: '',
+          difficulty: 'BEGINNER',
+          priority: 'MEDIUM',
+          estimatedMinutes: 30,
+          prerequisites: [],
+          learningObjectives: [],
+          subtopics: [],
+          recommendedResources: [
+            { title: `${title} resource one`, type: 'ARTICLE', url: 'https://example.com/one', description: '', verified: false },
+            { title: `${title} resource two`, type: 'ARTICLE', url: 'https://example.com/two', description: '', verified: false },
+          ],
+        }],
+      }],
+    });
+
+    const saveAi = (auth: { cookie: string; csrf: string }, title: string) => app
+      .post('/api/v1/ai/save-roadmap')
+      .set('Cookie', auth.cookie)
+      .set('X-CSRF-Token', auth.csrf)
+      .send(makeDraft(title));
+
+    try {
+      const graphAuth = await makeAuthenticatedUser('pg_mix_graph');
+      const [aiGraph, graph] = await Promise.all([
+        saveAi(graphAuth, 'AI graph race'),
+        app
+          .post('/api/v1/roadmaps/from-graph')
+          .set('Cookie', graphAuth.cookie)
+          .set('X-CSRF-Token', graphAuth.csrf)
+          .send({
+            title: 'Graph race',
+            category: 'SQL',
+            nodes: [
+              { id: 'phase', kind: 'PHASE', title: 'Phase', x: 0, y: 0 },
+              { id: 'topic', kind: 'TOPIC', title: 'Topic', x: 100, y: 100 },
+            ],
+            edges: [{ id: 'phase-topic', source: 'phase', target: 'topic' }],
+          }),
+      ]);
+      expect([aiGraph.status, graph.status].filter((status) => status === 201)).toHaveLength(1);
+      expect([aiGraph.status, graph.status].every((status) => [201, 400].includes(status))).toBe(true);
+      expect(await prisma.roadmap.count({ where: { userId: graphAuth.userId } })).toBe(1);
+
+      const resourceAuth = await makeAuthenticatedUser('pg_mix_resource');
+      const [aiResource, resource] = await Promise.all([
+        saveAi(resourceAuth, 'AI resource race'),
+        app
+          .post('/api/v1/resources')
+          .set('Cookie', resourceAuth.cookie)
+          .set('X-CSRF-Token', resourceAuth.csrf)
+          .send({ title: 'Concurrent standalone resource', type: 'ARTICLE' }),
+      ]);
+      expect([aiResource.status, resource.status].every((status) => [201, 400].includes(status))).toBe(true);
+      expect(await prisma.resource.count({ where: { userId: resourceAuth.userId } })).toBe(1);
+
+      const cloneAuth = await makeAuthenticatedUser('pg_mix_clone');
+      const sourceAuth = await makeAuthenticatedUser('pg_mix_src');
+      const publicSourceId = randomUUID();
+      await prisma.resource.create({
+        data: {
+          id: publicSourceId,
+          userId: sourceAuth.userId,
+          title: 'Public resource for concurrent clone',
+          type: 'ARTICLE',
+          visibility: 'PUBLIC',
+        },
+      });
+      const [aiClone, clonedResource] = await Promise.all([
+        saveAi(cloneAuth, 'AI clone race'),
+        app
+          .post(`/api/v1/resources/${publicSourceId}/clone`)
+          .set('Cookie', cloneAuth.cookie)
+          .set('X-CSRF-Token', cloneAuth.csrf),
+      ]);
+      expect([aiClone.status, clonedResource.status].every((status) => [201, 400].includes(status))).toBe(true);
+      expect(await prisma.resource.count({ where: { userId: cloneAuth.userId } })).toBe(1);
+    } finally {
+      env.maxRoadmapsPerUser = prevRmLimit;
+      env.maxResourcesPerUser = prevResLimit;
+    }
+  });
+
   it('prevents duplicate sections/topics and preserves custom graphData during concurrent upstream sync on PostgreSQL', async () => {
     const srcOwner = randomUUID();
     const dstOwner = randomUUID();

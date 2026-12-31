@@ -1045,6 +1045,8 @@ export async function lockUserQuotaRow(
   tx: Prisma.TransactionClient,
   userId: string,
 ): Promise<void> {
+  // All roadmap/resource quota writers must take this lock before counting and
+  // inserting, and use ReadCommitted so counts after waiting see prior commits.
   if (typeof tx.$queryRaw !== 'function') return;
   const rows = await tx.$queryRaw<Array<{ id: string }>>`
     SELECT "id"
@@ -1195,7 +1197,7 @@ export async function createRoadmap(userId: string, input: CreateRoadmapInput) {
       }
       return created;
     },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
   );
 
   return {
@@ -1663,7 +1665,7 @@ export async function clonePublicRoadmap(roadmapId: string, userId: string) {
     {
       timeout: 60000,
       maxWait: 15000,
-      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
     },
   );
 
@@ -2433,6 +2435,7 @@ export async function createRoadmapFromGraph(userId: string, input: CreateRoadma
 
   const createdId = await prisma.$transaction(
     async (tx) => {
+      await lockUserQuotaRow(tx, userId);
       await assertRoadmapLimitNotReached(userId, tx);
       const roadmap = await tx.roadmap.create({
         data: {
@@ -2545,7 +2548,7 @@ export async function createRoadmapFromGraph(userId: string, input: CreateRoadma
 
       return roadmap.id;
     },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
   );
 
   return getRoadmapById(createdId, userId);
