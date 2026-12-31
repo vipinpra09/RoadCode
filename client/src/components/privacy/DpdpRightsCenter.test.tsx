@@ -24,7 +24,8 @@ it('explains the age requirement and keeps adult confirmation separate from AI c
     return {};
   });
   render(<QueryClientProvider client={queryClient}><MemoryRouter><DpdpRightsCenter /></MemoryRouter></QueryClientProvider>);
-  expect(await screen.findByText(/Confirm that you are 18 or older above before granting AI consent/)).toBeTruthy();
+  expect(await screen.findByText(/Confirm your age in the age confirmation section above before granting AI consent/)).toBeTruthy();
+  expect((screen.getByRole('button', { name: 'Grant AI Consent' }) as HTMLButtonElement).disabled).toBe(true);
   const checkbox = screen.getByLabelText('I confirm that I am 18 years of age or older.') as HTMLInputElement;
   expect(checkbox.checked).toBe(false);
   expect((screen.getByRole('button', { name: 'Confirm age' }) as HTMLButtonElement).disabled).toBe(true);
@@ -32,6 +33,6 @@ it('explains the age requirement and keeps adult confirmation separate from AI c
   fireEvent.click(screen.getByRole('button', { name: 'Confirm age' }));
   await waitFor(() => expect(mocks.apiRequest).toHaveBeenCalledWith('/privacy/age-confirmation', expect.objectContaining({ method: 'POST', body: '{"confirmed":true}' })));
   expect(await screen.findByText('Age confirmation: Adult confirmed')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Grant AI Consent' })).toBeTruthy();
+  expect((screen.getByRole('button', { name: 'Grant AI Consent' }) as HTMLButtonElement).disabled).toBe(false);
   expect(mocks.apiRequest.mock.calls.some(([path, options]) => path === '/privacy/consent' && options?.method === 'PUT')).toBe(false);
 });

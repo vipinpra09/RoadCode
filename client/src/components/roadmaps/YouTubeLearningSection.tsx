@@ -1321,7 +1321,7 @@ export function YouTubeLearningSection({
                     {trackStudyTime && savedMinutes > 0 && (
                       <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--rc-success-text)]">
                         <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                        {Math.round(savedMinutes * 100) / 100}m
+                        {formatPlaybackDuration(Math.round(savedMinutes * 60))}
                       </span>
                     )}
 
@@ -1458,7 +1458,7 @@ export function YouTubeLearningSection({
                   {savedMinutes > 0 && (
                     <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--rc-success-text)]">
                       <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                      {Math.round(savedMinutes * 100) / 100}m logged
+                      {formatPlaybackDuration(Math.round(savedMinutes * 60))} logged
                     </span>
                   )}
 
