@@ -202,6 +202,7 @@ export function YouTubeLearningSection({
     setIsPlaying,
     sessionSeconds,
     unsyncedSeconds,
+    totalUnsyncedSeconds,
     unsyncedSecondsRef,
     savedMinutes,
     isSavingTime,
@@ -1319,7 +1320,7 @@ export function YouTubeLearningSection({
                       </span>
                     )}
 
-                    {trackStudyTime && trackingEnabled && unsyncedSeconds >= 30 && (
+                    {trackStudyTime && trackingEnabled && Math.max(unsyncedSeconds, totalUnsyncedSeconds) >= 30 && (
                       <button
                         type="button"
                         disabled={isSavingTime}
@@ -1453,7 +1454,7 @@ export function YouTubeLearningSection({
                     </span>
                   )}
 
-                  {trackingEnabled && unsyncedSeconds >= 30 && (
+                  {trackingEnabled && Math.max(unsyncedSeconds, totalUnsyncedSeconds) >= 30 && (
                     <button
                       type="button"
                       disabled={isSavingTime}

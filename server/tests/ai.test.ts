@@ -851,4 +851,69 @@ describe('Zuno AI Structured Output Validation & Quiz Grading', () => {
       verificationStatus: 'UNVERIFIED',
     });
   });
+
+  it('enforces roadmap and resource quotas inside the transaction on save-roadmap', async () => {
+    const prevRmLimit = envObj.maxRoadmapsPerUser;
+    const prevResLimit = envObj.maxResourcesPerUser;
+    envObj.maxRoadmapsPerUser = 1;
+    envObj.maxResourcesPerUser = 2;
+    try {
+      const user = await registerUser('AiSaveQuotaUser');
+      const draft = {
+        title: 'AI Quota Draft',
+        description: 'Testing quota enforcement',
+        category: 'CS',
+        difficulty: 'BEGINNER' as const,
+        targetDurationDays: 30,
+        dailyStudyMinutes: 60,
+        sections: [
+          {
+            title: 'Phase 1',
+            phaseLabel: 'Phase 1',
+            description: '',
+            topics: [
+              {
+                title: 'Topic A',
+                description: '',
+                difficulty: 'BEGINNER' as const,
+                priority: 'MEDIUM' as const,
+                estimatedMinutes: 30,
+                prerequisites: [],
+                learningObjectives: [],
+                subtopics: [],
+                recommendedResources: [
+                  { title: 'R1', type: 'ARTICLE' as const, url: 'https://example.com/1', description: '', verified: false },
+                  { title: 'R2', type: 'ARTICLE' as const, url: 'https://example.com/2', description: '', verified: false },
+                  { title: 'R3', type: 'ARTICLE' as const, url: 'https://example.com/3', description: '', verified: false },
+                ],
+              },
+            ],
+          },
+        ],
+      };
+
+      const first = await request(app)
+        .post('/api/v1/ai/save-roadmap')
+        .set('Cookie', user.cookies)
+        .set('X-CSRF-Token', user.csrf)
+        .send(draft);
+      expect(first.status).toBe(201);
+
+      const second = await request(app)
+        .post('/api/v1/ai/save-roadmap')
+        .set('Cookie', user.cookies)
+        .set('X-CSRF-Token', user.csrf)
+        .send({ ...draft, title: 'Should Fail' });
+      expect(second.status).toBe(400);
+      expect(second.body.error.code).toBe('ROADMAP_LIMIT_REACHED');
+
+      const roadmaps = await request(app).get('/api/v1/roadmaps').set('Cookie', user.cookies);
+      expect(roadmaps.body.data.items).toHaveLength(1);
+      const resources = await request(app).get('/api/v1/resources').set('Cookie', user.cookies);
+      expect(resources.body.data).toHaveLength(2);
+    } finally {
+      envObj.maxRoadmapsPerUser = prevRmLimit;
+      envObj.maxResourcesPerUser = prevResLimit;
+    }
+  });
 });

@@ -1,4 +1,9 @@
 import { isPublicRoadmap } from '../utils/publicRoadmap.js';
+import {
+  MAX_GRAPH_EDGES,
+  MAX_GRAPH_NODES,
+  isReservedGraphKey,
+} from '@roadcode/shared';
 import type {
   Difficulty,
   RoadmapCommunitySummary,
@@ -265,6 +270,28 @@ export async function toggleRoadmapBookmark(roadmapId: string, userId: string) {
   return summaryMap.get(roadmapId) ?? emptyCommunitySummary();
 }
 
+function mapFeedbackEntry(row: {
+  id: string;
+  userId: string;
+  perceivedDifficulty: string | null;
+  hoursSpent: number | null;
+  comment: string;
+  createdAt: Date;
+  updatedAt: Date;
+  user: { username: string };
+}): RoadmapFeedbackEntry {
+  return {
+    id: row.id,
+    userId: row.userId,
+    username: row.user.username,
+    perceivedDifficulty: (row.perceivedDifficulty as Difficulty | null) ?? null,
+    hoursSpent: row.hoursSpent,
+    comment: row.comment,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
 export async function listRoadmapFeedback(
   roadmapId: string,
   viewerUserId: string,
@@ -275,7 +302,7 @@ export async function listRoadmapFeedback(
 }> {
   await assertPublicOrOwnedRoadmap(roadmapId, viewerUserId);
 
-  const [summaryMap, rows] = await Promise.all([
+  const [summaryMap, rows, myRow] = await Promise.all([
     getRoadmapCommunitySummaries([roadmapId], viewerUserId),
     prisma.roadmapFeedback.findMany({
       where: { roadmapId },
@@ -285,23 +312,27 @@ export async function listRoadmapFeedback(
         user: { select: { username: true } },
       },
     }),
+    viewerUserId
+      ? prisma.roadmapFeedback.findUnique({
+          where: { roadmapId_userId: { roadmapId, userId: viewerUserId } },
+          include: {
+            user: { select: { username: true } },
+          },
+        })
+      : Promise.resolve(null),
   ]);
 
-  const entries: RoadmapFeedbackEntry[] = rows.map((row) => ({
-    id: row.id,
-    userId: row.userId,
-    username: row.user.username,
-    perceivedDifficulty: (row.perceivedDifficulty as Difficulty | null) ?? null,
-    hoursSpent: row.hoursSpent,
-    comment: row.comment,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-  }));
+  const entries: RoadmapFeedbackEntry[] = rows.map(mapFeedbackEntry);
+  const myFeedback = myRow
+    ? mapFeedbackEntry(myRow)
+    : viewerUserId
+      ? (entries.find((e) => e.userId === viewerUserId) ?? null)
+      : null;
 
   return {
     summary: summaryMap.get(roadmapId) ?? emptyCommunitySummary(),
     entries,
-    myFeedback: viewerUserId ? (entries.find((e) => e.userId === viewerUserId) ?? null) : null,
+    myFeedback,
   };
 }
 
@@ -438,65 +469,441 @@ export async function getUpstreamUpdateInfo(roadmap: {
   };
 }
 
-export async function syncRoadmapFromUpstream(roadmapId: string, userId: string) {
-  const local = await prisma.roadmap.findUnique({
-    where: { id: roadmapId },
-    include: {
-      sections: {
-        orderBy: { orderIndex: 'asc' },
-        include: {
-          topics: { orderBy: { orderIndex: 'asc' } },
-        },
-      },
-    },
-  });
+function toSafeGraphIdMap(raw: unknown): Map<string, string> {
+  const map = new Map<string, string>();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return map;
+  }
+  for (const [key, value] of Object.entries(raw)) {
+    if (isReservedGraphKey(key) || typeof value !== 'string') continue;
+    map.set(key, value);
+  }
+  return map;
+}
 
-  if (!local) throw new NotFoundError('Roadmap not found');
-  if (local.userId !== userId) throw new ForbiddenError('Only the roadmap owner can sync updates');
-  if (!local.clonedFromId) {
-    throw new AppError('This roadmap was not cloned from a public roadmap.', 400, 'NOT_A_CLONE');
+function graphIdMapToRecord(map: Map<string, string>): Record<string, string> {
+  const record: Record<string, string> = Object.create(null);
+  for (const [key, value] of map.entries()) {
+    if (isReservedGraphKey(key)) continue;
+    record[key] = value;
+  }
+  return record;
+}
+
+function clampCoord(value: number): number {
+  if (!Number.isFinite(value)) return 40;
+  return Math.min(5000, Math.max(0, Math.round(value)));
+}
+
+function makeUniqueGraphId(prefix: string, rawSuffix: string, used: Set<string>): string {
+  const cleanSuffix = rawSuffix.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'item';
+  let candidate = `${prefix}-${cleanSuffix}`.slice(0, 100);
+  if (!used.has(candidate) && !isReservedGraphKey(candidate)) {
+    used.add(candidate);
+    return candidate;
+  }
+  let attempt = 1;
+  while (true) {
+    const suffix = `-${attempt}`;
+    candidate = `${prefix}-${cleanSuffix}`.slice(0, Math.max(1, 100 - suffix.length)) + suffix;
+    if (!used.has(candidate) && !isReservedGraphKey(candidate)) {
+      used.add(candidate);
+      return candidate;
+    }
+    attempt += 1;
+  }
+}
+
+function mergeSyncedEntriesIntoGraphData(
+  rawGraphData: Prisma.JsonValue | null | undefined,
+  localSections: Array<{
+    id: string;
+    title: string;
+    description?: string;
+    topics?: Array<{ id: string; title: string }>;
+  }>,
+  addedSections: Array<{ id: string; title: string; description: string }>,
+  addedTopics: Array<{
+    id: string;
+    sectionId: string;
+    title: string;
+    description: string;
+    difficulty: string;
+    priority: string;
+    estimatedMinutes: number;
+  }>,
+): Prisma.InputJsonValue | undefined {
+  if (addedSections.length === 0 && addedTopics.length === 0) {
+    return undefined;
+  }
+  if (!rawGraphData || typeof rawGraphData !== 'object' || Array.isArray(rawGraphData)) {
+    return undefined;
+  }
+  const graph = structuredClone(rawGraphData) as Record<string, unknown>;
+  if (!Array.isArray(graph.nodes) || graph.nodes.length === 0) {
+    return undefined;
   }
 
-  const source = await prisma.roadmap.findUnique({
-    where: { id: local.clonedFromId },
-    include: {
-      sections: {
-        orderBy: { orderIndex: 'asc' },
-        include: {
-          topics: { orderBy: { orderIndex: 'asc' } },
-        },
-      },
-    },
-  });
+  const nodes = graph.nodes as Array<Record<string, unknown>>;
+  const edges = Array.isArray(graph.edges) ? (graph.edges as Array<Record<string, unknown>>) : [];
+  const topicNodeMap = toSafeGraphIdMap(graph.topicNodeMap);
+  const sectionNodeMap = toSafeGraphIdMap(graph.sectionNodeMap);
 
-  if (
-    !source ||
-    source.visibility !== 'PUBLIC' ||
-    source.status === 'ARCHIVED' ||
-    ['REJECTED', 'REPORTED', 'PENDING_REVIEW'].includes(source.moderationStatus)
-  ) {
-    throw new AppError(
-      'The upstream public roadmap is no longer available to sync from.',
-      404,
-      'UPSTREAM_UNAVAILABLE',
+  const usedNodeIds = new Set<string>();
+  const usedEdgeIds = new Set<string>();
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxY = 0;
+
+  const phaseNodeIdBySectionId = new Map<string, string>();
+  const sectionIdByTitle = new Map(
+    localSections.map((sec) => [normalizeTitle(sec.title), sec.id]),
+  );
+  const sectionById = new Map(localSections.map((sec) => [sec.id, sec]));
+
+  const topicToSectionId = new Map<string, string>();
+  const topicTitleToSectionId = new Map<string, string>();
+  for (const sec of localSections) {
+    for (const topic of sec.topics ?? []) {
+      topicToSectionId.set(topic.id, sec.id);
+      const tKey = normalizeTitle(topic.title);
+      if (!topicTitleToSectionId.has(tKey)) {
+        topicTitleToSectionId.set(tKey, sec.id);
+      }
+    }
+  }
+
+  let hasExplicitPhaseNode = false;
+  for (const node of nodes) {
+    const id = typeof node.id === 'string' ? node.id : '';
+    if (id) usedNodeIds.add(id);
+    if (typeof node.x === 'number' && Number.isFinite(node.x)) {
+      minX = Math.min(minX, node.x);
+    }
+    if (typeof node.y === 'number' && Number.isFinite(node.y)) {
+      minY = Math.min(minY, node.y);
+      maxY = Math.max(maxY, node.y);
+    }
+
+    if (node.kind === 'PHASE' && id) {
+      hasExplicitPhaseNode = true;
+      const mappedSectionId = sectionNodeMap.get(id);
+      if (mappedSectionId) {
+        phaseNodeIdBySectionId.set(mappedSectionId, id);
+      } else if (id.startsWith('phase-')) {
+        const legacyId = id.slice('phase-'.length);
+        if (sectionById.has(legacyId)) {
+          phaseNodeIdBySectionId.set(legacyId, id);
+          sectionNodeMap.set(id, legacyId);
+        }
+      } else if (typeof node.title === 'string') {
+        const matchedId = sectionIdByTitle.get(normalizeTitle(node.title));
+        if (matchedId && !phaseNodeIdBySectionId.has(matchedId)) {
+          phaseNodeIdBySectionId.set(matchedId, id);
+          sectionNodeMap.set(id, matchedId);
+        }
+      }
+    }
+  }
+
+  for (const edge of edges) {
+    if (typeof edge.id === 'string' && edge.id) {
+      usedEdgeIds.add(edge.id);
+    }
+  }
+
+  const baseX = clampCoord(Number.isFinite(minX) ? minX : 60);
+  let cursorY = clampCoord(maxY + 220);
+  let mutated = false;
+  const addedSectionIdSet = new Set(addedSections.map((s) => s.id));
+  const blockedSectionIds = new Set<string>();
+
+  // If a custom graph has only TOPIC nodes (implicit __default_phase__) and we are
+  // introducing explicit PHASE nodes for newly synced sections, materialize the
+  // existing implicit phase(s) and connect their existing topic nodes first so a
+  // subsequent graph save does not reassign original topics or delete their section.
+  if (!hasExplicitPhaseNode && addedSections.length > 0) {
+    const existingTopicNodesBySectionId = new Map<string, string[]>();
+    const defaultSectionId = sectionNodeMap.get('__default_phase__');
+    for (const node of nodes) {
+      if (node.kind !== 'TOPIC' || typeof node.id !== 'string' || !node.id) continue;
+      const mappedTopicId = topicNodeMap.get(node.id);
+      const secId =
+        (mappedTopicId ? topicToSectionId.get(mappedTopicId) : undefined) ??
+        (typeof node.title === 'string'
+          ? topicTitleToSectionId.get(normalizeTitle(node.title))
+          : undefined) ??
+        (defaultSectionId && sectionById.has(defaultSectionId) ? defaultSectionId : undefined) ??
+        localSections.find((s) => !addedSectionIdSet.has(s.id))?.id;
+      if (!secId) continue;
+      const list = existingTopicNodesBySectionId.get(secId) ?? [];
+      list.push(node.id);
+      existingTopicNodesBySectionId.set(secId, list);
+    }
+
+    const implicitSectionIds = Array.from(existingTopicNodesBySectionId.keys());
+    const requiredNodesForMaterialize = implicitSectionIds.length;
+    const requiredEdgesForMaterialize = Array.from(existingTopicNodesBySectionId.values()).reduce(
+      (sum, list) => sum + list.length,
+      0,
     );
+
+    const canMaterializeAndAdd =
+      nodes.length + requiredNodesForMaterialize + 1 <= MAX_GRAPH_NODES &&
+      edges.length + requiredEdgesForMaterialize <= MAX_GRAPH_EDGES;
+
+    if (!canMaterializeAndAdd) {
+      // Do not introduce explicit PHASE nodes without preserving the implicit phase(s);
+      // also keep synced topics belonging to those unadded sections out of the graph
+      // so they cannot be folded into the wrong section on a subsequent graph save.
+      for (const sec of addedSections) {
+        blockedSectionIds.add(sec.id);
+      }
+    } else {
+      const materializeBaseY = clampCoord(Number.isFinite(minY) ? minY - 180 : 0);
+      implicitSectionIds.forEach((secId, idx) => {
+        const sec = sectionById.get(secId);
+        const phaseNodeId = makeUniqueGraphId('sync-phase', secId, usedNodeIds);
+        nodes.push({
+          id: phaseNodeId,
+          kind: 'PHASE',
+          title: sec?.title ?? 'Core Learning Path',
+          description: sec?.description ?? '',
+          difficulty: 'BEGINNER',
+          priority: 'MEDIUM',
+          estimatedMinutes: 60,
+          x: clampCoord(baseX + idx * 340),
+          y: materializeBaseY,
+        });
+        sectionNodeMap.set(phaseNodeId, secId);
+        phaseNodeIdBySectionId.set(secId, phaseNodeId);
+        mutated = true;
+
+        for (const topicNodeId of existingTopicNodesBySectionId.get(secId) ?? []) {
+          const edgeId = makeUniqueGraphId(
+            'sync-edge',
+            `${phaseNodeId}-${topicNodeId}`,
+            usedEdgeIds,
+          );
+          edges.push({
+            id: edgeId,
+            source: phaseNodeId,
+            target: topicNodeId,
+            label: '',
+          });
+        }
+      });
+      sectionNodeMap.delete('__default_phase__');
+      hasExplicitPhaseNode = true;
+    }
   }
+
+  for (const sec of addedSections) {
+    if (blockedSectionIds.has(sec.id)) continue;
+    if (nodes.length >= MAX_GRAPH_NODES) {
+      blockedSectionIds.add(sec.id);
+      continue;
+    }
+    const nodeId = makeUniqueGraphId('sync-phase', sec.id, usedNodeIds);
+    nodes.push({
+      id: nodeId,
+      kind: 'PHASE',
+      title: sec.title,
+      description: sec.description ?? '',
+      difficulty: 'BEGINNER',
+      priority: 'MEDIUM',
+      estimatedMinutes: 60,
+      x: baseX,
+      y: cursorY,
+    });
+    sectionNodeMap.set(nodeId, sec.id);
+    phaseNodeIdBySectionId.set(sec.id, nodeId);
+    cursorY = clampCoord(cursorY + 200);
+    mutated = true;
+  }
+
+  const topicsBySectionId = new Map<string, typeof addedTopics>();
+  for (const topic of addedTopics) {
+    if (blockedSectionIds.has(topic.sectionId)) continue;
+    const group = topicsBySectionId.get(topic.sectionId) ?? [];
+    group.push(topic);
+    topicsBySectionId.set(topic.sectionId, group);
+  }
+
+  const nodeById = new Map(
+    nodes
+      .filter((n): n is Record<string, unknown> & { id: string } => typeof n.id === 'string')
+      .map((n) => [n.id, n]),
+  );
+
+  for (const [sectionId, topics] of topicsBySectionId.entries()) {
+    if (nodes.length >= MAX_GRAPH_NODES) break;
+    const parentNodeId = phaseNodeIdBySectionId.get(sectionId);
+    if (hasExplicitPhaseNode && !parentNodeId) {
+      // Avoid inserting an orphan topic that would get reassigned to the wrong phase.
+      continue;
+    }
+    const parentNode = parentNodeId ? nodeById.get(parentNodeId) : undefined;
+    const isNewSec = addedSectionIdSet.has(sectionId);
+    const parentY =
+      parentNode && typeof parentNode.y === 'number' && Number.isFinite(parentNode.y)
+        ? parentNode.y
+        : cursorY;
+    const parentX =
+      parentNode && typeof parentNode.x === 'number' && Number.isFinite(parentNode.x)
+        ? parentNode.x
+        : baseX;
+
+    const topicY = isNewSec ? parentY : cursorY;
+    const topicX = clampCoord(parentX + 360);
+
+    let placedCount = 0;
+    for (let idx = 0; idx < topics.length; idx++) {
+      if (nodes.length >= MAX_GRAPH_NODES) break;
+      const topic = topics[idx];
+      const col = idx % 3;
+      const row = Math.floor(idx / 3);
+      const x = clampCoord(topicX + col * 340);
+      const y = clampCoord(topicY + row * 190);
+      const nodeId = makeUniqueGraphId('sync-topic', topic.id, usedNodeIds);
+      nodes.push({
+        id: nodeId,
+        kind: 'TOPIC',
+        title: topic.title,
+        description: topic.description ?? '',
+        difficulty: topic.difficulty,
+        priority: topic.priority,
+        estimatedMinutes: topic.estimatedMinutes,
+        x,
+        y,
+      });
+      topicNodeMap.set(nodeId, topic.id);
+      mutated = true;
+      placedCount += 1;
+
+      if (parentNodeId && edges.length < MAX_GRAPH_EDGES) {
+        const edgeId = makeUniqueGraphId('sync-edge', `${parentNodeId}-${nodeId}`, usedEdgeIds);
+        edges.push({
+          id: edgeId,
+          source: parentNodeId,
+          target: nodeId,
+          label: '',
+        });
+      }
+    }
+
+    const rowsUsed = Math.ceil(placedCount / 3);
+    if (rowsUsed > 0) {
+      if (!isNewSec) {
+        cursorY = clampCoord(cursorY + rowsUsed * 190 + 40);
+      } else if (rowsUsed > 1) {
+        cursorY = clampCoord(Math.max(cursorY, parentY + rowsUsed * 190 + 40));
+      }
+    }
+  }
+
+  if (!mutated) {
+    return undefined;
+  }
+
+  graph.nodes = nodes;
+  graph.edges = edges;
+  graph.topicNodeMap = graphIdMapToRecord(topicNodeMap);
+  graph.sectionNodeMap = graphIdMapToRecord(sectionNodeMap);
+
+  return graph as Prisma.InputJsonValue;
+}
+
+export async function syncRoadmapFromUpstream(roadmapId: string, userId: string) {
+  const { settings } = await getPlatformSettings();
 
   const syncResult = await prisma.$transaction(async (tx) => {
-    const localSectionByKey = new Map<string, { id: string; maxOrder: number; topicKeys: Set<string> }>();
-    let nextSectionOrder = local.sections.length;
+    if (typeof tx.$queryRaw === 'function') {
+      const lockedRows = await tx.$queryRaw<Array<{ id: string; userId: string }>>`
+        SELECT "id", "userId"
+        FROM "Roadmap"
+        WHERE "id" = ${roadmapId}::uuid
+        FOR UPDATE
+      `;
+      if (lockedRows.length === 0) {
+        throw new NotFoundError('Roadmap not found');
+      }
+      if (lockedRows[0].userId !== userId) {
+        throw new ForbiddenError('Only the roadmap owner can sync updates');
+      }
+    }
+
+    const local = await tx.roadmap.findUnique({
+      where: { id: roadmapId },
+      include: {
+        sections: {
+          orderBy: { orderIndex: 'asc' },
+          include: {
+            topics: { orderBy: { orderIndex: 'asc' } },
+          },
+        },
+      },
+    });
+
+    if (!local) throw new NotFoundError('Roadmap not found');
+    if (local.userId !== userId) throw new ForbiddenError('Only the roadmap owner can sync updates');
+    if (!local.clonedFromId) {
+      throw new AppError('This roadmap was not cloned from a public roadmap.', 400, 'NOT_A_CLONE');
+    }
+
+    const source = await tx.roadmap.findUnique({
+      where: { id: local.clonedFromId },
+      include: {
+        sections: {
+          orderBy: { orderIndex: 'asc' },
+          include: {
+            topics: { orderBy: { orderIndex: 'asc' } },
+          },
+        },
+      },
+    });
+
+    if (
+      !source ||
+      source.visibility !== 'PUBLIC' ||
+      source.status === 'ARCHIVED' ||
+      ['REJECTED', 'REPORTED', 'PENDING_REVIEW'].includes(source.moderationStatus)
+    ) {
+      throw new AppError(
+        'The upstream public roadmap is no longer available to sync from.',
+        404,
+        'UPSTREAM_UNAVAILABLE',
+      );
+    }
+
+    const localSectionByKey = new Map<
+      string,
+      { id: string; maxOrder: number; topicKeys: Set<string> }
+    >();
+    let nextSectionOrder =
+      local.sections.reduce((max, sec) => Math.max(max, sec.orderIndex), -1) + 1;
 
     for (const sec of local.sections) {
       const key = normalizeTitle(sec.title);
       localSectionByKey.set(key, {
         id: sec.id,
-        maxOrder: sec.topics.length,
+        maxOrder: sec.topics.reduce((max, t) => Math.max(max, t.orderIndex), -1) + 1,
         topicKeys: new Set(sec.topics.map((t) => normalizeTitle(t.title))),
       });
     }
 
     let addedSections = 0;
     let addedTopics = 0;
+    const addedSectionRecords: Array<{ id: string; title: string; description: string }> = [];
+    const addedTopicRecords: Array<{
+      id: string;
+      sectionId: string;
+      title: string;
+      description: string;
+      difficulty: string;
+      priority: string;
+      estimatedMinutes: number;
+    }> = [];
 
     for (const srcSec of source.sections) {
       const secKey = normalizeTitle(srcSec.title);
@@ -515,6 +922,11 @@ export async function syncRoadmapFromUpstream(roadmapId: string, userId: string)
         });
         nextSectionOrder += 1;
         addedSections += 1;
+        addedSectionRecords.push({
+          id: createdSec.id,
+          title: srcSec.title,
+          description: srcSec.description ?? '',
+        });
         target = { id: createdSec.id, maxOrder: 0, topicKeys: new Set() };
         localSectionByKey.set(secKey, target);
       }
@@ -523,7 +935,7 @@ export async function syncRoadmapFromUpstream(roadmapId: string, userId: string)
         const topicKey = normalizeTitle(srcTopic.title);
         if (target.topicKeys.has(topicKey)) continue;
 
-        await tx.topic.create({
+        const createdTopic = await tx.topic.create({
           data: {
             sectionId: target.id,
             roadmapId: local.id,
@@ -547,24 +959,55 @@ export async function syncRoadmapFromUpstream(roadmapId: string, userId: string)
             status: 'NOT_STARTED',
             orderIndex: target.maxOrder,
           },
+          select: { id: true },
         });
         target.maxOrder += 1;
         target.topicKeys.add(topicKey);
         addedTopics += 1;
+        addedTopicRecords.push({
+          id: createdTopic.id,
+          sectionId: target.id,
+          title: srcTopic.title,
+          description: srcTopic.description ?? '',
+          difficulty: String(srcTopic.difficulty),
+          priority: String(srcTopic.priority),
+          estimatedMinutes: srcTopic.estimatedMinutes,
+        });
       }
     }
+
+    const updatedGraphData = mergeSyncedEntriesIntoGraphData(
+      local.graphData,
+      [
+        ...local.sections.map((s) => ({
+          id: s.id,
+          title: s.title,
+          description: s.description,
+          topics: s.topics.map((t) => ({ id: t.id, title: t.title })),
+        })),
+        ...addedSectionRecords.map((s) => ({
+          id: s.id,
+          title: s.title,
+          description: s.description,
+          topics: [],
+        })),
+      ],
+      addedSectionRecords,
+      addedTopicRecords,
+    );
 
     const needsRenewedModeration =
       (addedSections > 0 || addedTopics > 0) &&
       local.visibility === 'PUBLIC' &&
       local.moderationStatus === 'APPROVED' &&
-      (await getPlatformSettings()).settings.requireModerationForPublicRoadmaps;
+      settings.requireModerationForPublicRoadmaps;
 
     await tx.roadmap.update({
       where: { id: local.id },
       data: {
         upstreamSyncedAt: new Date(),
         lastActivityAt: new Date(),
+        ...(updatedGraphData !== undefined ? { graphData: updatedGraphData } : {}),
         ...(needsRenewedModeration
           ? {
               moderationStatus: 'PENDING_REVIEW' as const,

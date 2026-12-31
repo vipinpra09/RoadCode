@@ -10,6 +10,7 @@ import {
   progressAnalysisResponseSchema,
   type GeneratedRoadmap,
 } from '@roadcode/shared';
+import { Prisma } from '@prisma/client';
 import type { z } from 'zod';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
@@ -28,7 +29,7 @@ import {
   getAnalyticsOverview,
   getAnalyticsRoadmaps,
 } from './analytics.service.js';
-import { assertRoadmapLimitNotReached } from './roadmap.service.js';
+import { assertRoadmapLimitNotReached, lockUserQuotaRow } from './roadmap.service.js';
 import { getPlatformSettings } from './admin/settings.service.js';
 
 interface CacheEntry<T> {
@@ -938,86 +939,98 @@ Include 3 to 6 well-structured learning phases (sections), each with 3 to 6 conc
 }
 
 export async function saveGeneratedRoadmap(userId: string, draft: GeneratedRoadmap) {
-  await assertRoadmapLimitNotReached(userId);
-  const unlimited = await isAdminUser(userId);
+  return prisma.$transaction(
+    async (tx) => {
+      await lockUserQuotaRow(tx, userId);
+      const user = await (tx.user ?? prisma.user).findUnique({
+        where: { id: userId },
+        select: { role: true, username: true },
+      });
+      const unlimited = hasUnlimitedUserQuotas(user);
+      await assertRoadmapLimitNotReached(userId, tx, unlimited);
 
-  return prisma.$transaction(async (tx) => {
-    const existingResourceCount = await tx.resource.count({ where: { userId } });
-    let remainingResourceSlots = unlimited
-      ? Number.MAX_SAFE_INTEGER
-      : Math.max(0, env.maxResourcesPerUser - existingResourceCount);
+      const existingResourceCount = await tx.resource.count({ where: { userId } });
+      let remainingResourceSlots = unlimited
+        ? Number.MAX_SAFE_INTEGER
+        : Math.max(0, env.maxResourcesPerUser - existingResourceCount);
 
-    const roadmap = await tx.roadmap.create({
-      data: {
-        userId,
-        title: draft.title,
-        description: draft.description,
-        category: draft.category,
-        difficulty: draft.difficulty,
-        targetDurationDays: draft.targetDurationDays,
-        dailyStudyMinutes: draft.dailyStudyMinutes,
-        visibility: 'PRIVATE',
-        status: 'ACTIVE',
-      },
-    });
-
-    for (let sIdx = 0; sIdx < draft.sections.length; sIdx++) {
-      const sec = draft.sections[sIdx];
-      const createdSection = await tx.section.create({
+      const roadmap = await tx.roadmap.create({
         data: {
-          roadmapId: roadmap.id,
-          title: sec.title,
-          phaseLabel: sec.phaseLabel ?? `Phase ${sIdx + 1}`,
-          description: sec.description ?? '',
-          orderIndex: sIdx,
+          userId,
+          title: draft.title,
+          description: draft.description,
+          category: draft.category,
+          difficulty: draft.difficulty,
+          targetDurationDays: draft.targetDurationDays,
+          dailyStudyMinutes: draft.dailyStudyMinutes,
+          visibility: 'PRIVATE',
+          status: 'ACTIVE',
         },
       });
 
-      for (let tIdx = 0; tIdx < sec.topics.length; tIdx++) {
-        const top = sec.topics[tIdx];
-        const createdTopic = await tx.topic.create({
+      for (let sIdx = 0; sIdx < draft.sections.length; sIdx++) {
+        const sec = draft.sections[sIdx];
+        const createdSection = await tx.section.create({
           data: {
-            sectionId: createdSection.id,
             roadmapId: roadmap.id,
-            userId,
-            title: top.title,
-            description: top.description ?? '',
-            learningObjectives: top.learningObjectives ?? [],
-            subtopics: (top.subtopics ?? []).map((st, idx) => ({
-              id: `st-${sIdx}-${tIdx}-${idx}-${crypto.randomBytes(3).toString('hex')}`,
-              title: st,
-              completed: false,
-            })),
-            prerequisites: top.prerequisites ?? [],
-            difficulty: top.difficulty,
-            priority: top.priority,
-            estimatedMinutes: top.estimatedMinutes,
-            status: 'NOT_STARTED',
-            orderIndex: tIdx,
+            title: sec.title,
+            phaseLabel: sec.phaseLabel ?? `Phase ${sIdx + 1}`,
+            description: sec.description ?? '',
+            orderIndex: sIdx,
           },
         });
 
-        for (const res of top.recommendedResources ?? []) {
-          if (remainingResourceSlots <= 0) break;
-          remainingResourceSlots -= 1;
-          await tx.resource.create({
+        for (let tIdx = 0; tIdx < sec.topics.length; tIdx++) {
+          const top = sec.topics[tIdx];
+          const createdTopic = await tx.topic.create({
             data: {
-              userId,
+              sectionId: createdSection.id,
               roadmapId: roadmap.id,
-              topicId: createdTopic.id,
-              title: res.title,
-              url: res.url || null,
-              description: res.description ?? '',
-              type: res.type,
-              verified: false,
+              userId,
+              title: top.title,
+              description: top.description ?? '',
+              learningObjectives: top.learningObjectives ?? [],
+              subtopics: (top.subtopics ?? []).map((st, idx) => ({
+                id: `st-${sIdx}-${tIdx}-${idx}-${crypto.randomBytes(3).toString('hex')}`,
+                title: st,
+                completed: false,
+              })),
+              prerequisites: top.prerequisites ?? [],
+              difficulty: top.difficulty,
+              priority: top.priority,
+              estimatedMinutes: top.estimatedMinutes,
+              status: 'NOT_STARTED',
+              orderIndex: tIdx,
             },
           });
+
+          for (const res of top.recommendedResources ?? []) {
+            if (remainingResourceSlots <= 0) break;
+            remainingResourceSlots -= 1;
+            await tx.resource.create({
+              data: {
+                userId,
+                roadmapId: roadmap.id,
+                topicId: createdTopic.id,
+                title: res.title,
+                url: res.url || null,
+                description: res.description ?? '',
+                type: res.type,
+                verified: false,
+              },
+            });
+          }
         }
       }
-    }
 
-    return roadmap;
-  });
+      return roadmap;
+    },
+    {
+      timeout: 60000,
+      maxWait: 15000,
+      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+    },
+  );
 }
 
 export async function improveRoadmapWithAi(

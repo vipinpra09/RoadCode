@@ -385,4 +385,91 @@ describe('YouTubeLearningSection', () => {
     expect(screen.getByText(/Sign in to chat with Zuno AI/i)).toBeTruthy();
     expect(screen.queryByLabelText('Ask Zuno AI')).toBeNull();
   });
+
+  it('tracks time separately per topic and video and preserves failed requests for retry without misattribution', async () => {
+    vi.useFakeTimers();
+    const apiSpy = vi.spyOn(apiModule, 'apiRequest');
+    apiSpy.mockRejectedValueOnce(new Error('Network down'));
+    apiSpy.mockResolvedValue({});
+
+    const { container } = renderSection({
+      isOwner: true,
+      trackStudyTime: true,
+      topics: [
+        { id: 'topic-a', title: 'Generics' },
+        { id: 'topic-b', title: 'Utility Types' },
+      ],
+      resources: [
+        { id: 'v1', title: 'Video One', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', type: 'YOUTUBE' },
+        { id: 'v2', title: 'Video Two', url: 'https://youtu.be/9bZkp7q19f0', type: 'YOUTUBE' },
+      ],
+    });
+
+    // Open Video One, load player, choose topic-a
+    fireEvent.click(screen.getByText('Video One'));
+    fireEvent.click(screen.getByRole('button', { name: /Load Player/i }));
+    fireEvent.change(screen.getByLabelText(/Topic:/i), { target: { value: 'topic-a' } });
+
+    const iframe = container.querySelector('iframe')!;
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: 'https://www.youtube-nocookie.com',
+          source: iframe.contentWindow,
+          data: JSON.stringify({ event: 'onStateChange', info: 1 }),
+        }),
+      );
+    });
+
+    // Watch 45 seconds on Video One / topic-a
+    await act(async () => {
+      vi.advanceTimersByTime(45_000);
+      await Promise.resolve();
+    });
+
+    // Switch to Video Two -> flushes Video One/topic-a (fails due to mockRejectedValueOnce)
+    await act(async () => {
+      fireEvent.click(screen.getByText('Video Two'));
+      await Promise.resolve();
+    });
+    expect(apiSpy).toHaveBeenCalledTimes(1);
+    const failedBody = JSON.parse(String(apiSpy.mock.calls[0][1]?.body));
+    expect(failedBody.topicId).toBe('topic-a');
+    expect(failedBody.notes).toContain('dQw4w9WgXcQ');
+
+    // Switch topic to topic-b while on Video Two and watch 61 seconds
+    fireEvent.change(screen.getByLabelText(/Topic:/i), { target: { value: 'topic-b' } });
+    const iframe2 = container.querySelector('iframe')!;
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: 'https://www.youtube-nocookie.com',
+          source: iframe2.contentWindow,
+          data: JSON.stringify({ event: 'onStateChange', info: 1 }),
+        }),
+      );
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(61_000);
+      await Promise.resolve();
+    });
+
+    // Second call must attribute ONLY Video Two to topic-b (not topic-a's failed 45s)
+    expect(apiSpy).toHaveBeenCalledTimes(2);
+    const secondBody = JSON.parse(String(apiSpy.mock.calls[1][1]?.body));
+    expect(secondBody.topicId).toBe('topic-b');
+    expect(secondBody.notes).toContain('9bZkp7q19f0');
+    expect(secondBody.durationMinutes).toBe(1);
+
+    // Clicking "Save now" retries the preserved failed bucket for Video One / topic-a!
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Save now/i }));
+      await Promise.resolve();
+    });
+    expect(apiSpy).toHaveBeenCalledTimes(3);
+    const retryBody = JSON.parse(String(apiSpy.mock.calls[2][1]?.body));
+    expect(retryBody.topicId).toBe('topic-a');
+    expect(retryBody.notes).toContain('dQw4w9WgXcQ');
+    expect(retryBody.durationMinutes).toBe(1);
+  });
 });
