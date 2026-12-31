@@ -1,17 +1,18 @@
 import { isPublicRoadmap } from '../utils/publicRoadmap.js';
 import crypto from 'node:crypto';
-import type {
-  CreateRoadmapFromGraphInput,
-  CreateRoadmapInput,
-  CreateSectionInput,
-  CreateTopicInput,
-  GraphEdgeInput,
-  GraphNodeInput,
-  TopicStatus,
-  UpdateRoadmapGraphInput,
-  UpdateRoadmapInput,
-  UpdateSectionInput,
-  UpdateTopicInput,
+import {
+  isReservedGraphKey,
+  type CreateRoadmapFromGraphInput,
+  type CreateRoadmapInput,
+  type CreateSectionInput,
+  type CreateTopicInput,
+  type GraphEdgeInput,
+  type GraphNodeInput,
+  type TopicStatus,
+  type UpdateRoadmapGraphInput,
+  type UpdateRoadmapInput,
+  type UpdateSectionInput,
+  type UpdateTopicInput,
 } from '@roadcode/shared';
 import { Prisma } from '@prisma/client';
 import { env } from '../config/env.js';
@@ -1040,7 +1041,7 @@ export async function getRoadmapById(roadmapId: string, userId: string) {
   };
 }
 
-async function lockUserQuotaRow(
+export async function lockUserQuotaRow(
   tx: Prisma.TransactionClient,
   userId: string,
 ): Promise<void> {
@@ -1085,7 +1086,7 @@ export async function assertRoadmapLimitNotReached(
   }
 }
 
-/** Ensures a user has enough remaining resource quota before copying resources. */
+/** Ensures a user has enough remaining resource quota before adding or copying resources. */
 export async function assertResourceLimitNotReached(
   userId: string,
   additionalCount: number,
@@ -1093,6 +1094,7 @@ export async function assertResourceLimitNotReached(
     user?: Pick<Prisma.TransactionClient['user'], 'findUnique'>;
   } = prisma,
   knownUnlimited?: boolean,
+  limitMessage?: string,
 ): Promise<void> {
   if (additionalCount <= 0) return;
   const unlimited =
@@ -1111,7 +1113,8 @@ export async function assertResourceLimitNotReached(
   if (existingCount + additionalCount > limit) {
     const remaining = Math.max(0, limit - existingCount);
     throw new AppError(
-      `Cloning this roadmap requires ${additionalCount} resource slot${additionalCount === 1 ? '' : 's'}, but you only have ${remaining} of ${limit} remaining.`,
+      limitMessage ??
+        `Cloning this roadmap requires ${additionalCount} resource slot${additionalCount === 1 ? '' : 's'}, but you only have ${remaining} of ${limit} remaining.`,
       400,
       'RESOURCE_LIMIT_REACHED',
     );
@@ -1119,11 +1122,18 @@ export async function assertResourceLimitNotReached(
 }
 
 export async function createRoadmap(userId: string, input: CreateRoadmapInput) {
+  const trimmedUrl = input.url?.trim() || '';
   const { settings } = await getPlatformSettings();
   if (input.visibility === 'PUBLIC' && !settings.allowPublicRoadmapSubmissions) {
     throw new ForbiddenError(
       'Public roadmap submissions are currently disabled by an administrator.',
       'PUBLIC_SUBMISSIONS_DISABLED',
+    );
+  }
+  if (trimmedUrl && !settings.allowResourceSubmissions) {
+    throw new ForbiddenError(
+      'Resource submissions are currently disabled by an administrator.',
+      'RESOURCE_SUBMISSIONS_DISABLED',
     );
   }
   const moderationStatus =
@@ -1133,7 +1143,22 @@ export async function createRoadmap(userId: string, input: CreateRoadmapInput) {
 
   const roadmap = await prisma.$transaction(
     async (tx) => {
-      await assertRoadmapLimitNotReached(userId, tx);
+      await lockUserQuotaRow(tx, userId);
+      const user = await (tx.user ?? prisma.user).findUnique({
+        where: { id: userId },
+        select: { role: true, username: true },
+      });
+      const isUnlimited = hasUnlimitedUserQuotas(user);
+      await assertRoadmapLimitNotReached(userId, tx, isUnlimited);
+      if (trimmedUrl) {
+        await assertResourceLimitNotReached(
+          userId,
+          1,
+          tx,
+          isUnlimited,
+          `Maximum limit of ${env.maxResourcesPerUser} resources reached`,
+        );
+      }
       const created = await tx.roadmap.create({
         data: {
           userId,
@@ -1155,15 +1180,16 @@ export async function createRoadmap(userId: string, input: CreateRoadmapInput) {
           topics: true,
         },
       });
-      if (input.url?.trim()) {
+      if (trimmedUrl) {
         await tx.resource.create({
           data: {
             userId,
             roadmapId: created.id,
             title: input.title,
-            url: input.url.trim(),
+            url: trimmedUrl,
             type: 'OTHER',
             visibility: input.visibility,
+            verified: false,
           },
         });
       }
@@ -1396,29 +1422,42 @@ export async function deleteRoadmap(roadmapId: string, userId: string): Promise<
   });
 }
 
+function toSafeIdMap(raw: unknown): Map<string, string> {
+  const map = new Map<string, string>();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return map;
+  }
+  for (const [key, value] of Object.entries(raw)) {
+    if (isReservedGraphKey(key) || typeof value !== 'string') {
+      continue;
+    }
+    map.set(key, value);
+  }
+  return map;
+}
+
+function idMapToRecord(map: Map<string, string>): Record<string, string> {
+  const record: Record<string, string> = Object.create(null);
+  for (const [key, value] of map.entries()) {
+    if (isReservedGraphKey(key)) continue;
+    record[key] = value;
+  }
+  return record;
+}
+
 function remapIdRecord(
   rawMap: unknown,
   idMap: Map<string, string>,
 ): Record<string, string> {
-  const remapped: Record<string, string> = {};
-  if (!rawMap || typeof rawMap !== 'object' || Array.isArray(rawMap)) {
-    return remapped;
-  }
-  for (const [nodeId, oldId] of Object.entries(rawMap)) {
-    if (
-      nodeId === '__proto__' ||
-      nodeId === 'constructor' ||
-      nodeId === 'prototype' ||
-      typeof oldId !== 'string'
-    ) {
-      continue;
-    }
+  const sourceMap = toSafeIdMap(rawMap);
+  const remapped = new Map<string, string>();
+  for (const [nodeId, oldId] of sourceMap.entries()) {
     const newId = idMap.get(oldId);
     if (newId) {
-      remapped[nodeId] = newId;
+      remapped.set(nodeId, newId);
     }
   }
-  return remapped;
+  return idMapToRecord(remapped);
 }
 
 function cloneGraphData(
@@ -1983,27 +2022,57 @@ export async function toggleTopicBookmark(topicId: string, userId: string) {
 export async function recordTopicRevision(topicId: string, userId: string) {
   const existing = await prisma.topic.findUnique({
     where: { id: topicId },
-    select: { id: true, userId: true, roadmapId: true, revisionCount: true },
+    select: { id: true, userId: true, roadmapId: true },
   });
   if (!existing) throw new NotFoundError('Topic not found');
   if (existing.userId !== userId) throw new ForbiddenError('Access denied');
 
   const now = new Date();
-  const [updated, resources] = await Promise.all([
-    prisma.topic.update({
+  return prisma.$transaction(async (tx) => {
+    if (typeof tx.$queryRaw === 'function' && typeof tx.$executeRaw === 'function') {
+      const updatedRows = await tx.$queryRaw<
+        Array<{ id: string; roadmapId: string; lastReviewedAt: Date | null }>
+      >`
+        UPDATE "Topic"
+        SET
+          "revisionCount" = "revisionCount" + 1,
+          "lastReviewedAt" = GREATEST(COALESCE("lastReviewedAt", ${now}), ${now}),
+          "updatedAt" = GREATEST("updatedAt", ${now})
+        WHERE "id" = ${topicId}::uuid AND "userId" = ${userId}::uuid
+        RETURNING "id", "roadmapId", "lastReviewedAt"
+      `;
+      if (updatedRows.length === 0) {
+        throw new NotFoundError('Topic not found');
+      }
+      const effectiveTimestamp = updatedRows[0].lastReviewedAt ?? now;
+      await tx.$executeRaw`
+        UPDATE "Roadmap"
+        SET
+          "lastActivityAt" = GREATEST("lastActivityAt", ${effectiveTimestamp}),
+          "updatedAt" = GREATEST("updatedAt", ${effectiveTimestamp})
+        WHERE "id" = ${updatedRows[0].roadmapId}::uuid
+      `;
+      const [updated, resources] = await Promise.all([
+        tx.topic.findUniqueOrThrow({ where: { id: topicId } }),
+        tx.resource.findMany({ where: { topicId } }),
+      ]);
+      return { ...updated, resources };
+    }
+
+    const updated = await tx.topic.update({
       where: { id: topicId },
       data: {
-        revisionCount: (existing.revisionCount ?? 0) + 1,
+        revisionCount: { increment: 1 },
         lastReviewedAt: now,
       },
-    }),
-    prisma.resource.findMany({ where: { topicId } }),
-    prisma.roadmap.update({
-      where: { id: existing.roadmapId },
+    });
+    await tx.roadmap.update({
+      where: { id: updated.roadmapId },
       data: { lastActivityAt: now },
-    }),
-  ]);
-  return { ...updated, resources };
+    });
+    const resources = await tx.resource.findMany({ where: { topicId } });
+    return { ...updated, resources };
+  });
 }
 
 export async function exportRoadmapData(roadmapId: string, userId: string) {
@@ -2143,6 +2212,13 @@ export function assertValidGraphData(nodes: GraphNodeInput[], edges: GraphEdgeIn
   const nodeIds = new Set<string>();
 
   nodes.forEach((node, index) => {
+    if (isReservedGraphKey(node.id)) {
+      details.push({
+        path: `nodes.${index}.id`,
+        message: `Node ID "${node.id}" is reserved and cannot be used`,
+      });
+      return;
+    }
     if (nodeIds.has(node.id)) {
       details.push({
         path: `nodes.${index}.id`,
@@ -2155,6 +2231,13 @@ export function assertValidGraphData(nodes: GraphNodeInput[], edges: GraphEdgeIn
 
   const edgeIds = new Set<string>();
   edges.forEach((edge, index) => {
+    if (isReservedGraphKey(edge.id)) {
+      details.push({
+        path: `edges.${index}.id`,
+        message: `Edge ID "${edge.id}" is reserved and cannot be used`,
+      });
+      return;
+    }
     if (edgeIds.has(edge.id)) {
       details.push({
         path: `edges.${index}.id`,
@@ -2164,13 +2247,23 @@ export function assertValidGraphData(nodes: GraphNodeInput[], edges: GraphEdgeIn
       edgeIds.add(edge.id);
     }
 
-    if (!nodeIds.has(edge.source)) {
+    if (isReservedGraphKey(edge.source)) {
+      details.push({
+        path: `edges.${index}.source`,
+        message: `Edge "${edge.id}" references reserved source node "${edge.source}"`,
+      });
+    } else if (!nodeIds.has(edge.source)) {
       details.push({
         path: `edges.${index}.source`,
         message: `Edge "${edge.id}" references missing source node "${edge.source}"`,
       });
     }
-    if (!nodeIds.has(edge.target)) {
+    if (isReservedGraphKey(edge.target)) {
+      details.push({
+        path: `edges.${index}.target`,
+        message: `Edge "${edge.id}" references reserved target node "${edge.target}"`,
+      });
+    } else if (!nodeIds.has(edge.target)) {
       details.push({
         path: `edges.${index}.target`,
         message: `Edge "${edge.id}" references missing target node "${edge.target}"`,
@@ -2354,11 +2447,11 @@ export async function createRoadmapFromGraph(userId: string, input: CreateRoadma
         },
       });
 
-      const topicNodeMap: Record<string, string> = {};
-      const sectionNodeMap: Record<string, string> = {};
+      const topicNodeMap = new Map<string, string>();
+      const sectionNodeMap = new Map<string, string>();
       const sectionIds = organized.map(() => crypto.randomUUID());
       organized.forEach((grp, sIdx) => {
-        sectionNodeMap[grp.phase.id] = sectionIds[sIdx];
+        sectionNodeMap.set(grp.phase.id, sectionIds[sIdx]);
       });
       const canBatch =
         typeof tx.section.createMany === 'function' && typeof tx.topic.createMany === 'function';
@@ -2399,7 +2492,7 @@ export async function createRoadmapFromGraph(userId: string, input: CreateRoadma
           if (!canBatch) {
             await tx.topic.create({ data: topicData });
           }
-          topicNodeMap[item.node.id] = topicId;
+          topicNodeMap.set(item.node.id, topicId);
         }
       }
 
@@ -2418,7 +2511,7 @@ export async function createRoadmapFromGraph(userId: string, input: CreateRoadma
         }
         const topics = organized.flatMap((grp, sIdx) =>
           grp.topics.map((item, tIdx) => {
-            const id = topicNodeMap[item.node.id];
+            const id = topicNodeMap.get(item.node.id)!;
             return {
               id,
               sectionId: sectionIds[sIdx],
@@ -2444,8 +2537,8 @@ export async function createRoadmapFromGraph(userId: string, input: CreateRoadma
           graphData: {
             nodes: input.nodes,
             edges: input.edges,
-            topicNodeMap,
-            sectionNodeMap,
+            topicNodeMap: idMapToRecord(topicNodeMap),
+            sectionNodeMap: idMapToRecord(sectionNodeMap),
           } as unknown as Prisma.InputJsonValue,
         },
       });
@@ -2484,8 +2577,8 @@ export async function updateRoadmapGraph(
       topicNodeMap?: Record<string, string>;
       sectionNodeMap?: Record<string, string>;
     } | null) || {};
-  const prevMap = prevGraph.topicNodeMap || {};
-  const prevSectionMap = prevGraph.sectionNodeMap || {};
+  const prevMap = toSafeIdMap(prevGraph.topicNodeMap);
+  const prevSectionMap = toSafeIdMap(prevGraph.sectionNodeMap);
   const graphMaterialChanged =
     !Array.isArray(prevGraph.nodes) ||
     !Array.isArray(prevGraph.edges) ||
@@ -2498,18 +2591,18 @@ export async function updateRoadmapGraph(
   const reservedTopicIds = new Set(
     input.nodes
       .filter((node) => node.kind === 'TOPIC')
-      .map((node) => prevMap[node.id])
-      .filter(Boolean),
+      .map((node) => prevMap.get(node.id))
+      .filter((id): id is string => Boolean(id)),
   );
   const reservedSectionIds = new Set<string>();
   for (const grp of organized) {
-    const explicitId = prevSectionMap[grp.phase.id];
+    const explicitId = prevSectionMap.get(grp.phase.id);
     if (explicitId && existingSectionsById.has(explicitId)) {
       reservedSectionIds.add(explicitId);
     }
   }
   for (const grp of organized) {
-    if (!prevSectionMap[grp.phase.id] && grp.phase.id.startsWith('phase-')) {
+    if (!prevSectionMap.has(grp.phase.id) && grp.phase.id.startsWith('phase-')) {
       const legacyId = grp.phase.id.slice('phase-'.length);
       if (existingSectionsById.has(legacyId) && !reservedSectionIds.has(legacyId)) {
         reservedSectionIds.add(legacyId);
@@ -2522,7 +2615,7 @@ export async function updateRoadmapGraph(
       const keptTopicIds = new Set<string>();
       const plannedTopicsByPhase = organized.map((grp) =>
         grp.topics.map((item) => {
-          const matchedTopicId = prevMap[item.node.id];
+          const matchedTopicId = prevMap.get(item.node.id);
           const matchedTopic =
             (matchedTopicId && !keptTopicIds.has(matchedTopicId)
               ? existingTopicsById.get(matchedTopicId)
@@ -2547,7 +2640,7 @@ export async function updateRoadmapGraph(
       // Pass 1a: explicit sectionNodeMap match
       for (let sIdx = 0; sIdx < organized.length; sIdx++) {
         const phaseId = organized[sIdx].phase.id;
-        const explicitId = prevSectionMap[phaseId];
+        const explicitId = prevSectionMap.get(phaseId);
         if (explicitId && existingSectionsById.has(explicitId) && !keptSectionIds.has(explicitId)) {
           resolvedSectionIds[sIdx] = explicitId;
           keptSectionIds.add(explicitId);
@@ -2558,7 +2651,7 @@ export async function updateRoadmapGraph(
       for (let sIdx = 0; sIdx < organized.length; sIdx++) {
         if (resolvedSectionIds[sIdx]) continue;
         const phaseId = organized[sIdx].phase.id;
-        if (!prevSectionMap[phaseId] && phaseId.startsWith('phase-')) {
+        if (!prevSectionMap.has(phaseId) && phaseId.startsWith('phase-')) {
           const legacyId = phaseId.slice('phase-'.length);
           if (existingSectionsById.has(legacyId) && !keptSectionIds.has(legacyId)) {
             resolvedSectionIds[sIdx] = legacyId;
@@ -2646,8 +2739,8 @@ export async function updateRoadmapGraph(
         id: string;
         data: Prisma.SectionUncheckedUpdateInput;
       }> = [];
-      const nextSectionNodeMap: Record<string, string> = {};
-      const nextTopicNodeMap: Record<string, string> = {};
+      const nextSectionNodeMap = new Map<string, string>();
+      const nextTopicNodeMap = new Map<string, string>();
       const newTopicRows: Prisma.TopicCreateManyInput[] = [];
       const matchedTopicUpdates: Array<{
         id: string;
@@ -2658,7 +2751,7 @@ export async function updateRoadmapGraph(
         const grp = organized[sIdx];
         const reusedSectionId = resolvedSectionIds[sIdx];
         const secId = reusedSectionId ?? crypto.randomUUID();
-        nextSectionNodeMap[grp.phase.id] = secId;
+        nextSectionNodeMap.set(grp.phase.id, secId);
 
         if (reusedSectionId) {
           matchedSectionUpdates.push({
@@ -2705,7 +2798,7 @@ export async function updateRoadmapGraph(
                 orderIndex: tIdx,
               },
             });
-            nextTopicNodeMap[item.node.id] = matchedTopic.id;
+            nextTopicNodeMap.set(item.node.id, matchedTopic.id);
           } else {
             const newId = crypto.randomUUID();
             newTopicRows.push({
@@ -2723,7 +2816,7 @@ export async function updateRoadmapGraph(
               orderIndex: tIdx,
             });
             keptTopicIds.add(newId);
-            nextTopicNodeMap[item.node.id] = newId;
+            nextTopicNodeMap.set(item.node.id, newId);
           }
         }
       }
@@ -2781,8 +2874,8 @@ export async function updateRoadmapGraph(
           graphData: {
             nodes: input.nodes,
             edges: input.edges,
-            topicNodeMap: nextTopicNodeMap,
-            sectionNodeMap: nextSectionNodeMap,
+            topicNodeMap: idMapToRecord(nextTopicNodeMap),
+            sectionNodeMap: idMapToRecord(nextSectionNodeMap),
           } as unknown as Prisma.InputJsonValue,
         },
       });

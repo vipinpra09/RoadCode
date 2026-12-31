@@ -1382,4 +1382,190 @@ describe('Roadmaps, Topics, Progress Calculation & User Isolation', () => {
       ),
     ).toThrowError(/cannot connect node "n1" to itself/i);
   });
+
+  it('rejects reserved object keys (__proto__, constructor, prototype) as graph node or edge IDs', async () => {
+    const user = await registerUser('ReservedKeyGraphUser');
+    const reservedKeys = ['__proto__', 'constructor', 'prototype'];
+
+    for (const key of reservedKeys) {
+      const nodeRes = await request(app)
+        .post('/api/v1/roadmaps/from-graph')
+        .set('Cookie', user.cookies)
+        .set('X-CSRF-Token', user.csrf)
+        .send({
+          title: 'Reserved Node Test',
+          category: 'CS',
+          nodes: [{ id: key, kind: 'TOPIC', title: 'Bad', x: 10, y: 10 }],
+          edges: [],
+        });
+      expect(nodeRes.status, `node id ${key}`).toBe(400);
+      expect(nodeRes.body.error.code, `node id ${key}`).toBe('VALIDATION_ERROR');
+
+      const edgeRes = await request(app)
+        .post('/api/v1/roadmaps/from-graph')
+        .set('Cookie', user.cookies)
+        .set('X-CSRF-Token', user.csrf)
+        .send({
+          title: 'Reserved Edge Test',
+          category: 'CS',
+          nodes: [
+            { id: 'n1', kind: 'TOPIC', title: 'One', x: 10, y: 10 },
+            { id: 'n2', kind: 'TOPIC', title: 'Two', x: 200, y: 10 },
+          ],
+          edges: [{ id: key, source: 'n1', target: 'n2', label: '' }],
+        });
+      expect(edgeRes.status, `edge id ${key}`).toBe(400);
+      expect(edgeRes.body.error.code, `edge id ${key}`).toBe('VALIDATION_ERROR');
+    }
+
+    const { assertValidGraphData } = await import('../src/services/roadmap.service.js');
+    for (const key of reservedKeys) {
+      expect(() =>
+        assertValidGraphData(
+          [{ id: key, kind: 'TOPIC', title: 'Bad', description: '', difficulty: 'BEGINNER', priority: 'MEDIUM', estimatedMinutes: 60, x: 0, y: 0 }],
+          [],
+        ),
+      ).toThrowError(/reserved/i);
+    }
+
+    // Valid graph with non-reserved IDs continues working cleanly
+    const okRes = await request(app)
+      .post('/api/v1/roadmaps/from-graph')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({
+        title: 'Safe Graph Roadmap',
+        category: 'CS',
+        nodes: [
+          { id: 'phase-safe-1', kind: 'PHASE', title: 'Core', x: 10, y: 10 },
+          { id: 'topic-safe-1', kind: 'TOPIC', title: 'Basics', x: 300, y: 10 },
+        ],
+        edges: [{ id: 'edge-safe-1', source: 'phase-safe-1', target: 'topic-safe-1', label: '' }],
+      });
+    expect(okRes.status).toBe(201);
+    expect(okRes.body.data.graphData.topicNodeMap['topic-safe-1']).toBeTruthy();
+    expect(okRes.body.data.graphData.sectionNodeMap['phase-safe-1']).toBeTruthy();
+  });
+
+  it('enforces resource quota and submission settings when creating a roadmap with a URL, preserving admin exemption', async () => {
+    const { env: envObj } = await import('../src/config/env.js');
+    const prevLimit = envObj.maxResourcesPerUser;
+    envObj.maxResourcesPerUser = 1;
+    try {
+      const user = await registerUser('RoadmapUrlQuotaUser');
+
+      // Exhaust resource quota first
+      const firstRes = await request(app)
+        .post('/api/v1/resources')
+        .set('Cookie', user.cookies)
+        .set('X-CSRF-Token', user.csrf)
+        .send({ title: 'Existing Res', url: 'https://example.com/1', type: 'ARTICLE' });
+      expect(firstRes.status).toBe(201);
+
+      // Creating a roadmap with URL must fail without creating a partial roadmap
+      const blocked = await request(app)
+        .post('/api/v1/roadmaps')
+        .set('Cookie', user.cookies)
+        .set('X-CSRF-Token', user.csrf)
+        .send({ title: 'Quota Blocked Roadmap', category: 'CS', url: 'https://example.com/2' });
+      expect(blocked.status).toBe(400);
+      expect(blocked.body.error.code).toBe('RESOURCE_LIMIT_REACHED');
+
+      const userList = await request(app).get('/api/v1/roadmaps').set('Cookie', user.cookies);
+      expect(userList.body.data.items).toHaveLength(0);
+
+      // Creating a roadmap WITHOUT a URL still succeeds
+      const noUrlOk = await request(app)
+        .post('/api/v1/roadmaps')
+        .set('Cookie', user.cookies)
+        .set('X-CSRF-Token', user.csrf)
+        .send({ title: 'No URL Roadmap', category: 'CS' });
+      expect(noUrlOk.status).toBe(201);
+
+      // Admin user stays exempt from resource quota when creating a roadmap with URL
+      const adminReg = await request(app).post('/api/v1/auth/register').send({
+        username: 'RoadmapUrlAdmin',
+        password: 'StrongPass123!',
+        confirmPassword: 'StrongPass123!',
+        consentAccepted: true,
+        isAdultConfirmed: true,
+      });
+      const adminId = adminReg.body.data.user.id as string;
+      const adminCookies = adminReg.headers['set-cookie'] as unknown as string[];
+      const adminCsrf = adminReg.body.data.csrfToken as string;
+      await mockPrisma.user.update({ where: { id: adminId }, data: { role: 'ADMIN' } });
+
+      const adminRes1 = await request(app)
+        .post('/api/v1/resources')
+        .set('Cookie', adminCookies)
+        .set('X-CSRF-Token', adminCsrf)
+        .send({ title: 'Admin Existing', url: 'https://example.com/a1', type: 'ARTICLE' });
+      expect(adminRes1.status).toBe(201);
+
+      const adminRm = await request(app)
+        .post('/api/v1/roadmaps')
+        .set('Cookie', adminCookies)
+        .set('X-CSRF-Token', adminCsrf)
+        .send({ title: 'Admin URL Roadmap', category: 'CS', url: 'https://example.com/a2' });
+      expect(adminRm.status).toBe(201);
+
+      // When resource submissions are disabled, creating a roadmap with URL is rejected
+      const freshUser = await registerUser('UrlDisabledUser');
+      const { updatePlatformSettings } = await import('../src/services/admin/settings.service.js');
+      await updatePlatformSettings({ allowResourceSubmissions: false }, adminId);
+
+      const disabledRes = await request(app)
+        .post('/api/v1/roadmaps')
+        .set('Cookie', freshUser.cookies)
+        .set('X-CSRF-Token', freshUser.csrf)
+        .send({ title: 'Disabled Res Roadmap', category: 'CS', url: 'https://example.com/disabled' });
+      expect(disabledRes.status).toBe(403);
+      expect(disabledRes.body.error.code).toBe('RESOURCE_SUBMISSIONS_DISABLED');
+
+      const disabledList = await request(app).get('/api/v1/roadmaps').set('Cookie', freshUser.cookies);
+      expect(disabledList.body.data.items).toHaveLength(0);
+
+      // Re-enable for cleanliness
+      await updatePlatformSettings({ allowResourceSubmissions: true }, adminId);
+    } finally {
+      envObj.maxResourcesPerUser = prevLimit;
+    }
+  });
+
+  it('increments topic revisionCount atomically under concurrent requests', async () => {
+    const user = await registerUser('RevisionRaceUser');
+    const rm = await request(app)
+      .post('/api/v1/roadmaps')
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ title: 'Revision Roadmap', category: 'CS' });
+    const sec = await request(app)
+      .post(`/api/v1/roadmaps/${rm.body.data.id}/sections`)
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ title: 'Phase 1' });
+    const topic = await request(app)
+      .post(`/api/v1/sections/${sec.body.data.id}/topics`)
+      .set('Cookie', user.cookies)
+      .set('X-CSRF-Token', user.csrf)
+      .send({ title: 'Concurrency' });
+
+    const topicId = topic.body.data.id as string;
+    const calls = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        request(app)
+          .post(`/api/v1/topics/${topicId}/revision`)
+          .set('Cookie', user.cookies)
+          .set('X-CSRF-Token', user.csrf),
+      ),
+    );
+    expect(calls.every((r) => r.status === 200)).toBe(true);
+
+    const detail = await request(app)
+      .get(`/api/v1/roadmaps/${rm.body.data.id}`)
+      .set('Cookie', user.cookies);
+    const reloadedTopic = detail.body.data.sections[0].topics[0];
+    expect(reloadedTopic.revisionCount).toBe(5);
+    expect(reloadedTopic.lastReviewedAt).toBeTruthy();
+  });
 });

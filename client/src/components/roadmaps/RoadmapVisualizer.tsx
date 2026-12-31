@@ -282,14 +282,28 @@ export function RoadmapVisualizer({
       }
     });
 
+    const isSafeKey = (key: string) =>
+      key !== '__proto__' && key !== 'constructor' && key !== 'prototype';
+    const rawSectionNodeMap = raw?.sectionNodeMap;
+    const getMappedSectionId = (nodeId: string): string | undefined => {
+      if (!rawSectionNodeMap || !isSafeKey(nodeId)) return undefined;
+      return Object.prototype.hasOwnProperty.call(rawSectionNodeMap, nodeId)
+        ? rawSectionNodeMap[nodeId]
+        : undefined;
+    };
+
     if (raw?.nodes) {
+      const secById = new Set(roadmap.sections.map((s) => s.id));
       const secByTitle = new Map(
         roadmap.sections.map((s) => [s.title.trim().toLowerCase(), s.id]),
       );
       raw.nodes.forEach((n) => {
         const safe = getSafeUrl(n.url, false);
         if (!safe || n.kind !== 'PHASE') return;
-        const secId = secByTitle.get(n.title.trim().toLowerCase());
+        const mappedId = getMappedSectionId(n.id);
+        const secId =
+          (mappedId && secById.has(mappedId) ? mappedId : undefined) ||
+          secByTitle.get(n.title.trim().toLowerCase());
         if (secId) sMap.set(secId, safe);
       });
     }
@@ -343,18 +357,174 @@ export function RoadmapVisualizer({
     const raw = roadmap.graphData;
     if (!raw || !raw.nodes || raw.nodes.length === 0) return null;
 
-    const topicById = new Map<string, TopicDetail>();
-    roadmap.sections.forEach((s) => s.topics.forEach((t) => topicById.set(t.id, t)));
+    const isSafeKey = (key: string) =>
+      key !== '__proto__' && key !== 'constructor' && key !== 'prototype';
+    const lookupRecord = (record: Record<string, string> | undefined, key: string): string | undefined => {
+      if (!record || !isSafeKey(key)) return undefined;
+      return Object.prototype.hasOwnProperty.call(record, key) ? record[key] : undefined;
+    };
 
-    const topicNodeMap = raw.topicNodeMap || {};
+    const topicById = new Map<string, TopicDetail>();
+    const sectionById = new Map<string, RoadmapFull['sections'][number]>();
+    roadmap.sections.forEach((s) => {
+      sectionById.set(s.id, s);
+      s.topics.forEach((t) => topicById.set(t.id, t));
+    });
+
+    const topicNodeMap = raw.topicNodeMap;
+    const sectionNodeMap = raw.sectionNodeMap;
     const nodeW = 300;
     const nodeH = 148;
+
+    const reservedTopicIds = new Set<string>();
+    raw.nodes.forEach((n) => {
+      if (n.kind !== 'TOPIC') return;
+      const mappedId = lookupRecord(topicNodeMap, n.id);
+      if (mappedId && topicById.has(mappedId)) {
+        reservedTopicIds.add(mappedId);
+      }
+    });
+
+    const mappedTopicIds = new Set<string>();
+    const phaseNodeIdBySectionId = new Map<string, string>();
+    const sectionIdByTitle = new Map(
+      roadmap.sections.map((s) => [s.title.trim().toLowerCase(), s.id]),
+    );
+
+    const baseNodes = raw.nodes.map((n) => {
+      if (n.kind === 'PHASE') {
+        const mappedSecId = lookupRecord(sectionNodeMap, n.id);
+        const resolvedSecId =
+          (mappedSecId && sectionById.has(mappedSecId) ? mappedSecId : undefined) ||
+          (n.id.startsWith('phase-') && sectionById.has(n.id.slice('phase-'.length))
+            ? n.id.slice('phase-'.length)
+            : undefined) ||
+          sectionIdByTitle.get(n.title.trim().toLowerCase());
+        if (resolvedSecId && !phaseNodeIdBySectionId.has(resolvedSecId)) {
+          phaseNodeIdBySectionId.set(resolvedSecId, n.id);
+        }
+        return { ...n, topic: null as TopicDetail | null };
+      }
+
+      const mappedId = lookupRecord(topicNodeMap, n.id);
+      const topic =
+        (mappedId && !mappedTopicIds.has(mappedId) ? topicById.get(mappedId) : undefined) ||
+        allTopics.find(
+          (t) =>
+            !mappedTopicIds.has(t.id) &&
+            !reservedTopicIds.has(t.id) &&
+            t.title.trim().toLowerCase() === n.title.trim().toLowerCase(),
+        );
+      if (topic) {
+        mappedTopicIds.add(topic.id);
+      }
+      return {
+        ...n,
+        topic: topic || null,
+      };
+    });
+
+    const baseEdges = [...(raw.edges || [])];
+
+    // Surface synced/unmapped sections and topics below the user's custom layout
+    // without mutating stored graphData or existing node positions/IDs.
+    let rawMinX = Infinity;
+    let rawMaxY = 0;
+    baseNodes.forEach((n) => {
+      rawMinX = Math.min(rawMinX, n.x);
+      rawMaxY = Math.max(rawMaxY, n.y);
+    });
+    const baseX = Number.isFinite(rawMinX) ? rawMinX : 40;
+    let cursorY = rawMaxY + 210;
+    const usedNodeIds = new Set(baseNodes.map((n) => n.id));
+    const usedEdgeIds = new Set(baseEdges.map((e) => e.id));
+    const uniqueId = (prefix: string, rawId: string, used: Set<string>) => {
+      let candidate = `${prefix}-${rawId}`;
+      let suffix = 1;
+      while (used.has(candidate) || !isSafeKey(candidate)) {
+        candidate = `${prefix}-${rawId}-${suffix++}`;
+      }
+      used.add(candidate);
+      return candidate;
+    };
+
+    roadmap.sections.forEach((section) => {
+      const unmappedTopics = section.topics.filter((t) => !mappedTopicIds.has(t.id));
+      let parentPhaseNodeId = phaseNodeIdBySectionId.get(section.id);
+      const isMissingSection = !parentPhaseNodeId;
+
+      if (isMissingSection && unmappedTopics.length > 0) {
+        parentPhaseNodeId = uniqueId('unsynced-phase', section.id, usedNodeIds);
+        baseNodes.push({
+          id: parentPhaseNodeId,
+          kind: 'PHASE',
+          title: section.title,
+          description: section.description || '',
+          difficulty: 'BEGINNER',
+          priority: 'MEDIUM',
+          estimatedMinutes: 60,
+          x: baseX,
+          y: cursorY,
+          topic: null,
+        });
+        phaseNodeIdBySectionId.set(section.id, parentPhaseNodeId);
+      }
+
+      if (unmappedTopics.length === 0) return;
+
+      const parentNode = baseNodes.find((n) => n.id === parentPhaseNodeId);
+      const startX = (parentNode ? parentNode.x : baseX) + 360;
+      const startY = isMissingSection ? cursorY : cursorY;
+
+      unmappedTopics.forEach((topic, idx) => {
+        const col = idx % 3;
+        const row = Math.floor(idx / 3);
+        const topicNodeId = uniqueId('unsynced-topic', topic.id, usedNodeIds);
+        const safeDifficulty =
+          topic.difficulty === 'INTERMEDIATE' ||
+          topic.difficulty === 'ADVANCED' ||
+          topic.difficulty === 'EXPERT'
+            ? topic.difficulty
+            : 'BEGINNER';
+        const safePriority =
+          topic.priority === 'LOW' ||
+          topic.priority === 'HIGH' ||
+          topic.priority === 'CRITICAL'
+            ? topic.priority
+            : 'MEDIUM';
+        baseNodes.push({
+          id: topicNodeId,
+          kind: 'TOPIC',
+          title: topic.title,
+          description: topic.description || '',
+          difficulty: safeDifficulty,
+          priority: safePriority,
+          estimatedMinutes: topic.estimatedMinutes,
+          x: startX + col * 340,
+          y: startY + row * 190,
+          topic,
+        });
+        mappedTopicIds.add(topic.id);
+
+        if (parentPhaseNodeId) {
+          baseEdges.push({
+            id: uniqueId('unsynced-edge', `${parentPhaseNodeId}-${topicNodeId}`, usedEdgeIds),
+            source: parentPhaseNodeId,
+            target: topicNodeId,
+            label: '',
+          });
+        }
+      });
+
+      const rowsUsed = Math.ceil(unmappedTopics.length / 3);
+      cursorY += rowsUsed * 190 + 40;
+    });
 
     let minX = Infinity;
     let minY = Infinity;
     let maxX = 0;
     let maxY = 0;
-    raw.nodes.forEach((n) => {
+    baseNodes.forEach((n) => {
       minX = Math.min(minX, n.x);
       minY = Math.min(minY, n.y);
       maxX = Math.max(maxX, n.x + nodeW);
@@ -364,22 +534,15 @@ export function RoadmapVisualizer({
     const offsetX = minX < 36 ? 36 - minX : 0;
     const offsetY = minY < 36 ? 36 - minY : 0;
 
-    const nodes = raw.nodes.map((n) => {
-      const mappedId = topicNodeMap[n.id];
-      const topic =
-        (mappedId ? topicById.get(mappedId) : undefined) ||
-        allTopics.find((t) => t.title.trim().toLowerCase() === n.title.trim().toLowerCase());
-      return {
-        ...n,
-        x: n.x + offsetX,
-        y: n.y + offsetY + 118,
-        topic: topic || null,
-      };
-    });
+    const nodes = baseNodes.map((n) => ({
+      ...n,
+      x: n.x + offsetX,
+      y: n.y + offsetY + 118,
+    }));
 
     return {
       nodes,
-      edges: raw.edges || [],
+      edges: baseEdges,
       nodeW,
       nodeH,
       width: Math.max(960, maxX + offsetX + 64),

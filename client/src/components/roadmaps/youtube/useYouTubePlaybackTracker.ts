@@ -15,6 +15,21 @@ export interface ActiveYouTubePreview {
   isSaved: boolean;
 }
 
+interface PlaybackBucket {
+  key: string;
+  roadmapId: string;
+  isOwner: boolean;
+  topicId: string | null;
+  videoTitle: string;
+  videoUrl: string | null;
+  fallbackTitle: string;
+  sessionSeconds: number;
+  unsyncedSeconds: number;
+  savedMinutes: number;
+  startedAt: string | null;
+  inFlight: boolean;
+}
+
 interface UseYouTubePlaybackTrackerOptions {
   roadmapId: string;
   roadmapTitle: string;
@@ -23,6 +38,15 @@ interface UseYouTubePlaybackTrackerOptions {
   isPlayerLoaded: boolean;
   activePreview: ActiveYouTubePreview | null;
   initialTopicId?: string;
+}
+
+function makeBucketKey(
+  roadmapId: string,
+  isOwner: boolean,
+  topicId: string | null,
+  videoUrl: string | null,
+): string {
+  return JSON.stringify([roadmapId, isOwner ? 1 : 0, isOwner && topicId ? topicId : '', videoUrl ?? '']);
 }
 
 export function useYouTubePlaybackTracker({
@@ -39,61 +63,143 @@ export function useYouTubePlaybackTracker({
   const [isPlaying, setIsPlaying] = useState(false);
   const [sessionSeconds, setSessionSeconds] = useState(0);
   const [unsyncedSeconds, setUnsyncedSeconds] = useState(0);
+  const [totalUnsyncedSeconds, setTotalUnsyncedSeconds] = useState(0);
   const [savedMinutes, setSavedMinutes] = useState(0);
   const [isSavingTime, setIsSavingTime] = useState(false);
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const handshakeTimerRef = useRef<number | null>(null);
   const lastTickRef = useRef<number | null>(null);
-  const sessionStartedAtRef = useRef<string | null>(null);
   const unsyncedSecondsRef = useRef(0);
-  const isFlushingRef = useRef(false);
-  const activePreviewRef = useRef<ActiveYouTubePreview | null>(null);
-  const selectedTopicIdRef = useRef('');
+  const bucketsRef = useRef<Map<string, PlaybackBucket>>(new Map());
+  const inFlightCountRef = useRef(0);
+  const isMountedRef = useRef(true);
+  const prevRoadmapIdRef = useRef(roadmapId);
+
+  const activeVideoUrl = activePreview?.parsed.canonicalWatchUrl ?? null;
+  const activeVideoTitle = activePreview?.title ?? roadmapTitle;
+  const activeTopicId = isOwner && selectedTopicId ? selectedTopicId : null;
+  const activeKey = makeBucketKey(roadmapId, isOwner, activeTopicId, activeVideoUrl);
+  const activeKeyRef = useRef(activeKey);
   const trackingActive = trackStudyTime && trackingEnabled;
   const trackingActiveRef = useRef(trackingActive);
 
   useEffect(() => {
-    activePreviewRef.current = activePreview;
-  }, [activePreview]);
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
-  useEffect(() => {
-    selectedTopicIdRef.current = selectedTopicId;
-  }, [selectedTopicId]);
+  const ensureBucket = useCallback(
+    (
+      key: string,
+      meta?: {
+        roadmapId: string;
+        isOwner: boolean;
+        topicId: string | null;
+        videoTitle: string;
+        videoUrl: string | null;
+        fallbackTitle: string;
+      },
+    ): PlaybackBucket => {
+      const existing = bucketsRef.current.get(key);
+      if (existing) {
+        if (meta && meta.videoUrl === existing.videoUrl && meta.videoTitle) {
+          existing.videoTitle = meta.videoTitle;
+        }
+        return existing;
+      }
+      const next: PlaybackBucket = {
+        key,
+        roadmapId: meta?.roadmapId ?? roadmapId,
+        isOwner: meta?.isOwner ?? isOwner,
+        topicId: meta?.topicId ?? activeTopicId,
+        videoTitle: meta?.videoTitle ?? activeVideoTitle,
+        videoUrl: meta?.videoUrl ?? activeVideoUrl,
+        fallbackTitle: meta?.fallbackTitle ?? roadmapTitle,
+        sessionSeconds: 0,
+        unsyncedSeconds: 0,
+        savedMinutes: 0,
+        startedAt: null,
+        inFlight: false,
+      };
+      bucketsRef.current.set(key, next);
+      return next;
+    },
+    [roadmapId, isOwner, activeTopicId, activeVideoTitle, activeVideoUrl, roadmapTitle],
+  );
 
-  useEffect(() => {
-    trackingActiveRef.current = trackingActive;
-  }, [trackingActive]);
+  const syncDisplayedCounters = useCallback(() => {
+    let totalPending = 0;
+    let totalSaved = 0;
+    for (const bucket of bucketsRef.current.values()) {
+      totalPending += bucket.unsyncedSeconds;
+      totalSaved += bucket.savedMinutes;
+    }
+    const activeBucket = bucketsRef.current.get(activeKeyRef.current);
+    const activePending = activeBucket?.unsyncedSeconds ?? 0;
+    unsyncedSecondsRef.current = activePending;
+    if (!isMountedRef.current) return;
+    setSessionSeconds(activeBucket?.sessionSeconds ?? 0);
+    setUnsyncedSeconds(activePending);
+    setTotalUnsyncedSeconds(totalPending);
+    setSavedMinutes(totalSaved);
+  }, []);
 
-  const flushStudyTime = useCallback(
-    async (minSeconds = 60, keepalive = false) => {
-      if (!trackingActiveRef.current || isFlushingRef.current) return;
-      const pending = unsyncedSecondsRef.current;
+  const commitElapsedToKey = useCallback(
+    (targetKey: string, now = Date.now()) => {
+      if (lastTickRef.current === null) return 0;
+      const prev = lastTickRef.current;
+      lastTickRef.current = now;
+      const deltaSec = Math.min(5, Math.max(0, (now - prev) / 1000));
+      if (deltaSec <= 0) return 0;
+
+      const bucket = bucketsRef.current.get(targetKey);
+      if (!bucket) return 0;
+
+      if (!bucket.startedAt) {
+        bucket.startedAt = new Date(prev).toISOString();
+      }
+      bucket.unsyncedSeconds += deltaSec;
+      bucket.sessionSeconds += deltaSec;
+      syncDisplayedCounters();
+      return deltaSec;
+    },
+    [syncDisplayedCounters],
+  );
+
+  const flushBucket = useCallback(
+    async (key: string, minSeconds = 60, keepalive = false) => {
+      const bucket = bucketsRef.current.get(key);
+      if (!bucket || bucket.inFlight) return;
+      const pending = bucket.unsyncedSeconds;
       if (pending < minSeconds) return;
 
       const minutesToLog = Math.max(1, Math.floor(pending >= 60 ? pending / 60 : 1));
       const secondsConsumed = pending >= 60 ? minutesToLog * 60 : pending;
-      const preview = activePreviewRef.current;
+      const previousStartedAt = bucket.startedAt;
       const startedAt =
-        sessionStartedAtRef.current || new Date(Date.now() - secondsConsumed * 1000).toISOString();
+        previousStartedAt || new Date(Date.now() - secondsConsumed * 1000).toISOString();
       const endedAt = new Date().toISOString();
 
-      isFlushingRef.current = true;
-      setIsSavingTime(true);
-      unsyncedSecondsRef.current = Math.max(0, pending - secondsConsumed);
-      setUnsyncedSeconds(unsyncedSecondsRef.current);
-      sessionStartedAtRef.current = unsyncedSecondsRef.current > 0 ? endedAt : null;
+      bucket.inFlight = true;
+      bucket.unsyncedSeconds = Math.max(0, pending - secondsConsumed);
+      bucket.startedAt = bucket.unsyncedSeconds > 0 ? endedAt : null;
+      inFlightCountRef.current += 1;
+      if (isMountedRef.current) setIsSavingTime(true);
+      syncDisplayedCounters();
 
       try {
         const payload = {
-          roadmapId: isOwner ? roadmapId : null,
-          topicId: isOwner && selectedTopicIdRef.current ? selectedTopicIdRef.current : null,
+          roadmapId: bucket.isOwner ? bucket.roadmapId : null,
+          topicId: bucket.isOwner && bucket.topicId ? bucket.topicId : null,
           startedAt,
           endedAt,
           durationMinutes: minutesToLog,
-          notes: preview
-            ? `YouTube study: ${preview.title} (${preview.parsed.canonicalWatchUrl})`
-            : `YouTube study: ${roadmapTitle}`,
+          notes: bucket.videoUrl
+            ? `YouTube study: ${bucket.videoTitle} (${bucket.videoUrl})`
+            : `YouTube study: ${bucket.fallbackTitle}`,
           completed: true,
         };
         await apiRequest('/study-sessions', {
@@ -101,24 +207,95 @@ export function useYouTubePlaybackTracker({
           body: JSON.stringify(payload),
           ...(keepalive ? { keepalive: true } : {}),
         });
-        setSavedMinutes((prev) => prev + minutesToLog);
+        bucket.savedMinutes += minutesToLog;
         queryClient.invalidateQueries({ queryKey: ['study-sessions'] });
         queryClient.invalidateQueries({ queryKey: ['analytics'] });
-        if (isOwner) {
+        if (bucket.isOwner) {
           queryClient.invalidateQueries({ queryKey: ['roadmaps'] });
-          queryClient.invalidateQueries({ queryKey: ['roadmap', roadmapId] });
+          queryClient.invalidateQueries({ queryKey: ['roadmap', bucket.roadmapId] });
         }
       } catch {
-        // Restore unsynced seconds so playback time can retry on the next sync
-        unsyncedSecondsRef.current += secondsConsumed;
-        setUnsyncedSeconds(unsyncedSecondsRef.current);
+        // Restore pending time and original start timestamp strictly to the same bucket
+        bucket.unsyncedSeconds += secondsConsumed;
+        if (!bucket.startedAt) {
+          bucket.startedAt = previousStartedAt ?? startedAt;
+        } else if (previousStartedAt && previousStartedAt < bucket.startedAt) {
+          bucket.startedAt = previousStartedAt;
+        }
       } finally {
-        isFlushingRef.current = false;
-        setIsSavingTime(false);
+        bucket.inFlight = false;
+        inFlightCountRef.current = Math.max(0, inFlightCountRef.current - 1);
+        if (isMountedRef.current) setIsSavingTime(inFlightCountRef.current > 0);
+        syncDisplayedCounters();
       }
     },
-    [isOwner, roadmapId, roadmapTitle],
+    [syncDisplayedCounters],
   );
+
+  const flushStudyTime = useCallback(
+    async (minSeconds = 60, keepalive = false) => {
+      if (isPlaying && trackingActiveRef.current) {
+        commitElapsedToKey(activeKeyRef.current);
+      }
+      const keysToFlush = Array.from(bucketsRef.current.entries())
+        .filter(([, bucket]) => !bucket.inFlight && bucket.unsyncedSeconds >= minSeconds)
+        .map(([key]) => key);
+      if (keysToFlush.length === 0) return;
+      await Promise.all(keysToFlush.map((key) => flushBucket(key, minSeconds, keepalive)));
+    },
+    [commitElapsedToKey, flushBucket, isPlaying],
+  );
+
+  useEffect(() => {
+    trackingActiveRef.current = trackingActive;
+  }, [trackingActive]);
+
+  // Reset selected topic when switching to a different roadmap
+  useEffect(() => {
+    if (prevRoadmapIdRef.current !== roadmapId) {
+      prevRoadmapIdRef.current = roadmapId;
+      setSelectedTopicId(initialTopicId);
+    }
+  }, [roadmapId, initialTopicId]);
+
+  // Switch active context bucket safely while committing and flushing the prior bucket
+  useEffect(() => {
+    const previousKey = activeKeyRef.current;
+    if (previousKey !== activeKey) {
+      if (lastTickRef.current !== null && trackingActiveRef.current) {
+        commitElapsedToKey(previousKey);
+      }
+      lastTickRef.current = isPlaying && trackingActiveRef.current ? Date.now() : null;
+      const prevBucket = bucketsRef.current.get(previousKey);
+      if (prevBucket && prevBucket.unsyncedSeconds >= 30) {
+        void flushBucket(previousKey, 30, false);
+      }
+      activeKeyRef.current = activeKey;
+    }
+
+    ensureBucket(activeKey, {
+      roadmapId,
+      isOwner,
+      topicId: activeTopicId,
+      videoTitle: activeVideoTitle,
+      videoUrl: activeVideoUrl,
+      fallbackTitle: roadmapTitle,
+    });
+    syncDisplayedCounters();
+  }, [
+    activeKey,
+    roadmapId,
+    isOwner,
+    activeTopicId,
+    activeVideoTitle,
+    activeVideoUrl,
+    roadmapTitle,
+    isPlaying,
+    commitElapsedToKey,
+    ensureBucket,
+    flushBucket,
+    syncDisplayedCounters,
+  ]);
 
   const clearHandshakeTimer = useCallback(() => {
     if (handshakeTimerRef.current !== null) {
@@ -129,6 +306,9 @@ export function useYouTubePlaybackTracker({
 
   useEffect(() => {
     if (!isPlayerLoaded) {
+      if (lastTickRef.current !== null && trackingActiveRef.current) {
+        commitElapsedToKey(activeKeyRef.current);
+      }
       setIsPlaying(false);
       lastTickRef.current = null;
       clearHandshakeTimer();
@@ -146,12 +326,23 @@ export function useYouTubePlaybackTracker({
 
       clearHandshakeTimer();
       if (state === YOUTUBE_PLAYER_STATE.PLAYING) {
+        const now = Date.now();
+        const bucket = ensureBucket(activeKeyRef.current);
+        if (!bucket.startedAt && trackingActiveRef.current) {
+          bucket.startedAt = new Date(now).toISOString();
+        }
         setIsPlaying(true);
-        if (!lastTickRef.current) lastTickRef.current = Date.now();
-        if (!sessionStartedAtRef.current) sessionStartedAtRef.current = new Date().toISOString();
+        if (!lastTickRef.current) lastTickRef.current = now;
       } else {
+        if (lastTickRef.current !== null && trackingActiveRef.current) {
+          commitElapsedToKey(activeKeyRef.current);
+        }
         setIsPlaying(false);
         lastTickRef.current = null;
+        const activeBucket = bucketsRef.current.get(activeKeyRef.current);
+        if (activeBucket && activeBucket.unsyncedSeconds >= 60) {
+          void flushBucket(activeKeyRef.current, 60, false);
+        }
       }
     };
 
@@ -160,52 +351,55 @@ export function useYouTubePlaybackTracker({
       window.removeEventListener('message', handleMessage);
       clearHandshakeTimer();
     };
-  }, [isPlayerLoaded, clearHandshakeTimer]);
+  }, [isPlayerLoaded, clearHandshakeTimer, commitElapsedToKey, ensureBucket, flushBucket]);
 
   useEffect(() => {
     if (!isPlayerLoaded || !isPlaying || !trackingActive) {
-      lastTickRef.current = null;
+      if (lastTickRef.current !== null && !trackingActive) {
+        lastTickRef.current = null;
+      }
       return;
     }
 
     if (!lastTickRef.current) lastTickRef.current = Date.now();
     const timer = window.setInterval(() => {
-      const now = Date.now();
-      const prev = lastTickRef.current ?? now;
-      lastTickRef.current = now;
-      const deltaSec = Math.min(5, Math.max(0, (now - prev) / 1000));
-      if (deltaSec <= 0) return;
+      const targetKey = activeKeyRef.current;
+      ensureBucket(targetKey);
+      commitElapsedToKey(targetKey);
 
-      unsyncedSecondsRef.current += deltaSec;
-      setUnsyncedSeconds(unsyncedSecondsRef.current);
-      setSessionSeconds((s) => s + deltaSec);
-
-      if (unsyncedSecondsRef.current >= 60) {
-        void flushStudyTime(60, false);
+      const bucket = bucketsRef.current.get(targetKey);
+      if (bucket && bucket.unsyncedSeconds >= 60) {
+        void flushBucket(targetKey, 60, false);
       }
     }, 1000);
 
     return () => window.clearInterval(timer);
-  }, [isPlayerLoaded, isPlaying, trackingActive, flushStudyTime]);
+  }, [isPlayerLoaded, isPlaying, trackingActive, ensureBucket, commitElapsedToKey, flushBucket]);
 
   useEffect(() => {
-    const flushOnExit = () => {
-      if (unsyncedSecondsRef.current >= 30) {
-        void flushStudyTime(30, true);
+    const flushAllOnExit = () => {
+      if (lastTickRef.current !== null && trackingActiveRef.current) {
+        commitElapsedToKey(activeKeyRef.current);
+      }
+      const keys = Array.from(bucketsRef.current.entries())
+        .filter(([, bucket]) => !bucket.inFlight && bucket.unsyncedSeconds >= 30)
+        .map(([key]) => key);
+      for (const key of keys) {
+        void flushBucket(key, 30, true);
       }
     };
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') flushOnExit();
+      if (document.visibilityState === 'hidden') flushAllOnExit();
     };
 
     document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('pagehide', flushOnExit);
+    window.addEventListener('pagehide', flushAllOnExit);
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('pagehide', flushOnExit);
-      flushOnExit();
+      window.removeEventListener('pagehide', flushAllOnExit);
+      flushAllOnExit();
     };
-  }, [flushStudyTime]);
+  }, [commitElapsedToKey, flushBucket]);
 
   const sendYouTubeListeningHandshake = useCallback(() => {
     const target = iframeRef.current?.contentWindow;
@@ -259,6 +453,7 @@ export function useYouTubePlaybackTracker({
     setIsPlaying,
     sessionSeconds,
     unsyncedSeconds,
+    totalUnsyncedSeconds,
     unsyncedSecondsRef,
     savedMinutes,
     isSavingTime,

@@ -144,4 +144,91 @@ describe('RoadmapVisualizer toolbar', () => {
       'noopener,noreferrer',
     );
   });
+
+  it('displays newly synced sections and topics alongside custom graphData without losing existing nodes', () => {
+    const customRoadmap: RoadmapFull = {
+      ...sampleRoadmap,
+      graphData: {
+        nodes: [
+          {
+            id: 'custom-phase-1',
+            kind: 'PHASE',
+            title: 'Foundations',
+            description: '',
+            difficulty: 'BEGINNER',
+            priority: 'MEDIUM',
+            estimatedMinutes: 60,
+            x: 100,
+            y: 100,
+          },
+          {
+            id: 'custom-topic-1',
+            kind: 'TOPIC',
+            title: 'Arrays',
+            description: '',
+            difficulty: 'BEGINNER',
+            priority: 'HIGH',
+            estimatedMinutes: 60,
+            x: 420,
+            y: 100,
+          },
+        ],
+        edges: [
+          { id: 'custom-edge-1', source: 'custom-phase-1', target: 'custom-topic-1', label: 'next' },
+        ],
+        sectionNodeMap: { 'custom-phase-1': 'sec-1' },
+        topicNodeMap: { 'custom-topic-1': 't-1' },
+      },
+      sections: [
+        ...sampleRoadmap.sections,
+        {
+          id: 'sec-2',
+          title: 'Synced Phase',
+          description: 'Added upstream',
+          phaseLabel: 'Phase 2',
+          orderIndex: 1,
+          topics: [
+            {
+              id: 't-3',
+              sectionId: 'sec-2',
+              title: 'Synced Graphs Topic',
+              description: 'New topic from upstream',
+              notes: '',
+              learningObjectives: [],
+              subtopics: [],
+              prerequisites: [],
+              difficulty: 'ADVANCED',
+              priority: 'HIGH',
+              estimatedMinutes: 90,
+              actualMinutes: 0,
+              status: 'NOT_STARTED',
+              resources: [],
+            },
+          ],
+        },
+      ],
+    };
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <ToastProvider>
+          <RoadmapVisualizer
+            roadmap={customRoadmap}
+            onStatusChange={vi.fn()}
+            onToggleSubtopic={vi.fn()}
+            onSaveNotes={vi.fn()}
+            onStudyTopic={vi.fn()}
+            onQuizTopic={vi.fn()}
+          />
+        </ToastProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getAllByText('Arrays').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Linked Lists').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Synced Phase').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Synced Graphs Topic').length).toBeGreaterThan(0);
+    expect(screen.getByText('next')).toBeTruthy();
+  });
 });

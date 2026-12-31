@@ -62,8 +62,27 @@ export const updateRoadmapSchema = z.object({
   status: RoadmapStatusEnum.optional(),
 });
 
+export const RESERVED_GRAPH_NODE_IDS = new Set([
+  '__proto__',
+  'constructor',
+  'prototype',
+]);
+
+export function isReservedGraphKey(key: string): boolean {
+  return RESERVED_GRAPH_NODE_IDS.has(key);
+}
+
+const safeGraphIdSchema = (label: string, maxLen: number) =>
+  z
+    .string()
+    .min(1)
+    .max(maxLen)
+    .refine((id) => !isReservedGraphKey(id), {
+      message: `${label} cannot be a reserved key (__proto__, constructor, prototype)`,
+    });
+
 export const graphNodeSchema = z.object({
-  id: z.string().min(1).max(100),
+  id: safeGraphIdSchema('Node ID', 100),
   kind: z.enum(['PHASE', 'TOPIC']).default('TOPIC'),
   title: z.string().trim().min(1, 'Node title is required').max(180),
   description: z.string().trim().max(10000).optional().default(''),
@@ -76,9 +95,9 @@ export const graphNodeSchema = z.object({
 });
 
 export const graphEdgeSchema = z.object({
-  id: z.string().min(1).max(120),
-  source: z.string().min(1).max(100),
-  target: z.string().min(1).max(100),
+  id: safeGraphIdSchema('Edge ID', 120),
+  source: safeGraphIdSchema('Edge source', 100),
+  target: safeGraphIdSchema('Edge target', 100),
   label: z.string().trim().max(60).optional().default(''),
 });
 

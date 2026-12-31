@@ -100,6 +100,7 @@ export interface RoadmapFull {
     nodes: GraphNodeInput[];
     edges: GraphEdgeInput[];
     topicNodeMap?: Record<string, string>;
+    sectionNodeMap?: Record<string, string>;
   } | null;
   sections: Array<{
     id: string;
