@@ -8,6 +8,11 @@ import { apiRequest } from '../lib/api';
 type Item = { id: string; topicId: string | null; title: string; scheduledDate: string; plannedMinutes: number; completed: boolean; missed: boolean; notes: string };
 type Plan = { id: string; title: string; startDate: string; endDate: string; notes: string; items: Item[]; roadmap?: { title: string } | null };
 
+function localDateValue(value: string): string {
+  const date = new Date(value);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
 export function StudyPlannerPage() {
   const queryClient = useQueryClient();
   const plans = useQuery({ queryKey: ['study-plans'], queryFn: () => apiRequest<Plan[]>('/study-plans') });
@@ -29,7 +34,7 @@ export function StudyPlannerPage() {
         {plan.items.map((item) => <div key={item.id} className="rounded-lg border border-[var(--rc-border)] p-3 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2"><div><strong>{item.title}</strong><p className="text-sm text-[var(--rc-text-secondary)]">{new Date(item.scheduledDate).toLocaleDateString()} · {item.plannedMinutes} minutes · {item.completed ? 'Completed' : item.missed ? 'Missed' : 'Planned'}</p></div>
           <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={update.isPending} onClick={() => update.mutate({ id: plan.id, data: { toggleItemId: item.id } })}>{item.completed ? 'Undo completion' : 'Complete'}</Button><Button variant="outline" disabled={update.isPending} onClick={() => update.mutate({ id: plan.id, data: { markMissedItemId: item.id } })}>Missed</Button></div></div>
-          <label className="text-sm">Reschedule <input type="date" className="ml-2 rounded border border-[var(--rc-border)] bg-transparent p-1" value={item.scheduledDate.slice(0, 10)} onChange={(event) => { if (event.target.value) { const date = new Date(item.scheduledDate); const [year, month, day] = event.target.value.split('-').map(Number); date.setUTCFullYear(year, month - 1, day); update.mutate({ id: plan.id, data: { rescheduleItemId: item.id, newScheduledDate: date.toISOString() } }); } }} /></label>
+          <label className="text-sm">Reschedule <input type="date" className="ml-2 rounded border border-[var(--rc-border)] bg-transparent p-1" value={localDateValue(item.scheduledDate)} onChange={(event) => { if (event.target.value) { const date = new Date(item.scheduledDate); const [year, month, day] = event.target.value.split('-').map(Number); date.setFullYear(year, month - 1, day); const extendsPlan = date > new Date(plan.endDate); if (extendsPlan && !window.confirm("Extend the plan end date to include this item?")) return; update.mutate({ id: plan.id, data: { rescheduleItemId: item.id, newScheduledDate: date.toISOString(), ...(extendsPlan ? { endDate: date.toISOString() } : {}) } }); } }} /></label>
           <Button variant="outline" disabled={update.isPending} onClick={() => { const title = window.prompt('Edit item title', item.title); if (title?.trim()) update.mutate({ id: plan.id, data: { items: plan.items.map((entry) => ({ ...entry, title: entry.id === item.id ? title.trim() : entry.title })) } }); }}>Edit title</Button>
         </div>)}
       </CardContent>

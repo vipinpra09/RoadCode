@@ -137,6 +137,17 @@ function SortableTopicCard({
               </select>
             </div>
           )}
+          {topic.recommendedResources.length > 0 && (
+            <div className="space-y-1" aria-label={`Recommended resources for ${topic.title}`}>
+              <p className="text-xs font-semibold">Recommended resources</p>
+              {topic.recommendedResources.map((resource, index) => (
+                <div key={`${resource.title}-${index}`} className="flex items-center justify-between gap-2 text-xs">
+                  <span>{resource.title}</span>
+                  <button type="button" className="text-[var(--rc-primary)]" aria-label={`Remove resource ${resource.title}`} onClick={() => onUpdate({ recommendedResources: topic.recommendedResources.filter((_, i) => i !== index) })}>Remove</button>
+                </div>
+              ))}
+            </div>
+          )}
           {topic.subtopics.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {topic.subtopics.map((st, stIdx) => (
@@ -508,6 +519,7 @@ export function RoadmapPreviewEditor({
     });
   };
 
+  const resourceCount = draft.sections.reduce((total, section) => total + section.topics.reduce((sum, topic) => sum + topic.recommendedResources.length, 0), 0);
   const phaseIds = draft.sections.map((_, sIdx) => `phase-${sIdx}`);
 
   const handlePhaseDragEnd = (event: DragEndEvent) => {
@@ -542,6 +554,7 @@ export function RoadmapPreviewEditor({
                 Regenerate
               </Button>
             )}
+            {resourceCount > 0 && <Button variant="outline" size="sm" onClick={() => onChange({ ...draft, sections: draft.sections.map((section) => ({ ...section, topics: section.topics.map((topic) => ({ ...topic, recommendedResources: [] })) })) })}>Remove all {resourceCount} resources</Button>}
             <Button variant="outline" size="sm" onClick={onCancel}>
               <X className="h-3.5 w-3.5" />
               Cancel

@@ -241,6 +241,31 @@ describe('Zuno AI Structured Output Validation & Quiz Grading', () => {
     expect(submitRes.body.data.weakAreas).toEqual(['Write Overhead', 'Transactions']);
   });
 
+  it('refunds AI quota when a generated schedule has invalid days, topics or daily totals', async () => {
+    envObj.geminiApiKey = 'test-gemini-key';
+    envObj.aiDailyRequestLimit = 1;
+    const user = await registerUser('InvalidScheduleQuota');
+    const auth = (r: request.Test) => r.set('Cookie', user.cookies).set('X-CSRF-Token', user.csrf);
+    const roadmap = await auth(request(app).post('/api/v1/roadmaps')).send({ title: 'Study roadmap', category: 'CS' });
+    const section = await auth(request(app).post(`/api/v1/roadmaps/${roadmap.body.data.id}/sections`)).send({ title: 'Basics' });
+    const topic = await auth(request(app).post(`/api/v1/sections/${section.body.data.id}/topics`)).send({ title: 'Study topic', estimatedMinutes: 60 });
+    const item = { dayOffset: 0, topicId: topic.body.data.id, topicTitle: 'Study topic', plannedMinutes: 40, focusNotes: '' };
+    const drafts = [
+      [{ ...item, dayOffset: 2 }],
+      [{ ...item, topicId: '11111111-1111-4111-8111-111111111111' }],
+      [item, item],
+    ];
+    for (const items of drafts) {
+      const draft = { title: 'Study plan', strategySummary: '', items };
+      globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(draft) }] } }] }) }) as unknown as typeof fetch;
+      const response = await auth(request(app).post('/api/v1/ai/create-study-plan')).send({ roadmapId: roadmap.body.data.id, days: 2, dailyStudyMinutes: 60 });
+      expect(response.status).toBe(502);
+      expect(response.body.error.code).toBe('INVALID_AI_SCHEDULE');
+      const status = await request(app).get('/api/v1/ai/status').set('Cookie', user.cookies);
+      expect(status.body.data.remainingToday).toBe(1);
+    }
+  });
+
   it('supports configured Flash Lite models and enforces the 5-per-user daily AI limit', async () => {
     envObj.geminiApiKey = 'test-gemini-key';
     envObj.aiDailyRequestLimit = 5;
