@@ -192,7 +192,7 @@ export function BambooRunGame({ accountId }: { accountId?: string } = {}) {
 
   const toggleQuality = () => {
     setQuality((prev) => {
-      const next: GraphicsQuality = prev === 'high' ? 'low' : 'high';
+      const next: GraphicsQuality = prev === 'high' ? 'medium' : prev === 'medium' ? 'low' : 'high';
       writeQuality(next);
       return next;
     });
@@ -324,7 +324,7 @@ export function BambooRunGame({ accountId }: { accountId?: string } = {}) {
             {hud.phase === 'PLAYING' && (
               <div className="hidden items-center gap-2 rounded-xl border border-[var(--rc-forest-line)] bg-[#10251e]/85 px-3 py-2 text-[#edf4ec] backdrop-blur-md md:flex">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--rc-mint)]">
-                  Panda
+                  Danger
                 </span>
                 <div className="h-2 w-20 overflow-hidden rounded-full bg-white/15">
                   <div
@@ -345,11 +345,11 @@ export function BambooRunGame({ accountId }: { accountId?: string } = {}) {
             <button
               type="button"
               onClick={toggleQuality}
-              aria-label={`Graphics quality: ${quality === 'high' ? 'High' : 'Low'}. Click to toggle`}
-              title={`Graphics: ${quality === 'high' ? 'HD' : 'Lite'}`}
+              aria-label={`Graphics quality: ${quality === 'high' ? 'High' : quality === 'medium' ? 'Medium' : 'Low'}. Click to toggle`}
+              title={`Graphics: ${quality === 'high' ? 'High' : quality === 'medium' ? 'Medium' : 'Low'}`}
               className="inline-flex h-9 items-center justify-center rounded-lg border border-[var(--rc-forest-line)] bg-[#10251e]/85 px-2.5 text-[11px] font-bold text-[#edf4ec] backdrop-blur-md transition-colors hover:bg-[#1a3a2f]"
             >
-              {quality === 'high' ? 'HD' : 'Lite'}
+              {quality === 'high' ? 'High' : quality === 'medium' ? 'Medium' : 'Low'}
             </button>
 
             <button
@@ -420,7 +420,7 @@ export function BambooRunGame({ accountId }: { accountId?: string } = {}) {
               Bamboo Run
             </h2>
             <p className="mt-2 max-w-md text-sm text-[var(--rc-forest-muted)]">
-              Outrun Roadcode&apos;s playful panda across the Bamboo Forest, Ancient Temple, Mountain Bridge, Waterfall Valley, and Dark Jungle!
+              Guide Zuno through the Bamboo Forest, Ancient Temple, Mountain Bridge, Waterfall Valley, and Dark Jungle!
             </p>
             <Button
               size="lg"
@@ -472,7 +472,7 @@ export function BambooRunGame({ accountId }: { accountId?: string } = {}) {
         {hud.phase === 'GAME_OVER' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#10251e]/80 p-6 text-center backdrop-blur-sm">
             <span className="rounded-full border border-[#5e4b2a] bg-[#2d2415]/90 px-3 py-1 text-xs font-bold text-[#efd092]">
-              {hud.isNewBest ? 'New High Score!' : 'Caught by the Panda!'}
+              {hud.isNewBest ? 'New High Score!' : 'Run Over!'}
             </span>
             <h2 className="mt-2 font-display text-3xl font-extrabold !text-[#edf4ec]">
               {hud.score} pts

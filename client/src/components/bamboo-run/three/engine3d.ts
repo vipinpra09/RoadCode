@@ -122,6 +122,8 @@ export class BambooRunEngine3D {
   // Entities
   private obstacles: Obstacle3D[] = [];
   private collectibles: Collectible3D[] = [];
+  private obstaclePool = new Map<ObstacleKind, THREE.Object3D[]>();
+  private collectiblePool = new Map<CollectibleKind, THREE.Object3D[]>();
 
   // Shared geometries for efficient reuse
   private logGeo = new THREE.CylinderGeometry(0.42, 0.42, 2.1, 12);
@@ -196,7 +198,7 @@ export class BambooRunEngine3D {
       powerPreference: 'high-performance',
     });
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
 
@@ -404,10 +406,13 @@ export class BambooRunEngine3D {
     // Character rigs
     this.runner = createRunnerRig();
     this.runner.root.position.set(0, 0, 0);
+    // Keep the legacy rig for its effects, but Zuno is the playable character.
+    this.runner.root.visible = false;
     this.scene.add(this.runner.root);
 
     this.panda = createPandaRig();
     this.panda.root.position.set(0, 0, 3.8);
+    this.panda.bodyGroup.add(this.runner.gliderGroup, this.runner.shieldMesh);
     this.scene.add(this.panda.root);
 
     this.handleVisibilityBound = () => {
@@ -678,6 +683,22 @@ export class BambooRunEngine3D {
     document.removeEventListener('visibilitychange', this.handleVisibilityBound);
     this.canvas.removeEventListener('webglcontextlost', this.handleContextLostBound);
     stopBambooAmbience();
+    const geometries = new Set<THREE.BufferGeometry>();
+    const materials = new Set<THREE.Material>();
+    const collect = (object: THREE.Object3D) => object.traverse((child) => {
+      if (child instanceof THREE.Mesh || child instanceof THREE.Points) {
+        geometries.add(child.geometry);
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        mats.forEach((material) => materials.add(material));
+      }
+    });
+    collect(this.scene);
+    for (const pool of [...this.obstaclePool.values(), ...this.collectiblePool.values()]) {
+      pool.forEach(collect);
+    }
+    [this.logGeo, this.boulderGeo, this.shootGeo, this.scrollGeo, this.orbGeo, this.gatePoleGeo, this.gateBarGeo].forEach((geometry) => geometries.add(geometry));
+    geometries.forEach((geometry) => geometry.dispose());
+    materials.forEach((material) => material.dispose());
     this.textures.dispose();
     this.renderer.dispose();
   }
@@ -695,15 +716,23 @@ export class BambooRunEngine3D {
     const w = Math.max(280, Math.round(rect?.width || 800));
     const h = Math.max(300, Math.round(rect?.height || 460));
     const quality = this.callbacks.getQuality();
-    this.renderer.setPixelRatio(Math.min(quality === 'high' ? 2 : 1.25, window.devicePixelRatio || 1));
+    this.renderer.setPixelRatio(Math.min(quality === 'high' ? 2 : quality === 'medium' ? 1.25 : 1, window.devicePixelRatio || 1));
+    this.renderer.shadowMap.enabled = quality !== 'low';
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
 
+  private recycle<K>(pool: Map<K, THREE.Object3D[]>, kind: K, mesh: THREE.Object3D) {
+    this.scene.remove(mesh);
+    const items = pool.get(kind) ?? [];
+    items.push(mesh);
+    pool.set(kind, items);
+  }
+
   private clearEntities() {
-    for (const o of this.obstacles) this.scene.remove(o.mesh);
-    for (const c of this.collectibles) this.scene.remove(c.mesh);
+    for (const o of this.obstacles) this.recycle(this.obstaclePool, o.kind, o.mesh);
+    for (const c of this.collectibles) this.recycle(this.collectiblePool, c.kind, c.mesh);
     this.obstacles = [];
     this.collectibles = [];
   }
@@ -745,6 +774,7 @@ export class BambooRunEngine3D {
     this.pandaLane = 0;
     this.recoveryTimer = 0;
     this.pounceProgress = 0;
+    this.panda.bodyGroup.rotation.x = 0;
     this.shakeTimer = 0;
     this.syncAmbience();
     this.emitHud(true);
@@ -759,7 +789,7 @@ export class BambooRunEngine3D {
     this.powerUps.invincibility = Math.max(this.powerUps.invincibility, 2.5);
     this.obstacles = this.obstacles.filter((o) => {
       if (o.z > -16) {
-        this.scene.remove(o.mesh);
+        this.recycle(this.obstaclePool, o.kind, o.mesh);
         return false;
       }
       return true;
@@ -878,7 +908,8 @@ export class BambooRunEngine3D {
     const pool = [...LANES];
     const lane = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
     const kind = this.pickObstacleKind();
-    const mesh = this.createObstacleMesh(kind);
+    const mesh = this.obstaclePool.get(kind)?.pop() ?? this.createObstacleMesh(kind);
+    if (kind === 'rolling_boulder' || kind === 'spinner' || kind === 'swinging_log') mesh.rotation.set(0, 0, 0);
     mesh.position.set(lane * LANE_WIDTH, mesh.position.y, SPAWN_Z);
     this.scene.add(mesh);
     this.obstacles.push({
@@ -894,7 +925,8 @@ export class BambooRunEngine3D {
     if (this.speed > 24 && Math.random() < 0.36) {
       const lane2 = pool[Math.floor(Math.random() * pool.length)];
       const kind2 = this.pickObstacleKind();
-      const mesh2 = this.createObstacleMesh(kind2);
+      const mesh2 = this.obstaclePool.get(kind2)?.pop() ?? this.createObstacleMesh(kind2);
+      if (kind2 === 'rolling_boulder' || kind2 === 'spinner' || kind2 === 'swinging_log') mesh2.rotation.set(0, 0, 0);
       mesh2.position.set(lane2 * LANE_WIDTH, mesh2.position.y, SPAWN_Z);
       this.scene.add(mesh2);
       this.obstacles.push({
@@ -928,7 +960,7 @@ export class BambooRunEngine3D {
     const kind = pick();
     const count = kind === 'shoot' ? 3 : 1;
     for (let i = 0; i < count; i++) {
-      const mesh = this.createCollectibleMesh(kind);
+      const mesh = this.collectiblePool.get(kind)?.pop() ?? this.createCollectibleMesh(kind);
       const z = SPAWN_Z - i * 3.8;
       mesh.position.set(lane * LANE_WIDTH, mesh.position.y, z);
       this.scene.add(mesh);
@@ -1080,8 +1112,8 @@ export class BambooRunEngine3D {
 
     if (this.phase === 'GAME_OVER') {
       this.pounceProgress = Math.min(1, this.pounceProgress + dt * 2.5);
-      this.panda.root.position.z = 1.6 - this.pounceProgress * 1.15;
-      this.panda.jaw.visible = true;
+      this.panda.bodyGroup.rotation.x = this.pounceProgress * 0.5;
+      this.panda.jaw.visible = false;
       this.camera.position.set(
         Math.sin(this.pounceProgress * 1.2) * 3.8,
         3.4 + this.pounceProgress * 0.6,
@@ -1187,6 +1219,7 @@ export class BambooRunEngine3D {
     for (let i = this.obstacles.length - 1; i >= 0; i--) {
       const obs = this.obstacles[i];
       const obsSpeed = obs.kind === 'rolling_boulder' ? effectiveSpeed * 1.24 : effectiveSpeed;
+      const previousZ = obs.z;
       obs.z += dt * obsSpeed;
       obs.mesh.position.z = obs.z;
 
@@ -1202,7 +1235,7 @@ export class BambooRunEngine3D {
         obs.mesh.rotation.z = Math.sin(this.runTime * 3.2 + obs.phaseOffset) * 0.45;
       }
 
-      if (!obs.hit && Math.abs(obs.z) < 1.05 && Math.abs(effLane - this.visualLane) < 0.48) {
+      if (!obs.hit && previousZ < 1.05 && obs.z > -1.05 && Math.abs(effLane - this.visualLane) < 0.48) {
         const isLowJumpable =
           obs.kind === 'log' ||
           obs.kind === 'bridge_gap' ||
@@ -1220,7 +1253,7 @@ export class BambooRunEngine3D {
       }
 
       if (obs.z > 10) {
-        this.scene.remove(obs.mesh);
+        this.recycle(this.obstaclePool, obs.kind, obs.mesh);
         this.obstacles.splice(i, 1);
       }
     }
@@ -1229,6 +1262,7 @@ export class BambooRunEngine3D {
     const magnetActive = this.powerUps.magnet > 0;
     for (let i = this.collectibles.length - 1; i >= 0; i--) {
       const col = this.collectibles[i];
+      const previousZ = col.z;
       col.z += dt * effectiveSpeed;
       col.mesh.position.z = col.z;
       col.mesh.rotation.y += dt * 2.8;
@@ -1244,16 +1278,16 @@ export class BambooRunEngine3D {
         col.mesh.position.x += (this.visualLane * LANE_WIDTH - col.mesh.position.x) * Math.min(1, dt * 12);
       }
 
-      if (!col.collected && Math.abs(col.z) < 1.35 && Math.abs(col.lane - this.visualLane) < 0.58) {
+      if (!col.collected && previousZ < 1.35 && col.z > -1.35 && Math.abs(col.lane - this.visualLane) < 0.58) {
         col.collected = true;
-        this.scene.remove(col.mesh);
+        this.recycle(this.collectiblePool, col.kind, col.mesh);
         this.handleCollect(col.kind);
         this.collectibles.splice(i, 1);
         continue;
       }
 
       if (col.z > 10) {
-        this.scene.remove(col.mesh);
+        this.recycle(this.collectiblePool, col.kind, col.mesh);
         this.collectibles.splice(i, 1);
       }
     }
@@ -1299,20 +1333,21 @@ export class BambooRunEngine3D {
     });
 
     // Blink on stumble invulnerability
-    this.runner.root.visible = !(this.invulnTimer > 0 && Math.floor(this.runTime * 16) % 2 === 0);
+    this.runner.root.visible = false;
 
     // Chasing Panda placement & animation
-    const pandaZ = 1.8 + this.chaseLead * 2.5;
     const bound = Math.abs(Math.sin(this.runTime * 10 * speedScale)) * 0.34;
-    this.panda.root.position.set(this.pandaLane * LANE_WIDTH, bound, pandaZ);
+    this.panda.root.position.set(this.visualLane * LANE_WIDTH, jumpY + (isJumping || isSliding ? 0 : bound * 0.35), 0);
+    this.panda.bodyGroup.scale.y += ((isSliding ? 0.55 : 1) - this.panda.bodyGroup.scale.y) * Math.min(1, _dt * 12);
+    this.panda.bodyGroup.rotation.x += ((isSliding ? -0.5 : 0) - this.panda.bodyGroup.rotation.x) * Math.min(1, _dt * 12);
+    this.panda.root.visible = !(this.invulnTimer > 0 && Math.floor(this.runTime * 16) % 2 === 0);
     this.panda.leftArm.rotation.x = Math.sin(this.runTime * 10 * speedScale) * 0.68;
     this.panda.rightArm.rotation.x = -Math.sin(this.runTime * 10 * speedScale) * 0.68;
     this.panda.leftLeg.rotation.x = -Math.sin(this.runTime * 10 * speedScale) * 0.55;
     this.panda.rightLeg.rotation.x = Math.sin(this.runTime * 10 * speedScale) * 0.55;
     this.panda.leftEar.rotation.z = Math.sin(this.runTime * 12) * 0.12;
     this.panda.rightEar.rotation.z = -Math.sin(this.runTime * 12) * 0.12;
-    const mood = this.getPandaMood();
-    this.panda.jaw.visible = mood === 'aggressive' || mood === 'excited' || mood === 'pounce';
+    this.panda.jaw.visible = false;
   }
 
   private updateCamera() {

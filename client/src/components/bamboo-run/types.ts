@@ -9,7 +9,7 @@ export type BiomeId =
   | 'waterfall_valley'
   | 'dark_jungle';
 
-export type GraphicsQuality = 'high' | 'low';
+export type GraphicsQuality = 'high' | 'medium' | 'low';
 
 export type ObstacleKind =
   | 'log'
@@ -207,7 +207,7 @@ export function readQuality(): GraphicsQuality {
   if (typeof window === 'undefined') return 'high';
   try {
     const raw = window.localStorage.getItem(BAMBOO_RUN_QUALITY_KEY);
-    if (raw === 'low' || raw === 'high') return raw;
+    if (raw === 'low' || raw === 'medium' || raw === 'high') return raw;
   } catch {
     // ignore storage errors
   }

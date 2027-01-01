@@ -108,8 +108,8 @@ describe('BambooRunGame', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Graphics quality: High. Click to toggle' }),
     );
-    expect(window.localStorage.getItem(BAMBOO_RUN_QUALITY_KEY)).toBe('low');
-    expect(screen.getByRole('button', { name: 'Graphics quality: Low. Click to toggle' })).toBeTruthy();
+    expect(window.localStorage.getItem(BAMBOO_RUN_QUALITY_KEY)).toBe('medium');
+    expect(screen.getByRole('button', { name: 'Graphics quality: Medium. Click to toggle' })).toBeTruthy();
   });
 
   it('transitions smoothly across all 5 bamboo jungle biomes by distance', () => {

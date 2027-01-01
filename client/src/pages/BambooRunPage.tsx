@@ -22,7 +22,7 @@ export function BambooRunPage({ standalone = false }: { standalone?: boolean }) 
             Bamboo Run
           </h2>
           <p className="text-sm text-[var(--rc-text-secondary)]">
-            Take a quick study break — outrun the panda through Roadcode&apos;s bamboo jungle.
+            Take a quick study break — guide Zuno through RoadCode&apos;s bamboo jungle.
           </p>
         </div>
         {standalone && (
@@ -80,10 +80,10 @@ export function BambooRunPage({ standalone = false }: { standalone?: boolean }) 
           <CardContent className="p-4">
             <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--rc-primary)]">
               <Shield className="size-3.5" aria-hidden="true" />
-              Panda Chase
+              Jungle Danger
             </p>
             <p className="mt-1.5 text-sm text-[var(--rc-text-secondary)]">
-              Stumbling lets the panda close the gap! Run cleanly to regain your lead or grab a leaf shield to block one hit.
+              Stumbling raises the danger level. Run cleanly to recover or grab a leaf shield to block one hit.
             </p>
           </CardContent>
         </Card>
