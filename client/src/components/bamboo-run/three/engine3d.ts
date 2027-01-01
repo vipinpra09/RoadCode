@@ -1340,7 +1340,7 @@ export class BambooRunEngine3D {
     this.panda.root.position.set(this.visualLane * LANE_WIDTH, jumpY + (isJumping || isSliding ? 0 : bound * 0.35), 0);
     this.panda.bodyGroup.scale.y += ((isSliding ? 0.55 : 1) - this.panda.bodyGroup.scale.y) * Math.min(1, _dt * 12);
     this.panda.bodyGroup.rotation.x += ((isSliding ? -0.5 : 0) - this.panda.bodyGroup.rotation.x) * Math.min(1, _dt * 12);
-    this.panda.root.visible = !(this.invulnTimer > 0 && Math.floor(this.runTime * 16) % 2 === 0);
+    this.panda.root.visible = this.phase !== 'PLAYING' || !(this.invulnTimer > 0 && Math.floor(this.runTime * 16) % 2 === 0);
     this.panda.leftArm.rotation.x = Math.sin(this.runTime * 10 * speedScale) * 0.68;
     this.panda.rightArm.rotation.x = -Math.sin(this.runTime * 10 * speedScale) * 0.68;
     this.panda.leftLeg.rotation.x = -Math.sin(this.runTime * 10 * speedScale) * 0.55;
