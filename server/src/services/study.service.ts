@@ -187,13 +187,13 @@ export async function createStudySession(userId: string, input: CreateStudySessi
     if (isCompleted && input.topicId && (computedDuration > 0 || input.durationSeconds)) {
       // A write lock makes remainder carry atomic across concurrent precise events.
       await tx.topic.update({ where: { id: input.topicId }, data: { actualMinutes: { increment: 0 } } });
-      const topic = await tx.topic.findUnique({ where: { id: input.topicId }, select: { actualSecondsRemainder: true } });
+      const topic = await tx.topic.findUnique({ where: { id: input.topicId }, select: { actualSecondsRemainder: true, status: true } });
       const seconds = input.durationSeconds ?? computedDuration * 60;
       const total = (topic?.actualSecondsRemainder ?? 0) + seconds;
       await tx.topic.update({ where: { id: input.topicId }, data: {
         actualMinutes: { increment: Math.floor(total / 60) },
         actualSecondsRemainder: total % 60,
-        ...(session.topic?.status === 'NOT_STARTED' ? { status: 'IN_PROGRESS', startedAt } : {}),
+        ...(topic?.status === 'NOT_STARTED' ? { status: 'IN_PROGRESS', startedAt } : {}),
       } });
     }
 

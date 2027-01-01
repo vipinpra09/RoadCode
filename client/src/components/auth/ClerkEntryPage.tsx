@@ -63,7 +63,7 @@ export function ClerkEntryPage({ signup = false }: { signup?: boolean }) {
       <p className="mb-5 mt-2 text-sm text-[var(--rc-text-secondary)]">
         {signup
           ? 'Verify your email with an OTP code, then set your password — or continue with Google or GitHub.'
-          : 'Use your password, an email OTP code, or continue with Google or GitHub.'}
+          : 'Use your sign-in email or Clerk username and password, an email OTP code, Google, or GitHub.'}
       </p>
       {oauthError && !sessionBlocked && (
         <div

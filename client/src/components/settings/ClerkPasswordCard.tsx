@@ -189,7 +189,7 @@ export function ClerkPasswordCard({ roadcodeUsername }: ClerkPasswordCardProps =
             <CardDescription>
               {hasPassword
                 ? 'Update your sign-in password. Signs you out on all other devices.'
-                : 'Add a password so you can sign in with your email/username in addition to Google or GitHub.'}
+                : 'Add a Clerk password for your sign-in email or username, in addition to Google, GitHub, or an email code.'}
             </CardDescription>
           </div>
         </div>
