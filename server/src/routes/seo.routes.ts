@@ -3,6 +3,7 @@ import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 
 import { publicRoadmapWhere } from '../utils/publicRoadmap.js';
+import { NOTE_SUBJECT_SEO } from '../utils/seoMeta.js';
 
 export const seoRouter = Router();
 
@@ -60,7 +61,7 @@ seoRouter.get('/sitemap.xml', async (_req, res) => {
 
     for (const note of publicNotes) {
       const slug = categoryToSlug(note.category || 'General');
-      if (!slug) continue;
+      if (!slug || !Object.hasOwn(NOTE_SUBJECT_SEO, slug)) continue;
       const dateStr = note.updatedAt.toISOString().split('T')[0];
       if (!latestOverallNote || dateStr > latestOverallNote) {
         latestOverallNote = dateStr;

@@ -1372,7 +1372,7 @@ export function ClerkEmailAuthForm({
               required
             />
             <p className="mt-1 text-[11px] text-[var(--rc-text-secondary)]">
-              Use your email address or sign-in username (changing your RoadCode handle does not rename your sign-in username).
+              Use your Clerk sign-in email or username. Your RoadCode handle may be different; check Settings after signing in.
             </p>
           </div>
           <div>
