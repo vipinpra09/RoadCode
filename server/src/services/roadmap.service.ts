@@ -1522,7 +1522,7 @@ export async function clonePublicRoadmap(roadmapId: string, userId: string) {
       const newRoadmap = await tx.roadmap.create({
         data: {
           userId,
-          title: `${source.title} (Copy)`,
+          title: `${Array.from(source.title).slice(0, 133).join('')} (Copy)`,
           description: source.description,
           category: source.category,
           difficulty: source.difficulty,
